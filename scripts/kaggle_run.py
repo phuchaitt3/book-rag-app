@@ -9,14 +9,18 @@ refuses code identical to an active version. `status` and `wait` also ask it abo
 which `kaggle kernels status` does not show. Without the guard, nothing is pushed.
 
 Kernels are *generated*: a bundle of repository files (zip, base64) is embedded in a script
-template, so a kernel needs no Kaggle dataset. Two kernels exist today:
+template, so a kernel needs no Kaggle dataset. The kernels today:
 
     serving  experiments/serving/kaggle_kernel.py.tmpl: vLLM (AWQ) and Ollama on one T4,
              concurrency benchmark of `experiments/serving/concurrency_bench.py`
+    book-multi  experiments/book-testset/kaggle_kernel.py.tmpl: the retrieval arms on the
+             multi-chunk questions (#183). The bundle holds the book's chunks (public-domain
+             text, from the git-ignored data folder); the kernel is private.
 
 Usage (from the repository root)::
 
     python scripts/kaggle_run.py build serving --prompts experiments/serving/data/prompts-208.jsonl
+    python scripts/kaggle_run.py build book-multi    # after experiments/book-testset/fetch_book.py
     python scripts/kaggle_run.py push serving      # may wait for a session: run in background
     python scripts/kaggle_run.py status serving
     python scripts/kaggle_run.py wait serving      # polls every 60 s, then downloads the output
@@ -70,6 +74,19 @@ KERNELS: dict[str, dict] = {
             "__VLLM_MODEL__": "Qwen/Qwen2.5-0.5B-Instruct-AWQ",
             "__OLLAMA_MODEL__": "qwen2.5:0.5b-instruct",
         },
+    },
+    # Retrieval arms on the multi-chunk question set (#183).
+    "book-multi": {
+        "slug": "book-rag-multichunk-retrieval",
+        "template": ROOT / "experiments" / "book-testset" / "kaggle_kernel.py.tmpl",
+        "files": {
+            "experiments/book-testset/bench.py": "bench.py",
+            "experiments/book-testset/multichunk.py": "multichunk.py",
+            "experiments/book-testset/questions.jsonl": "questions.jsonl",
+            "experiments/book-testset/questions.multi.jsonl": "questions.multi.jsonl",
+            "experiments/book-testset/data/chunks.jsonl": "data/chunks.jsonl",
+        },
+        "prompts_as": "",
     },
 }
 FINAL_STATES = ("complete", "error", "cancel")
