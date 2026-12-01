@@ -1,6 +1,6 @@
 # Brief: reading scanned and image-only PDF pages
 
-**Needed for:** [#268](https://github.com/phuchaitt3/book-rag-app/issues/268)   **Status:** draft
+**Needed for:** [#268](https://github.com/phuchaitt3/book-rag-app/issues/268)   **Status:** draft; the detector and the Tesseract reader are built (#278, #281); the reader measurement and choice are not done. **Open until:** [#273](https://github.com/phuchaitt3/book-rag-app/issues/273)
 
 Nothing here is measured yet. Every number below is either a count taken from the code or a target fixed in advance; each is labelled. The measurement plan says how the real figures will be produced.
 

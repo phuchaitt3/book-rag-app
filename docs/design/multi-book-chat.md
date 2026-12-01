@@ -1,6 +1,6 @@
 # Brief: asking a question across several books
 
-**Needed for:** [#89](https://github.com/phuchaitt3/book-rag-app/issues/89)   **Status:** draft
+**Needed for:** [#89](https://github.com/phuchaitt3/book-rag-app/issues/89)   **Status:** implemented (option A: #298, #307, #308); p95 search latency at 1, 5 and 10 books (step 4) is not measured
 
 ## Problem
 
