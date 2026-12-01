@@ -271,3 +271,35 @@ One model size, one GPU class (T4, which gives vLLM neither bf16 nor FlashAttent
 
 - **2026-12-01, smoke run 1** (commit `54626fb`, 8 prompts, not a result). vLLM ran its V1 engine. With `VLLM_ATTENTION_BACKEND` unset it chose FlexAttention for the T4: `vllm-awq` ran out of GPU memory on its first request and failed all 8, and `vllm-fp16` compiled while serving (8 tokens/s on the 8 prompts, against 36 for `ollama-fp16`). **Change:** the backend is now `XFORMERS_VLLM_V1`, V1's backend for XFormers. This replaces "unset" in the control of confound 2; everything else stands, the expectation included.
 <!-- numcheck: ok: a smoke run of 8 prompts, named as such, not a result -->
+
+### Smoke evidence (run 1, 2026-12-01; 8 prompts, not a result)
+
+Commit `54626fb`, Kaggle T4 (15 GB), one round at 4 in flight. Raw files: `experiments/serving/results/fair-smoke1-*` (n = 8 prompts per arm).
+
+| Check | vllm-awq | vllm-fp16 | ollama-q4km | ollama-fp16 |
+|---|---|---|---|---|
+| Engine and attention (server log) | V1, FlexAttention | V1, FlexAttention | llama.cpp, flash attention | llama.cpp, flash attention |
+| Same prompt sent twice, cached tokens the second time (of 2,873) | no answer | 2,864 | 2,872 | 2,872 |
+| Same prompt with a unique first line, cached tokens | no answer | 0 | 0 | 0 |
+| Prompt tokens, sum of 8 requests | no answer | 25,856 | 25,856 | 25,856 |
+| Output tokens, sum of 8 requests | no answer | 192 | 181 | 192 |
+| Failed requests (of 8) | 8 (out of memory) | 0 | 0 | 0 |
+
+What it shows, for the arms that answered (n = 8): both servers do reuse a cached prefix, the unique line stops it, and the arms receive the same number of prompt tokens. It shows nothing about `vllm-awq`, and nothing about the XFormers backend now set.
+<!-- numcheck: ok: smoke checks of 8 prompts, named as such, not a result -->
+
+### State on 2026-12-01: blocked before the full run
+
+Smoke run 2 (commit `512faec`, the XFormers backend) was pushed at 19:40 (UTC+7) and was still queued on Kaggle at 20:08. No full run has been made and there is no result. Confounds so far:
+
+| Confound | State |
+|---|---|
+| 1. Prompt caching | control shown to work in three of four arms; `vllm-awq` unchecked |
+| 2. vLLM V0 engine | V1 shown with the backend unset; `XFORMERS_VLLM_V1` unchecked |
+| 3. AWQ kernel on a T4 | a remaining limit of the quantized pair |
+| 4. Unequal weights | a remaining limit of the quantized pair; the 16-bit pair is the control, its two arms unmeasured |
+| 5. Unequal output lengths | handled by the matched-length rule; not yet applied to a result |
+| 6. Repetition penalty | flag set; vLLM started with it |
+
+**To resume,** on branch `task/339-fair-vllm`: `python scripts/kaggle_run.py output fair-smoke` once version 2 has run. It passes when no arm fails a request, the vLLM log says V1 with XFormers, and the checks above hold for all four arms. Then copy the prompts file (sha256 above) to `experiments/serving/data/`, `python scripts/kaggle_run.py build fair --prompts experiments/serving/data/prompts-208.jsonl`, push it with `push fair`, and apply `python experiments/serving/fair_report.py <results folder>`.
+<!-- numcheck: ok: times and states of a run, not measured figures -->
