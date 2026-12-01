@@ -266,3 +266,8 @@ Per pair and level: time to first token (p50, p95), total latency on matched pro
 
 One model size, one GPU class (T4, which gives vLLM neither bf16 nor FlashAttention 2), the quantized pair has two quantization formats and an older AWQ kernel, answer lengths are matched by selection and not forced (the matched prompts lean towards short answers), three rounds give no interval narrower than their range, a free shared Kaggle host, memory is set differently (vLLM reserves 85% of the card; Ollama sizes its own), and answer quality is not graded.
 <!-- numcheck: ok: a setting, not a measured figure -->
+
+### Notes before the full run
+
+- **2026-12-01, smoke run 1** (commit `54626fb`, 8 prompts, not a result). vLLM ran its V1 engine. With `VLLM_ATTENTION_BACKEND` unset it chose FlexAttention for the T4: `vllm-awq` ran out of GPU memory on its first request and failed all 8, and `vllm-fp16` compiled while serving (8 tokens/s on the 8 prompts, against 36 for `ollama-fp16`). **Change:** the backend is now `XFORMERS_VLLM_V1`, V1's backend for XFormers. This replaces "unset" in the control of confound 2; everything else stands, the expectation included.
+<!-- numcheck: ok: a smoke run of 8 prompts, named as such, not a result -->

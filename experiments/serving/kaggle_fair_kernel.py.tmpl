@@ -31,7 +31,9 @@ sys.path.insert(0, str(B))
 import concurrency_bench as bench_lib
 
 ENV = {**os.environ, "CUDA_VISIBLE_DEVICES": "0"}
-ENV.pop("VLLM_ATTENTION_BACKEND", None)  # unset: vLLM picks, and keeps its V1 engine
+# The V1 engine's XFormers backend. Unset, vLLM 0.10.2 picks FlexAttention on a T4, which ran out
+# of memory with the AWQ weights and compiled while serving (smoke run 1, #339).
+ENV["VLLM_ATTENTION_BACKEND"] = "XFORMERS_VLLM_V1"
 
 
 def sh(cmd, **kw):
