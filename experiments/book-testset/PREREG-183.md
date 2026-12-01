@@ -75,3 +75,8 @@ A span may be narrowed to the chunks the question needs (at least 2), logged wit
 - **Run:** one private Kaggle kernel, one T4, fp32 (`FP16=0`, as the published run), which also reranks the single-sentence seen and blind sets as a control. Their figures are compared with the published ones and every difference over 1.0 point in Hit@1 or Hit@5 is reported.
 - **Exploratory (no claim, no decision):** anything by question type or number of parts, Recall@1, per-question analysis, the word overlap, and any comparison not listed above. No fusion weight, depth or cut-off is varied.
 - **No design decision follows from this run.** The app's retriever stays; the set widens what is tested. One book, one writer, at most 40 questions: intervals will be about ±10 points.
+
+### 5.5 Added during the review pass, 2026-12-01, before any ranking of a new question
+
+- **A fourth type, `bridge`:** one passage names the subject (for example which city) and another gives what is asked about it; neither alone answers. The writing pass had labelled these `summary`, which they are not. The owner's decision names comparison, cause and effect, and summary, so these are labelled apart, the human check is told, and the figures **without** them are also reported (exploratory). Primary figures use all questions.
+- **A question is dropped when one passage alone answers it** even though another names the subject.

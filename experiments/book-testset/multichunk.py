@@ -41,7 +41,7 @@ SIZES = [2] * 6 + [3] * 3 + [4]
 NAME_DF = (2, 8)  # a name must occur in this many eligible chunks
 MIN_CHARS = 300
 MIN_GAP = 2
-TYPES = ("compare", "cause", "summary")
+TYPES = ("compare", "cause", "summary", "bridge")
 PRIMARY = (
     ("4_bge_m3_bm25_rrf", "3_bge_m3_chunks"),
     ("4_bge_m3_bm25_rrf", "bm25_only"),
