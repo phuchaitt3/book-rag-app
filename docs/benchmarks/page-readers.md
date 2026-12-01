@@ -107,7 +107,55 @@ result is seen is labelled so, and what it produces is exploratory.
   pass. If it passes but the book-resampled interval reaches below -0.10, the result says so.
   Hit@1 has no target.
 
+### Result (run 2026-12-01): PROVISIONAL
+
+**Tesseract's text passes the target on the primary arm, but not clearly:** Hit@5 falls from
+100.0% to 95.0% (n = 40 questions), a difference of -5.0 points against a margin of 10, and the
+book-resampled interval reaches -12.5.
+
+Hit rate in percent, 95% interval resampling the 10 books in brackets; n = 40 questions; difference
+is Tesseract minus ground truth, in points.
+
+| Arm | Metric | Ground truth | Tesseract | Difference |
+|---|---|---|---|---|
+| bge-m3 + BM25 fusion (primary) | Hit@5 | 100.0 | 95.0 (87.5 to 100.0) | -5.0 (-12.5 to 0.0) |
+| bge-m3 + BM25 fusion (primary) | Hit@1 | 100.0 | 90.0 (82.5 to 97.5) | -10.0 (-17.5 to -2.5) |
+| fusion + reranker | Hit@5 | 100.0 | 97.5 (92.5 to 100.0) | -2.5 (-7.5 to 0.0) |
+| fusion + reranker | Hit@1 | 100.0 | 97.5 (92.5 to 100.0) | -2.5 (-7.5 to 0.0) |
+| bge-m3 only | Hit@5 | 100.0 | 90.0 (82.5 to 97.5) | -10.0 (-17.5 to -2.5) |
+| bge-m3 only | Hit@1 | 100.0 | 87.5 (80.0 to 95.0) | -12.5 (-20.0 to -5.0) |
+| BM25 only | Hit@5 | 100.0 | 95.0 (87.5 to 100.0) | -5.0 (-12.5 to 0.0) |
+| BM25 only | Hit@1 | 100.0 | 85.0 (75.0 to 95.0) | -15.0 (-25.0 to -5.0) |
+
+Every ground-truth figure is 100.0 (n = 40), so its interval has no width. Resampling questions
+instead of books gives -12.5 to 0.0 for the primary Hit@5 difference and -20.0 to -2.5 for Hit@1.
+
+On the primary arm, Hit@5 misses 2 of the 40 questions with Tesseract's text (pages b02p043, page
+CER 0.274, and b07p134, 0.149), and Hit@1 misses 4 (those two, b00p017, 0.165, and b04p032, 0.096).
+The causes are not diagnosed.
+
+**How much this can show: little beyond "no large loss".** The ceiling is saturated: the index is
+only 80 chunks (ground truth; 83 with Tesseract's text), and each question was written by reading
+its page. A search in a whole book has many more similar pages to confuse, and neither the size of
+the OCR loss there nor on questions written without the page is measured.
+
+**Setup.** Code and rules: commit `fafcd36`, made before the run. Laptop, GTX 1660 Ti (6 GB), GPU
+clock capped at 1350 MHz, CPU turbo off; fp32, torch 2.11.0+cu128, Python 3.12. Raw ranks per
+question and arm:
+[hit-at-k-PROVISIONAL.json](../../experiments/pages/results/hit-at-k-PROVISIONAL.json).
+
+How this differs from the app: the harness's BM25 uses single words, while the app's stored BM25
+also uses word pairs; the app searches within a chosen book, and its chunks can cross pages.
+
+Rerun (after `dvc pull data/pages.dvc`; `<work>` is a folder outside the repository), once per text
+source, then score:
+
+```sh
+uv run --with sentence-transformers --with scipy --with torch   --index https://download.pytorch.org/whl/cu128   python experiments/pages/hit_at_k.py run truth data/pages <work>     # then: run tesseract
+uv run python experiments/pages/hit_at_k.py score <work> experiments/pages/results/hit-at-k-PROVISIONAL.json
+```
+
 ## Not done
 
-VLM reader and Hit@5 on the 40 questions (`experiments/pages/questions.jsonl`): not run. No Kaggle
-runner for the reader exists yet.
+The VLM reader: not run, so its text has no row in the table above. No Kaggle runner for the
+reader exists yet.
