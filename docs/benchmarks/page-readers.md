@@ -79,6 +79,34 @@ because pages of one book are not independent; the same interval for Tesseract; 
 difference. A diacritic-stripped CER is reported beside the full one, as the brief asks. The set
 holds only Vietnamese prints of 1910 to 1925, not the brief's mix of layouts and languages.
 
+## Retrieval on the 40 questions (#340): fixed before any result
+
+Written and committed before the first retrieval run on this page set. A rule changed after a
+result is seen is labelled so, and what it produces is exploratory.
+
+- **Text sources:** the ground-truth text (`data/pages/text`, the ceiling) and Tesseract's text
+  (the `hyp` rows of the committed results file above; no new OCR run). Both get the same NFC and
+  whitespace normalisation as the CER run.
+- **Index:** all 50 pages (40 held-out and 10 dev, the dev pages as distractors) as one corpus,
+  chunked by `book_rag.chunking.chunk_book` at the app's defaults (1,200 characters, 150 overlap),
+  each page on its own, so no chunk crosses a page.
+- **Questions:** the 40 in `experiments/pages/questions.jsonl`, one per held-out page.
+- **Harness:** [experiments/book-testset/bench.py](../../experiments/book-testset/bench.py), unchanged,
+  run through [experiments/pages/hit_at_k.py](../../experiments/pages/hit_at_k.py): bge-m3 (fp32),
+  BM25, reciprocal rank fusion (k = 60, 30 candidates per list), and bge-reranker-v2-m3 over the
+  top 20.
+- **Metric:** Hit@5 and Hit@1, where a hit is any chunk of the question's page in the top k.
+- **Primary arm:** bge-m3 + BM25 fusion without the reranker, because the app's default is
+  `RERANKER_PROVIDER=none`. The reranker, bge-m3 alone and BM25 alone are secondary and do not
+  decide the verdict.
+- **Intervals:** 95% percentile bootstrap, 10,000 resamples, seed 273. The headline resamples the
+  10 books, as for CER; resampling the 40 questions is reported beside it. The difference
+  Tesseract minus ground truth is paired by question.
+- **Target rule** (from [the brief](../design/brief-image-pages.md#measurements)): on the primary arm,
+  Hit@5 of Tesseract's text minus Hit@5 of the ground truth is at least -0.10 (point estimate) to
+  pass. If it passes but the book-resampled interval reaches below -0.10, the result says so.
+  Hit@1 has no target.
+
 ## Not done
 
 VLM reader and Hit@5 on the 40 questions (`experiments/pages/questions.jsonl`): not run. No Kaggle
