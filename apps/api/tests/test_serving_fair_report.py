@@ -76,3 +76,31 @@ def test_invalid_reasons_flag_cache_hits_and_different_input() -> None:
     assert len(cached) == 1 and "cache" in cached[0]
     other = report.invalid_reasons(clean, {0: _record(5, prompt=101)}, "a", "b")
     assert len(other) == 1 and "same input" in other[0]
+
+
+def test_report_survives_an_arm_whose_requests_all_failed(tmp_path: Path) -> None:
+    for arm in ("a", "b"):
+        for r in report.ROUNDS:
+            failed = arm == "a"
+            rows = [
+                {
+                    "concurrency": c,
+                    "index": 0,
+                    "error": failed,
+                    "output_tokens": 0 if failed else 5,
+                    "prompt_tokens": None if failed else 100,
+                    "t_first_token": None if failed else 0.1,
+                    "t_total": None if failed else 0.2,
+                }
+                for c in report.LEVELS
+            ]
+            levels = [
+                {"concurrency": c, "aggregate_tps": 0.0, "output_tokens": 0, "peak_vram_mib": 1}
+                for c in report.LEVELS
+            ]
+            text = "".join(json.dumps(x) + "\n" for x in rows)
+            (tmp_path / f"{arm}-r{r}.jsonl").write_text(text, encoding="utf-8")
+            summary = json.dumps({"levels": levels})
+            (tmp_path / f"{arm}-r{r}-summary.json").write_text(summary, encoding="utf-8")
+    lines = "\n".join(report.report_pair(tmp_path, "a", "b"))
+    assert "INVALID" in lines and "failed requests" in lines and "better" not in lines

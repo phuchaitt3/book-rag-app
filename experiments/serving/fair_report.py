@@ -109,6 +109,8 @@ def load(folder: Path, arm: str, rnd: int) -> tuple[dict[int, Records], dict[int
 
 
 def fmt(values: list[float]) -> str:
+    if any(v is None for v in values):
+        return "-"
     med = statistics.median(values)
     digits = 2 if med < 20 else 1
     return f"{med:.{digits}f} ({min(values):.{digits}f}-{max(values):.{digits}f})"
@@ -139,7 +141,8 @@ def report_pair(folder: Path, name_a: str, name_b: str) -> list[str]:
             a_values = [f[key] for f in figures[name_a]]
             b_values = [f[key] for f in figures[name_b]]
             if any(v is None for v in a_values + b_values):
-                lines.append(f"| {level} | {title} | - | - | not measured: too few matched |")
+                missing = "not measured: too few matched or no answers"
+                lines.append(f"| {level} | {title} | - | - | {missing} |")
                 continue
             result = "invalid" if reasons else verdict(a_values, b_values, higher, name_a, name_b)
             lines.append(f"| {level} | {title} | {fmt(a_values)} | {fmt(b_values)} | {result} |")
