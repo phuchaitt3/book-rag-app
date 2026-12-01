@@ -1,5 +1,7 @@
 # Results for the multi-chunk question set (issue #183)
 
+> **Do not cite the Recall@k, Hit@k or All@k figures below** (owner decision 2026-11-29, [#183](https://github.com/phuchaitt3/book-rag-app/issues/183)). The 30-question set they come from is being replaced: its questions bundle unrelated facts, and at least one is ambiguous and not carried by its own evidence. The text stays as history.
+
 Rules: [PREREG-183.md](PREREG-183.md). Questions: [questions.multi.jsonl](questions.multi.jsonl), written by Claude (Sonnet 5.5) in the worker's session. Scoring: `multichunk.py score`, 2,000 paired bootstrap resamples, seed 183. Run on a CPU, 2026-11-24; BM25 only.
 
 **What was done.** 30 questions from spans of 2 chunks (12 questions), 3 chunks (14) and 4 chunks (4). That is 11% of the 268 scored questions of the checked single-sentence set and this one together , so the set is small. Gold is one group per required chunk: 1.12 chunks per group on average (the source chunk plus its overlap copies).
