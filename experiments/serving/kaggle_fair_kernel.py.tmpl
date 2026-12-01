@@ -31,9 +31,10 @@ sys.path.insert(0, str(B))
 import concurrency_bench as bench_lib
 
 ENV = {**os.environ, "CUDA_VISIBLE_DEVICES": "0"}
-# The V1 engine's XFormers backend. Unset, vLLM 0.10.2 picks FlexAttention on a T4, which ran out
-# of memory with the AWQ weights and compiled while serving (smoke run 1, #339).
-ENV["VLLM_ATTENTION_BACKEND"] = "XFORMERS_VLLM_V1"
+# The V1 engine's Triton backend. Unset, vLLM 0.10.2 picks FlexAttention on a T4, which ran out of
+# memory with the AWQ weights and compiled while serving (smoke run 1, #339); its XFormers backend
+# has no kernel for V1's paged attention on a T4 and failed every request (smoke run 2).
+ENV["VLLM_ATTENTION_BACKEND"] = "TRITON_ATTN_VLLM_V1"
 
 
 def sh(cmd, **kw):
@@ -143,7 +144,7 @@ def setup_ollama():
 
 # Lines of a server log that show the engine, attention backend, quantization kernel and cache.
 EVIDENCE = re.compile(
-    r"LLM engine|attention backend|Attention|FlashInfer|XFORMERS|Marlin|AWQ|enable_prefix_caching|"
+    r"LLM engine|attention backend|Using .* backend|Attention|FlashInfer|XFORMERS|Marlin|AWQ|enable_prefix_caching|"
     r"enable_chunked_prefill|[Pp]refix [Cc]ach|[Cc]hunked [Pp]refill|Maximum concurrency|"
     r"KV cache|kv_unified|n_slots|n_ctx_slot|flash_attn|offloaded|prompt eval time|"
     r"cached n_tokens|LCP similarity|cache reuse|WARNING"

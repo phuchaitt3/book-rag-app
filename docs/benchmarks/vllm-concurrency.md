@@ -271,6 +271,8 @@ One model size, one GPU class (T4, which gives vLLM neither bf16 nor FlashAttent
 
 - **2026-12-01, smoke run 1** (commit `54626fb`, 8 prompts, not a result). vLLM ran its V1 engine. With `VLLM_ATTENTION_BACKEND` unset it chose FlexAttention for the T4: `vllm-awq` ran out of GPU memory on its first request and failed all 8, and `vllm-fp16` compiled while serving (8 tokens/s on the 8 prompts, against 36 for `ollama-fp16`). **Change:** the backend is now `XFORMERS_VLLM_V1`, V1's backend for XFormers. This replaces "unset" in the control of confound 2; everything else stands, the expectation included.
 <!-- numcheck: ok: a smoke run of 8 prompts, named as such, not a result -->
+- **2026-12-02, smoke run 2** (commit `512faec`, 8 prompts, not a result; files `experiments/serving/results/fair-smoke2-*`). With `XFORMERS_VLLM_V1` both vLLM arms failed all 8 requests: XFormers has no kernel on a T4 for the attention mask V1's paged cache uses, and the engine stopped at the first request. Both Ollama arms passed. **Change:** the backend is now `TRITON_ATTN_VLLM_V1`, V1's own Triton kernels. Later vLLM releases are reported to use it by default on pre-FlashAttention-2 cards ([vLLM issue 25528](https://github.com/vllm-project/vllm/issues/25528); not checked here). It replaces the XFormers backend in the control of confound 2; everything else stands, the expectation included.
+<!-- numcheck: ok: a smoke run of 8 prompts, named as such, not a result -->
 
 ### Smoke evidence (run 1, 2026-12-01; 8 prompts, not a result)
 

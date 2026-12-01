@@ -1,0 +1,45 @@
+{
+  "label": "vllm-fp16-r1",
+  "model": "qwen",
+  "server": "vLLM 0.10.2 2.8.0+cu128; Qwen/Qwen2.5-0.5B-Instruct; --dtype half --max-model-len 8192 --gpu-memory-utilization 0.85 --max-num-seqs 16 --generation-config vllm --enable-prompt-tokens-details",
+  "prompts": 8,
+  "max_tokens": 256,
+  "warmup": 4,
+  "temperature": 0,
+  "nonce": "339-r1",
+  "when": "2026-12-01T14:29:45+00:00",
+  "levels": [
+    {
+      "concurrency": 4,
+      "requests": 8,
+      "errors": 8,
+      "wall_s": 0.022032657999943694,
+      "output_tokens": 0,
+      "aggregate_tps": 0.0,
+      "t_first_token": {
+        "n": 0,
+        "p50": null,
+        "p50_ci95": null,
+        "p95": null,
+        "p95_ci95": null
+      },
+      "t_total": {
+        "n": 0,
+        "p50": null,
+        "p50_ci95": null,
+        "p95": null,
+        "p95_ci95": null
+      },
+      "decode_tps": {
+        "n": 0,
+        "p50": null,
+        "p50_ci95": null,
+        "p95": null,
+        "p95_ci95": null
+      },
+      "peak_vram_mib": 12851,
+      "prompt_tokens": null,
+      "cached_tokens": null
+    }
+  ]
+}
