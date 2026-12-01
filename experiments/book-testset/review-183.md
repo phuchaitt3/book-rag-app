@@ -153,6 +153,7 @@ The reviewer is the model that wrote the questions (Claude, Sonnet 5.5), so this
 - **Evidence extended** so the quote names its subject: n18, n22, n27, n56, n59, n64, n66, n68, n69, n89, n94.
 - **Gold added** (other chunks that state a part, found by term search of the book, not by a retriever): n0, n5, n24, n32, n74.
 - **Reworded** to remove an ambiguity, or a wording that let one passage answer alone: n6, n41, n53, n74, n83, n94.
+- **Narrowed** (the question needs only two of the span's passages; the third adds nothing it asks): n22 (chunk 296 left out); n42 (chunk 243 left out); n56 (chunk 253 left out); n59 (chunk 24 left out); n69 (chunk 316 left out).
 - **Relabelled** `bridge`: n6, n27, n36, n41, n52, n53, n56, n68, n79, n85, n94.
 
 ## Spans
