@@ -9,10 +9,13 @@ refuses code identical to an active version. `status` and `wait` also ask it abo
 which `kaggle kernels status` does not show. Without the guard, nothing is pushed.
 
 Kernels are *generated*: a bundle of repository files (zip, base64) is embedded in a script
-template, so a kernel needs no Kaggle dataset. Two kernels exist today:
+template, so a kernel needs no Kaggle dataset. The kernels:
 
     serving  experiments/serving/kaggle_kernel.py.tmpl: vLLM (AWQ) and Ollama on one T4,
              concurrency benchmark of `experiments/serving/concurrency_bench.py`
+    fair-smoke, fair
+             experiments/serving/kaggle_fair_kernel.py.tmpl: the controlled comparison (#339);
+             build `fair-smoke` with `--limit 8`
 
 Usage (from the repository root)::
 
@@ -70,6 +73,19 @@ KERNELS: dict[str, dict] = {
             "__VLLM_MODEL__": "Qwen/Qwen2.5-0.5B-Instruct-AWQ",
             "__OLLAMA_MODEL__": "qwen2.5:0.5b-instruct",
         },
+    },
+    # vLLM against Ollama with the known confounds controlled (#339).
+    **{
+        name: {
+            **SERVING,
+            "template": ROOT / "experiments" / "serving" / "kaggle_fair_kernel.py.tmpl",
+            "slug": slug,
+            "vars": {"__MODE__": mode},
+        }
+        for name, slug, mode in (
+            ("fair-smoke", "book-rag-fair-serving-smoke", "smoke"),
+            ("fair", "book-rag-fair-serving", "full"),
+        )
     },
 }
 FINAL_STATES = ("complete", "error", "cancel")

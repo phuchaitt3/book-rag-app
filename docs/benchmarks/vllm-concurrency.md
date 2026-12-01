@@ -202,3 +202,67 @@ Raw data in [experiments/serving/results/](../../experiments/serving/results/): 
 ## What this means for the app
 
 The app ships `qwen2.5:0.5b-instruct` on Ollama. On this evidence (n = 208 questions per level, one T4) there is no throughput reason to move it to vLLM: vLLM did not do better under load, and it reserved about 13.8 GiB of the card against Ollama's 2.2 GiB (its reservation is a setting, not a need).
+
+## Correction, 2026-12-01: two statements about the #245 runs
+
+Added for #339; the figures above are unchanged.
+
+- **V0 engine.** The limit "The kernel sets `VLLM_ATTENTION_BACKEND=XFORMERS` for the Turing card" names the wrong cause. What put vLLM on its V0 engine was the backend name the kernel chose: `XFORMERS` is not a V1 backend name. The card did not require it (read from the vLLM 0.10.2 source; the smoke run below tests it on a T4).
+- **A confound the runs did not list: repetition penalty.** Both model repositories on Hugging Face ship `repetition_penalty` 1.1 in `generation_config.json`, which vLLM applies unless told not to. Ollama 0.40.13 defaults to 1.0. So in the #245 runs the two arms did not decode the same way, which may explain part of the difference in output length.
+
+## Fair comparison: pre-registration, 2026-12-01 (#339)
+
+Written before any run of the `fair` kernel. A change after the first full-run result is a dated note and makes the figures it touches exploratory. Changes forced by the smoke runs, before any full run, are dated notes too.
+
+### Question
+
+With the known confounds controlled, does vLLM serve the app's model size (Qwen2.5-0.5B-Instruct) faster than Ollama at 1, 4 and 16 requests in flight on one T4?
+
+### Arms
+
+| Pair | vLLM 0.10.2 | Ollama 0.40.13 |
+|---|---|---|
+| quantized (the primary pair: what each server would ship) | `Qwen/Qwen2.5-0.5B-Instruct-AWQ` (`vllm-awq`) | `qwen2.5:0.5b-instruct`, Q4_K_M, the shipped model (`ollama-q4km`) |
+| 16-bit (equal weights) | `Qwen/Qwen2.5-0.5B-Instruct`, `--dtype half` (`vllm-fp16`) | `qwen2.5:0.5b-instruct-fp16` (`ollama-fp16`) |
+
+### Made equal
+
+| Confound | Control | How it is checked |
+|---|---|---|
+| 1. Prompt caching | every request, warm-ups included, starts with its own line (16 hex characters from round, level and prompt index), the same line in all arms | cached prompt tokens, as each server reports them per request; a probe that sends one prompt twice without the line, as a positive control |
+| 2. vLLM engine | `VLLM_ATTENTION_BACKEND` unset, so vLLM keeps V1 | server log |
+| 3. AWQ kernel on a T4 | not controllable for `vllm-awq`; absent from the 16-bit pair | server log |
+| 4. Unequal weights | not controllable for the quantized pair; the 16-bit pair uses the same published weights, converted by each project | model files and revisions recorded |
+| 5. Unequal output lengths | Ollama's API cannot ignore the end-of-answer token, so lengths are not forced: total latency is judged only on prompts both arms answered with lengths within 10% (of the longer), per round; the other metrics are rates or first-token times | matched count reported per round; fewer than 50 matched means "not measured" |
+| 6. Repetition penalty | vLLM runs with `--generation-config vllm`, so no penalty in either server | flags recorded in the summary files |
+| Input | same 208 prompts, same client, `max_tokens` 256, temperature 0 | prompt token count equal per request between the two arms of a pair |
+| Concurrency and context | 16 slots (`--max-num-seqs 16`, `OLLAMA_NUM_PARALLEL=16`), 8,192 tokens | server log |
+<!-- numcheck: ok: settings and thresholds fixed before the run, not measured figures -->
+
+### Procedure
+
+One kernel on one T4, one server running at a time, the card emptied between servers. Smoke first (`fair-smoke`: 8 prompts, 4 in flight, one round, plus the cache probe), until the checks above pass. Then the full run (`fair`): three rounds of all four arms at 1, 4 and 16 in flight, 208 prompts per level, arm order reversed in the second round, the server restarted for each arm and round, 4 uncounted warm-up requests.
+<!-- numcheck: ok: the planned design, not measured figures -->
+
+### Metrics
+
+Per pair and level: time to first token (p50, p95), total latency on matched prompts (p50, p95), decode tokens/s per request (median), aggregate output tokens/s, each computed per round. Descriptive only: total latency on all prompts, output tokens, peak GPU memory (whole card).
+
+### Rule
+
+- A metric differs when all three rounds of one arm lie beyond all three of the other **and** the medians differ by at least 20% of the larger one. Otherwise: no clear difference. `experiments/serving/fair_report.py` applies the rule.
+- A pair and level is **invalid** (no verdict) if any request fails, if either arm takes more than 2% of its prompt tokens from cache, or if the two arms did not receive the same prompt token counts.
+- The whole run does not count if the vLLM log shows the V0 engine.
+- **What the result changes:** the app stays on Ollama unless, in the quantized pair at 16 in flight, vLLM is better on aggregate output tokens/s. If it is, an issue is opened to weigh moving (answer quality and memory still unmeasured here); this run alone does not move the app.
+<!-- numcheck: ok: thresholds of a decision rule fixed before the run, not measured figures -->
+
+### Expectation, so it can be wrong
+
+- Quantized pair: Ollama's large lead at 16 in flight (the #245 run) shrinks to "no clear difference" on aggregate output tokens/s; vLLM keeps the lower time to first token at 1 in flight, and Ollama the higher decode rate there.
+- 16-bit pair: vLLM is better on aggregate output tokens/s at 16 in flight.
+<!-- numcheck: ok: an expectation stated before the run -->
+
+### Remaining limits, whatever the result
+
+One model size, one GPU class (T4, which gives vLLM neither bf16 nor FlashAttention 2), the quantized pair has two quantization formats and an older AWQ kernel, answer lengths are matched by selection and not forced (the matched prompts lean towards short answers), three rounds give no interval narrower than their range, a free shared Kaggle host, memory is set differently (vLLM reserves 85% of the card; Ollama sizes its own), and answer quality is not graded.
+<!-- numcheck: ok: a setting, not a measured figure -->
