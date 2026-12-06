@@ -1,9 +1,14 @@
 # Image-page readers on the #271 page set (#273): PROVISIONAL
 
 Status: **partly checked.** The owner approved the page set's licence basis and checked 3 of the 50
-pages against their images and 10 of the 40 questions (2026-11-27, #288); no correction was needed.
-The other pages are as proofread on Wikisource and cleaned by the script. Say so wherever a number
-from this page set is cited.
+pages against their images (b00p017, b01p040, b04p016; 2026-11-27, comment on #288); no correction
+was needed. The spot-check stays at 3 pages (owner's decision, 2026-12-06, on #271). The other pages
+are as proofread on Wikisource and cleaned by the script. Of the 40 questions the owner checked a
+random 10 against the page text, not the image (`experiments/pages/README.md`; confirmed by the
+owner in chat, 2026-12-06), and the other 30 are not checked. The owner's wording for the label
+predates that check and stays as set on #271 (2026-11-19). Say so wherever a number from this page
+set is cited: "provisional: ground truth spot-checked on 3 of 50 pages; questions not
+owner-reviewed". The CER figures below do not use the questions.
 
 ## Tesseract (vie+eng, 300 dpi setting, tessdata_fast 4.1.0), CPU only
 
@@ -78,6 +83,87 @@ Reporting: held-out micro CER with a 95% bootstrap interval resampling the 10 bo
 because pages of one book are not independent; the same interval for Tesseract; and the paired
 difference. A diacritic-stripped CER is reported beside the full one, as the brief asks. The set
 holds only Vietnamese prints of 1910 to 1925, not the brief's mix of layouts and languages.
+
+### Settings of the screen (added 2026-11-28, before any VLM output existed)
+
+- Model `Qwen/Qwen2.5-VL-3B-Instruct` at revision `66285546d2b821cf421d4f5eb2576359d3770cd3`,
+  `transformers` 4.51.3, float16, greedy decoding, at most 3000 new tokens a page
+  (`experiments/pages/kaggle_reader.py.tmpl`).
+- Four configurations (`experiments/pages/reader_config.json`): an English or a Vietnamese prompt,
+  and `max_pixels` of 1280 or 2560 patches of 28 x 28. All four run on the 10 dev pages only.
+- Selection rule: the lowest dev micro CER; if others are within 0.002 of it, the smaller image
+  size, then the English prompt. A page the model fails on counts as an empty transcription.
+- Only the chosen configuration then runs on the 40 held-out pages, once. Scoring:
+  `experiments/pages/vlm_score.py`.
+- Kernel runs: `python scripts/kaggle_run.py build reader --prompts <manifest of one split>`, then
+  `push reader` and `wait reader`.
+
+The daytime-ask note in item 1 does not apply to a self-drive run (free quota).
+
+## VLM screen: choice on the dev pages (2026-11-28, before any held-out run)
+
+Kaggle T4, repository commit `3180e12`, no page failed or reached the token limit. Dev pages
+(n = 10), micro CER; raw outputs in `experiments/pages/results/vlm-dev/`.
+
+| Configuration | Micro CER (n = 10) | Without diacritics (n = 10) | Median seconds per page (n = 10) |
+|---|---|---|---|
+| en-1280 | 0.053 | 0.032 | 22.6 |
+| en-2560 | 0.037 | 0.020 | 28.2 |
+| vi-1280 | 0.164 | 0.144 | 21.0 |
+| vi-2560 | 0.156 | 0.140 | 25.5 |
+
+Tesseract on the same pages: 0.104 (n = 10). **Chosen by the rule above: en-2560** (no other
+configuration is within 0.002). These dev figures chose the configuration, so they are not a
+measure of its quality; the held-out pages are.
+
+## VLM screen: held-out pages (2026-12-06, one run of the chosen configuration)
+
+*Every figure in this section is provisional: ground truth spot-checked on 3 of 50 pages;
+questions not owner-reviewed.*
+
+Qwen2.5-VL-3B-Instruct, configuration en-2560, on the 40 held-out pages. Kaggle T4, started by hand
+in the notebook editor (the manual route); repository commit `ea99a25`, settings as in "Settings of
+the screen" above (revision `66285546...`, float16, greedy, at most 3000 new tokens). Raw outputs,
+environment and scores: `experiments/pages/results/vlm-heldout/`. Scored with
+`experiments/pages/vlm_score.py`, which reports Tesseract's text against the same reference.
+
+| Held-out, n = 40 pages in 10 books | Micro CER | 95% interval (10 books, seed 273) |
+|---|---|---|
+| Qwen2.5-VL-3B, en-2560 | 0.044 | 0.036 to 0.053 |
+| Tesseract (same pages) | 0.113 | 0.085 to 0.150 |
+| Difference, VLM minus Tesseract | -0.069 | -0.103 to -0.044 |
+| Qwen2.5-VL-3B without diacritics | 0.032 | not computed |
+
+*(provisional: ground truth spot-checked on 3 of 50 pages; questions not owner-reviewed)*
+
+- Mean per-page CER is 0.046 (provisional, as above). By page: 5 below 0.02, 22 from 0.02 to 0.05,
+  11 from 0.05 to 0.10, 2 from 0.10 to 0.30, none above 0.30. The worst page is b03p050 (0.150;
+  Tesseract 0.219). The VLM has the lower CER on 38 of the 40 pages (provisional).
+- No page failed, none was empty and none reached the 3000-token limit (at most 725 new tokens).
+  Median 23.9 seconds a page (dev screen: 28.2) and peak VRAM 8228 MiB on the T4 (provisional
+  figures, one run).
+- Which pages the VLM got wrong, and whether any wrong text is invented rather than misread, is not
+  examined: that is the hallucination check, step 4 of the plan, not run.
+
+Reading against the plan's gate (step 2: held-out micro CER at most 0.05), which is the brief's
+reader target (CER at most 0.05 on the Vietnamese pages). That 0.05 is a target the brief fixed on
+2026-11-15 "before any data" (`docs/design/brief-image-pages.md`, "Metrics and thresholds"); the
+brief cites no source or measurement for the value, so it is a choice, not a finding. Against it,
+the point estimate, 0.044, is below 0.05 but the interval's upper end, 0.053, is not (provisional).
+On this evidence the screen does not rule the VLM out and does not settle that it meets the target.
+Tesseract's whole interval, 0.085 to 0.150, is above 0.05 (provisional). The comparison with
+Tesseract does not depend on the 0.05.
+
+Limits of this result:
+
+- It is the full-precision `transformers` model on a Kaggle T4, not the 4-bit Ollama model the app
+  would serve. It says what the model can read, not what the app will do.
+- Ten books is a small sample for the interval, and the set is Vietnamese prints of 1910 to 1925.
+- The configuration was chosen on 10 dev pages and run once on the held-out pages; there was no
+  second look at the held-out result to choose anything.
+- The notebook's summary cell failed after the reader cell finished (a bug in the throwaway
+  notebook, since fixed in the shared adapter). The two result files were downloaded by hand from
+  the kernel's output panel, so there is no result zip.
 
 ## Retrieval on the 40 questions (#340): fixed before any result
 
@@ -157,5 +243,10 @@ uv run python experiments/pages/hit_at_k.py score <work> experiments/pages/resul
 
 ## Not done
 
-The VLM reader: not run, so its text has no row in the table above. No Kaggle runner for the
-reader exists yet.
+Tracked in #273 (plan steps 2 to 4, not started):
+
+- The Ollama 4-bit run of the VLM on this laptop (CER on the 40 held-out pages, seconds per page,
+  peak VRAM and RAM).
+- Hit@5 on the 40 questions for the VLM's text, which has no row in the retrieval table above.
+- The hallucination check: the owner reads 10 VLM outputs against their images and counts invented
+  lines.
