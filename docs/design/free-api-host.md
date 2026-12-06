@@ -1,6 +1,6 @@
 # Brief: a free API host with no card
 
-**Needed for:** [#305](https://github.com/phuchaitt3/book-rag-app/issues/305), which re-plans [#23](https://github.com/phuchaitt3/book-rag-app/issues/23)   **Status:** draft; recommendation below, owner decides on #23. Nothing is deployed. Vendor facts checked 2026-11-24 on the pages linked; free tiers change often, so recheck before the deploy.
+**Needed for:** [#305](https://github.com/phuchaitt3/book-rag-app/issues/305), which re-plans [#23](https://github.com/phuchaitt3/book-rag-app/issues/23)   **Status:** draft; recommendation below, owner decides on #23. Nothing is deployed. Vendor facts checked 2026-11-24 on the pages linked; free tiers change often, so recheck before the deploy. **Open until:** [#23](https://github.com/phuchaitt3/book-rag-app/issues/23)
 
 ## Problem
 
