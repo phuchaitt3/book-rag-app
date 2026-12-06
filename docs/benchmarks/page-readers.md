@@ -3,9 +3,12 @@
 Status: **partly checked.** The owner approved the page set's licence basis and checked 3 of the 50
 pages against their images (b00p017, b01p040, b04p016; 2026-11-27, comment on #288); no correction
 was needed. The spot-check stays at 3 pages (owner's decision, 2026-12-06, on #271). The other pages
-are as proofread on Wikisource and cleaned by the script. The 40 questions are not owner-reviewed
-(owner's decision, 2026-11-19, on #271). Say so wherever a number from this page set is cited:
-"provisional: ground truth spot-checked on 3 of 50 pages; questions not owner-reviewed".
+are as proofread on Wikisource and cleaned by the script. Of the 40 questions the owner checked a
+random 10 against the page text, not the image (`experiments/pages/README.md`; confirmed by the
+owner in chat, 2026-12-06), and the other 30 are not checked. The owner's wording for the label
+predates that check and stays as set on #271 (2026-11-19). Say so wherever a number from this page
+set is cited: "provisional: ground truth spot-checked on 3 of 50 pages; questions not
+owner-reviewed". The CER figures below do not use the questions.
 
 ## Tesseract (vie+eng, 300 dpi setting, tessdata_fast 4.1.0), CPU only
 
