@@ -316,3 +316,47 @@ on the 40 pages (the brief's rule) and its Hit@5 on the 40 questions is not belo
 **What this cannot show:** the app renders pages at 300 DPI, while these runs use the set's JPEGs
 (960 to 1920 px wide); ten books of 1910 to 1925 prints; invented text shorter than the flagged
 length is not seen.
+
+### Invented-text check, tried before any candidate ran (2026-12-07)
+
+`experiments/pages/invented_text.py`, tested on the committed Tesseract output and on planted lines.
+No model of this screen had been pulled or run.
+
+**Rule (b), reading used.** "Occurs more often in the output than in the ground truth", taken
+literally, includes a phrase that occurs once in the output and never in the ground truth, so one
+misread word flags it: on the Tesseract output that flags all 40 held-out pages and 5,519 of 12,211
+words at length 5. The script reads (b) as repeated text: the phrase occurs **at least twice** in
+the output and more often than in the ground truth.
+
+**Flags on Tesseract's held-out output** (n = 40 pages, 12,211 output words). Read from the text
+alone, not against the images, the spans at length 5 are running heads with page numbers, which the
+ground truth leaves out, and garbled characters; none looks invented.
+
+| Length | Pages flagged | Spans | Words flagged |
+|---|---|---|---|
+| 3 | 33 | 69 | 362 |
+| 4 | 24 | 42 | 281 |
+| **5** | **14** | **18** | **185** |
+| 6 | 9 | 11 | 150 |
+| 8 | 4 | 5 | 112 |
+
+**Planted lines found** at length 5 (one line per page, n = 50 pages; found = at least half of its
+words flagged; "added" is text from another book, "repeated" is text of the same page again):
+
+| Planted into | Kind | 3 words | 4 words | 5 words | 6 words | 8 words | 12 words |
+|---|---|---|---|---|---|---|---|
+| Ground truth | added | 0 | 0 | 50 | 50 | 50 | 50 |
+| Ground truth | repeated | 0 | 1 | 50 | 49 | 50 | 49 |
+| Tesseract output | added | 1 | 7 | 50 | 49 | 50 | 50 |
+| Tesseract output | repeated | 4 | 6 | 48 | 47 | 47 | 47 |
+
+**The length stays 5.** Length 4 would add 10 held-out pages to read on this output; length 6 misses
+5-word lines. Invented text of 4 words or fewer is mostly not seen. Planting into the ground truth
+is nearly certain to succeed by construction, so the Tesseract rows are the harder test; both use
+real Vietnamese from these books, not text a model made up.
+
+```
+python experiments/pages/invented_text.py flag data/pages experiments/pages/results/tesseract-vie-eng-UNCHECKED.json <out.json>
+python experiments/pages/invented_text.py plant data/pages
+python experiments/pages/invented_text.py plant data/pages --base experiments/pages/results/tesseract-vie-eng-UNCHECKED.json
+```
