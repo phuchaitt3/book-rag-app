@@ -82,6 +82,33 @@ Absolute Hit@1 at w = 0.5 is 63.9% (blind) and 70.7% (seen) for RRF alone, 85.1%
 - **Unanswerable questions lack variety and were not checked:** all 25 ask about later archaeology, because the prompt's first example steered them there. They are not used here; a later answer-quality test needs a more varied set.
 - **BM25, not Postgres full-text,** as in the ViQuAD note. One run, one seed.
 
-## Multi-chunk questions (#183, partial)
+## Multi-chunk questions (#183, LLM-reviewed only)
+
+40 questions that each need 2 or 3 passages combined (16 comparison, 11 bridge, 7 cause and effect, 6 summary), written by Claude and reviewed by the same model: **the owner's check has not been done, so every figure here is LLM-reviewed only.** Set and rules: [questions.multi.jsonl](../../experiments/book-testset/questions.multi.jsonl), [PREREG-183.md](../../experiments/book-testset/PREREG-183.md) section 5. All figures, including the exploratory ones: [RESULTS-183.md](../../experiments/book-testset/RESULTS-183.md). Run on one Kaggle T4, fp32; its rerun of the single-sentence sets matches the table above to one decimal in Hit@1 and Hit@5.
+
+Recall@5 is the share of required passages found in the top 5; Hit@5 is the share of questions with at least one. Percent, 95% CI.
+
+| Arm (LLM-reviewed only) | Design | Recall@5 | Hit@5 |
+|---|---|---|---|
+| 2 | distiluse, chunk index | 3.8 (0.0–8.8) | 7.5 (0.0–17.5) |
+| 3 | bge-m3, chunk index | 65.4 (53.8–76.2) | 85.0 (72.5–95.0) |
+| — | BM25 alone (reference) | 66.2 (55.0–76.2) | 87.5 (77.5–97.5) |
+| 4 | v2: bge-m3 + BM25, RRF k=60 | 74.2 (64.2–82.5) | 95.0 (87.5–100) |
+| 5 | arm 4 + bge-reranker-v2-m3, top 20 | **91.2 (85.0–96.2)** | **100** |
+
+| Paired difference (LLM-reviewed only) | Recall@5 | Hit@5 |
+|---|---|---|
+| Arm 4 − arm 3 | +8.8 (2.5 to 16.2) | +10.0 (2.5 to 20.0) |
+| Arm 4 − BM25 alone | +7.9 (−4.6 to 19.6) | +7.5 (−5.0 to 20.0) |
+| Arm 5 − arm 4 | +17.1 (10.0 to 26.2) | +5.0 (0.0 to 12.5) |
+
+- **The arms rank as on the single-sentence sets** (5, 4, BM25, 3, 2, the blind set's Hit@5 order); BM25 and bge-m3 are too close here to order.
+- **Finding one passage is not finding them all:** arm 4 has Hit@5 95.0% but all required passages in the top 5 for 52.5% of questions (LLM-reviewed only).
+- **Without the 11 bridge questions** (exploratory, 29 questions, LLM-reviewed only), Recall@5 is 64.4, 65.5, 74.7 and 89.7 for arm 3, BM25, arm 4 and arm 5, in the same order.
+- **Limits:** one book, one writer that is also the reviewer, 40 questions, no closed-book filter. No design decision follows from this run.
+
+### The first multi-chunk set (history)
+
+> **Do not cite the Recall@k, Hit@k or All@k figures in this section** (owner decision 2026-11-29, [#183](https://github.com/phuchaitt3/book-rag-app/issues/183)). The 30-question set they come from is being replaced: its questions bundle unrelated facts, and at least one is ambiguous and not carried by its own evidence. The paragraph below stays as history.
 
 30 questions that each need 2 to 4 distinct chunks ([questions.multi.jsonl](../../experiments/book-testset/questions.multi.jsonl), rules in [PREREG-183.md](../../experiments/book-testset/PREREG-183.md), full figures in [RESULTS-183.md](../../experiments/book-testset/RESULTS-183.md)). Recall@k counts a required chunk as found if any of its overlap copies is in the top k. **Only BM25 alone has been run** (CPU); bge-m3, fusion and the reranker are not, so how the arms rank on this set is **not yet known**. BM25: Recall@5 **68.9%** (95% CI 58.9-78.6), Hit@5 96.7% (90.0-100), all required chunks in the top 5 for 36.7% (20.0-53.3). Hit@5 alone would have hidden most of that gap. The questions were written with the chunks in view and overlap their span's words by 0.90, so they favour keyword search; the set is small and has had no human check.

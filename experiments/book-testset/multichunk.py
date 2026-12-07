@@ -1,17 +1,20 @@
 """Multi-chunk question set (issue #183): span draw, gold building, Recall@k scoring.
 
-Rules are pre-registered in PREREG-183.md and are not changed after results. Subcommands
-(run from the repository root, after `fetch_book.py`, with `uv run python -I`):
+Rules are pre-registered in PREREG-183.md (section 5 for the rewritten set) and are not changed
+after results. Subcommands (run from the repository root, after `fetch_book.py`, with
+`uv run python -I`):
 
-  spans                    draw the 60 candidate spans (seed 183) into data/multi/spans.json
+  spans                    draw the candidate spans (seed 1830) into data/multi/spans.json
   show A B                 print the chunks of candidate spans A..B-1 for the writer
   build FILE               turn the written questions in FILE into questions.multi.jsonl
   check                    leakage guard and word overlap for questions.multi.jsonl
-  control [FLAGS]          print the control sample of unflagged questions (seed 183)
-  score [RANKINGS]         Recall@k, Hit@k, All@k with bootstrap intervals; with no file it
-                           ranks with BM25 alone (CPU only) and with a random floor
+  control [FLAGS]          print the control sample of unflagged questions (seed 1830)
+  score [RANKINGS]         Recall@k, Hit@k, All@k with bootstrap intervals and the paired
+                           differences, then the exploratory figures (BM25 against bge-m3, and
+                           without the bridge questions); with no file it ranks with BM25 alone
+                           and a random floor
 
-A rankings file is JSON, {question id: [chunk ids, best first]}, so any arm can be scored.
+A rankings file is JSON, {arm: {question id: [chunk ids, best first]}}, so any arm can be scored.
 """
 
 from __future__ import annotations
@@ -33,14 +36,23 @@ HERE = Path(__file__).parent
 DATA = HERE / "data"
 MULTI = DATA / "multi"
 OUT = HERE / "questions.multi.jsonl"
-SEED = 183
-N_SPANS = 60
-SIZES = [2] * 12 + [3] * 12 + [4] * 6  # per 30 spans, repeated for the 60 candidates
+SEED = 183  # bootstrap resamples and the random floor
+SPAN_SEED = 1830
+N_SPANS = 150
+SIZES = [2] * 6 + [3] * 3 + [4]
+NAME_DF = (2, 8)  # a name must occur in this many eligible chunks
 MIN_CHARS = 300
 MIN_GAP = 2
+TYPES = ("compare", "cause", "summary", "bridge")
+PRIMARY = (
+    ("4_bge_m3_bm25_rrf", "3_bge_m3_chunks"),
+    ("4_bge_m3_bm25_rrf", "bm25_only"),
+    ("5_rrf_plus_bge_reranker_top20", "4_bge_m3_bm25_rrf"),
+)
 N_BOOT = 2000
 KS = (1, 5, 10)
 TOKEN = re.compile(r"\w+", re.UNICODE)
+WORD = re.compile(r"\w+(?:-\w+)*|[^\w\s]", re.UNICODE)
 
 
 def tokens(text: str) -> list[str]:
@@ -59,27 +71,45 @@ def load(path: Path) -> list[dict[str, Any]]:
 # ---------------------------------------------------------------- spans
 
 
-def draw_spans(chunks: list[dict[str, Any]], seed: int = SEED, n: int = N_SPANS) -> list[list[int]]:
-    """Spans of 2-4 chunks in one section, at least MIN_GAP apart, no chunk used twice."""
+def proper_names(text: str) -> set[str]:
+    """Runs of 2+ capitalised words, or one capitalised hyphenated word; not all-capital runs."""
+    found: set[str] = set()
+    run: list[str] = []
+    for token in [*WORD.findall(unicodedata.normalize("NFC", text)), "."]:
+        if token[0].isupper():
+            run.append(token)
+            continue
+        if (len(run) >= 2 or (run and "-" in run[0])) and not all(w.isupper() for w in run):
+            found.add(" ".join(run))
+        run = []
+    return found
+
+
+def draw_spans(
+    chunks: list[dict[str, Any]], seed: int = SPAN_SEED, n: int = N_SPANS
+) -> list[dict[str, Any]]:
+    """Spans of 2-4 chunks sharing a proper name, at least MIN_GAP apart, no chunk used twice."""
     rng = random.Random(seed)
-    by_section: dict[int, list[int]] = {}
+    by_name: dict[str, list[int]] = {}
     for i, c in enumerate(chunks):
         if len(c["text"]) >= MIN_CHARS and "Phụ lục" not in c["section_path"]:
-            by_section.setdefault(c["section_index"], []).append(i)
-    sizes = (SIZES * math.ceil(n / len(SIZES)))[:n]
+            for name in sorted(proper_names(c["text"])):
+                by_name.setdefault(name, []).append(i)
+    names = sorted(x for x, ids in by_name.items() if NAME_DF[0] <= len(ids) <= NAME_DF[1])
+    rng.shuffle(names)
+    sizes = SIZES.copy()
     rng.shuffle(sizes)
     used: set[int] = set()
-    spans: list[list[int]] = []
-    for size in sizes:
-        for _ in range(200):
-            sections = [s for s, ids in by_section.items() if len(ids) >= size]
-            weights = [len(by_section[s]) for s in sections]
-            ids = [i for i in by_section[rng.choices(sections, weights)[0]] if i not in used]
-            if len(ids) < size:
-                continue
-            pick = sorted(rng.sample(ids, size))
-            if all(b - a >= MIN_GAP for a, b in pairwise(pick)):
-                spans.append(pick)
+    spans: list[dict[str, Any]] = []
+    for name in names:
+        if len(spans) == n:
+            break
+        free = [i for i in by_name[name] if i not in used]
+        for size in range(min(sizes[len(spans) % len(sizes)], len(free)), 1, -1):
+            picks = (sorted(rng.sample(free, size)) for _ in range(200))
+            pick = next((p for p in picks if all(b - a >= MIN_GAP for a, b in pairwise(p))), None)
+            if pick:
+                spans.append({"name": name, "chunks": pick})
                 used.update(pick)
                 break
     return spans
@@ -95,34 +125,44 @@ def copies_of(evidence: str, chunks: list[dict[str, Any]]) -> list[int]:
 
 
 def build_rows(
-    written: list[dict[str, Any]], spans: list[list[int]], chunks: list[dict[str, Any]]
+    written: list[dict[str, Any]], spans: list[dict[str, Any]], chunks: list[dict[str, Any]]
 ) -> tuple[list[dict[str, Any]], list[str]]:
-    """Questions with one gold group per required chunk; returns (rows, problems)."""
+    """Questions with one gold group per required part; returns (rows, problems)."""
     rows: list[dict[str, Any]] = []
     problems: list[str] = []
     for w in written:
-        qid = f"m{w['span']}"
-        span = spans[w["span"]]
+        qid = f"n{w['span']}"
+        span = spans[w["span"]]["chunks"]
+        if w["type"] not in TYPES:
+            problems.append(f"{qid}: unknown type {w['type']}")
         required = []
         for r in w["required"]:
-            copies = copies_of(r["evidence"], chunks)
-            if r["chunk"] not in copies:
-                problems.append(f"{qid}: evidence not in chunk {r['chunk']}")
-            required.append({"chunk": r["chunk"], "evidence": r["evidence"], "copies": copies})
-        if sorted(r["chunk"] for r in required) != span:
-            problems.append(f"{qid}: required chunks differ from the span {span}")
-        sections = {chunks[c]["section_path"] for c in span}
+            copies: set[int] = set()
+            for e in [r, *r.get("alternatives", [])]:
+                found = copies_of(e["evidence"], chunks)
+                if e["chunk"] not in found:
+                    problems.append(f"{qid}: evidence not in chunk {e['chunk']}")
+                copies.update(found)
+            required.append({**r, "copies": sorted(copies)})
+        main_chunks = [r["chunk"] for r in required]
+        if len(set(main_chunks)) < 2 or len(set(main_chunks)) != len(main_chunks):
+            problems.append(f"{qid}: needs at least two distinct required chunks")
+        if not set(main_chunks) <= set(span):
+            problems.append(f"{qid}: a required chunk is outside the span {span}")
+        if required and set.intersection(*(set(r["copies"]) for r in required)):
+            problems.append(f"{qid}: one chunk holds every part")
         rows.append(
             {
                 "id": qid,
                 "kind": "multi",
+                "type": w["type"],
                 "question": w["question"],
                 "answer": w["answer"],
-                "span": span,
+                "shared_name": spans[w["span"]]["name"],
                 "n_required": len(required),
                 "required": required,
                 "gold_groups": [r["copies"] for r in required],
-                "section_path": sorted(sections)[0],
+                "section_paths": sorted({chunks[c]["section_path"] for c in main_chunks}),
                 "closed_book_correct": None,
                 "generator": "claude-sonnet-5-5",
             }
@@ -134,7 +174,7 @@ def build_rows(
 
 
 def found_groups(ranked: list[int], groups: list[list[int]], k: int) -> int:
-    """Number of required chunks with any copy in the top k."""
+    """Number of required parts with any gold chunk in the top k."""
     top = set(ranked[:k])
     return sum(1 for g in groups if top & set(g))
 
@@ -204,14 +244,18 @@ def score_arm(
         per.update(per_question(rankings, groups, k))
     for key, v in per.items():
         out[key] = interval(v, boot)
-    sizes = np.array([r["n_required"] for r in rows])
-    out["by_size"] = {
-        str(s): {
-            key: round(float(per[key][sizes == s].mean()), 4)
-            for key in ("recall@5", "hit@5", "all@5")
+    for field in ("n_required", "type"):  # exploratory breakdowns
+        labels = np.array([str(r.get(field)) for r in rows])
+        out[f"by_{field}"] = {
+            str(label): {
+                "n": int((labels == label).sum()),
+                **{
+                    key: round(float(per[key][labels == label].mean()), 4)
+                    for key in ("recall@5", "hit@5", "all@5")
+                },
+            }
+            for label in sorted(set(labels))
         }
-        for s in sorted({int(x) for x in sizes})
-    }
     out["_per"] = per
     return out
 
@@ -220,8 +264,41 @@ def paired(a: dict[str, Any], b: dict[str, Any], key: str, boot: np.ndarray) -> 
     return interval(a["_per"][key] - b["_per"][key], boot)
 
 
+def paired_all(
+    scored: dict[str, dict[str, Any]], pairs: tuple[tuple[str, str], ...], boot: np.ndarray
+) -> dict[str, dict[str, float]]:
+    """Paired differences on Recall@5 and Hit@5, for the pairs whose two arms were scored."""
+    return {
+        f"{a} - {b} {key}": paired(scored[a], scored[b], key, boot)
+        for a, b in pairs
+        if a in scored and b in scored
+        for key in ("recall@5", "hit@5")
+    }
+
+
+def exploratory(
+    arms: dict[str, list[list[int]]], rows: list[dict[str, Any]], boot: np.ndarray
+) -> dict[str, Any]:
+    """Figures outside the pre-registration: BM25 against bge-m3, and no bridge questions."""
+    dense, lexical = "3_bge_m3_chunks", "bm25_only"
+    out: dict[str, Any] = {"bm25_minus_dense": {}}
+    if dense in arms and lexical in arms:
+        a, b = (score_arm(n, arms[n], rows, boot) for n in (lexical, dense))
+        out["bm25_minus_dense"] = {k: paired(a, b, k, boot) for k in ("recall@5", "hit@5")}
+    keep = [i for i, r in enumerate(rows) if r["type"] != "bridge"]
+    kept = [rows[i] for i in keep]
+    again = boot_indices(len(kept))
+    scored = {n: score_arm(n, [rk[i] for i in keep], kept, again) for n, rk in arms.items()}
+    out["without_bridge"] = {
+        "n_questions": len(kept),
+        "arms": {n: {k: s[k] for k in ("recall@5", "hit@5")} for n, s in scored.items()},
+        "paired": paired_all(scored, PRIMARY, again),
+    }
+    return out
+
+
 def fmt(iv: dict[str, float]) -> str:
-    return f"{100 * iv['mean']:.1f} ({100 * iv['lo']:.1f}-{100 * iv['hi']:.1f})"
+    return f"{100 * iv['mean']:.1f} ({100 * iv['lo']:.1f} to {100 * iv['hi']:.1f})"
 
 
 # ---------------------------------------------------------------- commands
@@ -234,38 +311,42 @@ def main() -> None:
     MULTI.mkdir(parents=True, exist_ok=True)
     if cmd == "spans":
         spans = draw_spans(chunks)
-        (MULTI / "spans.json").write_text(json.dumps(spans), encoding="utf-8")
-        print(len(spans), "spans", Counter(len(s) for s in spans))
-        return
-    spans = json.loads((MULTI / "spans.json").read_text(encoding="utf-8"))
-    if cmd == "show":
+        text = json.dumps(spans, ensure_ascii=False)
+        (MULTI / "spans.json").write_text(text, encoding="utf-8")
+        print(len(spans), "spans", Counter(len(s["chunks"]) for s in spans))
+    elif cmd == "show":
+        spans = json.loads((MULTI / "spans.json").read_text(encoding="utf-8"))
         for si in range(int(sys.argv[2]), int(sys.argv[3])):
-            print(f"\n######## SPAN {si}  chunks {spans[si]}")
-            for c in spans[si]:
+            print(f"\n######## SPAN {si}  {spans[si]['name']}  chunks {spans[si]['chunks']}")
+            for c in spans[si]["chunks"]:
                 print(f"\n--- chunk {c} [{chunks[c]['section_path']}]\n{chunks[c]['text']}")
     elif cmd == "build":
+        spans = json.loads((MULTI / "spans.json").read_text(encoding="utf-8"))
         written = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
         rows, problems = build_rows(written, spans, chunks)
         for p in problems:
             print("PROBLEM", p)
         rows = [r for r in rows if not any(p.startswith(r["id"] + ":") for p in problems)]
         OUT.write_text(
-            "\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8"
+            "\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n",
+            encoding="utf-8",
+            newline="\n",
         )
-        print(len(rows), "questions written to", OUT, Counter(r["n_required"] for r in rows))
+        print(len(rows), "questions written to", OUT)
+        print("parts", Counter(r["n_required"] for r in rows), Counter(r["type"] for r in rows))
     elif cmd == "check":
         rows = load(OUT)
         norm_chunks = [norm(c["text"]) for c in chunks]
         leaks = sum(any(norm(r["question"]) in p for p in norm_chunks) for r in rows)
         words = [set(tokens(c["text"])) for c in chunks]
-        ov = [
-            len(set(tokens(r["question"])) & set().union(*(words[c] for c in r["span"])))
-            / max(len(set(tokens(r["question"]))), 1)
-            for r in rows
-        ]
+        ov = []
+        for r in rows:
+            asked = set(tokens(r["question"]))
+            gold = set().union(*(words[part["chunk"]] for part in r["required"]))
+            ov.append(len(asked & gold) / max(len(asked), 1))
         share = float(np.mean([len(g) for r in rows for g in r["gold_groups"]]))
-        print(f"{len(rows)} questions, leaks {leaks}, mean overlap with span {np.mean(ov):.3f}")
-        print(f"mean copies per required chunk {share:.2f}")
+        print(f"{len(rows)} questions, leaks {leaks}, mean overlap with gold {np.mean(ov):.3f}")
+        print(f"mean gold chunks per required part {share:.2f}")
         if leaks:
             raise SystemExit("leakage")
     elif cmd == "control":
@@ -275,29 +356,42 @@ def main() -> None:
             else set()
         )
         ids = sorted(r["id"] for r in load(OUT) if r["id"] not in flagged)
-        print(random.Random(SEED).sample(ids, 8))
+        print(random.Random(SPAN_SEED).sample(ids, 8))
     elif cmd == "score":
         rows = load(OUT)
         boot = boot_indices(len(rows))
         arms: dict[str, list[list[int]]] = {}
         if len(sys.argv) > 2:
             ranked = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
-            arms[Path(sys.argv[2]).stem] = [ranked[r["id"]] for r in rows]
+            arms = {arm: [by_id[r["id"]] for r in rows] for arm, by_id in ranked.items()}
         else:
             bm = BM25([c["text"] for c in chunks])
             arms["bm25_only"] = [bm.rank(r["question"]) for r in rows]
-            rng = random.Random(SEED)
-            arms["random_floor"] = [rng.sample(range(len(chunks)), len(chunks)) for _ in rows]
+        rng = random.Random(SEED)
+        arms["random_floor"] = [rng.sample(range(len(chunks)), len(chunks)) for _ in rows]
         scored = {n: score_arm(n, rk, rows, boot) for n, rk in arms.items()}
         for s in scored.values():
             print(
                 s["arm"], {k: fmt(v) for k, v in s.items() if isinstance(v, dict) and "mean" in v}
             )
-            print("  by size", s["by_size"])
-        if "bm25_only" in scored:
-            d = paired(scored["bm25_only"], scored["random_floor"], "recall@5", boot)
-            print("bm25 - random, Recall@5:", fmt(d))
-        dump = {n: {k: v for k, v in s.items() if k != "_per"} for n, s in scored.items()}
+            print("  by parts", s["by_n_required"], "\n  by type", s["by_type"])
+        differences = paired_all(scored, PRIMARY, boot)
+        for name, d in differences.items():
+            print(f"{name}: {fmt(d)}")
+        extra = exploratory(arms, rows, boot)
+        for key, d in extra["bm25_minus_dense"].items():
+            print(f"exploratory, bm25_only - 3_bge_m3_chunks {key}: {fmt(d)}")
+        kept = extra["without_bridge"]
+        print(f"exploratory, without bridge questions ({kept['n_questions']} questions)")
+        for name, values in kept["arms"].items():
+            print(" ", name, {k: fmt(v) for k, v in values.items()})
+        for name, d in kept["paired"].items():
+            print(f"  {name}: {fmt(d)}")
+        dump = {
+            "n_questions": len(rows),
+            "arms": {n: {k: v for k, v in s.items() if k != "_per"} for n, s in scored.items()},
+            "paired": differences,
+        }
         (MULTI / "results.json").write_text(json.dumps(dump, indent=1), encoding="utf-8")
     else:
         raise SystemExit(__doc__)
