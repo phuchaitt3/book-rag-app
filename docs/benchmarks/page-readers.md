@@ -350,10 +350,28 @@ words flagged; "added" is text from another book, "repeated" is text of the same
 | Tesseract output | added | 1 | 7 | 50 | 49 | 50 | 50 |
 | Tesseract output | repeated | 4 | 6 | 48 | 47 | 47 | 47 |
 
-**The length stays 5.** Length 4 would add 10 held-out pages to read on this output; length 6 misses
-5-word lines. Invented text of 4 words or fewer is mostly not seen. Planting into the ground truth
+**The length stays 5, and it is this project's own choice, not a standard** (departs from standard:
+no shared definition or length found, findings/vlm-ocr-invented-text-metrics, checked 2026-12-07).
+It trades reading time against the shortest line seen: length 4 would add 10 held-out pages to read
+on this output; length 6 misses 5-word lines. Invented text of 4 words or fewer is mostly not seen. Planting into the ground truth
 is nearly certain to succeed by construction, so the Tesseract rows are the harder test; both use
 real Vietnamese from these books, not text a model made up.
+
+**Rule (a) does nearly all the work.** Each ground-truth word can be matched once, so an extra copy
+is already unmatched. With (b) removed, the Tesseract flags are the same (14 pages, 185 words) and,
+of the planted repeats of 5, 6, 8 and 12 words (400 plants), one fewer is found. Both rules stay.
+
+**Also reported, gating nothing** (added 2026-12-07, before any model run), for Tesseract and each
+candidate, with words folded as above. *Word insertion rate:* words inserted in a minimal word-level
+edit of the ground truth into the output, over ground-truth words. *Repeated 5-grams:* occurrences
+of a 5-word phrase after its first one, summed over pages; the ground truth's own count is given
+beside it, because these pages repeat phrases themselves. Distil-Whisper reports both ideas for
+speech (findings/vlm-ocr-invented-text-metrics); the counting here is this project's.
+
+| Tesseract | Word insertion rate | Repeated 5-grams (ground truth) |
+|---|---|---|
+| held-out (n = 40) | 0.022 | 57 (140) |
+| dev (n = 10) | 0.017 | 28 (42) |
 
 ```
 python experiments/pages/invented_text.py flag data/pages experiments/pages/results/tesseract-vie-eng-UNCHECKED.json <out.json>

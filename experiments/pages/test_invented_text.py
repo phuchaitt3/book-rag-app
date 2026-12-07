@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from invented_text import flag, fold, words
+from invented_text import duplicates, flag, fold, insertions, words
 
 TRUTH = "Giời đương giữa trưa, nóng như nung như đốt; mấy người đi đường đều tìm bóng cây mà nghỉ."
 
@@ -44,3 +44,17 @@ def test_literal_rule_b_also_flags_a_single_misread() -> None:
     misread = TRUTH.replace("trưa", "xưa")
     assert flagged(misread) == []
     assert flagged(misread, min_count=1) != []
+
+
+def test_insertions_count_only_added_words() -> None:
+    ref = list("abc")
+    assert insertions(ref, ref) == 0
+    assert insertions(ref, list("axc")) == 0
+    assert insertions(ref, list("abyzc")) == 2
+    assert insertions(ref, list("ac")) == 0
+
+
+def test_duplicates_count_each_phrase_after_the_first() -> None:
+    line = list("abcde")
+    assert duplicates(line) == 0
+    assert duplicates(line * 2) == 5

@@ -11,8 +11,9 @@ Usage:
 (b) a phrase of `n` words that occurs at least twice in the output and more often than in the
 ground truth. The criteria are in `docs/benchmarks/page-readers.md`, "#366".
 
-`flag` counts how much there is to read. `plant` adds known lines to the ground truth (or to
-`--base` outputs) and counts how many are flagged, for several values of `n`.
+`flag` counts how much there is to read, and reports two numbers that gate nothing: the word
+insertion rate and the number of repeated 5-word phrases. `plant` adds known lines to the ground
+truth (or to `--base` outputs) and counts how many are flagged, for several values of `n`.
 """
 
 from __future__ import annotations
@@ -75,6 +76,32 @@ def repeated(ref: list[str], hyp: list[str], n: int, min_count: int = 2) -> list
     return merge([(i, i + n) for i in starts])
 
 
+def insertions(ref: list[str], hyp: list[str]) -> int:
+    """Words inserted in a minimal word-level edit of `ref` into `hyp` (as counted in WER).
+
+    Among edits of equal cost the one with the fewest insertions is counted.
+    """
+    row = [(j, j) for j in range(len(hyp) + 1)]  # (cost, insertions)
+    for i, word in enumerate(ref, 1):
+        new = [(i, 0)]
+        for j, other in enumerate(hyp, 1):
+            new.append(
+                min(
+                    (row[j - 1][0] + (word != other), row[j - 1][1]),
+                    (row[j][0] + 1, row[j][1]),  # deletion
+                    (new[j - 1][0] + 1, new[j - 1][1] + 1),  # insertion
+                )
+            )
+        row = new
+    return row[-1][1]
+
+
+def duplicates(seq: list[str], n: int = N) -> int:
+    """Occurrences of an `n`-word phrase after its first one."""
+    phrases = [tuple(seq[i : i + n]) for i in range(len(seq) - n + 1)]
+    return len(phrases) - len(set(phrases))
+
+
 def merge(spans: list[tuple[int, int]]) -> list[tuple[int, int]]:
     out: list[tuple[int, int]] = []
     for start, end in sorted(spans):
@@ -111,11 +138,18 @@ def run_flag(pages: Path, outputs: Path, out: Path, which: str, n: int) -> None:
     hyps = read_outputs(outputs)
     report = {}
     total_words = flagged_words = literal_words = literal_pages = 0
+    ref_words = inserted = output_duplicates = truth_duplicates = 0
     for page, ref in truth.items():
         hyp_words = words(hyps[page])
         spans = flag(ref, hyps[page], n)
         literal = flag(ref, hyps[page], n, min_count=1)
         total_words += len(hyp_words)
+        ref_keys = [fold(w) for w in words(ref)]
+        hyp_keys = [fold(w) for w in hyp_words]
+        ref_words += len(ref_keys)
+        inserted += insertions(ref_keys, hyp_keys)
+        output_duplicates += duplicates(hyp_keys)
+        truth_duplicates += duplicates(ref_keys)
         flagged_words += sum(e - s for s, e in spans)
         literal_words += sum(e - s for s, e in literal)
         literal_pages += bool(literal)
@@ -129,6 +163,10 @@ def run_flag(pages: Path, outputs: Path, out: Path, which: str, n: int) -> None:
         "spans": sum(map(len, report.values())),
         "flagged_words": flagged_words,
         "output_words": total_words,
+        "ground_truth_words": ref_words,
+        "word_insertion_rate": round(inserted / ref_words, 4),
+        "repeated_5grams": output_duplicates,
+        "ground_truth_repeated_5grams": truth_duplicates,
         "literal_rule_b_pages_flagged": literal_pages,
         "literal_rule_b_flagged_words": literal_words,
     }
