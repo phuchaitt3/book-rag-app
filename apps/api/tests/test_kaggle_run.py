@@ -3,6 +3,7 @@ import importlib.util
 import io
 import json
 import subprocess
+import sys
 import zipfile
 from pathlib import Path
 from types import ModuleType
@@ -78,22 +79,6 @@ def test_missing_guard_pushes_nothing(tmp_path: Path, monkeypatch) -> None:
         kaggle_run.push(tmp_path, 60, [])
 
 
-def test_active_versions_reads_this_kernel_only(monkeypatch) -> None:
-    out = "RUNNING  me/k version 2\nQUEUED   me/k-05b version 1\n2 active version(s)\n"
-    monkeypatch.setattr(kaggle_run, "guard", lambda *a, **k: _done(out))
-    assert kaggle_run.active_versions("me/k") == ["RUNNING me/k version 2"]
-    monkeypatch.setattr(kaggle_run, "guard", lambda *a, **k: _done("UNKNOWN  me/k: 500\n"))
-    assert kaggle_run.active_versions("me/k") is None
-
-
-def test_wait_goes_on_while_an_older_version_runs(monkeypatch) -> None:
-    checks = iter([["RUNNING me/k version 2"], []])
-    monkeypatch.setattr(kaggle_run, "status", lambda ref: "cancel")
-    monkeypatch.setattr(kaggle_run, "active_versions", lambda ref: next(checks))
-    assert kaggle_run.wait("me/k", every=0) == "cancel"
-    assert next(checks, None) is None
-
-
 def test_every_spec_is_complete_and_has_its_own_slug() -> None:
     for name, spec in kaggle_run.KERNELS.items():
         assert {"slug", "template", "files", "prompts_as"} <= spec.keys(), name
@@ -108,3 +93,73 @@ def test_a_kernel_defined_in_two_files_is_refused(tmp_path: Path) -> None:
         (tmp_path / f"{family}.toml").write_text(spec)
     with pytest.raises(SystemExit, match="defined twice"):
         kaggle_run.load_kernels(tmp_path)
+
+
+def _record(monkeypatch, codes: dict[str, int] | None = None) -> list[tuple[str, ...]]:
+    """Replace the shared command; return the argument lists it was given."""
+    calls: list[tuple[str, ...]] = []
+
+    def fake(*args: str) -> subprocess.CompletedProcess[str]:
+        calls.append(args)
+        return _done(code=(codes or {}).get(args[0], 0))
+
+    monkeypatch.setattr(kaggle_run, "guard", fake)
+    return calls
+
+
+def test_push_saves_the_ref_beside_the_bundle(tmp_path: Path, monkeypatch) -> None:
+    calls = _record(monkeypatch)
+    kaggle_run.push(tmp_path, 60, ["--account", "auto"])
+    command, extra = calls[0][: calls[0].index("--")], calls[0][calls[0].index("--") + 1 :]
+    assert command == ("push", "-p", str(tmp_path), "--ref-file", str(tmp_path / "ref.txt"))
+    assert extra[:2] == ("--accelerator", "NvidiaTeslaT4")
+    assert extra[-2:] == ("--account", "auto")
+
+
+def test_later_steps_use_the_saved_ref_else_account_a(tmp_path: Path, monkeypatch) -> None:
+    calls = _record(monkeypatch)
+    monkeypatch.setattr(kaggle_run, "BUILD", tmp_path)
+    monkeypatch.setattr(kaggle_run, "owner", lambda: "first")
+    kaggle_run.follow("status", "serving")
+    (tmp_path / "serving").mkdir()
+    (tmp_path / "serving" / "ref.txt").write_text("second/book-rag-serving-bench\n")
+    kaggle_run.follow("status", "serving", version=2)
+    assert calls == [
+        ("status", "first/book-rag-serving-bench"),
+        ("status", "second/book-rag-serving-bench", "--version", "2"),
+    ]
+
+
+@pytest.mark.parametrize(("code", "steps"), [(0, ["wait", "output"]), (1, ["wait"])])
+def test_wait_downloads_only_after_it_succeeds(
+    tmp_path: Path, monkeypatch, code: int, steps: list[str]
+) -> None:
+    calls = _record(monkeypatch, {"wait": code})
+    monkeypatch.setattr(kaggle_run, "BUILD", tmp_path)
+    monkeypatch.setattr(kaggle_run, "owner", lambda: "first")
+    assert kaggle_run.follow("wait", "serving") == code
+    assert [call[0] for call in calls] == steps
+
+
+def test_the_shared_command_accepts_these_arguments(tmp_path: Path, monkeypatch) -> None:
+    """Parse only: no login, no network. Skipped where the shared config is absent (CI)."""
+    if not kaggle_run.GUARD.is_file():
+        pytest.skip(f"no shared command at {kaggle_run.GUARD}")
+    spec = importlib.util.spec_from_file_location("kaggle_kernel", kaggle_run.GUARD)
+    assert spec is not None
+    assert spec.loader is not None
+    shared = importlib.util.module_from_spec(spec)
+    monkeypatch.setattr("sys.path", list(sys.path))  # the module adds its folder to the path
+    spec.loader.exec_module(shared)
+
+    calls = _record(monkeypatch)
+    monkeypatch.setattr(kaggle_run, "BUILD", tmp_path)
+    monkeypatch.setattr(kaggle_run, "owner", lambda: "first")
+    kaggle_run.push(tmp_path, 60, ["--account", "b", "--no-wait", "--allow-active"])
+    for cmd in ("status", "wait", "output"):
+        kaggle_run.follow(cmd, "serving", version=2)
+        kaggle_run.follow(cmd, "serving")
+    for call in calls:
+        args = shared.parser().parse_args(list(call))
+        if args.command == "push":
+            shared.ks.parser().parse_args(["push", "-p", str(args.path), *args.extra])
