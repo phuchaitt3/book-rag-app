@@ -294,14 +294,25 @@ those; within 0.002 of each other, the faster one. If none passes, stop: no held
    below 0.
 3. The speed and memory limits of the screen gate.
 4. At most 1 failed page of 40.
-5. Invented lines: the owner reads 10 held-out outputs (drawn at random, seed 366) against their
-   images. Invented lines on 2 or more of the 10 pages reject the reader. On exactly 1 page it can
-   ship only as an opt-in with that warning written down.
+5. Invented text, by the check below on all 40 pages. Confirmed on 2 or more pages: rejected. On
+   exactly 1 page it can ship only as an opt-in with that warning written down.
+
+**Invented-text check** (changed 2026-12-07, before any model run: the owner replaced reading 10
+whole outputs with reading only what code flags). Output and ground truth are compared word by
+word, ignoring case, punctuation and tone and vowel marks. Code flags (a) 5 or more consecutive
+output words with no match in the ground truth and (b) a 5-word phrase that occurs more often in
+the output than in the ground truth. The owner reads each flagged span beside the page image and
+says whether it is invented. Before any candidate runs, the script is tried on the committed
+Tesseract output (how often it flags without invention) and on lines planted into the ground truth
+(how many it finds); the length of 5 may be changed on that evidence only, and both rates are
+reported. No agreed metric for this was found: the check is this project's own design
+(departs from standard: findings/vlm-ocr-invented-text-metrics, checked 2026-12-07, finds none).
+It cannot tell a single swapped word or name from a misread; CER counts those.
 
 **Default.** `PAGE_READER` keeps its default (`none`) and Tesseract stays. The new reader is
-described as the better choice for text pages only if it passes with **no** invented line on the 10
-pages (the brief's rule) and its Hit@5 on the 40 questions is not below Tesseract's.
+described as the better choice for text pages only if it passes with **no** confirmed invented text
+on the 40 pages (the brief's rule) and its Hit@5 on the 40 questions is not below Tesseract's.
 
 **What this cannot show:** the app renders pages at 300 DPI, while these runs use the set's JPEGs
-(960 to 1920 px wide); ten books of 1910 to 1925 prints; an invented-line check on 10 pages cannot
-rule out a low rate of invention.
+(960 to 1920 px wide); ten books of 1910 to 1925 prints; invented text shorter than the flagged
+length is not seen.
