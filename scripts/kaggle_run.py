@@ -1,26 +1,32 @@
 """Build, push, wait for and fetch a Kaggle GPU kernel from files in this repository (#245).
 
-Four steps: build, push, wait, fetch. It uses the `kaggle` CLI you are already logged in with;
-this script never reads the credential files.
+Four steps: build, push, wait, fetch. It uses the `kaggle` logins you already have; this script
+never reads the credential files.
 
-Pushes go through the shared push guard, `~/claude-config/scripts/kaggle_slots.py` (#337): it
-waits while the kernel has a queued or running version or both GPU sessions are taken, and it
-refuses code identical to an active version. `status` and `wait` also ask it about older versions,
-which `kaggle kernels status` does not show. Without the guard, nothing is pushed.
+This script builds the kernel folder. Everything after that goes to the shared
+`~/claude-config/scripts/kaggle_kernel.py` (#363): it pushes through the push guard, which waits
+while the kernel has a queued or running version or the account has no free session, and refuses
+code identical to an active version; `status` and `wait` also see older versions, which
+`kaggle kernels status` does not show. Without it, nothing is pushed.
+
+`push --account a|b|auto` (default a) picks the Kaggle account. The pushed `owner/slug` is saved
+to `build/kaggle/<name>/ref.txt`, and `status`, `wait` and `output` read it from there; before
+any push they use account a's.
 
 Kernels are *generated*: a bundle of repository files (zip, base64) is embedded in a script
-template, so a kernel needs no Kaggle dataset. The kernels:
+template, so a kernel needs no Kaggle dataset.
 
-    serving  experiments/serving/kaggle_kernel.py.tmpl: vLLM (AWQ) and Ollama on one T4,
-             concurrency benchmark of `experiments/serving/concurrency_bench.py`
-    fair-smoke, fair
-             experiments/serving/kaggle_fair_kernel.py.tmpl: the controlled comparison (#339);
-             build `fair-smoke` with `--limit 8`
+Each family of kernels has one spec file, `scripts/kaggle_kernels/<family>.toml`, which says what
+its kernels do. At the top level it holds what they share: `template`, `prompts_as` (the name of
+the `--prompts` file in the bundle) and `[files]`. Each `[kernels.<name>]` table adds one kernel:
+`slug` and, optionally, `vars` (more placeholders of the template). To add a kernel, add it to its
+family's file or add a file; this script does not change.
 
 Usage (from the repository root)::
 
     python scripts/kaggle_run.py build serving --prompts experiments/serving/data/prompts-208.jsonl
     python scripts/kaggle_run.py push serving      # may wait for a session: run in background
+    python scripts/kaggle_run.py push serving --account auto   # either account
     python scripts/kaggle_run.py status serving
     python scripts/kaggle_run.py wait serving      # polls every 60 s, then downloads the output
     python scripts/kaggle_run.py output serving    # downloads to build/kaggle/serving-output/
@@ -38,58 +44,29 @@ import io
 import json
 import subprocess
 import sys
-import time
+import tomllib
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build" / "kaggle"
-GUARD = Path.home() / "claude-config" / "scripts" / "kaggle_slots.py"
+GUARD = Path.home() / "claude-config" / "scripts" / "kaggle_kernel.py"
 
-SERVING: dict = {
-    "template": ROOT / "experiments" / "serving" / "kaggle_kernel.py.tmpl",
-    "files": {
-        "experiments/serving/measure.py": "measure.py",
-        "experiments/serving/concurrency_bench.py": "concurrency_bench.py",
-    },
-    "prompts_as": "prompts.jsonl",
-}
-# kernel name -> (slug, template, files copied into the bundle: path in repo -> path in bundle,
-# vars: more placeholders of the template)
-KERNELS: dict[str, dict] = {
-    "serving": {
-        **SERVING,
-        "slug": "book-rag-serving-bench",
-        "vars": {
-            "__VLLM_MODEL__": "Qwen/Qwen2.5-3B-Instruct-AWQ",
-            "__OLLAMA_MODEL__": "qwen2.5:3b-instruct",
-        },
-    },
-    # The same comparison on the app's default model size (#245 amendment).
-    "serving-05b": {
-        **SERVING,
-        "slug": "book-rag-serving-bench-05b",
-        "vars": {
-            "__VLLM_MODEL__": "Qwen/Qwen2.5-0.5B-Instruct-AWQ",
-            "__OLLAMA_MODEL__": "qwen2.5:0.5b-instruct",
-        },
-    },
-    # vLLM against Ollama with the known confounds controlled (#339).
-    **{
-        name: {
-            **SERVING,
-            "template": ROOT / "experiments" / "serving" / "kaggle_fair_kernel.py.tmpl",
-            "slug": slug,
-            "vars": {"__MODE__": mode},
-        }
-        for name, slug, mode in (
-            ("fair-smoke", "book-rag-fair-serving-smoke", "smoke"),
-            ("fair", "book-rag-fair-serving", "full"),
-        )
-    },
-}
-FINAL_STATES = ("complete", "error", "cancel")
-MAX_FAILURES = 5  # unreadable guard checks in a row before `wait` gives up
+
+def load_kernels(folder: Path) -> dict[str, dict]:
+    """Kernel name -> spec, from every family file: the shared keys plus the kernel's own."""
+    kernels: dict[str, dict] = {}
+    for file in sorted(folder.glob("*.toml")):
+        shared = tomllib.loads(file.read_text(encoding="utf-8"))
+        for name, own in shared.pop("kernels").items():
+            if name in kernels:
+                raise SystemExit(f"kernel {name!r} is defined twice (again in {file.name})")
+            spec = {**shared, **own}
+            kernels[name] = {**spec, "template": ROOT / spec["template"]}
+    return kernels
+
+
+KERNELS = load_kernels(ROOT / "scripts" / "kaggle_kernels")
 
 
 def make_bundle(
@@ -153,73 +130,42 @@ def build(name: str, prompts: Path | None, user: str, limit: int = 0) -> Path:
     return out
 
 
-def kaggle(*args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["kaggle", *args], capture_output=True, text=True)
-
-
-def status(ref: str) -> str:
-    """Lower-case status word of the latest run, e.g. running, complete, error."""
-    text = kaggle("kernels", "status", ref).stdout.lower()
-    for word in ("running", "queued", "complete", "error", "cancel"):
-        if word in text:
-            return word
-    return text.strip() or "unknown"
-
-
-def guard(*args: str, capture: bool = False) -> subprocess.CompletedProcess[str]:
-    """Run the shared push guard. It finds a Python with `kagglesdk` by itself."""
+def guard(*args: str) -> subprocess.CompletedProcess[str]:
+    """Run the shared kernel command. It finds a Python with `kagglesdk` by itself."""
     if not GUARD.is_file():
         raise SystemExit(f"push guard not found at {GUARD}; nothing was pushed or checked")
-    return subprocess.run(
-        [sys.executable, str(GUARD), *args],
-        capture_output=capture,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
+    return subprocess.run([sys.executable, str(GUARD), *args], text=True)
 
 
 def push(folder: Path, timeout_s: int, extra: list[str]) -> int:
-    """Push through the guard; returns once Kaggle accepted the push or the guard gave up."""
-    command = ["push", "-p", str(folder), "--accelerator", "NvidiaTeslaT4"]
-    return guard(*command, "--run-timeout", str(timeout_s), *extra).returncode
+    """Push through the guard; returns once Kaggle accepted the push or the guard gave up.
+
+    The pushed `owner/slug` is saved in the folder: under `--account auto` it is not known before.
+    """
+    command = ["push", "-p", str(folder), "--ref-file", str(folder / "ref.txt"), "--"]
+    command += ["--accelerator", "NvidiaTeslaT4", "--run-timeout", str(timeout_s)]
+    return guard(*command, *extra).returncode
 
 
-def active_versions(ref: str) -> list[str] | None:
-    """The guard's lines for every queued or running version of `ref`; None if it cannot tell."""
-    res = guard("status", capture=True)
-    if res.returncode:
-        return None
-    found = []
-    for line in res.stdout.splitlines():
-        parts = line.split()
-        if len(parts) > 1 and parts[1].rstrip(":").lower() == ref.lower():
-            if parts[0] == "UNKNOWN":
-                return None
-            found.append(" ".join(parts))
-    return found
+def pushed_ref(name: str) -> str:
+    """The ref of the last accepted push; account a's if this checkout has pushed none."""
+    saved = BUILD / name / "ref.txt"
+    if saved.is_file():
+        return saved.read_text(encoding="utf-8").strip()
+    return f"{owner()}/{KERNELS[name]['slug']}"
 
 
-def wait(ref: str, older: bool = True, every: int = 60) -> str:
-    """Poll until the newest run is final and, if `older`, no other version is still active."""
-    failures = 0
-    while True:
-        state = status(ref)
-        note = state
-        if state in FINAL_STATES:
-            active = active_versions(ref) if older else []
-            if active == []:
-                return state
-            if active is None:
-                failures += 1
-                if failures >= MAX_FAILURES:
-                    raise SystemExit("could not check older versions; see kaggle_slots.py status")
-                note = f"newest is {state}; could not check older versions"
-            else:
-                failures = 0
-                note = f"newest is {state}; still active: {'; '.join(active)} (see --version)"
-        print(time.strftime("%H:%M:%S"), note, flush=True)
-        time.sleep(every)
+def follow(cmd: str, name: str, version: int | None = None) -> int:
+    """`status`, `wait` (which then downloads) or `output` of a pushed kernel."""
+    ref = pushed_ref(name)
+    chosen = ["--version", str(version)] if version else []
+    if cmd == "status":
+        return guard("status", ref, *chosen).returncode
+    if cmd == "wait":
+        code = guard("wait", ref, *chosen).returncode
+        if code:
+            return code
+    return guard("output", ref, "-p", str(BUILD / f"{name}-output"), *chosen).returncode
 
 
 def main() -> None:
@@ -232,32 +178,17 @@ def main() -> None:
     p.add_argument("--version", type=int, help="an older version (status, wait, output)")
     p.add_argument("--no-wait", action="store_true", help="push: give up instead of waiting")
     p.add_argument("--allow-active", action="store_true", help="push: skip the guard's checks")
+    p.add_argument("--account", choices=["a", "b", "auto"], default="a", help="push: which login")
     args = p.parse_args()
 
-    user = owner()
-    ref = f"{user}/{KERNELS[args.kernel]['slug']}"
-    folder = BUILD / args.kernel
-    target = f"{ref}/{args.version}" if args.version else ref
     if args.cmd == "build":
-        print(build(args.kernel, args.prompts, user, args.limit))
+        print(build(args.kernel, args.prompts, owner(), args.limit))
     elif args.cmd == "push":
         flags = {"--no-wait": args.no_wait, "--allow-active": args.allow_active}
-        sys.exit(push(folder, args.timeout_s, [flag for flag, on in flags.items() if on]))
-    elif args.cmd == "status":
-        print(status(target))
-        if not args.version:
-            active = active_versions(ref)
-            if active is None:
-                print("could not check older versions")
-            else:
-                print("\n".join(active) or "no version is queued or running")
-    elif args.cmd in ("wait", "output"):
-        if args.cmd == "wait":
-            print("final state:", wait(target, older=not args.version))
-        dest = BUILD / f"{args.kernel}-output"
-        dest.mkdir(parents=True, exist_ok=True)
-        res = kaggle("kernels", "output", target, "-p", str(dest))
-        print(res.stdout, res.stderr)
+        extra = ["--account", args.account, *(flag for flag, on in flags.items() if on)]
+        sys.exit(push(BUILD / args.kernel, args.timeout_s, extra))
+    else:
+        sys.exit(follow(args.cmd, args.kernel, args.version))
 
 
 if __name__ == "__main__":
