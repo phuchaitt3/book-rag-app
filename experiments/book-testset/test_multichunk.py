@@ -1,7 +1,7 @@
 """Unit tests for the Recall@k scoring in multichunk.py (issue #183).
 
 Run one file (not in CI's testpaths):
-`uv run --with numpy pytest experiments/book-testset/test_multichunk.py`.
+`uv run --frozen --with numpy pytest experiments/book-testset/test_multichunk.py`.
 """
 
 from __future__ import annotations
@@ -116,3 +116,32 @@ def test_bm25_ranks_matching_chunk_first_and_bootstrap_is_seeded() -> None:
     assert np.array_equal(a, m.boot_indices(5))
     iv = m.interval(np.array([1.0, 0.0, 1.0, 0.0, 1.0]), a)
     assert iv["lo"] <= iv["mean"] <= iv["hi"]
+
+
+def test_exploratory_adds_bm25_vs_dense_and_drops_bridge_questions() -> None:
+    rows = [
+        {"type": t, "n_required": 2, "gold_groups": g}
+        for t, g in (("compare", [[1], [2]]), ("bridge", [[3], [4]]), ("cause", [[5], [6]]))
+    ]
+    arms = {
+        "bm25_only": [[1, 2], [3, 4], [5]],
+        "3_bge_m3_chunks": [[1], [9], [9]],
+        "4_bge_m3_bm25_rrf": [[1, 2], [9], [5, 6]],
+    }
+    out = m.exploratory(arms, rows, m.boot_indices(3))
+    full = out["bm25_minus_dense"]["recall@5"]  # all 3 questions: 5/6 against 1/6
+    assert np.isclose(full["mean"], 2 / 3)
+    kept = out["without_bridge"]
+    assert kept["n_questions"] == 2
+    assert kept["arms"]["bm25_only"]["recall@5"]["mean"] == 0.75
+    # bootstrap indices are drawn again for the 2 questions that remain
+    assert kept["arms"]["bm25_only"]["recall@5"] == m.interval(
+        np.array([1.0, 0.5]), m.boot_indices(2)
+    )
+    diff = kept["paired"]["4_bge_m3_bm25_rrf - bm25_only recall@5"]
+    assert diff["mean"] == 0.25
+    assert set(kept["paired"]) == {  # the pair with the absent reranker arm is skipped
+        f"4_bge_m3_bm25_rrf - {other} {key}"
+        for other in ("3_bge_m3_chunks", "bm25_only")
+        for key in ("recall@5", "hit@5")
+    }

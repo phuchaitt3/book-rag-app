@@ -10,7 +10,9 @@ after results. Subcommands (run from the repository root, after `fetch_book.py`,
   check                    leakage guard and word overlap for questions.multi.jsonl
   control [FLAGS]          print the control sample of unflagged questions (seed 1830)
   score [RANKINGS]         Recall@k, Hit@k, All@k with bootstrap intervals and the paired
-                           differences; with no file it ranks with BM25 alone and a random floor
+                           differences, then the exploratory figures (BM25 against bge-m3, and
+                           without the bridge questions); with no file it ranks with BM25 alone
+                           and a random floor
 
 A rankings file is JSON, {arm: {question id: [chunk ids, best first]}}, so any arm can be scored.
 """
@@ -262,6 +264,39 @@ def paired(a: dict[str, Any], b: dict[str, Any], key: str, boot: np.ndarray) -> 
     return interval(a["_per"][key] - b["_per"][key], boot)
 
 
+def paired_all(
+    scored: dict[str, dict[str, Any]], pairs: tuple[tuple[str, str], ...], boot: np.ndarray
+) -> dict[str, dict[str, float]]:
+    """Paired differences on Recall@5 and Hit@5, for the pairs whose two arms were scored."""
+    return {
+        f"{a} - {b} {key}": paired(scored[a], scored[b], key, boot)
+        for a, b in pairs
+        if a in scored and b in scored
+        for key in ("recall@5", "hit@5")
+    }
+
+
+def exploratory(
+    arms: dict[str, list[list[int]]], rows: list[dict[str, Any]], boot: np.ndarray
+) -> dict[str, Any]:
+    """Figures outside the pre-registration: BM25 against bge-m3, and no bridge questions."""
+    dense, lexical = "3_bge_m3_chunks", "bm25_only"
+    out: dict[str, Any] = {"bm25_minus_dense": {}}
+    if dense in arms and lexical in arms:
+        a, b = (score_arm(n, arms[n], rows, boot) for n in (lexical, dense))
+        out["bm25_minus_dense"] = {k: paired(a, b, k, boot) for k in ("recall@5", "hit@5")}
+    keep = [i for i, r in enumerate(rows) if r["type"] != "bridge"]
+    kept = [rows[i] for i in keep]
+    again = boot_indices(len(kept))
+    scored = {n: score_arm(n, [rk[i] for i in keep], kept, again) for n, rk in arms.items()}
+    out["without_bridge"] = {
+        "n_questions": len(kept),
+        "arms": {n: {k: s[k] for k in ("recall@5", "hit@5")} for n, s in scored.items()},
+        "paired": paired_all(scored, PRIMARY, again),
+    }
+    return out
+
+
 def fmt(iv: dict[str, float]) -> str:
     return f"{100 * iv['mean']:.1f} ({100 * iv['lo']:.1f} to {100 * iv['hi']:.1f})"
 
@@ -340,13 +375,18 @@ def main() -> None:
                 s["arm"], {k: fmt(v) for k, v in s.items() if isinstance(v, dict) and "mean" in v}
             )
             print("  by parts", s["by_n_required"], "\n  by type", s["by_type"])
-        differences = {}
-        for a, b in PRIMARY:
-            if a in scored and b in scored:
-                for key in ("recall@5", "hit@5"):
-                    d = paired(scored[a], scored[b], key, boot)
-                    differences[f"{a} - {b} {key}"] = d
-                    print(f"{a} - {b}, {key}: {fmt(d)}")
+        differences = paired_all(scored, PRIMARY, boot)
+        for name, d in differences.items():
+            print(f"{name}: {fmt(d)}")
+        extra = exploratory(arms, rows, boot)
+        for key, d in extra["bm25_minus_dense"].items():
+            print(f"exploratory, bm25_only - 3_bge_m3_chunks {key}: {fmt(d)}")
+        kept = extra["without_bridge"]
+        print(f"exploratory, without bridge questions ({kept['n_questions']} questions)")
+        for name, values in kept["arms"].items():
+            print(" ", name, {k: fmt(v) for k, v in values.items()})
+        for name, d in kept["paired"].items():
+            print(f"  {name}: {fmt(d)}")
         dump = {
             "n_questions": len(rows),
             "arms": {n: {k: v for k, v in s.items() if k != "_per"} for n, s in scored.items()},
