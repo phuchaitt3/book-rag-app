@@ -250,3 +250,58 @@ Tracked in #273 (plan steps 2 to 4, not started):
 - Hit@5 on the 40 questions for the VLM's text, which has no row in the retrieval table above.
 - The hallucination check: the owner reads 10 VLM outputs against their images and counts invented
   lines.
+
+## Small VLM through Ollama (#366): criteria fixed before any run
+
+Written 2026-12-07, before any of these models was pulled or run. A rule changed after a result is
+seen is labelled so, and what it produces is exploratory. Decision by **2026-12-14**; a reader that
+has not passed by then is rejected and its code removed. Every figure keeps the page set's
+"provisional" label.
+
+**Candidates:** Ollama `glm-ocr`, `qwen3.5:0.8b`, `qwen3.5:2b`. Runtime: the pinned Ollama image of
+[README.md](README.md), "Local Ollama", on this laptop (GTX 1660 Ti, 6 GB), under the GPU lock.
+
+**Fixed settings:** temperature 0, at most 3000 output tokens, context 8192, thinking off where a
+model has it, one request at a time, the set's JPEGs unchanged.
+
+**Chosen on the 10 dev pages only:** the prompt, between two per model: (a) the English prompt of
+the Qwen2.5-VL screen (`experiments/pages/reader_config.json`), (b) `Text Recognition:` for
+`glm-ocr`, or the Vietnamese prompt of that screen for the Qwen models. A further setting added
+after seeing dev results is allowed, on dev pages only, and is listed with its reason.
+
+**Measured:**
+
+- *CER:* micro CER with the normalisation of `reader_cer.py`. A failed page counts as an empty
+  transcription. A page that reaches the token limit counts as failed for the page count below.
+- *Seconds per page:* wall time of the request, model already loaded; median and maximum. The
+  first (loading) request is reported apart.
+- *VRAM:* peak `nvidia-smi` memory used on the card, and whether `ollama ps` shows the model fully
+  on the GPU.
+- *RAM:* peak memory of the Ollama container (`docker stats`).
+- *Invented line:* a line or sentence of the output that has no counterpart on the page image
+  (added or repeated text). A misread of text that is on the page is not one.
+
+**Screen gate (dev, n = 10).** A model goes forward only if all hold: micro CER at most 0.07;
+median at most 30 s per page and no page over 120 s; fully on the GPU with peak card memory at most
+5,632 MiB; container RAM at most 4 GiB; no failed page. The winner is the lowest micro CER among
+those; within 0.002 of each other, the faster one. If none passes, stop: no held-out run.
+
+**Pass, as an option beside Tesseract (held-out, n = 40, winner only, one run).** All must hold:
+
+1. Micro CER at most 0.05 (the brief's target). If the book-resampled 95% interval reaches above
+   0.05, the result says so.
+2. The paired difference from Tesseract (held-out 0.113) has a book-resampled 95% interval wholly
+   below 0.
+3. The speed and memory limits of the screen gate.
+4. At most 1 failed page of 40.
+5. Invented lines: the owner reads 10 held-out outputs (drawn at random, seed 366) against their
+   images. Invented lines on 2 or more of the 10 pages reject the reader. On exactly 1 page it can
+   ship only as an opt-in with that warning written down.
+
+**Default.** `PAGE_READER` keeps its default (`none`) and Tesseract stays. The new reader is
+described as the better choice for text pages only if it passes with **no** invented line on the 10
+pages (the brief's rule) and its Hit@5 on the 40 questions is not below Tesseract's.
+
+**What this cannot show:** the app renders pages at 300 DPI, while these runs use the set's JPEGs
+(960 to 1920 px wide); ten books of 1910 to 1925 prints; an invented-line check on 10 pages cannot
+rule out a low rate of invention.
