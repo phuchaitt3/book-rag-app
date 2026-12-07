@@ -9,12 +9,13 @@ refuses code identical to an active version. `status` and `wait` also ask it abo
 which `kaggle kernels status` does not show. Without the guard, nothing is pushed.
 
 Kernels are *generated*: a bundle of repository files (zip, base64) is embedded in a script
-template, so a kernel needs no Kaggle dataset. Kernels:
+template, so a kernel needs no Kaggle dataset.
 
-    serving  experiments/serving/kaggle_kernel.py.tmpl: vLLM (AWQ) and Ollama on one T4,
-             concurrency benchmark of `experiments/serving/concurrency_bench.py`
-    reader   experiments/pages/kaggle_reader.py.tmpl: Qwen2.5-VL transcribes the pages of a
-             page manifest (#273); `--prompts` takes the manifest here
+Each family of kernels has one spec file, `scripts/kaggle_kernels/<family>.toml`, which says what
+its kernels do. At the top level it holds what they share: `template`, `prompts_as` (the name of
+the `--prompts` file in the bundle) and `[files]`. Each `[kernels.<name>]` table adds one kernel:
+`slug` and, optionally, `vars` (more placeholders of the template). To add a kernel, add it to its
+family's file or add a file; this script does not change.
 
 Usage (from the repository root)::
 
@@ -38,6 +39,7 @@ import json
 import subprocess
 import sys
 import time
+import tomllib
 import zipfile
 from pathlib import Path
 
@@ -45,41 +47,21 @@ ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build" / "kaggle"
 GUARD = Path.home() / "claude-config" / "scripts" / "kaggle_slots.py"
 
-SERVING: dict = {
-    "template": ROOT / "experiments" / "serving" / "kaggle_kernel.py.tmpl",
-    "files": {
-        "experiments/serving/measure.py": "measure.py",
-        "experiments/serving/concurrency_bench.py": "concurrency_bench.py",
-    },
-    "prompts_as": "prompts.jsonl",
-}
-# kernel name -> (slug, template, files copied into the bundle: path in repo -> path in bundle,
-# vars: more placeholders of the template)
-KERNELS: dict[str, dict] = {
-    "serving": {
-        **SERVING,
-        "slug": "book-rag-serving-bench",
-        "vars": {
-            "__VLLM_MODEL__": "Qwen/Qwen2.5-3B-Instruct-AWQ",
-            "__OLLAMA_MODEL__": "qwen2.5:3b-instruct",
-        },
-    },
-    # The same comparison on the app's default model size (#245 amendment).
-    "serving-05b": {
-        **SERVING,
-        "slug": "book-rag-serving-bench-05b",
-        "vars": {
-            "__VLLM_MODEL__": "Qwen/Qwen2.5-0.5B-Instruct-AWQ",
-            "__OLLAMA_MODEL__": "qwen2.5:0.5b-instruct",
-        },
-    },
-    "reader": {
-        "slug": "book-rag-page-reader",
-        "template": ROOT / "experiments" / "pages" / "kaggle_reader.py.tmpl",
-        "files": {"experiments/pages/reader_config.json": "reader_config.json"},
-        "prompts_as": "manifest.jsonl",
-    },
-}
+
+def load_kernels(folder: Path) -> dict[str, dict]:
+    """Kernel name -> spec, from every family file: the shared keys plus the kernel's own."""
+    kernels: dict[str, dict] = {}
+    for file in sorted(folder.glob("*.toml")):
+        shared = tomllib.loads(file.read_text(encoding="utf-8"))
+        for name, own in shared.pop("kernels").items():
+            if name in kernels:
+                raise SystemExit(f"kernel {name!r} is defined twice (again in {file.name})")
+            spec = {**shared, **own}
+            kernels[name] = {**spec, "template": ROOT / spec["template"]}
+    return kernels
+
+
+KERNELS = load_kernels(ROOT / "scripts" / "kaggle_kernels")
 FINAL_STATES = ("complete", "error", "cancel")
 MAX_FAILURES = 5  # unreadable guard checks in a row before `wait` gives up
 

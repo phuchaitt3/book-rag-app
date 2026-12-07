@@ -92,3 +92,19 @@ def test_wait_goes_on_while_an_older_version_runs(monkeypatch) -> None:
     monkeypatch.setattr(kaggle_run, "active_versions", lambda ref: next(checks))
     assert kaggle_run.wait("me/k", every=0) == "cancel"
     assert next(checks, None) is None
+
+
+def test_every_spec_is_complete_and_has_its_own_slug() -> None:
+    for name, spec in kaggle_run.KERNELS.items():
+        assert {"slug", "template", "files", "prompts_as"} <= spec.keys(), name
+        assert spec["template"].is_file(), name
+    slugs = [spec["slug"] for spec in kaggle_run.KERNELS.values()]
+    assert len(slugs) == len(set(slugs))  # two names must not push to one Kaggle kernel
+
+
+def test_a_kernel_defined_in_two_files_is_refused(tmp_path: Path) -> None:
+    spec = 'template = "t"\n[kernels.same]\nslug = "s"\n'
+    for family in ("a", "b"):
+        (tmp_path / f"{family}.toml").write_text(spec)
+    with pytest.raises(SystemExit, match="defined twice"):
+        kaggle_run.load_kernels(tmp_path)
