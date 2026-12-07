@@ -57,4 +57,5 @@ def test_insertions_count_only_added_words() -> None:
 def test_duplicates_count_each_phrase_after_the_first() -> None:
     line = list("abcde")
     assert duplicates(line) == 0
-    assert duplicates(line * 2) == 5
+    assert duplicates(line * 2) == 1  # only abcde comes twice
+    assert duplicates(line * 3) == 6
