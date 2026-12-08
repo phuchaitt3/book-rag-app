@@ -18,7 +18,7 @@ def test_tesseract_stays_available() -> None:
 def test_ollama_reader_uses_the_model_timeout_and_url_settings() -> None:
     default = create_page_reader(_settings(page_reader="ollama"))
     assert isinstance(default, OllamaPageReader)
-    assert (default.model, default.timeout) == ("qwen3.5:0.8b", 180.0)
+    assert (default.model, default.timeout) == ("qwen3.5:0.8b", 300.0)
     chosen = create_page_reader(
         _settings(page_reader="ollama", page_reader_model="other", page_reader_timeout=9)
     )

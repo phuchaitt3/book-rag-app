@@ -37,7 +37,7 @@ class WorkerSettings(BaseSettings):
     # `ollama_url` (docs/benchmarks/page-readers.md compares them).
     page_reader: Literal["none", "tesseract", "ollama"] = "none"
     page_reader_model: str = DEFAULT_MODEL  # used by "ollama"
-    page_reader_timeout: float = Field(default=180.0, gt=0)  # seconds per page, "ollama"
+    page_reader_timeout: float = Field(default=300.0, gt=0)  # seconds per page, "ollama"
     tesseract_languages: str = "vie+eng"
     tesseract_command: str = "tesseract"
     # Tracing (#225): off unless set, for example http://localhost:4318.

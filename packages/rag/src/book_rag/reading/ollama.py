@@ -78,7 +78,7 @@ class OllamaPageReader:
         self,
         model: str = DEFAULT_MODEL,
         base_url: str = "http://127.0.0.1:11434",
-        timeout: float = 180.0,
+        timeout: float = 300.0,
         post: PostJson = post_json,
     ) -> None:
         self.model = model
