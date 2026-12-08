@@ -254,9 +254,13 @@ Tracked in #273 (plan steps 2 to 4, not started):
 ## Small VLM through Ollama (#366): criteria fixed before any run
 
 Written 2026-12-07, before any of these models was pulled or run. A rule changed after a result is
-seen is labelled so, and what it produces is exploratory. Decision by **2026-12-14**; a reader that
-has not passed by then is rejected and its code removed. Every figure keeps the page set's
+seen is labelled so, and what it produces is exploratory. Every figure keeps the page set's
 "provisional" label.
+
+**Changed 2026-12-08, after the dev results were seen (owner's decision).** The rule that a reader
+which had not passed by 2026-12-14 is rejected and its code removed is withdrawn. Readers stay in
+the code as options, each listed with its measured performance, so that the person running the app
+chooses. Keeping a reader this way does not mean it passed: the pass criteria below are unchanged.
 
 **Candidates:** Ollama `glm-ocr`, `qwen3.5:0.8b`, `qwen3.5:2b`. Runtime: the pinned Ollama image of
 [README.md](README.md), "Local Ollama", on this laptop (GTX 1660 Ti, 6 GB), under the GPU lock.
