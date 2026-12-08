@@ -10,6 +10,36 @@ predates that check and stays as set on #271 (2026-11-19). Say so wherever a num
 set is cited: "provisional: ground truth spot-checked on 3 of 50 pages; questions not
 owner-reviewed". The CER figures below do not use the questions.
 
+## Choosing a reader
+
+`PAGE_READER` selects what happens to image-only pages. The default, `none`, skips them. Figures are
+from 10 dev pages, read as the page set's JPEGs, on one laptop (GTX 1660 Ti, 6 GB). They are
+**provisional: ground truth spot-checked on 3 of 50 pages; questions not owner-reviewed.** CER is the
+character error rate; lower is better.
+
+| Setting | CER (case ignored) | Seconds per page, median / max | GPU memory | Against the [screen gate](#small-vlm-through-ollama-366-criteria-fixed-before-any-run) |
+|---|---|---|---|---|
+| `PAGE_READER=tesseract` | 0.104 (0.102) | 3.8 median, see below | none | not a candidate; the baseline |
+| `ollama`, `qwen3.5:0.8b` (default model) | 0.118 (0.073) | 15.2 / 20.9 | 2,036 MiB | **did not pass** (CER above 0.07) |
+| `ollama`, `qwen3.5:2b` | 0.045 (0.043) | 31.5 / 41.4 | 3,410 MiB | **did not pass** (median over 30 s) |
+
+- **No vision model has passed.** The held-out pages were not run for them. `qwen3.5:0.8b` is the
+  default model to keep development fast, not a recommendation.
+- **`qwen3.5:0.8b` errors:** it wrote one of the 10 pages entirely in capitals (CER 0.739) and often
+  gets Vietnamese tone and vowel marks wrong. Its model card gives no Vietnamese score
+  (findings/ocr-vietnamese-character-coverage, checked 2026-12-08).
+- **Timing conditions differ.** The model times are in game mode (no CPU or GPU caps). Tesseract's
+  3.8 s is a separate run on all 50 pages, on the CPU in night mode (turbo off), so do not compare
+  the two directly (#367). In night mode `qwen3.5:0.8b` gave identical text with a median of 19.5 s,
+  against 14.3 s in a game-mode run made for that comparison.
+- **In the app** pages are rendered at 300 DPI, not read from these JPEGs. The one check of that path
+  is 3 pages with `qwen3.5:0.8b` in night mode: CER 0.090, 0.093 and 0.146; 103.6, 23.7 and 26.6 s.
+  It is not a benchmark.
+
+To use a model: `ollama pull qwen3.5:0.8b` on the host, then set `PAGE_READER=ollama` (and
+`PAGE_READER_MODEL` for another one). Full results:
+["Dev screen result"](#dev-screen-result-2026-12-08-no-candidate-passed).
+
 ## Tesseract (vie+eng, 300 dpi setting, tessdata_fast 4.1.0), CPU only
 
 Run on 2026-11-27: `experiments/pages/reader_cer.py` on the 50 pages (40 held-out, 10 dev), page
@@ -393,7 +423,7 @@ Tesseract on the same pages: micro CER 0.104.
 |---|---|---|---|---|---|
 | `qwen3.5:2b`, en | 0.044 | **31.2** | 42.0 | 3,410 | 2,895 |
 | `qwen3.5:2b`, alt | 0.045 | **31.5** | 41.4 | 3,410 | 2,972 |
-| `qwen3.5:0.8b`, alt | **0.119** | 15.2 | 20.9 | 2,036 | 3,017 |
+| `qwen3.5:0.8b`, alt | **0.118** | 15.2 | 20.9 | 2,036 | 3,017 |
 | `qwen3.5:0.8b`, en | **0.121** | 16.7 | 56.3 | 2,036 | 2,958 |
 | `glm-ocr`, alt | **0.169** | **45.6** | 55.6 | 3,814 | 3,196 |
 | `glm-ocr`, en | **0.170** | **51.3** | 83.2 | 3,814 | 3,201 |
