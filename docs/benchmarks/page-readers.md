@@ -35,6 +35,13 @@ character error rate; lower is better.
 - **In the app** pages are rendered at 300 DPI, not read from these JPEGs. The one check of that path
   is 3 pages with `qwen3.5:0.8b` in night mode: CER 0.090, 0.093 and 0.146; 103.6, 23.7 and 26.6 s.
   It is not a benchmark.
+- **Through Compose** (2026-12-08, night mode, pinned Ollama 0.40.17, `qwen3.5:0.8b`, fake
+  embeddings): an image-only PDF of dev pages b00p061, b01p076 and b02p056 was uploaded to the API.
+  All 3 pages were flagged and read, into 4 chunks with their page numbers; CER 0.083, 0.095 and
+  0.146. The reader's requests took 170, 8.6 and 15.0 s. The first includes loading the model (about
+  75 s by the server log) and used 170 of the 300 s timeout, so on a slower or busier machine the
+  first page of a cold start may time out and be skipped until the book is processed again.
+  Not tried: the reader and a real `bge-m3` on the same GPU.
 
 To use a model: `ollama pull qwen3.5:0.8b` on the host, then set `PAGE_READER=ollama` (and
 `PAGE_READER_MODEL` for another one). Full results:
