@@ -378,3 +378,61 @@ python experiments/pages/invented_text.py flag data/pages experiments/pages/resu
 python experiments/pages/invented_text.py plant data/pages
 python experiments/pages/invented_text.py plant data/pages --base experiments/pages/results/tesseract-vie-eng-UNCHECKED.json
 ```
+
+### Dev screen result (2026-12-08): no candidate passed
+
+Laptop (GTX 1660 Ti), pinned Ollama 0.40.17, **game mode** (CPU turbo on, GPU uncapped), 10 dev
+pages, one run per model and prompt, model unloaded between prompts. Page set still provisional.
+Tesseract on the same pages: micro CER 0.104.
+
+| Model, prompt | Micro CER (gate 0.07) | Median s (gate 30) | Max s (gate 120) | Card MiB | Container MiB |
+|---|---|---|---|---|---|
+| `qwen3.5:2b`, en | 0.044 | **31.2** | 42.0 | 3,410 | 2,895 |
+| `qwen3.5:2b`, alt | 0.045 | **31.5** | 41.4 | 3,410 | 2,972 |
+| `qwen3.5:0.8b`, alt | **0.119** | 15.2 | 20.9 | 2,036 | 3,017 |
+| `qwen3.5:0.8b`, en | **0.121** | 16.7 | 56.3 | 2,036 | 2,958 |
+| `glm-ocr`, alt | **0.169** | **45.6** | 55.6 | 3,814 | 3,196 |
+| `glm-ocr`, en | **0.170** | **51.3** | 83.2 | 3,814 | 3,201 |
+
+Bold figures fail the gate. No failed or token-limit pages; every model fully on the GPU. Docker's
+VM is capped at 4 GB here, so the 4 GiB RAM limit could not have been exceeded. By the criteria
+above no model goes forward. Whether to try one more dev setting (`qwen3.5:2b-q4_K_M`, to gain
+speed) or reject was still open when this was written. The 40 held-out pages have not been run.
+
+CPU peak 100 °C (average 91 to 93 °C), GPU peak 74 °C. First request to the last: 31 min 42 s.
+
+A 2-page timing check in night mode came first (not part of the screen): `qwen3.5:2b` took 26.7 and
+32.1 s a page, and 107 s for the first page after Docker started. Game mode was then chosen by the
+owner.
+
+**Seen after the results, exploratory, gating nothing.** `qwen3.5:0.8b` wrote page `b01p076`
+entirely in capitals (CER 0.739). With letter case ignored on all 10 pages:
+
+| Reader | Micro CER, case ignored |
+|---|---|
+| `qwen3.5:2b`, en / alt | 0.043 / 0.043 |
+| `qwen3.5:0.8b`, alt / en | 0.073 / 0.074 |
+| `glm-ocr`, alt / en | 0.167 / 0.169 |
+| Tesseract | 0.102 |
+
+`glm-ocr`'s CER with tone and vowel marks stripped is 0.036, so its errors are mostly marks.
+
+**Scorer fix:** `vlm_score.py` reported the upper of the two middle values as the median for an even
+number of pages. The medians above are true medians. Medians it printed before this fix (#273) may
+be slightly high.
+
+### The same screen on a Kaggle T4 (exploratory, 2026-12-08)
+
+`kaggle_small_vlm.py.tmpl`: the same prompts and pages through `transformers` 5.27.0 in float16.
+Another runtime and weight precision than the app's, so it gates nothing.
+
+| Model | Micro CER en / alt | Median s en / alt | 20 pages, Kaggle | 20 pages, laptop |
+|---|---|---|---|---|
+| `glm-ocr` | 0.169 / 0.170 | 34.8 / 32.7 | 650 s | 850 s |
+| `qwen3.5:0.8b` | 0.121 / 0.119 | 26.5 / 27.5 | 539 s | 330 s |
+| `qwen3.5:2b` | 0.045 / 0.043 | 30.9 / 30.1 | 599 s | 574 s |
+
+CER agreed with the laptop to about 0.002 in every row. The whole notebook took 1,904 s, of which
+about 2 minutes was images, install, download and load: no faster than the laptop, and it needed
+manual clicks.
+
