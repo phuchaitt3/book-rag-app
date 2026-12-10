@@ -46,3 +46,15 @@ The result is 208 seen, 208 blind and 25 unanswerable questions. The unanswerabl
 **Licence of the outputs.** The book is in the public domain in Vietnam (the author died in 1953), so the questions, which quote it, are committed.
 
 **v2 (#178, in progress).** [PREREG-178.md](PREREG-178.md) fixes the rules; [RESULTS-178.md](RESULTS-178.md) reports them; [questions.v2.jsonl](questions.v2.jsonl) holds stronger blind rewrites (54 pairs), a closed-book filter by Claude and 25 varied unanswerable questions, built by [testset_v2.py](testset_v2.py) with Claude instead of the DeepSeek API. It has had no human check and is not used by the published results.
+
+**Multi-chunk set (#183, LLM-reviewed only).** [PREREG-183.md](PREREG-183.md) fixes the rules (section 5 for the current set); [RESULTS-183.md](RESULTS-183.md) reports them. [questions.multi.jsonl](questions.multi.jsonl) holds 40 questions that each need 2 or 3 passages combined (comparison, cause and effect, summary, or a bridge from one passage to another), written by Claude from spans that share a proper name. Gold is one group per required part: the source chunk, its overlap copies and other chunks that state the same part. [multichunk.py](multichunk.py) draws the spans (`spans`, `show`), builds the gold (`build`), checks leakage (`check`) and scores Recall@k, Hit@k and All@k with bootstrap intervals (`score`); [test_multichunk.py](test_multichunk.py) tests the scoring. [review-183.md](review-183.md) is waiting for a human check. It is a separate query set and does not change the published single-sentence figures. The first 30-question set (git history) was replaced and its figures are not to be cited.
+
+The arms run on a Kaggle T4, from the repository root after `fetch_book.py`:
+
+```sh
+python scripts/kaggle_run.py build book-multi
+python scripts/kaggle_run.py push book-multi
+python scripts/kaggle_run.py wait book-multi
+# once rankings.multi.json is copied here from the kernel output and committed, rescoring needs no GPU:
+uv run --with numpy python experiments/book-testset/multichunk.py score experiments/book-testset/rankings.multi.json
+```

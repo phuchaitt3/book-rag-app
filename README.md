@@ -66,7 +66,7 @@ An answer is built from hybrid retrieval (vector search plus Postgres full-text 
 | Hybrid retrieval and streamed, cited answers (API) | done; the reranker runs locally (TEI in Compose), not yet in a hosted setup; on that PDF it lifts Hit@1 from 47.6% to 80.8% ([results](docs/benchmarks/e2e-real-model.md)) |
 | Abstain on questions the book does not answer (fixed reply, no model call, `abstained` flag, metric) | done; with the reranker, a 0.2557 score threshold abstains on 100% of 19 blind unanswerable questions at a 5.3% false-abstain rate ([results](docs/benchmarks/abstain.md)) |
 | LLM-as-judge for answer quality (local model, rubric, repeat consistency) | built; **unvalidated** until the 40-row human labelling sheet is filled in and compared ([note](docs/benchmarks/judge.md)) |
-| Web: upload with progress, streaming chat with citation chips | done; not yet checked against the running stack |
+| Web: upload with progress, streaming chat with citation chips | done; checked once by hand against the running Compose stack on 2026-12-09 (commit `7c031e3`, a laptop, bge-m3 and the default `qwen2.5:0.5b-instruct`, #370): a 10-page text PDF cut from a book (the cut file has no bookmarks) uploaded, the progress bar ran through ingestion, one question streamed a full answer, and six citation chips appeared, the first pointing to the page that holds the fact asked. One manual local run on a short PDF, not an automated test (#231); answer quality, speed and section names are not checked |
 | Evaluation set and CI eval job | CI job done (`.github/workflows/eval.yml`); **eval in CI:** deterministic harness with fake providers, no model, no paid API; plumbing/regression scores, not model quality; baseline (n=6 answerable, 7 questions): citation hit 100.0%, cited-answer hit 50.0%, citation validity 85.7% (n=7), token F1 0.8333 (n=6); the job fails when a score drops below `evals/baseline.json` ([note](docs/benchmarks/answer-eval.md)) |
 | Authentication, per-user libraries, hosted demo | planned |
 
@@ -88,6 +88,8 @@ For a large HNSW index build (100k+ chunks), raise `maintenance_work_mem` in the
 
 The home page shows whether the API is reachable. `GET /healthz` is liveness; `GET /readyz` also checks the database.
 
+**Scanned pages.** Image-only pages are skipped by default. Set `PAGE_READER` to `tesseract` or `ollama` (a vision model on the host's Ollama) to read them; [what each reader measured](docs/benchmarks/page-readers.md#choosing-a-reader).
+
 **Tracing.** To see where one slow answer spent its time, start Jaeger (`docker compose -f compose.observability.yaml up -d jaeger`), run the API with `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318`, ask a question, and open http://127.0.0.1:16686. The span tree and an exported example trace are in [docs/operations/tracing.md](docs/operations/tracing.md).
 
 ## Checks
@@ -103,8 +105,8 @@ pnpm lint:web && pnpm typecheck:web && pnpm build:web
 `.github/workflows/security.yml` runs on pull requests, on pushes to `main` and weekly:
 
 - **codeql**: CodeQL static analysis (default queries) for Python and JavaScript/TypeScript, reported to code scanning.
-- **images**: builds the API, worker and web images without pushing them, scans each with Trivy (full report as SARIF to code scanning; the job fails only on a fixable CRITICAL vulnerability), and uploads a CycloneDX SBOM per image as a workflow artifact (`sbom-api`, `sbom-worker`, `sbom-web`).
-- **dependency-review**: on pull requests, flags newly added dependencies with known vulnerabilities. It runs only once the repository variable `DEPENDENCY_GRAPH` is `true`, which needs the owner to enable Settings > Security > Code security > Dependency graph first.
+- **images**: builds the API, worker and web images without pushing them, scans each with Trivy (full report as SARIF to code scanning; the job fails only on a fixable CRITICAL vulnerability, and on a pull request only when it changes a Dockerfile, a dependency manifest or lockfile, or this workflow, so that a newly published fix does not block unrelated work; push and weekly runs always check), and uploads a CycloneDX SBOM per image as a workflow artifact (`sbom-api`, `sbom-worker`, `sbom-web`).
+- **dependency-review**: on pull requests, fails on newly added dependencies with a known vulnerability of high severity or above. It runs only once the repository variable `DEPENDENCY_GRAPH` is `true`, which needs the owner to enable Settings > Advanced Security > Dependency graph first.
 
 Every job has least-privilege `permissions:` and every action is pinned by commit SHA.
 

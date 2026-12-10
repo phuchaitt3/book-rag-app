@@ -1,0 +1,10 @@
+# Qwen2.5-VL transcribes the pages of a page manifest (#273); `--prompts` takes the manifest.
+template = "experiments/pages/kaggle_reader.py.tmpl"
+prompts_as = "manifest.jsonl"
+
+# path in the repository = path in the bundle
+[files]
+"experiments/pages/reader_config.json" = "reader_config.json"
+
+[kernels.reader]
+slug = "book-rag-page-reader"

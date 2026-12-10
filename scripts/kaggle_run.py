@@ -1,0 +1,195 @@
+"""Build, push, wait for and fetch a Kaggle GPU kernel from files in this repository (#245).
+
+Four steps: build, push, wait, fetch. It uses the `kaggle` logins you already have; this script
+never reads the credential files.
+
+This script builds the kernel folder. Everything after that goes to the shared
+`~/claude-config/scripts/kaggle_kernel.py` (#363): it pushes through the push guard, which waits
+while the kernel has a queued or running version or the account has no free session, and refuses
+code identical to an active version; `status` and `wait` also see older versions, which
+`kaggle kernels status` does not show. Without it, nothing is pushed.
+
+`push --account a|b|auto` (default a) picks the Kaggle account. The pushed `owner/slug` is saved
+to `build/kaggle/<name>/ref.txt`, and `status`, `wait` and `output` read it from there; before
+any push they use account a's.
+
+Kernels are *generated*: a bundle of repository files (zip, base64) is embedded in a script
+template, so a kernel needs no Kaggle dataset.
+
+Each family of kernels has one spec file, `scripts/kaggle_kernels/<family>.toml`, which says what
+its kernels do. At the top level it holds what they share: `template`, `prompts_as` (the name of
+the `--prompts` file in the bundle) and `[files]`. Each `[kernels.<name>]` table adds one kernel:
+`slug` and, optionally, `vars` (more placeholders of the template). To add a kernel, add it to its
+family's file or add a file; this script does not change.
+
+Usage (from the repository root)::
+
+    python scripts/kaggle_run.py build serving --prompts experiments/serving/data/prompts-208.jsonl
+    python scripts/kaggle_run.py push serving      # may wait for a session: run in background
+    python scripts/kaggle_run.py push serving --account auto   # either account
+    python scripts/kaggle_run.py status serving
+    python scripts/kaggle_run.py wait serving      # polls every 60 s, then downloads the output
+    python scripts/kaggle_run.py output serving    # downloads to build/kaggle/serving-output/
+    python scripts/kaggle_run.py output serving --version 2    # an older version
+
+`build/` is git-ignored. The kernel is private, GPU on, internet on (it downloads weights and
+installs vLLM). Internet in kernels needs a phone-verified Kaggle account.
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import io
+import json
+import subprocess
+import sys
+import tomllib
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BUILD = ROOT / "build" / "kaggle"
+GUARD = Path.home() / "claude-config" / "scripts" / "kaggle_kernel.py"
+
+
+def load_kernels(folder: Path) -> dict[str, dict]:
+    """Kernel name -> spec, from every family file: the shared keys plus the kernel's own."""
+    kernels: dict[str, dict] = {}
+    for file in sorted(folder.glob("*.toml")):
+        shared = tomllib.loads(file.read_text(encoding="utf-8"))
+        for name, own in shared.pop("kernels").items():
+            if name in kernels:
+                raise SystemExit(f"kernel {name!r} is defined twice (again in {file.name})")
+            spec = {**shared, **own}
+            kernels[name] = {**spec, "template": ROOT / spec["template"]}
+    return kernels
+
+
+KERNELS = load_kernels(ROOT / "scripts" / "kaggle_kernels")
+
+
+def make_bundle(
+    files: dict[str, str], prompts: Path | None, prompts_as: str, limit: int = 0
+) -> str:
+    """Zip the named repository files (and the prompts file) and return them base64-encoded.
+
+    `limit` keeps only the first n prompts, for a smoke kernel.
+    """
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for src, dest in files.items():
+            zf.write(ROOT / src, dest)
+        if prompts is not None:
+            rows = prompts.read_text(encoding="utf-8").splitlines(keepends=True)
+            zf.writestr(prompts_as, "".join(rows[:limit] if limit else rows))
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+def commit() -> str:
+    out = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True)
+    return out.stdout.strip() or "unknown"
+
+
+def owner() -> str:
+    """The logged-in Kaggle user name, from `kaggle config view` (the key is never read)."""
+    out = subprocess.run(["kaggle", "config", "view"], capture_output=True, text=True, check=True)
+    for line in out.stdout.splitlines():
+        if line.strip().startswith("- username:"):
+            return line.split(":", 1)[1].strip()
+    raise SystemExit("kaggle CLI is not logged in (no username in `kaggle config view`)")
+
+
+def build(name: str, prompts: Path | None, user: str, limit: int = 0) -> Path:
+    spec = KERNELS[name]
+    out = BUILD / name
+    out.mkdir(parents=True, exist_ok=True)
+    script = (
+        spec["template"]
+        .read_text(encoding="utf-8")
+        .replace("__BUNDLE__", make_bundle(spec["files"], prompts, spec["prompts_as"], limit))
+        .replace("__COMMIT__", commit())
+    )
+    for placeholder, value in spec.get("vars", {}).items():
+        script = script.replace(placeholder, value)
+    (out / "script.py").write_text(script, encoding="utf-8")
+    meta = {
+        "id": f"{user}/{spec['slug']}",
+        "title": spec["slug"].replace("-", " "),  # Kaggle derives the slug from the title
+        "code_file": "script.py",
+        "language": "python",
+        "kernel_type": "script",
+        "is_private": True,
+        "enable_gpu": True,
+        "enable_internet": True,
+        "dataset_sources": [],
+        "competition_sources": [],
+        "kernel_sources": [],
+    }
+    (out / "kernel-metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    return out
+
+
+def guard(*args: str) -> subprocess.CompletedProcess[str]:
+    """Run the shared kernel command. It finds a Python with `kagglesdk` by itself."""
+    if not GUARD.is_file():
+        raise SystemExit(f"push guard not found at {GUARD}; nothing was pushed or checked")
+    return subprocess.run([sys.executable, str(GUARD), *args], text=True)
+
+
+def push(folder: Path, timeout_s: int, extra: list[str]) -> int:
+    """Push through the guard; returns once Kaggle accepted the push or the guard gave up.
+
+    The pushed `owner/slug` is saved in the folder: under `--account auto` it is not known before.
+    """
+    command = ["push", "-p", str(folder), "--ref-file", str(folder / "ref.txt"), "--"]
+    command += ["--accelerator", "NvidiaTeslaT4", "--run-timeout", str(timeout_s)]
+    return guard(*command, *extra).returncode
+
+
+def pushed_ref(name: str) -> str:
+    """The ref of the last accepted push; account a's if this checkout has pushed none."""
+    saved = BUILD / name / "ref.txt"
+    if saved.is_file():
+        return saved.read_text(encoding="utf-8").strip()
+    return f"{owner()}/{KERNELS[name]['slug']}"
+
+
+def follow(cmd: str, name: str, version: int | None = None) -> int:
+    """`status`, `wait` (which then downloads) or `output` of a pushed kernel."""
+    ref = pushed_ref(name)
+    chosen = ["--version", str(version)] if version else []
+    if cmd == "status":
+        return guard("status", ref, *chosen).returncode
+    if cmd == "wait":
+        code = guard("wait", ref, *chosen).returncode
+        if code:
+            return code
+    return guard("output", ref, "-p", str(BUILD / f"{name}-output"), *chosen).returncode
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    p.add_argument("cmd", choices=["build", "push", "status", "wait", "output"])
+    p.add_argument("kernel", choices=sorted(KERNELS))
+    p.add_argument("--prompts", type=Path, help="prompts file to embed (build)")
+    p.add_argument("--limit", type=int, default=0, help="embed only the first n prompts (smoke)")
+    p.add_argument("--timeout-s", type=int, default=3 * 3600, help="kernel run limit (push)")
+    p.add_argument("--version", type=int, help="an older version (status, wait, output)")
+    p.add_argument("--no-wait", action="store_true", help="push: give up instead of waiting")
+    p.add_argument("--allow-active", action="store_true", help="push: skip the guard's checks")
+    p.add_argument("--account", choices=["a", "b", "auto"], default="a", help="push: which login")
+    args = p.parse_args()
+
+    if args.cmd == "build":
+        print(build(args.kernel, args.prompts, owner(), args.limit))
+    elif args.cmd == "push":
+        flags = {"--no-wait": args.no_wait, "--allow-active": args.allow_active}
+        extra = ["--account", args.account, *(flag for flag, on in flags.items() if on)]
+        sys.exit(push(BUILD / args.kernel, args.timeout_s, extra))
+    else:
+        sys.exit(follow(args.cmd, args.kernel, args.version))
+
+
+if __name__ == "__main__":
+    main()

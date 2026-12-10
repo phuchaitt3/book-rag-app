@@ -1,0 +1,479 @@
+# Image-page readers on the #271 page set (#273): PROVISIONAL
+
+Status: **partly checked.** The owner approved the page set's licence basis and checked 3 of the 50
+pages against their images (b00p017, b01p040, b04p016; 2026-11-27, comment on #288); no correction
+was needed. The spot-check stays at 3 pages (owner's decision, 2026-12-06, on #271). The other pages
+are as proofread on Wikisource and cleaned by the script. Of the 40 questions the owner checked a
+random 10 against the page text, not the image (`experiments/pages/README.md`; confirmed by the
+owner in chat, 2026-12-06), and the other 30 are not checked. The owner's wording for the label
+predates that check and stays as set on #271 (2026-11-19). Say so wherever a number from this page
+set is cited: "provisional: ground truth spot-checked on 3 of 50 pages; questions not
+owner-reviewed". The CER figures below do not use the questions.
+
+## Choosing a reader
+
+`PAGE_READER` selects what happens to image-only pages. The default, `none`, skips them. Figures are
+from 10 dev pages, read as the page set's JPEGs, on one laptop (GTX 1660 Ti, 6 GB). They are
+**provisional: ground truth spot-checked on 3 of 50 pages; questions not owner-reviewed.** CER is the
+character error rate; lower is better.
+
+| Setting | CER (case ignored) | Seconds per page, median / max | GPU memory | Against the [screen gate](#small-vlm-through-ollama-366-criteria-fixed-before-any-run) |
+|---|---|---|---|---|
+| `PAGE_READER=tesseract` | 0.104 (0.102) | 3.8 median, see below | none | not a candidate; the baseline |
+| `ollama`, `qwen3.5:0.8b` (default model) | 0.118 (0.073) | 15.2 / 20.9 | 2,036 MiB | **did not pass** (CER above 0.07) |
+| `ollama`, `qwen3.5:2b` | 0.045 (0.043) | 31.5 / 41.4 | 3,410 MiB | **did not pass** (median over 30 s) |
+
+- **No vision model has passed.** The held-out pages were not run for them. `qwen3.5:0.8b` is the
+  default model to keep development fast, not a recommendation.
+- **`qwen3.5:0.8b` errors:** it wrote one of the 10 pages entirely in capitals (CER 0.739) and often
+  gets Vietnamese tone and vowel marks wrong. Its model card gives no Vietnamese score
+  (findings/ocr-vietnamese-character-coverage, checked 2026-12-08).
+- **Timing conditions differ.** The model times are in game mode (no CPU or GPU caps). Tesseract's
+  3.8 s is a separate run on all 50 pages, on the CPU in night mode (turbo off), so do not compare
+  the two directly (#367). In night mode `qwen3.5:0.8b` gave identical text with a median of 19.5 s,
+  against 14.3 s in a game-mode run made for that comparison.
+- **In the app** pages are rendered at 300 DPI, not read from these JPEGs. The one check of that path
+  is 3 pages with `qwen3.5:0.8b` in night mode: CER 0.090, 0.093 and 0.146; 103.6, 23.7 and 26.6 s.
+  It is not a benchmark.
+- **Through Compose** (2026-12-08, night mode, pinned Ollama 0.40.17, `qwen3.5:0.8b`, fake
+  embeddings): an image-only PDF of dev pages b00p061, b01p076 and b02p056 was uploaded to the API.
+  All 3 pages were flagged and read, into 4 chunks with their page numbers; CER 0.083, 0.095 and
+  0.146. The reader's requests took 170, 8.6 and 15.0 s. The first includes loading the model (about
+  75 s by the server log) and used 170 of the 300 s timeout, so on a slower or busier machine the
+  first page of a cold start may time out and be skipped until the book is processed again.
+  Not tried: the reader and a real `bge-m3` on the same GPU.
+
+To use a model: `ollama pull qwen3.5:0.8b` on the host, then set `PAGE_READER=ollama` (and
+`PAGE_READER_MODEL` for another one). Full results:
+["Dev screen result"](#dev-screen-result-2026-12-08-no-candidate-passed).
+
+## Tesseract (vie+eng, 300 dpi setting, tessdata_fast 4.1.0), CPU only
+
+Run on 2026-11-27: `experiments/pages/reader_cer.py` on the 50 pages (40 held-out, 10 dev), page
+images as the set's JPEGs (a 1500 px width was requested; Wikimedia served 25 pages at
+1920 px, 10 at 1280 px and 15 at 960 px, n = 50). Tesseract 5.4.0.20240606 on Windows, this laptop (GPU
+capped at 1350 MHz, CPU turbo off; no GPU used). Raw rows:
+`experiments/pages/results/tesseract-vie-eng-UNCHECKED.json`. CER is Levenshtein distance over
+NFC-normalised, whitespace-collapsed text against the proofread Wikisource text.
+
+| Measure | All pages (n = 50) | Held-out (n = 40) | Dev (n = 10) |
+|---|---|---|---|
+| Micro CER | 0.111 | 0.113 | 0.104 |
+
+Mean per-page CER (n = 50) is 0.113 and the median time is 3.8 seconds per page (n = 50). By page:
+3 below 0.05, 38 from 0.05 to 0.15, 9 from 0.15 to 0.30, none above 0.30. No intervals are computed.
+
+Against the brief's target (CER at most 0.05 on the Vietnamese pages), Tesseract does not pass on
+this set, provisionally.
+
+### Correction to the first run
+
+The first run (2026-11-19) reported micro CER 0.164 (n = 50). The OCR output of this run is
+identical to it on all 50 pages; the difference is the ground truth. The page-set cleaner had
+dropped headings and left markup in the text (#299), fixed in PR #315. Do not use 0.164.
+
+## Limits
+
+- The text has no running head or page number, so a reader that reads them is charged for them.
+- Wikisource's proofread text drops the space the print puts before `;`, `:`, `?` and `!`. Ignoring
+  that spacing in both texts gives micro CER 0.108 instead of 0.111 (n = 50). The metric above
+  counts it.
+- Footnote text is placed after the body, and the `(1)` markers on the page are not in the text.
+- b02p096, the worst page (0.30), matches its scan; Tesseract read lines out of order. The other
+  pages above 0.15 are not diagnosed.
+
+## Layout model: PaddleOCR's stock recognisers cannot write Vietnamese (checked 2026-11-27)
+
+A recogniser can only output characters in its dictionary. The `character_dict` in the shipped
+`inference.yml` of `latin_PP-OCRv5_mobile_rec`, `PP-OCRv6_medium_rec` and `PP-OCRv6_small_rec`
+(from `huggingface.co/PaddlePaddle`) was compared with the 54,649 non-space characters of the 50
+page texts. Missing from the dictionary: 13.0%, 12.6% and 12.6% of those characters, mostly
+vowels with two marks (ế, ờ, ấ, ạ, ớ, ả, ộ). PaddleOCR does accept `lang="vi"`
+(`paddleocr/_utils/langs.py`), which selects such a model.
+
+(standard: findings/ocr-vietnamese-character-coverage, checked 2026-11-27)
+
+So these readers have a CER of at least about 0.126 on this set before any other error, above the
+0.05 target and above Tesseract's 0.111. They are not run. Not covered: a PaddleOCR text detector
+with a Vietnamese recogniser from elsewhere (for example VietOCR), or a fine-tuned model.
+
+## Plan for the VLM reader (written before any VLM run; not run)
+
+Model: Qwen2.5-VL-3B-Instruct, temperature 0, one fixed prompt asking for a transcription in
+reading order with nothing added. Prompt and image size are chosen on the 10 dev pages only.
+
+1. **Quality screen, Kaggle T4.** `transformers`, full precision (fp16), the 50 page images. The
+   kernel downloads them from the image URLs in the manifest and checks each sha256, so no data is
+   uploaded. It returns the raw text and seconds per page; scoring runs locally with
+   `reader_cer.py`'s normalisation. Estimate 45 to 60 minutes (not measured): a daytime push asks
+   first. A smoke run of one page comes first.
+2. **Only if held-out micro CER is at most 0.05:** the same model as the app would serve it
+   (Ollama `qwen2.5vl:3b`, 4-bit) on this laptop under the GPU lock: CER on the 40 held-out pages,
+   seconds per page, peak VRAM and RAM. If the full-precision screen fails, stop: the 4-bit model
+   is not run.
+3. **Hit@5 on the 40 questions**, local, for the ground-truth text (ceiling), Tesseract's text and
+   the VLM's text, with the existing retrieval harness. Target: within 0.10 of the ceiling.
+4. **Hallucination check:** the owner reads 10 VLM outputs against their images and counts
+   invented lines; any invented line rejects it as the default for text pages.
+
+Reporting: held-out micro CER with a 95% bootstrap interval resampling the 10 books (seed 273),
+because pages of one book are not independent; the same interval for Tesseract; and the paired
+difference. A diacritic-stripped CER is reported beside the full one, as the brief asks. The set
+holds only Vietnamese prints of 1910 to 1925, not the brief's mix of layouts and languages.
+
+### Settings of the screen (added 2026-11-28, before any VLM output existed)
+
+- Model `Qwen/Qwen2.5-VL-3B-Instruct` at revision `66285546d2b821cf421d4f5eb2576359d3770cd3`,
+  `transformers` 4.51.3, float16, greedy decoding, at most 3000 new tokens a page
+  (`experiments/pages/kaggle_reader.py.tmpl`).
+- Four configurations (`experiments/pages/reader_config.json`): an English or a Vietnamese prompt,
+  and `max_pixels` of 1280 or 2560 patches of 28 x 28. All four run on the 10 dev pages only.
+- Selection rule: the lowest dev micro CER; if others are within 0.002 of it, the smaller image
+  size, then the English prompt. A page the model fails on counts as an empty transcription.
+- Only the chosen configuration then runs on the 40 held-out pages, once. Scoring:
+  `experiments/pages/vlm_score.py`.
+- Kernel runs: `python scripts/kaggle_run.py build reader --prompts <manifest of one split>`, then
+  `push reader` and `wait reader`.
+
+The daytime-ask note in item 1 does not apply to a self-drive run (free quota).
+
+## VLM screen: choice on the dev pages (2026-11-28, before any held-out run)
+
+Kaggle T4, repository commit `3180e12`, no page failed or reached the token limit. Dev pages
+(n = 10), micro CER; raw outputs in `experiments/pages/results/vlm-dev/`.
+
+| Configuration | Micro CER (n = 10) | Without diacritics (n = 10) | Median seconds per page (n = 10) |
+|---|---|---|---|
+| en-1280 | 0.053 | 0.032 | 22.6 |
+| en-2560 | 0.037 | 0.020 | 28.2 |
+| vi-1280 | 0.164 | 0.144 | 21.0 |
+| vi-2560 | 0.156 | 0.140 | 25.5 |
+
+Tesseract on the same pages: 0.104 (n = 10). **Chosen by the rule above: en-2560** (no other
+configuration is within 0.002). These dev figures chose the configuration, so they are not a
+measure of its quality; the held-out pages are.
+
+## VLM screen: held-out pages (2026-12-06, one run of the chosen configuration)
+
+*Every figure in this section is provisional: ground truth spot-checked on 3 of 50 pages;
+questions not owner-reviewed.*
+
+Qwen2.5-VL-3B-Instruct, configuration en-2560, on the 40 held-out pages. Kaggle T4, started by hand
+in the notebook editor (the manual route); repository commit `ea99a25`, settings as in "Settings of
+the screen" above (revision `66285546...`, float16, greedy, at most 3000 new tokens). Raw outputs,
+environment and scores: `experiments/pages/results/vlm-heldout/`. Scored with
+`experiments/pages/vlm_score.py`, which reports Tesseract's text against the same reference.
+
+| Held-out, n = 40 pages in 10 books | Micro CER | 95% interval (10 books, seed 273) |
+|---|---|---|
+| Qwen2.5-VL-3B, en-2560 | 0.044 | 0.036 to 0.053 |
+| Tesseract (same pages) | 0.113 | 0.085 to 0.150 |
+| Difference, VLM minus Tesseract | -0.069 | -0.103 to -0.044 |
+| Qwen2.5-VL-3B without diacritics | 0.032 | not computed |
+
+*(provisional: ground truth spot-checked on 3 of 50 pages; questions not owner-reviewed)*
+
+- Mean per-page CER is 0.046 (provisional, as above). By page: 5 below 0.02, 22 from 0.02 to 0.05,
+  11 from 0.05 to 0.10, 2 from 0.10 to 0.30, none above 0.30. The worst page is b03p050 (0.150;
+  Tesseract 0.219). The VLM has the lower CER on 38 of the 40 pages (provisional).
+- No page failed, none was empty and none reached the 3000-token limit (at most 725 new tokens).
+  Median 23.9 seconds a page (dev screen: 28.2) and peak VRAM 8228 MiB on the T4 (provisional
+  figures, one run).
+- Which pages the VLM got wrong, and whether any wrong text is invented rather than misread, is not
+  examined: that is the hallucination check, step 4 of the plan, not run.
+
+Reading against the plan's gate (step 2: held-out micro CER at most 0.05), which is the brief's
+reader target (CER at most 0.05 on the Vietnamese pages). That 0.05 is a target the brief fixed on
+2026-11-15 "before any data" (`docs/design/brief-image-pages.md`, "Metrics and thresholds"); the
+brief cites no source or measurement for the value, so it is a choice, not a finding. Against it,
+the point estimate, 0.044, is below 0.05 but the interval's upper end, 0.053, is not (provisional).
+On this evidence the screen does not rule the VLM out and does not settle that it meets the target.
+Tesseract's whole interval, 0.085 to 0.150, is above 0.05 (provisional). The comparison with
+Tesseract does not depend on the 0.05.
+
+Limits of this result:
+
+- It is the full-precision `transformers` model on a Kaggle T4, not the 4-bit Ollama model the app
+  would serve. It says what the model can read, not what the app will do.
+- Ten books is a small sample for the interval, and the set is Vietnamese prints of 1910 to 1925.
+- The configuration was chosen on 10 dev pages and run once on the held-out pages; there was no
+  second look at the held-out result to choose anything.
+- The notebook's summary cell failed after the reader cell finished (a bug in the throwaway
+  notebook, since fixed in the shared adapter). The two result files were downloaded by hand from
+  the kernel's output panel, so there is no result zip.
+
+## Retrieval on the 40 questions (#340): fixed before any result
+
+Written and committed before the first retrieval run on this page set. A rule changed after a
+result is seen is labelled so, and what it produces is exploratory.
+
+- **Text sources:** the ground-truth text (`data/pages/text`, the ceiling) and Tesseract's text
+  (the `hyp` rows of the committed results file above; no new OCR run). Both get the same NFC and
+  whitespace normalisation as the CER run.
+- **Index:** all 50 pages (40 held-out and 10 dev, the dev pages as distractors) as one corpus,
+  chunked by `book_rag.chunking.chunk_book` at the app's defaults (1,200 characters, 150 overlap),
+  each page on its own, so no chunk crosses a page.
+- **Questions:** the 40 in `experiments/pages/questions.jsonl`, one per held-out page.
+- **Harness:** [experiments/book-testset/bench.py](../../experiments/book-testset/bench.py), unchanged,
+  run through [experiments/pages/hit_at_k.py](../../experiments/pages/hit_at_k.py): bge-m3 (fp32),
+  BM25, reciprocal rank fusion (k = 60, 30 candidates per list), and bge-reranker-v2-m3 over the
+  top 20.
+- **Metric:** Hit@5 and Hit@1, where a hit is any chunk of the question's page in the top k.
+- **Primary arm:** bge-m3 + BM25 fusion without the reranker, because the app's default is
+  `RERANKER_PROVIDER=none`. The reranker, bge-m3 alone and BM25 alone are secondary and do not
+  decide the verdict.
+- **Intervals:** 95% percentile bootstrap, 10,000 resamples, seed 273. The headline resamples the
+  10 books, as for CER; resampling the 40 questions is reported beside it. The difference
+  Tesseract minus ground truth is paired by question.
+- **Target rule** (from [the brief](../design/brief-image-pages.md#measurements)): on the primary arm,
+  Hit@5 of Tesseract's text minus Hit@5 of the ground truth is at least -0.10 (point estimate) to
+  pass. If it passes but the book-resampled interval reaches below -0.10, the result says so.
+  Hit@1 has no target.
+
+### Result (run 2026-12-01): PROVISIONAL
+
+**Tesseract's text passes the target on the primary arm, but not clearly:** Hit@5 falls from
+100.0% to 95.0% (n = 40 questions), a difference of -5.0 points against a margin of 10, and the
+book-resampled interval reaches -12.5.
+
+Hit rate in percent, 95% interval resampling the 10 books in brackets; n = 40 questions; difference
+is Tesseract minus ground truth, in points.
+
+| Arm | Metric | Ground truth | Tesseract | Difference |
+|---|---|---|---|---|
+| bge-m3 + BM25 fusion (primary) | Hit@5 | 100.0 | 95.0 (87.5 to 100.0) | -5.0 (-12.5 to 0.0) |
+| bge-m3 + BM25 fusion (primary) | Hit@1 | 100.0 | 90.0 (82.5 to 97.5) | -10.0 (-17.5 to -2.5) |
+| fusion + reranker | Hit@5 | 100.0 | 97.5 (92.5 to 100.0) | -2.5 (-7.5 to 0.0) |
+| fusion + reranker | Hit@1 | 100.0 | 97.5 (92.5 to 100.0) | -2.5 (-7.5 to 0.0) |
+| bge-m3 only | Hit@5 | 100.0 | 90.0 (82.5 to 97.5) | -10.0 (-17.5 to -2.5) |
+| bge-m3 only | Hit@1 | 100.0 | 87.5 (80.0 to 95.0) | -12.5 (-20.0 to -5.0) |
+| BM25 only | Hit@5 | 100.0 | 95.0 (87.5 to 100.0) | -5.0 (-12.5 to 0.0) |
+| BM25 only | Hit@1 | 100.0 | 85.0 (75.0 to 95.0) | -15.0 (-25.0 to -5.0) |
+
+Every ground-truth figure is 100.0 (n = 40), so its interval has no width. Resampling questions
+instead of books gives -12.5 to 0.0 for the primary Hit@5 difference and -20.0 to -2.5 for Hit@1.
+
+On the primary arm, Hit@5 misses 2 of the 40 questions with Tesseract's text (pages b02p043, page
+CER 0.274, and b07p134, 0.149), and Hit@1 misses 4 (those two, b00p017, 0.165, and b04p032, 0.096).
+The causes are not diagnosed.
+
+**How much this can show: little beyond "no large loss".** The ceiling is saturated: the index is
+only 80 chunks (ground truth; 83 with Tesseract's text), and each question was written by reading
+its page. A search in a whole book has many more similar pages to confuse, and neither the size of
+the OCR loss there nor on questions written without the page is measured.
+
+**Setup.** Code and rules: commit `fafcd36`, made before the run. Laptop, GTX 1660 Ti (6 GB), GPU
+clock capped at 1350 MHz, CPU turbo off; fp32, torch 2.11.0+cu128, Python 3.12. Raw ranks per
+question and arm:
+[hit-at-k-PROVISIONAL.json](../../experiments/pages/results/hit-at-k-PROVISIONAL.json).
+
+How this differs from the app: the harness's BM25 uses single words, while the app's stored BM25
+also uses word pairs; the app searches within a chosen book, and its chunks can cross pages.
+
+Rerun (after `dvc pull data/pages.dvc`; `<work>` is a folder outside the repository), once per text
+source, then score:
+
+```sh
+uv run --with sentence-transformers --with scipy --with torch   --index https://download.pytorch.org/whl/cu128   python experiments/pages/hit_at_k.py run truth data/pages <work>     # then: run tesseract
+uv run python experiments/pages/hit_at_k.py score <work> experiments/pages/results/hit-at-k-PROVISIONAL.json
+```
+
+## Not done
+
+Tracked in #273 (plan steps 2 to 4, not started):
+
+- The Ollama 4-bit run of the VLM on this laptop (CER on the 40 held-out pages, seconds per page,
+  peak VRAM and RAM).
+- Hit@5 on the 40 questions for the VLM's text, which has no row in the retrieval table above.
+- The hallucination check: the owner reads 10 VLM outputs against their images and counts invented
+  lines.
+
+## Small VLM through Ollama (#366): criteria fixed before any run
+
+Written 2026-12-07, before any of these models was pulled or run. A rule changed after a result is
+seen is labelled so, and what it produces is exploratory. Every figure keeps the page set's
+"provisional" label.
+
+**Changed 2026-12-08, after the dev results were seen (owner's decision).** The rule that a reader
+which had not passed by 2026-12-14 is rejected and its code removed is withdrawn. Readers stay in
+the code as options, each listed with its measured performance, so that the person running the app
+chooses. Keeping a reader this way does not mean it passed: the pass criteria below are unchanged.
+
+**Candidates:** Ollama `glm-ocr`, `qwen3.5:0.8b`, `qwen3.5:2b`. Runtime: the pinned Ollama image of
+[README.md](README.md), "Local Ollama", on this laptop (GTX 1660 Ti, 6 GB), under the GPU lock.
+
+**Fixed settings:** temperature 0, at most 3000 output tokens, context 8192, thinking off where a
+model has it, one request at a time, the set's JPEGs unchanged.
+
+**Chosen on the 10 dev pages only:** the prompt, between two per model: (a) the English prompt of
+the Qwen2.5-VL screen (`experiments/pages/reader_config.json`), (b) `Text Recognition:` for
+`glm-ocr`, or the Vietnamese prompt of that screen for the Qwen models. A further setting added
+after seeing dev results is allowed, on dev pages only, and is listed with its reason.
+
+**Measured:**
+
+- *CER:* micro CER with the normalisation of `reader_cer.py`. A failed page counts as an empty
+  transcription. A page that reaches the token limit counts as failed for the page count below.
+- *Seconds per page:* wall time of the request, model already loaded; median and maximum. The
+  first (loading) request is reported apart.
+- *VRAM:* peak `nvidia-smi` memory used on the card, and whether `ollama ps` shows the model fully
+  on the GPU.
+- *RAM:* peak memory of the Ollama container (`docker stats`).
+- *Invented line:* a line or sentence of the output that has no counterpart on the page image
+  (added or repeated text). A misread of text that is on the page is not one.
+
+**Screen gate (dev, n = 10).** A model goes forward only if all hold: micro CER at most 0.07;
+median at most 30 s per page and no page over 120 s; fully on the GPU with peak card memory at most
+5,632 MiB; container RAM at most 4 GiB; no failed page. The winner is the lowest micro CER among
+those; within 0.002 of each other, the faster one. If none passes, stop: no held-out run.
+
+**Pass, as an option beside Tesseract (held-out, n = 40, winner only, one run).** All must hold:
+
+1. Micro CER at most 0.05 (the brief's target). If the book-resampled 95% interval reaches above
+   0.05, the result says so.
+2. The paired difference from Tesseract (held-out 0.113) has a book-resampled 95% interval wholly
+   below 0.
+3. The speed and memory limits of the screen gate.
+4. At most 1 failed page of 40.
+5. Invented text, by the check below on all 40 pages. Confirmed on 2 or more pages: rejected. On
+   exactly 1 page it can ship only as an opt-in with that warning written down.
+
+**Invented-text check** (changed 2026-12-07, before any model run: the owner replaced reading 10
+whole outputs with reading only what code flags). Output and ground truth are compared word by
+word, ignoring case, punctuation and tone and vowel marks. Code flags (a) 5 or more consecutive
+output words with no match in the ground truth and (b) a 5-word phrase that occurs more often in
+the output than in the ground truth. The owner reads each flagged span beside the page image and
+says whether it is invented. Before any candidate runs, the script is tried on the committed
+Tesseract output (how often it flags without invention) and on lines planted into the ground truth
+(how many it finds); the length of 5 may be changed on that evidence only, and both rates are
+reported. No agreed metric for this was found: the check is this project's own design
+(departs from standard: findings/vlm-ocr-invented-text-metrics, checked 2026-12-07, finds none).
+It cannot tell a single swapped word or name from a misread; CER counts those.
+
+**Default.** `PAGE_READER` keeps its default (`none`) and Tesseract stays. The new reader is
+described as the better choice for text pages only if it passes with **no** confirmed invented text
+on the 40 pages (the brief's rule) and its Hit@5 on the 40 questions is not below Tesseract's.
+
+**What this cannot show:** the app renders pages at 300 DPI, while these runs use the set's JPEGs
+(960 to 1920 px wide); ten books of 1910 to 1925 prints; invented text shorter than the flagged
+length is not seen.
+
+### Invented-text check, tried before any candidate ran (2026-12-07)
+
+`experiments/pages/invented_text.py`, tested on the committed Tesseract output and on planted lines.
+No model of this screen had been pulled or run.
+
+**Rule (b), reading used.** "Occurs more often in the output than in the ground truth", taken
+literally, includes a phrase that occurs once in the output and never in the ground truth, so one
+misread word flags it: on the Tesseract output that flags all 40 held-out pages and 5,519 of 12,211
+words at length 5. The script reads (b) as repeated text: the phrase occurs **at least twice** in
+the output and more often than in the ground truth.
+
+**Flags on Tesseract's held-out output** (n = 40 pages, 12,211 output words). Read from the text
+alone, not against the images, the spans at length 5 are running heads with page numbers, which the
+ground truth leaves out, and garbled characters; none looks invented.
+
+| Length | Pages flagged | Spans | Words flagged |
+|---|---|---|---|
+| 3 | 33 | 69 | 362 |
+| 4 | 24 | 42 | 281 |
+| **5** | **14** | **18** | **185** |
+| 6 | 9 | 11 | 150 |
+| 8 | 4 | 5 | 112 |
+
+**Planted lines found** at length 5 (one line per page, n = 50 pages; found = at least half of its
+words flagged; "added" is text from another book, "repeated" is text of the same page again):
+
+| Planted into | Kind | 3 words | 4 words | 5 words | 6 words | 8 words | 12 words |
+|---|---|---|---|---|---|---|---|
+| Ground truth | added | 0 | 0 | 50 | 50 | 50 | 50 |
+| Ground truth | repeated | 0 | 1 | 50 | 49 | 50 | 49 |
+| Tesseract output | added | 1 | 7 | 50 | 49 | 50 | 50 |
+| Tesseract output | repeated | 4 | 6 | 48 | 47 | 47 | 47 |
+
+**The length stays 5, and it is this project's own choice, not a standard** (departs from standard:
+no shared definition or length found, findings/vlm-ocr-invented-text-metrics, checked 2026-12-07).
+It trades reading time against the shortest line seen: length 4 would add 10 held-out pages to read
+on this output; length 6 misses 5-word lines. Invented text of 4 words or fewer is mostly not seen. Planting into the ground truth
+is nearly certain to succeed by construction, so the Tesseract rows are the harder test; both use
+real Vietnamese from these books, not text a model made up.
+
+**Rule (a) does nearly all the work.** Each ground-truth word can be matched once, so an extra copy
+is already unmatched. With (b) removed, the Tesseract flags are the same (14 pages, 185 words) and,
+of the planted repeats of 5, 6, 8 and 12 words (400 plants), one fewer is found. Both rules stay.
+
+**Also reported, gating nothing** (added 2026-12-07, before any model run), for Tesseract and each
+candidate, with words folded as above. *Word insertion rate:* words inserted in a minimal word-level
+edit of the ground truth into the output, over ground-truth words. *Repeated 5-grams:* occurrences
+of a 5-word phrase after its first one, summed over pages; the ground truth's own count is given
+beside it, because these pages repeat phrases themselves. Distil-Whisper reports both ideas for
+speech (findings/vlm-ocr-invented-text-metrics); the counting here is this project's.
+
+| Tesseract | Word insertion rate | Repeated 5-grams (ground truth) |
+|---|---|---|
+| held-out (n = 40) | 0.022 | 57 (140) |
+| dev (n = 10) | 0.017 | 28 (42) |
+
+```
+python experiments/pages/invented_text.py flag data/pages experiments/pages/results/tesseract-vie-eng-UNCHECKED.json <out.json>
+python experiments/pages/invented_text.py plant data/pages
+python experiments/pages/invented_text.py plant data/pages --base experiments/pages/results/tesseract-vie-eng-UNCHECKED.json
+```
+
+### Dev screen result (2026-12-08): no candidate passed
+
+Laptop (GTX 1660 Ti), pinned Ollama 0.40.17, **game mode** (CPU turbo on, GPU uncapped), 10 dev
+pages, one run per model and prompt, model unloaded between prompts. Page set still provisional.
+Tesseract on the same pages: micro CER 0.104.
+
+| Model, prompt | Micro CER (gate 0.07) | Median s (gate 30) | Max s (gate 120) | Card MiB | Container MiB |
+|---|---|---|---|---|---|
+| `qwen3.5:2b`, en | 0.044 | **31.2** | 42.0 | 3,410 | 2,895 |
+| `qwen3.5:2b`, alt | 0.045 | **31.5** | 41.4 | 3,410 | 2,972 |
+| `qwen3.5:0.8b`, alt | **0.118** | 15.2 | 20.9 | 2,036 | 3,017 |
+| `qwen3.5:0.8b`, en | **0.121** | 16.7 | 56.3 | 2,036 | 2,958 |
+| `glm-ocr`, alt | **0.169** | **45.6** | 55.6 | 3,814 | 3,196 |
+| `glm-ocr`, en | **0.170** | **51.3** | 83.2 | 3,814 | 3,201 |
+
+Bold figures fail the gate. No failed or token-limit pages; every model fully on the GPU. Docker's
+VM is capped at 4 GB here, so the 4 GiB RAM limit could not have been exceeded. By the criteria
+above no model goes forward. Whether to try one more dev setting (`qwen3.5:2b-q4_K_M`, to gain
+speed) or reject was still open when this was written. The 40 held-out pages have not been run.
+
+CPU peak 100 °C (average 91 to 93 °C), GPU peak 74 °C. First request to the last: 31 min 42 s.
+
+A 2-page timing check in night mode came first (not part of the screen): `qwen3.5:2b` took 26.7 and
+32.1 s a page, and 107 s for the first page after Docker started. Game mode was then chosen by the
+owner.
+
+**Seen after the results, exploratory, gating nothing.** `qwen3.5:0.8b` wrote page `b01p076`
+entirely in capitals (CER 0.739). With letter case ignored on all 10 pages:
+
+| Reader | Micro CER, case ignored |
+|---|---|
+| `qwen3.5:2b`, en / alt | 0.043 / 0.043 |
+| `qwen3.5:0.8b`, alt / en | 0.073 / 0.074 |
+| `glm-ocr`, alt / en | 0.167 / 0.169 |
+| Tesseract | 0.102 |
+
+`glm-ocr`'s CER with tone and vowel marks stripped is 0.036, so its errors are mostly marks.
+
+**Scorer fix:** `vlm_score.py` reported the upper of the two middle values as the median for an even
+number of pages. The medians above are true medians. Medians it printed before this fix (#273) may
+be slightly high.
+
+### The same screen on a Kaggle T4 (exploratory, 2026-12-08)
+
+`kaggle_small_vlm.py.tmpl`: the same prompts and pages through `transformers` 5.27.0 in float16.
+Another runtime and weight precision than the app's, so it gates nothing.
+
+| Model | Micro CER en / alt | Median s en / alt | 20 pages, Kaggle | 20 pages, laptop |
+|---|---|---|---|---|
+| `glm-ocr` | 0.169 / 0.170 | 34.8 / 32.7 | 650 s | 850 s |
+| `qwen3.5:0.8b` | 0.121 / 0.119 | 26.5 / 27.5 | 539 s | 330 s |
+| `qwen3.5:2b` | 0.045 / 0.043 | 30.9 / 30.1 | 599 s | 574 s |
+
+CER agreed with the laptop to about 0.002 in every row. The whole notebook took 1,904 s, of which
+about 2 minutes was images, install, download and load: no faster than the laptop, and it needed
+manual clicks.
+
