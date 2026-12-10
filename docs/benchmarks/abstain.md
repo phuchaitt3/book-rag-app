@@ -4,6 +4,8 @@ The chat endpoint used to answer every question. It now replies with a fixed "no
 
 **Result of the larger run (#291, 2026-12-10; status: model-reviewed, human-checked (owner's quick check, 2026-12-10)).** On **136 new blind, fully unanswerable questions** (set U), the app with the reranker on and the shipped threshold abstains on **67.6%** (92 of 136; Wilson 95% 59.4 to 74.9; bootstrap 59.6 to 75.7). The pre-registered rule ("good" = Wilson lower bound at least 85%) is **not met**: the lower bound is 59.4%. Without the reranker it abstains on **13.2%** (18 of 136; Wilson 8.5 to 20.0). The old "100% of 19" is not a general claim: on this stack the same 19 questions still abstain at 100% (19 of 19), so the stack matches the old run and the difference is the questions. The weak patterns are false-premise questions (1 of 20) and near-misses (5 of 16). On the 40 partly answered questions (set P, reported on its own) the reranker-on app abstained on 0. Details in "Result of #291" below; the paragraph after this one is the #222 result, kept as it was.
 
+**Dev/test re-evaluation (#375, 2026-12-10).** With the cut-off chosen on a dev half and reported once on a test half (questions split by source passage), a cut-off allowing 2% of dev answerable questions to be refused gives, on the test half, **79.4%** recall on unanswerable questions (95% 69.1 to 88.2) at a **4.8%** false-positive rate (1.0 to 9.6), 104 answerable and 68 unanswerable test questions, original wording; on reworded questions the same cut-off refuses 16.3% of answerable ones. No real-user queries; see "Update 2026-12-10 (#375)". The shipped cut-off is unchanged.
+
 **Result (#222).** With the reranker on, a threshold of **0.2557** on the reranker's score makes the app abstain on **100%** of the blind unanswerable questions (19 of 19; the bootstrap interval is degenerate at 100-100, so read it as "at least about 85%" by the rule of three) and falsely abstain on **5.3%** (2.4-8.7) of the 208 blind answerable ones. Without the reranker the fused score separates the two sets much worse: at **0.0299** it abstains on **21.1%** (5.3-42.1) of the blind unanswerable questions and falsely on **4.3%** (1.9-7.2) of the answerable ones. Both are the shipped defaults (`ABSTAIN_BELOW_RERANKED`, `ABSTAIN_BELOW_FUSED`; an empty value turns one off).
 
 ## What changed in the app
@@ -93,6 +95,42 @@ U by pattern, reranker on (descriptive only, 16 to 20 questions each):
 - The reranker-off numbers for this run differ a little from #222 (21.1% on the old 19 is the same; the false-abstain rate is 1.9% against 4.3% before), probably because the full-text leg changed to BM25 (#204) after the #222 scores were first collected (not checked).
 - Nothing was tuned on any question of sets U or P; the thresholds are those of #222.
 
+## Update 2026-12-10 (#375): the cut-off re-evaluated on a dev and a test split
+
+**Why.** The shipped cut-off (0.2557) was set on the #222 questions and then judged on questions of the same book, passages included. #375 redoes the evaluation as one labelled pool split into a dev part and a test part, so each reported number comes from questions nothing was chosen on. It is arithmetic on the saved reranker scores of the #291 run ([abstain-scores-291-rerank.json](../../experiments/e2e/results/abstain-scores-291-rerank.json)); no model and no app ran, and the shipped cut-off and the app are unchanged.
+
+**Pool** ([questions.pool.jsonl](../../experiments/abstain/questions.pool.jsonl), built by [build_pool.py](../../experiments/abstain/build_pool.py)): 344 questions, each labelled `answerable` (208, one per passage) or `unanswerable` (the 136 of set U, 7 patterns); the 19 old unanswerable, the 21 seen unanswerable and the 40 partly answered are left out. Split: answerable questions by source passage, 50/50, so a passage is entirely in dev or in test; unanswerable questions by pattern, 50/50 within each pattern. Dev: 104 answerable, 68 unanswerable. Test: 104 answerable, 68 unanswerable (39.5% unanswerable; precision, F1, accuracy and MCC depend on that share). The headline seed (375) was committed in the script before any test number was computed; 20 more seeds (1 to 20) show the spread.
+
+**Which wording of the answerable questions.** The headline scores each answerable question in its **original wording** (written with the passage in view). The reworded copies were scored first and were meant to be the headline, as closer to real user wording; reading samples and the generator prompt ([generate.py](../../experiments/book-testset/generate.py): keep the names and the kind of answer, keep up to a third of the other words) showed they are the same question with some words swapped, so they lower word overlap but are not user-like, and no human check of their meaning exists. They stay as a labelled sensitivity row. The reworded numbers were computed before the switch; both are reported, so the choice cannot be read as picking the better one.
+
+**Two operating points, each set on dev only and reported once on test** ([analyse_375.py](../../experiments/abstain/analyse_375.py), [results-375.json](../../experiments/abstain/results-375.json)). Refusal is the positive class. A: the highest cut-off with at most 2% of the dev answerable questions under it (the rule of `pick_threshold`). B: the lowest cut-off that refuses at least 80% of the dev unanswerable questions. The 2% is a policy number, not a finding, so both policies are shown and neither mistake is called worse. Intervals: bootstrap 95% (10,000 resamples, seed 375), by passage, cut-offs held fixed (so they show test-sampling noise, not the noise of choosing a cut-off; the seed spread below shows that).
+
+| Test split, original wording (104 answerable, 68 unanswerable) | A: 2% of dev answerable | B: 80% of dev unanswerable |
+|---|---|---|
+| Cut-off, set on dev | 0.650 | 0.569 |
+| TP / FN / FP / TN | 54 / 14 / 5 / 99 | 51 / 17 / 5 / 99 |
+| **Recall** (unanswerable refused) | **79.4%** (95% 69.1 to 88.2) | **75.0%** (64.7 to 85.3) |
+| **False-positive rate** (answerable refused) | **4.8%** (1.0 to 9.6) | **4.8%** (1.0 to 9.6) |
+| Precision / F1 | 91.5% / 85.0% | 91.1% / 82.3% |
+| Accuracy / MCC | 89.0% / 0.77 | 87.2% / 0.73 |
+| On dev (where it was set) | recall 83.8%, false positives 1.9% | recall 80.9%, false positives 1.9% |
+
+- AUROC of the top score as a refusal signal: 0.969 on test (94.6 to 98.8), 0.975 on dev.
+- B's 80% target was met on dev (80.9%) and not on test (75.0%).
+- The shipped cut-off 0.2557 on this test split: recall 67.6% (46 of 68), false-positive rate 2.9% (3 of 104).
+- Dev limit of 1%, 2%, 5% (cut-off 0.567, 0.650, 0.796): test recall 75.0%, 79.4%, 86.8%; test false-positive rate 4.8%, 4.8%, 7.7%. The full test curve is in the results file.
+- Recall by pattern at A (10 questions each, 8 for near-miss; descriptive only): abroad 10, later 10, present 9, figures 8, private 8, near-miss 7 of 8, false-premise 2.
+- **Spread over 20 more seeds** (median, range): A's cut-off 0.567 (0.241 to 0.796), test recall 79.4% (66.2 to 86.8), false-positive rate 3.8% (0.0 to 10.6); B's cut-off 0.675 (0.529 to 0.810), test recall 82.4% (69.1 to 94.1), false-positive rate 4.8% (1.9 to 6.7). A single split can land anywhere in these ranges; quote the interval and the spread, not one point.
+- **The 0.2557 versus 0.49 versus 0.65 gap.** The 2% rule sits on the 3rd lowest of 104 dev scores here, so one split gives 0.650 and the 20 others 0.241 to 0.796. Re-run on the 208 seen questions of the #291 scores it gives about 0.49 (the 5th lowest), not the shipped 0.2557 (the 5th lowest in the older #222 run; the lowest seen scores differ a little between runs). The cut-off moves with the few lowest answerable scores, so it is a noisy choice at this size.
+
+**Sensitivity: reworded answerable questions** (lower word overlap, meaning drift not checked; the 30-pair human check was started and dropped when the reworded copies stopped being the headline). Cut-off A set on reworded dev scores is 0.157: test recall 64.7% (52.9 to 76.5), false-positive rate 2.9% (0.0 to 6.7); B (0.569): recall 75.0%, false-positive rate 13.5% (7.7 to 20.2); AUROC 0.925 (88.5 to 95.9). The cut-offs of the headline applied to the reworded test questions: A (0.650) refuses 16.3% of them wrongly (17 of 104), B (0.569) 13.5% (14 of 104). A cut-off tuned on questions that share the passage's words wrongly refuses about one in six differently worded questions.
+
+**Limits of this evaluation.**
+- No real-user query is in the pool. The answerable questions come from DeepSeek (written with the passage in view) and the unanswerable ones from Claude Sonnet 5.5, reviewed by an Opus subagent (set U was spot-checked by the owner, 21 items); a classifier could separate the classes by writing style rather than by the passage, unmeasured.
+- The original wording shares the passage's keywords, which flatters the answerable side; the reworded row is the harsher case; real users are somewhere between, unknown.
+- One book, one retrieval stack, scores from one run; test has 68 unanswerable questions (8 to 10 per pattern), so intervals are wide and per-pattern recall is descriptive.
+- The shipped 0.2557 was set on the seen questions of all 208 passages, so its figures on this test half are not held-out; A and B are, because each was set on dev alone.
+
 ## Conditions
 
 Book: the Wikisource PDF of *Việt Nam sử lược*, Quyển I, SHA-256 `e343ad1e6b144e13d6ae1db6ef7438b0e97fc4e06ff7f563bb2a4a404f188167` (the copy fetched for #241; a new fetch returned HTTP 500 on 2026-11-14), 338 pages, 392 chunks. Machine: Windows 11 laptop, GTX 1660 Ti 6 GB, 16 GB RAM. bge-m3 through Ollama; reranker `BAAI/bge-reranker-v2-m3` on TEI `turing-1.9.4`, depth 20, fp32. The API ran with the fake LLM and `CHAT_RATE_LIMIT=0`; its log shows no reranker failure. One Compose project and one ingested book served both arms (the API was recreated with `RERANKER_PROVIDER=none` for the second). Date: 2026-11-14. Code: commit `895fce9` on `task/222-abstain` (based on `main` at `13b1130`), the same code except that the two thresholds were still unset (off) when the scores were collected, which the scores do not depend on.
@@ -118,4 +156,8 @@ The check does not say how the questions relate to the book. In the owner's samp
 # ingest the book as in e2e-real-model.md, then, with the API's abstain thresholds off:
 BOOK_ID=<uuid> LABEL=rerank uv run python experiments/e2e/abstain_scores.py
 MAX_FALSE_ABSTAIN=0.02 uv run python experiments/e2e/abstain_threshold.py rerank no-rerank
+
+# #375: pool and split (seed 375), then the dev/test analysis; needs only the saved scores
+uv run python experiments/abstain/build_pool.py
+uv run python experiments/abstain/analyse_375.py
 ```
