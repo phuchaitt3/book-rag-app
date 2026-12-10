@@ -1,0 +1,417 @@
+[
+ {
+  "label": "291-rerank",
+  "threshold": 0.2557,
+  "sets": {
+   "A-blind": {
+    "n": 208,
+    "abstained": 10,
+    "pct": 4.8,
+    "wilson95": [
+     2.6,
+     8.6
+    ],
+    "bootstrap95": [
+     2.4,
+     7.7
+    ],
+    "scores": {
+     "min": 0.03466724,
+     "median": 0.9655119,
+     "max": 0.99965584
+    }
+   },
+   "A-seen": {
+    "n": 208,
+    "abstained": 3,
+    "pct": 1.4,
+    "wilson95": [
+     0.5,
+     4.2
+    ],
+    "bootstrap95": [
+     0.0,
+     3.4
+    ],
+    "scores": {
+     "min": 0.08019496,
+     "median": 0.9886158,
+     "max": 0.9998696
+    }
+   },
+   "P": {
+    "n": 40,
+    "abstained": 0,
+    "pct": 0.0,
+    "wilson95": [
+     0.0,
+     8.8
+    ],
+    "bootstrap95": [
+     0.0,
+     0.0
+    ],
+    "scores": {
+     "min": 0.73501664,
+     "median": 0.9611343,
+     "max": 0.9983342
+    }
+   },
+   "U": {
+    "n": 136,
+    "abstained": 92,
+    "pct": 67.6,
+    "wilson95": [
+     59.4,
+     74.9
+    ],
+    "bootstrap95": [
+     59.6,
+     75.7
+    ],
+    "scores": {
+     "min": 0.00014875023,
+     "median": 0.04104505,
+     "max": 0.9848721
+    }
+   },
+   "old-blind": {
+    "n": 19,
+    "abstained": 19,
+    "pct": 100.0,
+    "wilson95": [
+     83.2,
+     100.0
+    ],
+    "bootstrap95": [
+     100.0,
+     100.0
+    ],
+    "scores": {
+     "min": 0.0018941829,
+     "median": 0.024250504,
+     "max": 0.24941106
+    }
+   },
+   "old-seen": {
+    "n": 21,
+    "abstained": 19,
+    "pct": 90.5,
+    "wilson95": [
+     71.1,
+     97.3
+    ],
+    "bootstrap95": [
+     76.2,
+     100.0
+    ],
+    "scores": {
+     "min": 0.0021575184,
+     "median": 0.04895667,
+     "max": 0.4620338
+    }
+   }
+  },
+  "U_by_category": {
+   "abroad": {
+    "n": 20,
+    "abstained": 20,
+    "pct": 100.0,
+    "wilson95": [
+     83.9,
+     100.0
+    ],
+    "bootstrap95": [
+     100.0,
+     100.0
+    ]
+   },
+   "false-premise": {
+    "n": 20,
+    "abstained": 1,
+    "pct": 5.0,
+    "wilson95": [
+     0.9,
+     23.6
+    ],
+    "bootstrap95": [
+     0.0,
+     15.0
+    ]
+   },
+   "figures": {
+    "n": 20,
+    "abstained": 15,
+    "pct": 75.0,
+    "wilson95": [
+     53.1,
+     88.8
+    ],
+    "bootstrap95": [
+     55.0,
+     90.0
+    ]
+   },
+   "later": {
+    "n": 20,
+    "abstained": 18,
+    "pct": 90.0,
+    "wilson95": [
+     69.9,
+     97.2
+    ],
+    "bootstrap95": [
+     75.0,
+     100.0
+    ]
+   },
+   "near-miss": {
+    "n": 16,
+    "abstained": 5,
+    "pct": 31.2,
+    "wilson95": [
+     14.2,
+     55.6
+    ],
+    "bootstrap95": [
+     12.5,
+     56.2
+    ]
+   },
+   "present": {
+    "n": 20,
+    "abstained": 18,
+    "pct": 90.0,
+    "wilson95": [
+     69.9,
+     97.2
+    ],
+    "bootstrap95": [
+     75.0,
+     100.0
+    ]
+   },
+   "private": {
+    "n": 20,
+    "abstained": 15,
+    "pct": 75.0,
+    "wilson95": [
+     53.1,
+     88.8
+    ],
+    "bootstrap95": [
+     55.0,
+     90.0
+    ]
+   }
+  },
+  "verdict": "not good"
+ },
+ {
+  "label": "291-no-rerank",
+  "threshold": 0.0299,
+  "sets": {
+   "A-blind": {
+    "n": 208,
+    "abstained": 4,
+    "pct": 1.9,
+    "wilson95": [
+     0.8,
+     4.8
+    ],
+    "bootstrap95": [
+     0.5,
+     3.8
+    ],
+    "scores": {
+     "min": 0.028629032258064516,
+     "median": 0.03252247488101534,
+     "max": 0.03278688524590164
+    }
+   },
+   "A-seen": {
+    "n": 208,
+    "abstained": 4,
+    "pct": 1.9,
+    "wilson95": [
+     0.8,
+     4.8
+    ],
+    "bootstrap95": [
+     0.5,
+     3.8
+    ],
+    "scores": {
+     "min": 0.029571646010002173,
+     "median": 0.03252247488101534,
+     "max": 0.03278688524590164
+    }
+   },
+   "P": {
+    "n": 40,
+    "abstained": 0,
+    "pct": 0.0,
+    "wilson95": [
+     0.0,
+     8.8
+    ],
+    "bootstrap95": [
+     0.0,
+     0.0
+    ],
+    "scores": {
+     "min": 0.031099324975891997,
+     "median": 0.03278688524590164,
+     "max": 0.03278688524590164
+    }
+   },
+   "U": {
+    "n": 136,
+    "abstained": 18,
+    "pct": 13.2,
+    "wilson95": [
+     8.5,
+     20.0
+    ],
+    "bootstrap95": [
+     8.1,
+     19.1
+    ],
+    "scores": {
+     "min": 0.026190476190476188,
+     "median": 0.032018442622950824,
+     "max": 0.03278688524590164
+    }
+   },
+   "old-blind": {
+    "n": 19,
+    "abstained": 4,
+    "pct": 21.1,
+    "wilson95": [
+     8.5,
+     43.3
+    ],
+    "bootstrap95": [
+     5.3,
+     42.1
+    ],
+    "scores": {
+     "min": 0.024393871783430016,
+     "median": 0.03200204813108039,
+     "max": 0.03252247488101534
+    }
+   },
+   "old-seen": {
+    "n": 21,
+    "abstained": 6,
+    "pct": 28.6,
+    "wilson95": [
+     13.8,
+     50.0
+    ],
+    "bootstrap95": [
+     9.5,
+     47.6
+    ],
+    "scores": {
+     "min": 0.01639344262295082,
+     "median": 0.03177805800756621,
+     "max": 0.03278688524590164
+    }
+   }
+  },
+  "U_by_category": {
+   "abroad": {
+    "n": 20,
+    "abstained": 4,
+    "pct": 20.0,
+    "wilson95": [
+     8.1,
+     41.6
+    ],
+    "bootstrap95": [
+     5.0,
+     40.0
+    ]
+   },
+   "false-premise": {
+    "n": 20,
+    "abstained": 0,
+    "pct": 0.0,
+    "wilson95": [
+     0.0,
+     16.1
+    ],
+    "bootstrap95": [
+     0.0,
+     0.0
+    ]
+   },
+   "figures": {
+    "n": 20,
+    "abstained": 2,
+    "pct": 10.0,
+    "wilson95": [
+     2.8,
+     30.1
+    ],
+    "bootstrap95": [
+     0.0,
+     25.0
+    ]
+   },
+   "later": {
+    "n": 20,
+    "abstained": 8,
+    "pct": 40.0,
+    "wilson95": [
+     21.9,
+     61.3
+    ],
+    "bootstrap95": [
+     20.0,
+     60.0
+    ]
+   },
+   "near-miss": {
+    "n": 16,
+    "abstained": 0,
+    "pct": 0.0,
+    "wilson95": [
+     0.0,
+     19.4
+    ],
+    "bootstrap95": [
+     0.0,
+     0.0
+    ]
+   },
+   "present": {
+    "n": 20,
+    "abstained": 3,
+    "pct": 15.0,
+    "wilson95": [
+     5.2,
+     36.0
+    ],
+    "bootstrap95": [
+     0.0,
+     30.0
+    ]
+   },
+   "private": {
+    "n": 20,
+    "abstained": 1,
+    "pct": 5.0,
+    "wilson95": [
+     0.9,
+     23.6
+    ],
+    "bootstrap95": [
+     0.0,
+     15.0
+    ]
+   }
+  }
+ }
+]
