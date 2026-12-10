@@ -125,3 +125,18 @@ The closest passage may not be the one that answers it; use Ctrl+F on the book i
 30. [ ] **p3-18** (P)
    Question: Ai mặc áo ngự bào thay Bình Định Vương cưỡi voi ra trận ở Chí Linh, và ông ấy mất vào ngày tháng nào?
    Closest passage (chunk 280): Quan nhà Minh biết rằng Chí-linh là chỗ Bình-định-vương lui tới, bèn đem binh đến vây đánh. Vương bị vây nguy-cấp lắm, mới hỏi các tướng rằng: có ai làm được như người Kỷ Tín ngày trước chịu chết thay cho vua Hán Cao không? Bấy giờ có ông Lê Lai liều mình vì nước, xin mặc thay áo ngự bào cưỡi voi ra trận đánh nhau với giặc. Quân nhà Minh tưởng là Bình-định-vương thật, xúm nhau lại vây đánh, bắt được giết đi rồi rút q
+
+## Owner's marks (relayed in chat, 2026-12-10; boxes above left as drawn)
+
+Quick check; the owner expects some mistakes. No label was marked wrong. Result: 0 of 21 U items marked answerable.
+
+- u3-later-15, u3-later-16, u3-later-02, u3-figures-12: the passage does not help answer the question (label right).
+- u3-private-06: passage is about Đinh Bộ Lĩnh but not the answer (label right, a good test question).
+- u3-private-18: passage mentions the move of capital, nothing about the dream (label right, a good test question).
+- p3-21: year given, where he took the throne not (label right).
+- p3-29: only the wife is missing (label right).
+- p3-40: hometowns not mentioned; the first part of the question is odd (label right, question flawed).
+- p3-13: the book says he asked for the slaying and it was refused, and he left; it does not say the men were exiled (label right, premise of part 2 wrong).
+- p3-18: first part answered, date of death not (label right).
+- All other items: the closest passage was unrelated, including for P; no label error found.
+
