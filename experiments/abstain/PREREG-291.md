@@ -55,3 +55,7 @@ The issue's step 4 (end-to-end abstention with the real local LLM) is not done: 
 ## Addendum 2026-11-24 (before any score exists)
 
 Drafting and review are done: 140 unanswerable and 41 partial drafts; the review kept 136 and 40 (the pre-registered minimums of 100 and 30 and the per-pattern bounds hold: 16 to 20 each, largest share 14.7%). The human sample is fixed (seed 291) in `human-sample-291.md`. If the scoring runs on a stand-in PDF or a reranker runtime other than TEI (see abstain.md), that is stated next to the numbers and does not change any rule above.
+
+## Addendum 2026-12-10 (after the scores, no rule changed)
+
+The scoring ran on the laptop (GTX 1660 Ti, TEI `turing-1.9.4`, night mode), on the real PDF of #222 (SHA-256 `e343ad1e...`, 392 chunks), not on the stand-in PDF and not on a sentence-transformers shim, so the deviations the first addendum allowed did not occur. The thresholds and rules above were applied as written. Result and conditions: [abstain.md](../../docs/benchmarks/abstain.md), "Result of #291". Rule of section 4: not met (Wilson lower bound 59.4% against 85%). The status stays "model-reviewed, human check pending".
