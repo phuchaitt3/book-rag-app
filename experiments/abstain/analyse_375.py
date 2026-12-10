@@ -1,7 +1,11 @@
 """Re-evaluate the abstain cut-off on the labelled pool, dev and test apart (#375).
 
-Offline: arithmetic on the saved scores in `questions.pool.jsonl` (see build_pool.py). No model or
-app run. Refusal is the positive class; a question is refused when its top score is under the cut.
+Answerable questions are scored in their original wording for the headline and, as a labelled
+sensitivity row, in the reworded wording (see main()).
+
+Offline: arithmetic on the saved scores in `questions.pool.jsonl` (see build_pool.py). No model
+or app run. Refusal is the positive class; a question is refused when its top score is
+under the cut.
 
 Operating points, both set on the dev part only and each reported once on the test part:
 - A: the highest cut with at most 2% of the dev answerable questions under it (the rule of
@@ -176,7 +180,7 @@ def headline(rows: Rows) -> dict[str, Any]:
         scores(rows, "answerable", part, "test"),
         scores(rows, "unanswerable", part, "test"),
     )
-    orig_a = scores(rows, "answerable", part, "test", "original_top_score")
+    orig_a = scores(rows, "answerable", part, "test", "original_top_score")  # headline: = test_a
     cuts = {"A": cut_a(dev_a), "B": cut_b(dev_u)}
     intervals = bootstrap(test, cuts)
     ordered = sorted(dev_a)
@@ -233,8 +237,12 @@ def headline(rows: Rows) -> dict[str, Any]:
     return result
 
 
-def main() -> None:
-    rows = load()
+def with_answerable_scores(rows: Rows, key: str) -> Rows:
+    """Rows whose answerable questions are scored by `key`; unanswerable rows are unchanged."""
+    return [{**r, "top_score": r[key]} if r["label"] == "answerable" else r for r in rows]
+
+
+def run(rows: Rows) -> dict[str, Any]:
     result = headline(rows)
     runs = [one_split(rows, s) for s in EXTRA_SEEDS]
     result["extra_seeds"] = {
@@ -248,17 +256,52 @@ def main() -> None:
             for name in ("A", "B")
         },
     }
-    OUT.write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"seed {SEED}: test share unanswerable {pct(result['unanswerable_share_test'])}%")
+    return result
+
+
+def show(title: str, result: dict[str, Any]) -> None:
+    print(
+        f"{title}: seed {SEED}, test share unanswerable {pct(result['unanswerable_share_test'])}%"
+    )
     for name, op in result["operating_points"].items():
         t, ci = op["test"], op["test_ci95_pct"]
         print(
-            f"{name}: cut {t['cut']:.4f}  TP {t['tp']} FN {t['fn']} FP {t['fp']} TN {t['tn']}  "
+            f"  {name}: cut {t['cut']:.4f}  TP {t['tp']} FN {t['fn']} FP {t['fp']} TN {t['tn']}  "
             f"recall {pct(t['recall'])}% {ci['recall']}  FPR {pct(t['fpr'])}% {ci['fpr']}  "
             f"prec {pct(t['precision'])} F1 {pct(t['f1'])} acc {pct(t['accuracy'])} "
             f"MCC {t['mcc']:.2f}"
         )
-    print(f"AUROC test {result['auroc']['test']:.3f} {result['auroc']['test_ci95_pct']}")
+    print(f"  AUROC test {result['auroc']['test']:.3f} {result['auroc']['test_ci95_pct']}")
+
+
+def main() -> None:
+    rows = load()
+    headline_result = run(with_answerable_scores(rows, "original_top_score"))
+    part = split_pool(rows, SEED)
+    test_u = scores(rows, "unanswerable", part, "test")
+    test_reworded = scores(rows, "answerable", part, "test")
+    headline_result["cuts_on_reworded_test"] = {
+        name: point(test_u, test_reworded, op["test"]["cut"])
+        for name, op in headline_result["operating_points"].items()
+    }
+    out = {
+        "note": (
+            "headline: answerable questions in their original wording (written with the passage "
+            "in view). reworded_sensitivity: the reworded copies (lower word overlap, no check "
+            "for meaning drift). Reworded numbers were computed first; the headline was switched "
+            "afterwards for the reasons in docs/benchmarks/abstain.md."
+        ),
+        "headline": headline_result,
+        "reworded_sensitivity": run(rows),
+    }
+    OUT.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    show("headline (original wording)", out["headline"])
+    show("sensitivity (reworded)", out["reworded_sensitivity"])
+    for name, t in headline_result["cuts_on_reworded_test"].items():
+        print(
+            f"cut {name} of the headline on the reworded test questions: "
+            f"recall {pct(t['recall'])}%  FPR {pct(t['fpr'])}%  (FP {t['fp']} TN {t['tn']})"
+        )
 
 
 if __name__ == "__main__":
