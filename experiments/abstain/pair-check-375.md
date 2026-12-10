@@ -7,19 +7,19 @@ one asks for something else, or the passage no longer answers it; `unsure`. Writ
 the mark after the pair number, with a few words for drifted or unsure. If more than
 3 of 30 are drifted, those pairs are reported and dropped and the numbers recomputed.
 
-1. mark: ____  (`c186-blind`, chunk 186)
+1. mark: same, rephrased  (`c186-blind`, chunk 186)
    - Original: Toa Đô đã chết như thế nào khi bị quân nhà Trần vây đánh?
    - Reworded: Toa Đô mất mạng ra sao khi bị quân đội nhà Trần bao vây tấn công?
    - Evidence sentence: nhưng khi chạy đến mé sau một dãy núi, thì bị quân An-nam vây đánh, Toa Đô trúng tên chết
    - Passage: Được mấy hôm Toa Đô biết đạo tiền quân của mình đã bại trận, mà các bến thì chỗ nào cũng có quân nhà Trần án ngữ, mới lui về đóng ở Tây-kết rồi cho người đi dò xem quân Thoát Hoan đóng ở đâu. Quân An-nam từ khi đánh được trận Hàm-tử và trận Chương-dương rồi, quân-thế phấn-chấn lắm. Hưng-đạo-vương mừng rỡ, vào tâu với Nhân-tông xin một mặt sai Chiêu-văn-vương Trần nhật Duật, hợp với Thượng-tướng Trần quang Khải dẫn quân chặn các đường, không cho Thoát Hoan, Toa Đô đi lại thông tin với nhau, và một mặt xin tự tiến binh ra đánh Toa Đô, rồi đánh Thoát Hoan. Nhân-tông nghe lời ấy, cho Hưng-đạo-vương tùy ý mà sai khiến. Khi quân ra đến Tây-kết, Hưng-đạo-vương chia quân ra đánh trại quân Nguyên, và đặt phục binh để bắt Toa Đô. Quân ta đánh hăng quá, quân Nguyên không địch nổi, Toa Đô và Ô mã Nhi đem binh lên bộ chạy ra mặt bể, nhưng khi chạy đến mé sau một dãy núi, thì bị quân An-nam vây đánh, Toa Đô trúng tên chết, còn Ô mã Nhi thì tìm đường chạy vào Thanh-hóa, nhưng bị quân ta đánh đuổi ngặt quá, phải một mình lẻn xuống chiếc thuyền con chạy ra bể, trốn về Tàu được.
 
-2. mark: ____  (`c243-blind`, chunk 243)
+2. mark: same, rephrased  (`c243-blind`, chunk 243)
    - Original: Ai được Hồ Quý Ly nhường ngôi để cùng coi việc nước?
    - Reworded: Hồ Quý Ly truyền ngôi cho ai để cùng trị quốc?
    - Evidence sentence: Quí Ly làm vua chưa được một năm, muốn bắt-chước tục nhà Trần, nhường ngôi cho con là Hồ Hán-Thương rồi làm Thái-thượng-hoàng để cùng coi việc nước.
    - Passage: CHƯƠNG XI NHÀ HỒ ( 1400 — 1407 ) I. HỒ QUÍ-LY II. HỒ HÁN-THƯƠNG { Việc võ-bị Việc sưu-thuế Việc học-hành Việc giao-thiệp với Chiêm-thành Việc giao-thiệp với nhà Minh Nhà Minh đánh họ Hồ Thành Đa-bang thất-thủ Trận Mộc-phàm-giang Trận Hàm-tử-quan Họ Hồ phải bắt I. HỒ QUÍ-LY (1400) Niên-hiệu: Thánh-nguyên Quí Ly bỏ Thiếu-đế, nhưng vị tình cháu ngoại cho nên không giết, chỉ giáng xuống làm Bảo-ninh đại-vương , rồi tự xưng làm đế, đổi họ là Hồ . Nguyên họ Hồ là dòng-dõi nhà Ngu bên Tàu, cho nên Quí Ly đặt quốc-hiệu là Đại-ngu . Bấy giờ vua Chiêm-thành là La Khải mới mất, con là Ba đích Lại mới nối nghiệp, Quí Ly nhân dịp ấy sai tương là Đỗ Mãn làm thủy-quân đô-tướng, Trần Tùng làm bộ-quân đô-tướng lĩnh 15 vạn quân đi đánh Chiêm-thành. Nhưng Trần Tùng đem quân đi đường núi sang gần đất Chiêm-thành, cách thủy-quân xa, hai bên không tiếp-ứng được nhau, thành ra bộ-quân thiếu lương phải rút về. Trần Tùng về phải tội, đày ra làm lính. Quí Ly làm vua chưa được một năm, muốn bắt-chước tục nhà Trần, nhường ngôi cho con là Hồ Hán-Thương rồi làm Thái-thượng-hoàng để cùng coi việc nước. II. HỒ HÁN-THƯƠNG (1401-1407) Niên-hiệu: Thiệu-thành (1401-1402) Khai-đại (1403-1407) 1. VIỆC VÕ-BỊ.
 
-3. mark: ____  (`c193-blind`, chunk 193)
+3. mark: same, rephrased  (`c193-blind`, chunk 193)
    - Original: Ai được vua Trần Nhân Tông cử làm người thống lĩnh các vương hầu để chia quân phòng giữ các nơi khi quân Nguyên xâm lược?
    - Reworded: Vua Trần Nhân Tông giao cho ai chỉ huy các vương hầu để phòng thủ khi quân Nguyên tấn công?
    - Evidence sentence: Nhân-tông sai Hưng-đạo-vương thống-lĩnh các vương-hầu, chia quân phòng-giữ các nơi.
