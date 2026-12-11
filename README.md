@@ -42,14 +42,29 @@ Target design; see [Status](#status) for what exists today. Decisions behind it:
 
 ```mermaid
 flowchart LR
-    U[Browser] --> W[Next.js web]
-    W -->|SSE stream| A[FastAPI API]
-    A -->|save book, enqueue ingestion job| DB[(PostgreSQL + pgvector, also the job queue)]
-    K[Worker, a separate process in apps/worker; one today, more can run: parse, chunk, embed] -->|take job, store chunks and vectors| DB
-    A --> P[Provider interfaces]
+    subgraph local["User's machine"]
+        U[Browser]
+    end
+    subgraph server["Server side (Docker Compose)"]
+        W[Next.js web]
+        A[FastAPI API]
+        K[Worker]
+        P[Provider interfaces]
+        DB[(PostgreSQL + pgvector, also the job queue)]
+    end
+    subgraph models["Model servers"]
+        M[LLM, embedder, reranker]
+    end
+    U --> W
+    W -->|SSE stream| A
+    A -->|save book, enqueue job| DB
+    K -->|take job, store chunks and vectors| DB
+    A --> P
     K --> P
-    P --> M[LLM, embedder, reranker: fake, Ollama or hosted]
+    P --> M
 ```
+
+The diagram groups boxes by where they run. The worker is a separate process (`apps/worker`) that parses, chunks and embeds a book; one runs today and more can run. Each model sits behind a provider interface and is a fake, Ollama or a hosted service.
 
 An answer is built from hybrid retrieval (vector search plus Postgres full-text search), a cross-encoder rerank step (bge-reranker-v2-m3 served by Hugging Face TEI; local runs only so far, [ADR 0009](docs/adr/0009-reranker-local-tei-service.md)), and a streamed LLM reply that cites book, section and page. Every model sits behind an interface, so local, test and production runs differ only in configuration.
 
