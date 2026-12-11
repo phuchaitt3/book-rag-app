@@ -44,10 +44,8 @@ Target design; see [Status](#status) for what exists today. Decisions behind it:
 flowchart LR
     U[Browser] --> W[Next.js web]
     W -->|SSE stream| A[FastAPI API]
-    A --> DB[(PostgreSQL + pgvector)]
-    A -->|enqueue ingestion| Q[Postgres queue]
-    Q --> K[Worker: parse, chunk, embed]
-    K --> DB
+    A -->|save book, enqueue ingestion job| DB[(PostgreSQL + pgvector, also the job queue)]
+    K[Worker: parse, chunk, embed] -->|take job, store chunks and vectors| DB
     A --> P[Provider interfaces]
     K --> P
     P --> M[LLM, embedder, reranker: fake, Ollama or hosted]
