@@ -92,7 +92,24 @@ The milestone plan and open work are tracked in this repository's pull requests 
 
 ## Run locally
 
-Requires Docker and pnpm. [uv](https://docs.astral.sh/uv/) is needed only for the checks below.
+Requires Docker, pnpm and [Ollama](https://ollama.com) with two models. [uv](https://docs.astral.sh/uv/) is needed only for the checks below.
+
+The Compose stack does not start Ollama: the API and the worker expect it on port 11434 of your machine. Without it, processing a book and answering a question fail. Either install it and pull the models:
+
+```sh
+ollama pull bge-m3                  # embeddings
+ollama pull qwen2.5:0.5b-instruct   # answers (the default LLM_MODEL)
+```
+
+or run the official image (add `--gpus all` for an NVIDIA GPU; after a reboot, `docker start ollama`). This route assumes Docker Desktop: on Linux, containers cannot reach a port published on `127.0.0.1` through `host.docker.internal`.
+
+```sh
+docker run -d --name ollama -p 127.0.0.1:11434:11434 -v ollama-models:/root/.ollama ollama/ollama@sha256:ccc42bcd3d5fcf7ab0d532b300382154e1a4da56fc666bdb313b78ebdd912754
+docker exec ollama ollama pull bge-m3
+docker exec ollama ollama pull qwen2.5:0.5b-instruct
+```
+
+Then start the stack:
 
 ```sh
 pnpm stack:up      # Postgres + pgvector, API on :8000, web on :3000 (all in Docker)
