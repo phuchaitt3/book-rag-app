@@ -12,10 +12,12 @@ owner-reviewed". The CER figures below do not use the questions.
 
 ## Choosing a reader
 
-`PAGE_READER` selects what happens to image-only pages. The default, `none`, skips them. Figures are
-from 10 dev pages, read as the page set's JPEGs, on one laptop (GTX 1660 Ti, 6 GB). They are
-**provisional: ground truth spot-checked on 3 of 50 pages; questions not owner-reviewed.** CER is the
-character error rate; lower is better.
+`PAGE_READER` selects what happens to image-only pages. The default is `tesseract`, and `none` skips
+them (owner's decision, 2026-12-12, #356): Tesseract is in the worker image, needs no GPU and reads a
+page faster than the vision models measured here; `qwen3.5:2b` has a lower CER and is slower.
+Figures are from 10 dev pages, read as the page set's JPEGs, on one laptop (GTX 1660 Ti, 6 GB). They
+are **provisional: ground truth spot-checked on 3 of 50 pages; questions not owner-reviewed.** CER is
+the character error rate; lower is better.
 
 | Setting | CER (case ignored) | Seconds per page, median / max | GPU memory | Against the [screen gate](#small-vlm-through-ollama-366-criteria-fixed-before-any-run) |
 |---|---|---|---|---|

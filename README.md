@@ -101,7 +101,7 @@ For a large HNSW index build (100k+ chunks), raise `maintenance_work_mem` in the
 
 The home page shows whether the API is reachable. `GET /healthz` is liveness; `GET /readyz` also checks the database.
 
-**Scanned pages.** Image-only pages are skipped by default. Set `PAGE_READER` to `tesseract` or `ollama` (a vision model on the host's Ollama) to read them; [what each reader measured](docs/benchmarks/page-readers.md#choosing-a-reader).
+**Scanned pages.** Image-only pages are read with Tesseract by default. It is in the worker image; a worker run outside Docker needs the `tesseract` binary with the `vie` and `eng` packs, or a PDF with an image-only page fails. Set `PAGE_READER=none` to skip those pages, or `ollama` to read them with a vision model on the host's Ollama; [what each reader measured](docs/benchmarks/page-readers.md#choosing-a-reader).
 
 **Tracing.** To see where one slow answer spent its time, start Jaeger (`docker compose -f compose.observability.yaml up -d jaeger`), run the API with `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318`, ask a question, and open http://127.0.0.1:16686. The span tree and an exported example trace are in [docs/operations/tracing.md](docs/operations/tracing.md).
 
