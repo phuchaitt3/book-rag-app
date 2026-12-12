@@ -229,19 +229,19 @@ With the known confounds controlled, does vLLM serve the app's model size (Qwen2
 
 | Confound | Control | How it is checked |
 |---|---|---|
-| 1. Prompt caching | every request, warm-ups included, starts with its own line (16 hex characters from round, level and prompt index), the same line in all arms | cached prompt tokens, as each server reports them per request; a probe that sends one prompt twice without the line, as a positive control |
+| 1. Prompt caching (replaced 2026-12-13, note 3) | every request, warm-ups included, starts with its own line (16 hex characters from round, level and prompt index), the same line in all arms | cached prompt tokens, as each server reports them per request; a probe that sends one prompt twice without the line, as a positive control |
 | 2. vLLM engine | `VLLM_ATTENTION_BACKEND` unset, so vLLM keeps V1 | server log |
 | 3. AWQ kernel on a T4 | not controllable for `vllm-awq`; absent from the 16-bit pair | server log |
 | 4. Unequal weights | not controllable for the quantized pair; the 16-bit pair uses the same published weights, converted by each project | model files and revisions recorded |
 | 5. Unequal output lengths | Ollama's API cannot ignore the end-of-answer token, so lengths are not forced: total latency is judged only on prompts both arms answered with lengths within 10% (of the longer), per round; the other metrics are rates or first-token times | matched count reported per round; fewer than 50 matched means "not measured" |
 | 6. Repetition penalty | vLLM runs with `--generation-config vllm`, so no penalty in either server | flags recorded in the summary files |
-| Input | same 208 prompts, same client, `max_tokens` 256, temperature 0 | prompt token count equal per request between the two arms of a pair |
+| Input (sampling restated 2026-12-13, note 1) | same 208 prompts, same client, `max_tokens` 256, temperature 0 | prompt token count equal per request between the two arms of a pair |
 | Concurrency and context | 16 slots (`--max-num-seqs 16`, `OLLAMA_NUM_PARALLEL=16`), 8,192 tokens | server log |
 <!-- numcheck: ok: settings and thresholds fixed before the run, not measured figures -->
 
 ### Procedure
 
-One kernel on one T4, one server running at a time, the card emptied between servers. Smoke first (`fair-smoke`: 8 prompts, 4 in flight, one round, plus the cache probe), until the checks above pass. Then the full run (`fair`): three rounds of all four arms at 1, 4 and 16 in flight, 208 prompts per level, arm order reversed in the second round, the server restarted for each arm and round, 4 uncounted warm-up requests.
+One kernel on one T4, one server running at a time, the card emptied between servers. Smoke first (`fair-smoke`: 8 prompts, 4 in flight, one round, plus the cache probe), until the checks above pass. Then the full run (`fair`): three rounds of all four arms at 1, 4 and 16 in flight, 208 prompts per level, arm order reversed in the second round, the server restarted for each arm and round, 4 uncounted warm-up requests. **Replaced 2026-12-13 (notes 2 and 4):** one round of all four arms plus two restarted reruns of the decision cell; C uncounted warm-up requests before each level.
 <!-- numcheck: ok: the planned design, not measured figures -->
 
 ### Metrics
@@ -249,6 +249,8 @@ One kernel on one T4, one server running at a time, the card emptied between ser
 Per pair and level: time to first token (p50, p95), total latency on matched prompts (p50, p95), decode tokens/s per request (median), aggregate output tokens/s, each computed per round. Descriptive only: total latency on all prompts, output tokens, peak GPU memory (whole card).
 
 ### Rule
+
+**Replaced 2026-12-13 (notes 3 and 4); the original text follows for the record.**
 
 - A metric differs when all three rounds of one arm lie beyond all three of the other **and** the medians differ by at least 20% of the larger one. Otherwise: no clear difference. `experiments/serving/fair_report.py` applies the rule.
 - A pair and level is **invalid** (no verdict) if any request fails, if either arm takes more than 2% of its prompt tokens from cache, or if the two arms did not receive the same prompt token counts.
@@ -264,7 +266,7 @@ Per pair and level: time to first token (p50, p95), total latency on matched pro
 
 ### Remaining limits, whatever the result
 
-One model size, one GPU class (T4, which gives vLLM neither bf16 nor FlashAttention 2), the quantized pair has two quantization formats and an older AWQ kernel, answer lengths are matched by selection and not forced (the matched prompts lean towards short answers), three rounds give no interval narrower than their range, a free shared Kaggle host, memory is set differently (vLLM reserves 85% of the card; Ollama sizes its own), and answer quality is not graded.
+One model size, one GPU class (T4, which gives vLLM neither bf16 nor FlashAttention 2), the quantized pair has two quantization formats and an older AWQ kernel, answer lengths are matched by selection and not forced (the matched prompts lean towards short answers), one round per cell (three runs only for the decision cell, 2026-12-13), the app's own sampling differs from the fixed sampling used here (note 1), vLLM shares one prefix cache across requests while Ollama caches per slot (note 3), a free shared Kaggle host, memory is set differently (vLLM reserves 85% of the card; Ollama sizes its own), and answer quality is not graded.
 <!-- numcheck: ok: a setting, not a measured figure -->
 
 ### Notes before the full run
@@ -273,6 +275,14 @@ One model size, one GPU class (T4, which gives vLLM neither bf16 nor FlashAttent
 <!-- numcheck: ok: a smoke run of 8 prompts, named as such, not a result -->
 - **2026-12-02, smoke run 2** (commit `512faec`, 8 prompts, not a result; files `experiments/serving/results/fair-smoke2-*`). With `XFORMERS_VLLM_V1` both vLLM arms failed all 8 requests: XFormers has no kernel on a T4 for the attention mask V1's paged cache uses, and the engine stopped at the first request. Both Ollama arms passed. **Change:** the backend is now `TRITON_ATTN_VLLM_V1`, V1's own Triton kernels. Later vLLM releases are reported to use it by default on pre-FlashAttention-2 cards ([vLLM issue 25528](https://github.com/vllm-project/vllm/issues/25528); not checked here). It replaces the XFormers backend in the control of confound 2; everything else stands, the expectation included.
 <!-- numcheck: ok: a smoke run of 8 prompts, named as such, not a result -->
+- **2026-12-13, design changes agreed with the user before any full run** (the numbered notes below; each replaces the text it names, everything else stands, the expectation included).
+- **Note 1, sampling.** After #388 the app no longer sends temperature 0: Ollama gets temperature 0.7, top_p 0.8, top_k 20, repeat_penalty 1.1, num_ctx 8192 and num_predict 512; an OpenAI-compatible server gets temperature 0.7, top_p 0.8 and max_tokens 512 (`packages/rag/src/book_rag/providers/ollama.py`, `openai_compat.py`), because temperature 0 made the default model loop. This benchmark measures serving speed, not answer quality, so it keeps the pre-registered fixed sampling, identical on both servers: temperature 0, `max_tokens` 256, no repetition penalty. **Limit: the app's own settings differ** (sampling changes output lengths and so the load). vLLM applies the model's own `generation_config.json` unless told not to (for Qwen: penalty 1.1, top_k 20), so it starts with `--generation-config vllm`, and every request to both servers carries its sampling fields explicitly (`repetition_penalty` 1.0 to vLLM, `repeat_penalty` 1.0 to Ollama's OpenAI endpoint). The probe checks that each server honours the field (the same prompt with penalty 1.0 and 1.8 must give different text). Recorded: the sampling defaults the vLLM log prints at start; mean output tokens per arm are in the report; no arm's output may show a penalty effect.
+- **Note 2, warm-up.** Before each concurrency level C, both servers receive C uncounted requests at once, each with its own nonce. This replaces the 4 sequential warm-up requests.
+- **Note 3, caching of the shared instructions is allowed** (production-like). The nonce line moves from the top of the system message to the start of the user message, so the system prompt (the same 960 characters in all 208 prompts) is a shared prefix both servers may cache. **Validity:** a pair and level is invalid if any request has more cached tokens than the system-prompt prefix plus one cache block (16 tokens). The prefix is measured by the probe (a request holding only the system message, in the same server). This replaces "more than 2% cached". The probe keeps its positive control (the same prompt twice: almost fully cached) and checks that a unique-line request caches no more than the limit. **Limit:** vLLM shares one cache across requests; Ollama caches per slot (16 slots), so the same prefix is reused differently.
+- **Note 4, one round plus a noise check** (replaces three rounds; practice: `findings/serving-benchmark-repeat-runs`). Full mode runs one round of all four arms at 1, 4 and 16 in flight. In the same kernel the decision cell (quantized pair, 16 in flight) runs two more times, each with a server restart, in alternating arm order. **Rule:** a metric differs when the per-request 95% bootstrap intervals (resampled as in #245) do not overlap, **and** the gap is at least 20% of the larger value, **and** the gap exceeds twice the noise (the range of the decision cell's three runs, relative to their median; the larger of the two arms' ranges for that metric). Aggregate output tokens/s has no per-request interval: its interval is the range of the runs available (three in the decision cell, one elsewhere, where only the other two conditions bind). If the noise is large compared with the gaps, the result is reported to the user, who decides on more rounds.
+- **Note 5, fallback.** If `vllm-awq` fails on Triton but `vllm-fp16` passes, the 16-bit pair runs, `ollama-q4km` stays as a descriptive arm, and the noise check uses the 16-bit pair at 16 in flight. If both vLLM arms fail, the outcome is a blocked/null finish.
+- **Note 6, one question decides.** Only the pre-named question decides (quantized pair, 16 in flight, aggregate output tokens/s: is vLLM better?). Every other verdict in the write-up is labelled exploratory, because of the many comparisons.
+<!-- numcheck: ok: design settings and thresholds fixed before the run, not measured figures -->
 
 ### Smoke evidence (run 1, 2026-12-01; 8 prompts, not a result)
 
@@ -290,18 +300,16 @@ Commit `54626fb`, Kaggle T4 (15 GB), one round at 4 in flight. Raw files: `exper
 What it shows, for the arms that answered (n = 8): both servers do reuse a cached prefix, the unique line stops it, and the arms receive the same number of prompt tokens. It shows nothing about `vllm-awq`, and nothing about the XFormers backend now set.
 <!-- numcheck: ok: smoke checks of 8 prompts, named as such, not a result -->
 
-### State on 2026-12-01: blocked before the full run
+### Smoke pass criteria (rewritten 2026-12-13; the 2026-12-01 text named XFormers)
 
-Smoke run 2 (commit `512faec`, the XFormers backend) was pushed at 19:40 (UTC+7) and was still queued on Kaggle at 20:08. No full run has been made and there is no result. Confounds so far:
+The smoke run (`fair-smoke`, 8 prompts, 4 in flight) passes when, for all four arms (`vllm-awq` included):
 
-| Confound | State |
-|---|---|
-| 1. Prompt caching | control shown to work in three of four arms; `vllm-awq` unchecked |
-| 2. vLLM V0 engine | V1 shown with the backend unset; `XFORMERS_VLLM_V1` unchecked |
-| 3. AWQ kernel on a T4 | a remaining limit of the quantized pair |
-| 4. Unequal weights | a remaining limit of the quantized pair; the 16-bit pair is the control, its two arms unmeasured |
-| 5. Unequal output lengths | handled by the matched-length rule; not yet applied to a result |
-| 6. Repetition penalty | flag set; vLLM started with it |
+1. the vLLM log shows the V1 engine with the Triton attention backend;
+2. 0 failed requests;
+3. equal prompt tokens in the two arms of each pair;
+4. in the probe, the same prompt twice is almost fully cached the second time, and a unique-line request caches no more than the system-prompt prefix plus one block;
+5. the probe shows each server honours the penalty field (different text at 1.0 and 1.8);
+6. the vLLM log shows the sampling defaults of note 1, and the rerun of the decision cell (a restarted server, alternating order) completed.
 
-**To resume,** on branch `task/339-fair-vllm`: `python scripts/kaggle_run.py output fair-smoke` once version 2 has run. It passes when no arm fails a request, the vLLM log says V1 with XFormers, and the checks above hold for all four arms. Then copy the prompts file (sha256 above) to `experiments/serving/data/`, `python scripts/kaggle_run.py build fair --prompts experiments/serving/data/prompts-208.jsonl`, push it with `push fair`, and apply `python experiments/serving/fair_report.py <results folder>`.
-<!-- numcheck: ok: times and states of a run, not measured figures -->
+Until a smoke run passes, no full run is made and there is no result. History: runs 1 and 2 failed on the T4 (see the notes above); run 3 is the first with the Triton backend.
+<!-- numcheck: ok: pass criteria, not measured figures -->

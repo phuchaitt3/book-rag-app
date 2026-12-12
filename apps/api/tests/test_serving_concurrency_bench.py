@@ -110,3 +110,34 @@ def test_send_records_http_error() -> None:
     finally:
         server.shutdown()
     assert rec["error"] and "HTTPError" in rec["error_message"]
+
+
+def test_send_adds_the_sampling_fields_to_the_body(tmp_path: Path) -> None:
+    out = tmp_path / "captured.jsonl"
+    server = HTTPServer(("127.0.0.1", 0), stub.make_handler(out))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        url = f"http://127.0.0.1:{server.server_port}"
+        bench.send(url, "m", [{"role": "user", "content": "hi"}], 8, {"repetition_penalty": 1.0})
+    finally:
+        server.shutdown()
+    body = json.loads(out.read_text().splitlines()[0])
+    assert body["temperature"] == 0 and body["max_tokens"] == 8
+    assert body["repetition_penalty"] == 1.0
+
+
+def test_warm_up_sends_one_request_per_slot_each_with_its_own_line(tmp_path: Path) -> None:
+    out = tmp_path / "captured.jsonl"
+    server = HTTPServer(("127.0.0.1", 0), stub.make_handler(out))
+    # the stub handles one request at a time, which is enough to count the requests
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    prompts = [{"messages": [{"role": "system", "content": "S"}, {"role": "user", "content": "q"}]}]
+    try:
+        url = f"http://127.0.0.1:{server.server_port}"
+        bench.warm_up(url, "m", prompts, 3, 8, nonce="n", sampling={"top_p": 1.0})
+    finally:
+        server.shutdown()
+    bodies = [json.loads(x) for x in out.read_text().splitlines()]
+    assert len(bodies) == 3 and all(b["top_p"] == 1.0 for b in bodies)
+    firsts = {b["messages"][1]["content"].splitlines()[0] for b in bodies}
+    assert len(firsts) == 3 and all(b["messages"][0]["content"] == "S" for b in bodies)

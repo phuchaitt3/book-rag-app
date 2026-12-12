@@ -2,8 +2,10 @@
 
 One T4 (CUDA_VISIBLE_DEVICES=0). Four arms, one server at a time: vLLM and Ollama, each on the
 shipped model size with quantized weights (AWQ, Q4_K_M) and with 16-bit weights. Rules and what is
-made equal: docs/benchmarks/vllm-concurrency.md. MODE "smoke" runs one round of one level and a
-cache probe; MODE "full" runs three rounds, reversing the arm order in the second.
+made equal: docs/benchmarks/vllm-concurrency.md. MODE "smoke" runs one round of one level, the
+probe and one restarted rerun of the decision cell; MODE "full" runs one round of all four arms at
+1, 4 and 16 in flight, then two restarted reruns of the decision cell (16 in flight) in alternating
+arm order, which give the noise.
 Commit of the repository when built: __COMMIT__
 """
 import base64, hashlib, io, json, os, pathlib, re, shutil, signal, subprocess, sys, tarfile, time, traceback, urllib.request, zipfile
@@ -21,8 +23,17 @@ ARMS = {
     "ollama-fp16": ("ollama", "qwen2.5:0.5b-instruct-fp16", ""),
 }
 SMOKE = MODE == "smoke"
-ROUNDS = 1 if SMOKE else 3
 LEVELS = "4" if SMOKE else "1,4,16"
+DECISION_LEVEL = "4" if SMOKE else "16"
+RERUNS = 1 if SMOKE else 2
+# The same fixed sampling for both servers (note 1 of the pre-registration): temperature 0 is in
+# every request body; these fields switch off every penalty and filter explicitly. Ollama's OpenAI
+# endpoint takes the penalty as `repeat_penalty`, vLLM as `repetition_penalty`.
+SAMPLING = {
+    "vllm": {"repetition_penalty": 1.0, "top_p": 1.0, "top_k": -1},
+    "ollama": {"repeat_penalty": 1.0, "top_p": 1.0},
+}
+PENALTY_FIELD = {"vllm": "repetition_penalty", "ollama": "repeat_penalty"}
 W = pathlib.Path("/kaggle/working")
 B, R = W / "bundle", W / "results"
 R.mkdir(parents=True, exist_ok=True)
@@ -85,29 +96,36 @@ def stop(proc):
     raise RuntimeError(f"GPU still holds {gpu_used()} MiB after stopping the server")
 
 
-def probe(base_url, model, prompt):
-    """Does the server reuse a cached prefix? The same prompt twice as it is, then twice with its
-    own first line each time."""
+def probe(base_url, model, prompt, kind):
+    """What the cache does and whether the penalty field works, on one prompt (not a result).
+
+    prefix: the system message alone, whose token count is the shared prefix. repeat-1/2: the same
+    prompt twice as it is (the positive control: the second is almost fully cached). unique-1/2:
+    the same prompt with its own first line in the user message (cached tokens must not pass the
+    prefix plus one block). penalty-1.0/1.8: the same prompt with the penalty field at 1.0 and at
+    1.8; the answers must differ, or the server ignores the field."""
+    sampling = SAMPLING[kind]
+    keys = ("prompt_tokens", "cached_tokens", "output_tokens", "error", "error_message", "text")
+    plan = [
+        ("prefix", prompt["messages"][:1], 1, sampling, False),
+        ("repeat-1", prompt["messages"], 32, sampling, False),
+        ("repeat-2", prompt["messages"], 32, sampling, False),
+        ("unique-1", bench_lib.with_nonce(prompt["messages"], "probe", "probe", 1), 32, sampling, False),
+        ("unique-2", bench_lib.with_nonce(prompt["messages"], "probe", "probe", 2), 32, sampling, False),
+        ("penalty-1.0", prompt["messages"], 64, {**sampling, PENALTY_FIELD[kind]: 1.0}, True),
+        ("penalty-1.8", prompt["messages"], 64, {**sampling, PENALTY_FIELD[kind]: 1.8}, True),
+    ]
     rows = []
-    for kind, nonce, index in (
-        ("repeat-1", "", 0),
-        ("repeat-2", "", 0),
-        ("unique-1", "probe", 1),
-        ("unique-2", "probe", 2),
-    ):
-        messages = prompt["messages"]
-        if nonce:
-            messages = bench_lib.with_nonce(messages, nonce, "probe", index)
-        rec = bench_lib.send(base_url, model, messages, 32)
-        keys = ("prompt_tokens", "cached_tokens", "output_tokens", "error", "error_message")
-        rows.append({"kind": kind, **{k: rec.get(k) for k in keys}})
+    for name, messages, max_tokens, fields, keep_text in plan:
+        rec = bench_lib.send(base_url, model, messages, max_tokens, fields, keep_text)
+        rows.append({"kind": name, **{k: rec.get(k) for k in keys if k in rec or k == "error"}})
     return rows
 
 
-def run_bench(label, base_url, model, rnd, info):
+def run_bench(label, base_url, model, rnd, info, levels, kind):
     env = {**ENV, "BASE_URL": base_url, "MODEL": model, "LABEL": f"{label}-r{rnd}",
            "PROMPTS": str(B / "prompts.jsonl"), "OUT_DIR": str(R), "SERVER_INFO": info,
-           "CONCURRENCY": LEVELS, "NONCE": f"339-r{rnd}"}
+           "CONCURRENCY": levels, "NONCE": f"339-r{rnd}", "SAMPLING": json.dumps(SAMPLING[kind])}
     r = sh(f"{sys.executable} {B / 'concurrency_bench.py'}", env=env)
     print(label, "round", rnd, "bench exit", r.returncode, flush=True)
 
@@ -147,7 +165,7 @@ EVIDENCE = re.compile(
     r"LLM engine|attention backend|Using .* backend|Attention|FlashInfer|XFORMERS|Marlin|AWQ|enable_prefix_caching|"
     r"enable_chunked_prefill|[Pp]refix [Cc]ach|[Cc]hunked [Pp]refill|Maximum concurrency|"
     r"KV cache|kv_unified|n_slots|n_ctx_slot|flash_attn|offloaded|prompt eval time|"
-    r"cached n_tokens|LCP similarity|cache reuse|WARNING"
+    r"cached n_tokens|LCP similarity|cache reuse|[Dd]efault sampling|generation[ _]config|WARNING"
 )
 
 
@@ -162,7 +180,7 @@ def evidence(log_path, per_pattern=4):
     return "\n".join(lines) + "\n"
 
 
-def serve(arm, rnd, versions):
+def serve(arm, rnd, versions, levels=LEVELS):
     kind, model, extra = ARMS[arm]
     log_path = R / f"{arm}-r{rnd}-server.log"
     log = open(log_path, "w")
@@ -195,11 +213,11 @@ def serve(arm, rnd, versions):
             (R / f"{arm}-show.txt").write_text(out(f"ollama show {model}; ollama list", env=env))
         prompt = json.loads((B / "prompts.jsonl").read_text(encoding="utf-8").splitlines()[0])
         # The first request loads the model; it is not part of the probe or the benchmark.
-        bench_lib.send(url, name, [{"role": "user", "content": "Hello"}], 4)
+        bench_lib.send(url, name, [{"role": "user", "content": "Hello"}], 4, SAMPLING[kind])
         if rnd == 1:
-            (R / f"{arm}-probe.json").write_text(json.dumps(probe(url, name, prompt), indent=2))
+            (R / f"{arm}-probe.json").write_text(json.dumps(probe(url, name, prompt, kind), indent=2))
             print((R / f"{arm}-probe.json").read_text(), flush=True)
-        run_bench(arm, url, name, rnd, info)
+        run_bench(arm, url, name, rnd, info, levels, kind)
         if kind == "vllm":
             metrics = [line for line in get(url + "/metrics").splitlines()
                        if not line.startswith("#") and "_bucket" not in line
@@ -219,14 +237,34 @@ for key, fn in (("vllm", setup_vllm), ("ollama", setup_ollama)):
     out("nvidia-smi; python --version; df -h /kaggle/working | tail -1")
     + f"\nvllm,torch {versions['vllm']}\n{versions['ollama']}\nmode {MODE}\nrepo commit __COMMIT__\n"
 )
-for rnd in range(1, ROUNDS + 1):
-    order = list(ARMS) if rnd % 2 else list(ARMS)[::-1]
-    for arm in order:
-        try:
-            serve(arm, rnd, versions)
-        except Exception:
-            (R / f"{arm}-r{rnd}-error.txt").write_text(traceback.format_exc())
-            traceback.print_exc()
+
+
+def attempt(arm, rnd, levels):
+    try:
+        serve(arm, rnd, versions, levels)
+    except Exception:
+        (R / f"{arm}-r{rnd}-error.txt").write_text(traceback.format_exc())
+        traceback.print_exc()
+
+
+def arm_ok(arm, rnd):
+    """The arm's run finished with no failed request at any level."""
+    f = R / f"{arm}-r{rnd}-summary.json"
+    return f.exists() and all(x["errors"] == 0 for x in json.loads(f.read_text())["levels"])
+
+
+# Run 1: every arm once, every level.
+for arm in ARMS:
+    attempt(arm, 1, LEVELS)
+# Runs 2 and 3: the decision cell again, each with a restarted server, in alternating arm order.
+# The quantized pair is the decision cell; if `vllm-awq` did not pass, the 16-bit pair stands in.
+pair = ["vllm-awq", "ollama-q4km"] if arm_ok("vllm-awq", 1) else ["vllm-fp16", "ollama-fp16"]
+if all(arm_ok(a, 1) for a in pair):
+    for k in range(RERUNS):
+        for arm in (pair[::-1] if k % 2 == 0 else pair):
+            attempt(arm, 2 + k, DECISION_LEVEL)
+else:
+    print("no pair passed run 1: no rerun of the decision cell", flush=True)
 (R / "hf-revisions.txt").write_text(
     out('for d in ~/.cache/huggingface/hub/models--Qwen*; do echo "$(basename $d) $(cat $d/refs/main)"; done')
 )

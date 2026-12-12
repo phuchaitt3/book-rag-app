@@ -15,10 +15,12 @@ number of content deltas), `decode_tps` (output_tokens / (t_total - t_first_toke
 reserves up front; vLLM reserves `gpu_memory_utilization` of the card for its KV cache).
 
 Environment: BASE_URL, MODEL, LABEL, PROMPTS (required), CONCURRENCY ("1,4,16"), MAX_TOKENS
-(256), WARMUP (4), OUT_DIR, GPU_INDEX (0), SERVER_INFO (free text stored in the summary), NONCE
-(unset: prompts are sent as they are; set: every request gets its own first line, so a server
-cannot reuse a cached prefix from an earlier request; the same NONCE gives the same lines, so two
-arms receive identical input, #339).
+(256), OUT_DIR, GPU_INDEX (0), SERVER_INFO (free text stored in the summary), SAMPLING (a JSON
+object of sampling fields added to every request body, for example the penalty field a server
+needs to run without one), NONCE (unset: prompts are sent as they are; set: every request gets its
+own first line at the start of its user message, so a server can reuse the shared system prompt but
+not the passages of an earlier request; the same NONCE gives the same lines, so two arms receive
+identical input, #339). Before each level C, C uncounted warm-up requests are sent at once.
 
 Each record also holds `index` (position in the prompts file) and, when the server reports them,
 `prompt_tokens`, `cached_tokens` and `finish_reason`.
@@ -45,8 +47,12 @@ from measure import bootstrap_ci, percentile
 HERE = Path(__file__).resolve().parent
 
 
-def parse_stream(lines: Iterable[tuple[float, bytes]], start: float) -> dict[str, Any]:
-    """Turn (timestamp, raw line) pairs of a chat-completions stream into one timing record."""
+def parse_stream(
+    lines: Iterable[tuple[float, bytes]], start: float, keep_text: bool = False
+) -> dict[str, Any]:
+    """Turn (timestamp, raw line) pairs of a chat-completions stream into one timing record.
+
+    With `keep_text` the record also holds the answer text (the probe compares answers)."""
     rec: dict[str, Any] = {
         "t_first_token": None,
         "t_total": None,
@@ -58,6 +64,7 @@ def parse_stream(lines: Iterable[tuple[float, bytes]], start: float) -> dict[str
     prompt_tokens: int | None = None
     cached_tokens: int | None = None
     finish_reason: str | None = None
+    text: list[str] = []
     for ts, raw in lines:
         line = raw.decode("utf-8", errors="replace").strip()
         if not line.startswith("data:"):
@@ -79,12 +86,15 @@ def parse_stream(lines: Iterable[tuple[float, bytes]], start: float) -> dict[str
             finish_reason = choice.get("finish_reason") or finish_reason
             if (choice.get("delta") or {}).get("content"):
                 deltas += 1
+                text.append(choice["delta"]["content"])
                 if rec["t_first_token"] is None:
                     rec["t_first_token"] = ts - start
     rec["output_tokens"] = usage_tokens if usage_tokens is not None else deltas
     rec["prompt_tokens"] = prompt_tokens
     rec["cached_tokens"] = cached_tokens
     rec["finish_reason"] = finish_reason
+    if keep_text:
+        rec["text"] = "".join(text)
     if rec["t_total"] is None or rec["t_first_token"] is None:
         rec["error"] = True
     elif rec["t_total"] > rec["t_first_token"] and rec["output_tokens"] > 1:
@@ -92,7 +102,15 @@ def parse_stream(lines: Iterable[tuple[float, bytes]], start: float) -> dict[str
     return rec
 
 
-def send(base_url: str, model: str, messages: list[dict], max_tokens: int) -> dict[str, Any]:
+def send(
+    base_url: str,
+    model: str,
+    messages: list[dict],
+    max_tokens: int,
+    sampling: dict[str, Any] | None = None,
+    keep_text: bool = False,
+) -> dict[str, Any]:
+    """One streamed request. `sampling` adds fields to the body (and may override temperature)."""
     body = {
         "model": model,
         "messages": messages,
@@ -100,6 +118,7 @@ def send(base_url: str, model: str, messages: list[dict], max_tokens: int) -> di
         "stream_options": {"include_usage": True},
         "max_tokens": max_tokens,
         "temperature": 0,
+        **(sampling or {}),
     }
     req = urllib.request.Request(
         f"{base_url.rstrip('/')}/v1/chat/completions",
@@ -110,7 +129,7 @@ def send(base_url: str, model: str, messages: list[dict], max_tokens: int) -> di
     start = time.perf_counter()
     try:
         with urllib.request.urlopen(req, timeout=900) as resp:
-            return parse_stream(((time.perf_counter(), raw) for raw in resp), start)
+            return parse_stream(((time.perf_counter(), raw) for raw in resp), start, keep_text)
     except Exception as exc:
         return {
             "t_first_token": None,
@@ -122,14 +141,16 @@ def send(base_url: str, model: str, messages: list[dict], max_tokens: int) -> di
 
 
 def with_nonce(messages: list[dict], nonce: str, level: object, index: int) -> list[dict]:
-    """A copy of `messages` whose first message starts with a line unique to this request.
+    """A copy of `messages` whose last user message starts with a line unique to this request.
 
-    The line starts the first message so that the shared prefix ends before the first block a
-    server could cache. It depends only on (nonce, level, index).
+    The system message stays as it is, so a server may cache it as a shared prefix; the passages
+    and question after the line cannot be reused from an earlier request. The line depends only on
+    (nonce, level, index).
     """
     line = hashlib.sha256(f"{nonce}:{level}:{index}".encode()).hexdigest()[:16]
-    first = {**messages[0], "content": f"{line}\n{messages[0]['content']}"}
-    return [first, *messages[1:]]
+    at = max(i for i, m in enumerate(messages) if m["role"] == "user")
+    changed = {**messages[at], "content": f"{line}\n{messages[at]['content']}"}
+    return [*messages[:at], changed, *messages[at + 1 :]]
 
 
 def stat(values: list[float]) -> dict[str, Any]:
@@ -203,6 +224,28 @@ class VramWatcher:
         return self.peak
 
 
+def warm_up(
+    base_url: str,
+    model: str,
+    prompts: list[dict],
+    concurrency: int,
+    max_tokens: int,
+    nonce: str = "",
+    sampling: dict[str, Any] | None = None,
+) -> None:
+    """Send `concurrency` requests at once, uncounted, each with its own nonce line, so the server
+    is at the width of the coming level (batch shapes, slots, kernels) before the clock starts."""
+
+    def one(index: int) -> None:
+        messages = prompts[index % len(prompts)]["messages"]
+        if nonce:
+            messages = with_nonce(messages, nonce, f"warm-{concurrency}", index)
+        send(base_url, model, messages, max_tokens, sampling)
+
+    with ThreadPoolExecutor(max_workers=concurrency) as pool:
+        list(pool.map(one, range(concurrency)))
+
+
 def run_level(
     base_url: str,
     model: str,
@@ -211,13 +254,14 @@ def run_level(
     max_tokens: int,
     gpu_index: str,
     nonce: str = "",
+    sampling: dict[str, Any] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     def one(item: tuple[int, dict]) -> dict[str, Any]:
         index, prompt = item
         messages = prompt["messages"]
         if nonce:
             messages = with_nonce(messages, nonce, concurrency, index)
-        return {"index": index, **send(base_url, model, messages, max_tokens)}
+        return {"index": index, **send(base_url, model, messages, max_tokens, sampling)}
 
     watcher = VramWatcher(gpu_index).start()
     t0 = time.perf_counter()
@@ -242,15 +286,16 @@ def main() -> None:
         if x.strip()
     ]
     levels = [int(x) for x in env.get("CONCURRENCY", "1,4,16").split(",")]
-    max_tokens, warmup = int(env.get("MAX_TOKENS", "256")), int(env.get("WARMUP", "4"))
+    max_tokens = int(env.get("MAX_TOKENS", "256"))
+    sampling = json.loads(env.get("SAMPLING") or "{}")
     gpu_index, out_dir = env.get("GPU_INDEX", "0"), Path(env.get("OUT_DIR", HERE / "results"))
     nonce = env.get("NONCE", "")
-    for i, p in enumerate(prompts[:warmup]):  # not counted: loads the model and warms the kernels
-        messages = with_nonce(p["messages"], nonce, "warm", i) if nonce else p["messages"]
-        send(base_url, model, messages, max_tokens)
     summaries, raw = [], []
     for c in levels:
-        records, summary = run_level(base_url, model, prompts, c, max_tokens, gpu_index, nonce)
+        warm_up(base_url, model, prompts, c, max_tokens, nonce, sampling)
+        records, summary = run_level(
+            base_url, model, prompts, c, max_tokens, gpu_index, nonce, sampling
+        )
         summaries.append(summary)
         raw += [{"concurrency": c, **r} for r in records]
         print(
@@ -274,8 +319,9 @@ def main() -> None:
                 "server": env.get("SERVER_INFO", ""),
                 "prompts": len(prompts),
                 "max_tokens": max_tokens,
-                "warmup": warmup,
+                "warmup": "C uncounted requests at once before each level",
                 "temperature": 0,
+                "sampling": sampling,
                 "nonce": nonce,
                 "when": datetime.now(UTC).isoformat(timespec="seconds"),
                 "levels": summaries,
