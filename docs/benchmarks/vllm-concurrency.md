@@ -356,6 +356,19 @@ Two limits it found, to carry into the result:
 - **vLLM samples without FlashInfer.** Its log says FlashInfer is not available and that it falls back to PyTorch's top-p and top-k sampling. Sampling is on since note 7.
 <!-- numcheck: ok: smoke checks of 8 prompts, named as such, not a result -->
 
+### Smoke evidence (run 5, 2026-12-13; 8 prompts, not a result)
+
+Commit `8a7e2af` (note 8, FlashInfer installed), Kaggle T4 (15 GB), manual interactive run (tag `smoke5`). Raw files: `experiments/serving/results/fair-smoke5-*` (`fair-smoke5-server-lines.txt` holds the vLLM log lines).
+
+| Check | vllm-awq | vllm-fp16 | ollama-q4km | ollama-fp16 |
+|---|---|---|---|---|
+| Server started | **no** | **no** | yes | yes |
+| Sampler (server log) | FlashInfer | FlashInfer | llama.cpp | llama.cpp |
+| Failed requests (of 8) | not run | not run | 0 | 0 |
+
+**The smoke fails.** FlashInfer installed and vLLM chose it, then its top-p kernel stopped both vLLM engines at start-up, in vLLM's warm-up sampling pass: `TopPSamplingFromProbs failed with error code too many resources requested for launch`. No search result reported this error for a T4 (searched 2026-12-13); the cause is not established.
+<!-- numcheck: ok: a smoke run of 8 prompts, named as such, not a result -->
+
 ### Smoke pass criteria (rewritten 2026-12-13; the 2026-12-01 text named XFormers)
 
 The smoke run (`fair-smoke`, 8 prompts, 4 in flight) passes when, for all four arms (`vllm-awq` included):
