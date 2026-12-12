@@ -17,6 +17,21 @@ from book_rag.providers.base import Message
 # Posts a JSON payload and yields the decoded JSON lines of the response.
 PostFn = Callable[[str, dict[str, Any]], Iterator[dict[str, Any]]]
 
+# Sent with every answer request, because Ollama does not read the model maker's settings.
+# Temperature, top_p, top_k and repeat_penalty are what Qwen ships in generation_config.json for
+# the default model, qwen2.5:0.5b-instruct; they also apply to any model set by LLM_MODEL.
+# Settings per model, once a second model ships: #391.
+# Temperature 0 made that model loop, with or without the penalty (#387). num_ctx fixes the
+# context size; the 512 cap (the length in Qwen's quickstart) ends a loop that still happens.
+CHAT_OPTIONS = {
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "repeat_penalty": 1.1,
+    "num_ctx": 8192,
+    "num_predict": 512,
+}
+
 
 def http_post(url: str, payload: dict[str, Any]) -> Iterator[dict[str, Any]]:
     request = urllib.request.Request(
@@ -47,6 +62,7 @@ class OllamaLLM:
             "model": self._model,
             "messages": [{"role": m.role, "content": m.content} for m in messages],
             "stream": True,
+            "options": CHAT_OPTIONS,
         }
         lines = self._post(self._url, payload)
         sentinel = object()
