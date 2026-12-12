@@ -10,6 +10,7 @@ citations carry PDF page numbers. It is not an accuracy measurement (that is #27
 from __future__ import annotations
 
 import argparse
+import bisect
 import difflib
 import hashlib
 import itertools
@@ -105,7 +106,7 @@ def ask(client: httpx.Client, book_id: str, question: str) -> dict[str, Any]:
         if lines["event"] == "token":
             out["answer"] += data["text"]
         elif lines["event"] == "citations":
-            out["citations"] = [{"page": c["page"], "score": c["score"]} for c in data]
+            out["citations"] = [{k: c[k] for k in ("chunk_id", "page", "score")} for c in data]
         elif lines["event"] == "done":
             out["abstained"] = data["abstained"]
         elif lines["event"] == "error":
@@ -147,7 +148,8 @@ def main() -> None:
         )
         chunks = sql(
             compose,
-            f"select ordinal, page, text from chunks where book_id = '{book_id}' order by ordinal",
+            "select id, ordinal, page, text from chunks "
+            f"where book_id = '{book_id}' order by ordinal",
         )
 
         # Seconds per page: the gap between stored reads (render, OCR, write). The first also
@@ -189,11 +191,25 @@ def main() -> None:
                 }
             )
 
-        wrong = [
-            {"ordinal": c["ordinal"], "page": c["page"]}
-            for c in chunks
-            if norm(c["text"])[:40] not in page_text.get(c["page"], "")
-        ]
+        # Where each chunk really lies: find it in the pages joined as the chunker joins them,
+        # then map its first and last character back to PDF pages.
+        joined, offsets = "", []
+        for n in sorted(page_text):
+            joined += " " if joined else ""
+            offsets.append(len(joined))
+            joined += page_text[n]
+        spans: dict[str, tuple[int, int]] = {}
+        wrong = []
+        for c in chunks:
+            text = norm(c["text"])
+            start = joined.find(text)
+            first = last = 0  # 0: the chunk was not found in the page texts
+            if start >= 0:
+                first = bisect.bisect_right(offsets, start)
+                last = bisect.bisect_right(offsets, start + len(text) - 1)
+            spans[c["id"]] = (first, last)
+            if first != c["page"]:
+                wrong.append({"ordinal": c["ordinal"], "page": c["page"], "found_on": first})
 
         pdf_page = {page_id: n for n, (page_id, _) in enumerate(LAYOUT, start=1)}
         answers = []
@@ -204,12 +220,18 @@ def main() -> None:
             reply = ask(client, book_id, q["question"])
             cited = [c["page"] for c in reply["citations"]]
             expected = pdf_page[q["page_id"]]
+            covers = [
+                spans[c["chunk_id"]][0] <= expected <= spans[c["chunk_id"]][1]
+                for c in reply["citations"]
+            ]
             answers.append(
                 {
                     **q,
                     "expected_pdf_page": expected,
                     "cited_pages": cited,
-                    "expected_cited": expected in cited,
+                    "first_starts_there": cited[:1] == [expected],
+                    "first_covers": covers[:1] == [True],
+                    "any_covers": any(covers),
                     **reply,
                 }
             )
@@ -233,7 +255,10 @@ def main() -> None:
         "reader": sorted({f"{r['reader']} {r['reader_version']}" for r in reads}),
         "seconds_per_read_page": gaps,
         "pages": pages,
-        "chunks": [{"ordinal": c["ordinal"], "page": c["page"]} for c in chunks],
+        "chunks": [
+            {"ordinal": c["ordinal"], "page": c["page"], "last_page": spans[c["id"]][1]}
+            for c in chunks
+        ],
         "chunks_with_wrong_page": wrong,
         "answers": answers,
     }
@@ -251,14 +276,9 @@ def main() -> None:
     for p in pages:
         print(p)
     for a in answers:
-        print(
-            a["page_id"],
-            a["expected_pdf_page"],
-            a["cited_pages"],
-            a.get("abstained"),
-            a["seconds"],
-            ascii(a["answer"][:80]),
-        )
+        flags = (a["first_starts_there"], a["first_covers"], a["any_covers"])
+        outcome = a.get("error", "done" if "abstained" in a else "no done event")
+        print(a["page_id"], a["expected_pdf_page"], a["cited_pages"], flags, outcome, a["seconds"])
 
 
 if __name__ == "__main__":
