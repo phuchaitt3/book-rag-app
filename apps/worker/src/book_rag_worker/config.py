@@ -5,6 +5,8 @@ from typing import Literal
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from book_rag.reading.ollama import DEFAULT_MODEL
+
 
 class WorkerSettings(BaseSettings):
     """Worker settings, from environment variables (and `.env`, `.env.local` in development)."""
@@ -30,9 +32,12 @@ class WorkerSettings(BaseSettings):
     # seconds; after that the job goes back to the queue (#228). Keep it under the platform's
     # termination grace period (Kubernetes: 30 s by default).
     shutdown_timeout: float = Field(default=20.0, ge=0)
-    # Reading image-only pages (brief-image-pages.md): "none" skips them, "tesseract" runs the
-    # tesseract binary (a system package) on each flagged page.
-    page_reader: Literal["none", "tesseract"] = "none"
+    # Reading image-only pages (brief-image-pages.md): "tesseract" (the default, #356) runs the
+    # tesseract binary (a system package) on each flagged page, "none" skips them, "ollama" asks a
+    # vision model at `ollama_url` (docs/benchmarks/page-readers.md compares them).
+    page_reader: Literal["none", "tesseract", "ollama"] = "tesseract"
+    page_reader_model: str = DEFAULT_MODEL  # used by "ollama"
+    page_reader_timeout: float = Field(default=300.0, gt=0)  # seconds per page, "ollama"
     tesseract_languages: str = "vie+eng"
     tesseract_command: str = "tesseract"
     # Tracing (#225): off unless set, for example http://localhost:4318.

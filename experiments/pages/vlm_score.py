@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import random
+import statistics
 import sys
 import unicodedata
 from collections import defaultdict
@@ -75,7 +76,7 @@ def main() -> None:
             "pages": len(rows),
             "errors": len(rows) - len(done),
             "hit_token_limit": sum(r["hit_limit"] for r in done),
-            "median_seconds": sorted(r["seconds"] for r in done)[len(done) // 2] if done else None,
+            "median_seconds": statistics.median(r["seconds"] for r in done) if done else None,
             "peak_vram_mib": max((r["peak_vram_mib"] for r in done), default=None),
         }
         for split in sorted({r["set"] for r in rows}):

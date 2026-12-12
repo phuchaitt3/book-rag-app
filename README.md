@@ -42,16 +42,34 @@ Target design; see [Status](#status) for what exists today. Decisions behind it:
 
 ```mermaid
 flowchart LR
-    U[Browser] --> W[Next.js web]
-    W -->|SSE stream| A[FastAPI API]
-    A --> DB[(PostgreSQL + pgvector)]
-    A -->|enqueue ingestion| Q[Postgres queue]
-    Q --> K[Worker: parse, chunk, embed]
-    K --> DB
-    A --> P[Provider interfaces]
-    K --> P
-    P --> M[LLM, embedder, reranker: fake, Ollama or hosted]
+    subgraph local["User's machine"]
+        U[Browser]
+    end
+    subgraph server["Server side (Docker Compose)"]
+        W[Next.js web]
+        A[FastAPI API]
+        K[Worker]
+        DB[(PostgreSQL + pgvector, also the job queue)]
+        S[(File store)]
+    end
+    subgraph models["Model servers"]
+        E[Embedder]
+        R[Reranker]
+        L[LLM]
+    end
+    U --> W
+    W -->|SSE stream| A
+    A -->|save book, enqueue job, search chunks| DB
+    A -->|save PDF| S
+    K -->|take job, store chunks and vectors| DB
+    K -->|read PDF| S
+    A -->|embed question| E
+    A -->|re-order results| R
+    A -->|write answer| L
+    K -->|embed chunks| E
 ```
+
+The diagram groups boxes by where they run. The worker is a separate process (`apps/worker`) that parses, chunks and embeds a book; one runs today and more can run. Each model sits behind a provider interface and is a fake, Ollama or a hosted service.
 
 An answer is built from hybrid retrieval (vector search plus Postgres full-text search), a cross-encoder rerank step (bge-reranker-v2-m3 served by Hugging Face TEI; local runs only so far, [ADR 0009](docs/adr/0009-reranker-local-tei-service.md)), and a streamed LLM reply that cites book, section and page. Every model sits behind an interface, so local, test and production runs differ only in configuration.
 
@@ -66,7 +84,7 @@ An answer is built from hybrid retrieval (vector search plus Postgres full-text 
 | Hybrid retrieval and streamed, cited answers (API) | done; the reranker runs locally (TEI in Compose), not yet in a hosted setup; on that PDF it lifts Hit@1 from 47.6% to 80.8% ([results](docs/benchmarks/e2e-real-model.md)) |
 | Abstain on questions the book does not answer (fixed reply, no model call, `abstained` flag, metric) | done; with the reranker, a 0.2557 score threshold abstains on 100% of 19 blind unanswerable questions at a 5.3% false-abstain rate ([results](docs/benchmarks/abstain.md)) |
 | LLM-as-judge for answer quality (local model, rubric, repeat consistency) | built; **unvalidated** until the 40-row human labelling sheet is filled in and compared ([note](docs/benchmarks/judge.md)) |
-| Web: upload with progress, streaming chat with citation chips | done; not yet checked against the running stack |
+| Web: upload with progress, streaming chat with citation chips | done; checked once by hand against the running Compose stack on 2026-12-09 (commit `7c031e3`, a laptop, bge-m3 and the default `qwen2.5:0.5b-instruct`, #370): a 10-page text PDF cut from a book (the cut file has no bookmarks) uploaded, the progress bar ran through ingestion, one question streamed a full answer, and six citation chips appeared, the first pointing to the page that holds the fact asked. One manual local run on a short PDF, not an automated test (#231); answer quality, speed and section names are not checked |
 | Evaluation set and CI eval job | CI job done (`.github/workflows/eval.yml`); **eval in CI:** deterministic harness with fake providers, no model, no paid API; plumbing/regression scores, not model quality; baseline (n=6 answerable, 7 questions): citation hit 100.0%, cited-answer hit 50.0%, citation validity 85.7% (n=7), token F1 0.8333 (n=6); the job fails when a score drops below `evals/baseline.json` ([note](docs/benchmarks/answer-eval.md)) |
 | Authentication, per-user libraries, hosted demo | planned |
 
@@ -87,6 +105,8 @@ A one-shot `migrate` service creates the database tables before the API and work
 For a large HNSW index build (100k+ chunks), raise `maintenance_work_mem` in the session that runs `CREATE INDEX` (for example `SET maintenance_work_mem = '2GB'`); the db service has `shm_size: 3g` in `compose.yaml` so the parallel workers get enough shared memory (Docker's default `/dev/shm` is 64 MB).
 
 The home page shows whether the API is reachable. `GET /healthz` is liveness; `GET /readyz` also checks the database.
+
+**Scanned pages.** Image-only pages are read with Tesseract by default. It is in the worker image; a worker run outside Docker needs the `tesseract` binary with the `vie` and `eng` packs, or a PDF with an image-only page fails. Set `PAGE_READER=none` to skip those pages, or `ollama` to read them with a vision model on the host's Ollama; [what each reader measured](docs/benchmarks/page-readers.md#choosing-a-reader).
 
 **Tracing.** To see where one slow answer spent its time, start Jaeger (`docker compose -f compose.observability.yaml up -d jaeger`), run the API with `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318`, ask a question, and open http://127.0.0.1:16686. The span tree and an exported example trace are in [docs/operations/tracing.md](docs/operations/tracing.md).
 

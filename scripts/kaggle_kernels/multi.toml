@@ -1,0 +1,16 @@
+# Retrieval arms on the multi-chunk question set (#183).
+# The bundle holds the book's chunks (public-domain text, from the git-ignored data folder); the
+# kernel is private. Build after experiments/book-testset/fetch_book.py.
+template = "experiments/book-testset/kaggle_kernel.py.tmpl"
+prompts_as = ""
+
+# path in the repository = path in the bundle
+[files]
+"experiments/book-testset/bench.py" = "bench.py"
+"experiments/book-testset/multichunk.py" = "multichunk.py"
+"experiments/book-testset/questions.jsonl" = "questions.jsonl"
+"experiments/book-testset/questions.multi.jsonl" = "questions.multi.jsonl"
+"experiments/book-testset/data/chunks.jsonl" = "data/chunks.jsonl"
+
+[kernels.book-multi]
+slug = "book-rag-multichunk-retrieval"

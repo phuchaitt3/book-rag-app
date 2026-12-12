@@ -9,7 +9,7 @@ import procrastinate
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from book_rag.providers import Embedder, FakeEmbedder, OllamaEmbedder
-from book_rag.reading import PageReader, TesseractReader
+from book_rag.reading import OllamaPageReader, PageReader, TesseractReader
 from book_rag_api.db import create_engine
 from book_rag_api.jobs import INGEST_TASK, create_queue
 from book_rag_api.models import EMBEDDING_DIM
@@ -48,6 +48,10 @@ def create_embedder(settings: WorkerSettings) -> Embedder:
 def create_page_reader(settings: WorkerSettings) -> PageReader | None:
     if settings.page_reader == "tesseract":
         return TesseractReader(settings.tesseract_languages, settings.tesseract_command)
+    if settings.page_reader == "ollama":
+        return OllamaPageReader(
+            settings.page_reader_model, settings.ollama_url, settings.page_reader_timeout
+        )
     return None
 
 

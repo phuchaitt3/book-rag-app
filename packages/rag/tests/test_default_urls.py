@@ -9,6 +9,7 @@ from pathlib import Path
 
 from book_rag.providers import OllamaEmbedder, OllamaLLM
 from book_rag.providers.tei import TeiReranker
+from book_rag.reading import OllamaPageReader
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -18,7 +19,7 @@ def _default_base_url(cls: type) -> str:
 
 
 def test_provider_default_base_urls_use_loopback_ip() -> None:
-    for cls in (OllamaEmbedder, OllamaLLM, TeiReranker):
+    for cls in (OllamaEmbedder, OllamaLLM, OllamaPageReader, TeiReranker):
         url = _default_base_url(cls)
         assert "localhost" not in url, f"{cls.__name__} default {url}"
         assert "127.0.0.1" in url

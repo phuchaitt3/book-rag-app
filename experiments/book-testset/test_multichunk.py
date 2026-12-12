@@ -1,7 +1,7 @@
 """Unit tests for the Recall@k scoring in multichunk.py (issue #183).
 
 Run one file (not in CI's testpaths):
-`uv run --with numpy pytest experiments/book-testset/test_multichunk.py`.
+`uv run --frozen --with numpy pytest experiments/book-testset/test_multichunk.py`.
 """
 
 from __future__ import annotations
@@ -49,38 +49,64 @@ def test_copies_of_finds_overlap_copies() -> None:
     assert m.copies_of("", chunks) == []
 
 
-def test_build_rows_checks_evidence_and_span() -> None:
-    chunks = [
-        {"text": "alpha beta", "section_path": "S"},
-        {"text": "gamma delta", "section_path": "S"},
-    ]
-    written = [
-        {
-            "span": 0,
-            "question": "q",
-            "answer": "a",
-            "required": [
-                {"chunk": 0, "evidence": "alpha beta"},
-                {"chunk": 1, "evidence": "not in the chunk"},
-            ],
-        }
-    ]
-    rows, problems = m.build_rows(written, [[0, 1]], chunks)
+CHUNKS = [
+    {"text": "alpha beta", "section_path": "S"},
+    {"text": "gamma delta", "section_path": "S"},
+    {"text": "gamma said otherwise", "section_path": "T"},
+]
+SPANS = [{"name": "N", "chunks": [0, 1]}]
+
+
+def _written(*required: dict) -> list[dict]:
+    row = {"span": 0, "type": "compare", "question": "q", "answer": "a"}
+    return [{**row, "required": list(required)}]
+
+
+def test_build_rows_checks_evidence() -> None:
+    written = _written(
+        {"chunk": 0, "evidence": "alpha beta"}, {"chunk": 1, "evidence": "not in the chunk"}
+    )
+    rows, problems = m.build_rows(written, SPANS, CHUNKS)
     assert rows[0]["gold_groups"] == [[0], []]
     assert any("evidence not in chunk 1" in p for p in problems)
 
 
+def test_build_rows_adds_alternatives_to_their_part() -> None:
+    alt = {"chunk": 2, "evidence": "gamma said otherwise"}
+    written = _written(
+        {"chunk": 0, "evidence": "alpha beta"},
+        {"chunk": 1, "evidence": "gamma delta", "alternatives": [alt]},
+    )
+    rows, problems = m.build_rows(written, SPANS, CHUNKS)
+    assert problems == []
+    assert rows[0]["gold_groups"] == [[0], [1, 2]]
+    assert rows[0]["n_required"] == 2
+
+
+def test_build_rows_refuses_one_chunk_that_answers_all() -> None:
+    chunks = [{"text": "alpha beta", "section_path": "S"} for _ in range(2)]
+    written = _written({"chunk": 0, "evidence": "alpha"}, {"chunk": 1, "evidence": "beta"})
+    _, problems = m.build_rows(written, SPANS, chunks)
+    assert any("one chunk holds every part" in p for p in problems)
+
+
+def test_proper_names_keeps_names_and_drops_headings() -> None:
+    found = m.proper_names("rồi Trần Quốc-tuấn và Bình-định-vương về. VIỆC CAI-TRỊ xong, vua đi.")
+    assert found == {"Trần Quốc-tuấn", "Bình-định-vương"}
+
+
 def test_draw_spans_rules() -> None:
     chunks = [
-        {"text": "x" * 400, "section_path": f"S{i // 12}", "section_index": i // 12}
-        for i in range(60)
+        {"text": f"{'x' * 400} rồi Lê Tên{i % 12} đi.", "section_path": "S"} for i in range(60)
     ]
     spans = m.draw_spans(chunks, seed=1, n=10)
-    flat = [c for s in spans for c in s]
-    assert len(flat) == len(set(flat))  # no chunk reused
+    assert spans == m.draw_spans(chunks, seed=1, n=10)
+    flat = [c for s in spans for c in s["chunks"]]
+    assert spans and len(flat) == len(set(flat))  # no chunk reused
     for s in spans:
-        assert len({chunks[c]["section_index"] for c in s}) == 1  # one section
-        assert all(b - a >= m.MIN_GAP for a, b in pairwise(s))
+        assert 2 <= len(s["chunks"]) <= 4
+        assert all(s["name"] in chunks[c]["text"] for c in s["chunks"])  # shared name
+        assert all(b - a >= m.MIN_GAP for a, b in pairwise(s["chunks"]))
 
 
 def test_bm25_ranks_matching_chunk_first_and_bootstrap_is_seeded() -> None:
@@ -90,3 +116,32 @@ def test_bm25_ranks_matching_chunk_first_and_bootstrap_is_seeded() -> None:
     assert np.array_equal(a, m.boot_indices(5))
     iv = m.interval(np.array([1.0, 0.0, 1.0, 0.0, 1.0]), a)
     assert iv["lo"] <= iv["mean"] <= iv["hi"]
+
+
+def test_exploratory_adds_bm25_vs_dense_and_drops_bridge_questions() -> None:
+    rows = [
+        {"type": t, "n_required": 2, "gold_groups": g}
+        for t, g in (("compare", [[1], [2]]), ("bridge", [[3], [4]]), ("cause", [[5], [6]]))
+    ]
+    arms = {
+        "bm25_only": [[1, 2], [3, 4], [5]],
+        "3_bge_m3_chunks": [[1], [9], [9]],
+        "4_bge_m3_bm25_rrf": [[1, 2], [9], [5, 6]],
+    }
+    out = m.exploratory(arms, rows, m.boot_indices(3))
+    full = out["bm25_minus_dense"]["recall@5"]  # all 3 questions: 5/6 against 1/6
+    assert np.isclose(full["mean"], 2 / 3)
+    kept = out["without_bridge"]
+    assert kept["n_questions"] == 2
+    assert kept["arms"]["bm25_only"]["recall@5"]["mean"] == 0.75
+    # bootstrap indices are drawn again for the 2 questions that remain
+    assert kept["arms"]["bm25_only"]["recall@5"] == m.interval(
+        np.array([1.0, 0.5]), m.boot_indices(2)
+    )
+    diff = kept["paired"]["4_bge_m3_bm25_rrf - bm25_only recall@5"]
+    assert diff["mean"] == 0.25
+    assert set(kept["paired"]) == {  # the pair with the absent reranker arm is skipped
+        f"4_bge_m3_bm25_rrf - {other} {key}"
+        for other in ("3_bge_m3_chunks", "bm25_only")
+        for key in ("recall@5", "hit@5")
+    }
