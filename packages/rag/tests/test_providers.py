@@ -89,6 +89,7 @@ async def test_ollama_llm_streams_content_and_builds_payload() -> None:
     assert seen[0][0] == "http://h:1/api/chat"
     assert seen[0][1]["messages"] == [{"role": "user", "content": "hi"}]
     assert seen[0][1]["stream"] is True
+    assert seen[0][1]["options"] == {"temperature": 0, "num_ctx": 8192}
 
 
 async def test_ollama_embedder_checks_dimension() -> None:

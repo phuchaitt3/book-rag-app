@@ -64,6 +64,8 @@ class OpenAICompatLLM:
             "model": self._model,
             "messages": [{"role": m.role, "content": m.content} for m in messages],
             "stream": True,
+            # As the Ollama adapter; the context size is a setting of the server here.
+            "temperature": 0,
         }
         pieces = parse_sse_pieces(self._post(self._url, payload, self._headers))
         sentinel = object()

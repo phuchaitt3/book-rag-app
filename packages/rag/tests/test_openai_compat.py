@@ -68,6 +68,7 @@ async def test_streams_pieces_and_stops_at_done(stub: Stub) -> None:
     assert request["auth"] == "Bearer k"
     assert request["body"]["model"] == "qwen"
     assert request["body"]["stream"] is True
+    assert request["body"]["temperature"] == 0
     assert request["body"]["messages"] == [
         {"role": "system", "content": "s"},
         {"role": "user", "content": "hi"},
