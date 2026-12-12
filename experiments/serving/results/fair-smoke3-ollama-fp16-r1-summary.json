@@ -1,0 +1,67 @@
+{
+  "label": "ollama-fp16-r1",
+  "model": "qwen2.5:0.5b-instruct-fp16",
+  "server": "Warning: could not connect to a running Ollama instance\nWarning: client version is 0.40.13; qwen2.5:0.5b-instruct-fp16; OLLAMA_NUM_PARALLEL=16 OLLAMA_CONTEXT_LENGTH=8192",
+  "prompts": 8,
+  "max_tokens": 256,
+  "warmup": "C uncounted requests at once before each level",
+  "temperature": 0,
+  "sampling": {
+    "repeat_penalty": 1.0,
+    "top_p": 1.0
+  },
+  "nonce": "339-r1",
+  "when": "2026-12-12T18:28:12+00:00",
+  "levels": [
+    {
+      "concurrency": 4,
+      "requests": 8,
+      "errors": 0,
+      "wall_s": 6.365343387000053,
+      "output_tokens": 230,
+      "aggregate_tps": 36.13316454690084,
+      "t_first_token": {
+        "n": 8,
+        "p50": 0.8165402590000213,
+        "p50_ci95": [
+          0.5964371869999923,
+          3.242018921000067
+        ],
+        "p95": 3.4999676799999406,
+        "p95_ci95": [
+          1.2849076280000418,
+          3.4999676799999406
+        ]
+      },
+      "t_total": {
+        "n": 8,
+        "p50": 1.5102541329999895,
+        "p50_ci95": [
+          1.182547647999968,
+          5.133892203999949
+        ],
+        "p95": 5.198688787000037,
+        "p95_ci95": [
+          3.6719568839999965,
+          5.198688787000037
+        ]
+      },
+      "decode_tps": {
+        "n": 8,
+        "p50": 27.6597049983521,
+        "p50_ci95": [
+          11.7533398346047,
+          39.54058832437366
+        ],
+        "p95": 55.112549121916615,
+        "p95_ci95": [
+          32.919769944797594,
+          55.112549121916615
+        ]
+      },
+      "peak_vram_mib": 2811,
+      "prompt_tokens": 25856,
+      "cached_tokens": 1608
+    }
+  ]
+}

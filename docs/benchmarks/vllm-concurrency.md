@@ -300,6 +300,28 @@ Commit `54626fb`, Kaggle T4 (15 GB), one round at 4 in flight. Raw files: `exper
 What it shows, for the arms that answered (n = 8): both servers do reuse a cached prefix, the unique line stops it, and the arms receive the same number of prompt tokens. It shows nothing about `vllm-awq`, and nothing about the XFormers backend now set.
 <!-- numcheck: ok: smoke checks of 8 prompts, named as such, not a result -->
 
+### Smoke evidence (run 3, 2026-12-13; 8 prompts, not a result)
+
+Commit `5cbc554`, Kaggle T4 (15 GB), manual interactive run (tag `smoke3`), one round at 4 in flight plus the decision-cell rerun. Raw files: `experiments/serving/results/fair-smoke3-*` (n = 8 prompts per arm; `fair-smoke3-server-lines.txt` holds the server-log lines the checks rest on).
+
+| Check | vllm-awq | vllm-fp16 | ollama-q4km | ollama-fp16 |
+|---|---|---|---|---|
+| 1. Engine and attention (server log) | V1, Triton | V1, Triton | llama.cpp, flash attention | llama.cpp, flash attention |
+| 2. Failed requests (of 8, per run) | 0 | 0 | 0 | 0 |
+| 3. Prompt tokens, sum of 8 requests (runs 1 / 2) | 25,856 / 25,863 | 25,856 | 25,856 / 25,863 | 25,856 |
+| 4. Same prompt twice, cached tokens the second time (of 2,873) | 2,864 | 2,864 | 2,872 | 2,872 |
+| 4. Unique first line, cached tokens (limit: 203 + 16) | 192 | 192 | 201 | 201 |
+| 5. Probe text differs at penalty 1.0 and 1.8 | yes | yes | **no** | **no** |
+| 6. Sampling defaults printed by the server | none printed | none printed | not asked | not asked |
+| 6. Decision-cell rerun completed | yes | not run | yes | not run |
+| Output tokens, sum of 8 requests (run 1) | 271 | 230 | 162 | 230 |
+| Wall time, seconds (runs 1 / 2) | 120 / 67 | 86 | 138 / 17 | 45 |
+
+Wall time is from the end of the previous arm (the first from the end of installation, 18:21:43 UTC) to the end of the arm's benchmark, so it holds server start and, for Ollama, the model download; 473 s in all.
+
+**The smoke does not pass as written.** Criterion 5 fails for both Ollama arms. Cause: Ollama 0.40.13's OpenAI-compatible request has no `repeat_penalty` field ([source](https://github.com/ollama/ollama/blob/v0.40.13/openai/openai.go)), so the field is dropped. The penalty in force was still none: the server logged `repeat_penalty = 1.000` for every request, the two 1.8 probes included, and 1.0 is Ollama's default at that version. So confound 6 is controlled, but not by the request field note 1 describes, and `fair_report.py` marks every Ollama pair invalid. Criterion 6: `--generation-config vllm` is in the server's arguments and no default-sampling line appears in the log.
+<!-- numcheck: ok: smoke checks of 8 prompts, named as such, not a result -->
+
 ### Smoke pass criteria (rewritten 2026-12-13; the 2026-12-01 text named XFormers)
 
 The smoke run (`fair-smoke`, 8 prompts, 4 in flight) passes when, for all four arms (`vllm-awq` included):
@@ -311,5 +333,5 @@ The smoke run (`fair-smoke`, 8 prompts, 4 in flight) passes when, for all four a
 5. the probe shows each server honours the penalty field (different text at 1.0 and 1.8);
 6. the vLLM log shows the sampling defaults of note 1, and the rerun of the decision cell (a restarted server, alternating order) completed.
 
-Until a smoke run passes, no full run is made and there is no result. History: runs 1 and 2 failed on the T4 (see the notes above); run 3 is the first with the Triton backend.
+Until a smoke run passes, no full run is made and there is no result. History: runs 1 and 2 failed on the T4 (see the notes above); run 3, the first with the Triton backend, failed criterion 5 for Ollama (evidence above).
 <!-- numcheck: ok: pass criteria, not measured figures -->

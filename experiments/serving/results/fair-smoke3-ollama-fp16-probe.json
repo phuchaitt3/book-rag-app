@@ -1,0 +1,53 @@
+[
+  {
+    "kind": "prefix",
+    "prompt_tokens": 203,
+    "cached_tokens": 0,
+    "output_tokens": 1,
+    "error": false
+  },
+  {
+    "kind": "repeat-1",
+    "prompt_tokens": 2873,
+    "cached_tokens": 0,
+    "output_tokens": 27,
+    "error": false
+  },
+  {
+    "kind": "repeat-2",
+    "prompt_tokens": 2873,
+    "cached_tokens": 2872,
+    "output_tokens": 27,
+    "error": false
+  },
+  {
+    "kind": "unique-1",
+    "prompt_tokens": 2889,
+    "cached_tokens": 201,
+    "output_tokens": 27,
+    "error": false
+  },
+  {
+    "kind": "unique-2",
+    "prompt_tokens": 2886,
+    "cached_tokens": 201,
+    "output_tokens": 27,
+    "error": false
+  },
+  {
+    "kind": "penalty-1.0",
+    "prompt_tokens": 2873,
+    "cached_tokens": 2872,
+    "output_tokens": 27,
+    "error": false,
+    "text": "L\u1ecbch s\u1eed Vi\u1ec7t Nam b\u1eaft \u0111\u1ea7u c\u00f3 ghi ch\u00e9p t\u1eeb th\u1eddi nh\u00e0 Tr\u1ea7n, v\u00e0o qu\u00e3ng th\u1eddi k\u1ef3 th\u1ee9 XIII."
+  },
+  {
+    "kind": "penalty-1.8",
+    "prompt_tokens": 2873,
+    "cached_tokens": 2872,
+    "output_tokens": 27,
+    "error": false,
+    "text": "L\u1ecbch s\u1eed Vi\u1ec7t Nam b\u1eaft \u0111\u1ea7u c\u00f3 ghi ch\u00e9p t\u1eeb th\u1eddi nh\u00e0 Tr\u1ea7n, v\u00e0o qu\u00e3ng th\u1eddi k\u1ef3 th\u1ee9 XIII."
+  }
+]
