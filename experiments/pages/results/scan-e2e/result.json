@@ -1,0 +1,606 @@
+{
+ "commit": "d80ba0c0a0f0d92e12129099ecb2821a3c550e37",
+ "pdf": {
+  "sha256": "fb3700cd1d10142ab00bf5234dff66a8c0c75f30e53cc12a6620dc01e6f43d61",
+  "bytes": 2318669
+ },
+ "job": {
+  "status": "succeeded",
+  "error": null,
+  "pages_flagged": 6,
+  "pages_read": 6,
+  "created_at": "2026-12-12T07:32:42.755715Z",
+  "started_at": "2026-12-12T07:32:42.787825Z",
+  "finished_at": "2026-12-12T07:33:18.381203Z",
+  "chunks_total": 15
+ },
+ "reader": [
+  "tesseract vie+eng@300dpi"
+ ],
+ "seconds_per_read_page": [
+  5.4,
+  5.9,
+  5.1,
+  4.0,
+  4.3,
+  4.3
+ ],
+ "pages": [
+  {
+   "pdf_page": 1,
+   "source": "b00p061",
+   "kind": "text",
+   "read_by_reader": false,
+   "chars": 1965,
+   "closest_source": "b00p061"
+  },
+  {
+   "pdf_page": 2,
+   "source": "b00p017",
+   "kind": "scan",
+   "read_by_reader": true,
+   "chars": 1730,
+   "closest_source": "b00p017"
+  },
+  {
+   "pdf_page": 3,
+   "source": "b00p026",
+   "kind": "scan",
+   "read_by_reader": true,
+   "chars": 1935,
+   "closest_source": "b00p026"
+  },
+  {
+   "pdf_page": 4,
+   "source": "b00p042",
+   "kind": "text",
+   "read_by_reader": false,
+   "chars": 1714,
+   "closest_source": "b00p042"
+  },
+  {
+   "pdf_page": 5,
+   "source": "b00p054",
+   "kind": "scan",
+   "read_by_reader": true,
+   "chars": 1705,
+   "closest_source": "b00p054"
+  },
+  {
+   "pdf_page": 6,
+   "source": "b01p012",
+   "kind": "scan",
+   "read_by_reader": true,
+   "chars": 1211,
+   "closest_source": "b01p012"
+  },
+  {
+   "pdf_page": 7,
+   "source": "b01p040",
+   "kind": "text",
+   "read_by_reader": false,
+   "chars": 1269,
+   "closest_source": "b01p040"
+  },
+  {
+   "pdf_page": 8,
+   "source": "b01p049",
+   "kind": "scan",
+   "read_by_reader": true,
+   "chars": 1328,
+   "closest_source": "b01p049"
+  },
+  {
+   "pdf_page": 9,
+   "source": "b01p062",
+   "kind": "scan",
+   "read_by_reader": true,
+   "chars": 1280,
+   "closest_source": "b01p062"
+  },
+  {
+   "pdf_page": 10,
+   "source": "b01p076",
+   "kind": "text",
+   "read_by_reader": false,
+   "chars": 1079,
+   "closest_source": "b01p076"
+  }
+ ],
+ "chunks": [
+  {
+   "ordinal": 0,
+   "page": 1,
+   "last_page": 1
+  },
+  {
+   "ordinal": 1,
+   "page": 1,
+   "last_page": 2
+  },
+  {
+   "ordinal": 2,
+   "page": 2,
+   "last_page": 2
+  },
+  {
+   "ordinal": 3,
+   "page": 2,
+   "last_page": 3
+  },
+  {
+   "ordinal": 4,
+   "page": 3,
+   "last_page": 3
+  },
+  {
+   "ordinal": 5,
+   "page": 3,
+   "last_page": 4
+  },
+  {
+   "ordinal": 6,
+   "page": 4,
+   "last_page": 4
+  },
+  {
+   "ordinal": 7,
+   "page": 4,
+   "last_page": 5
+  },
+  {
+   "ordinal": 8,
+   "page": 5,
+   "last_page": 6
+  },
+  {
+   "ordinal": 9,
+   "page": 6,
+   "last_page": 7
+  },
+  {
+   "ordinal": 10,
+   "page": 6,
+   "last_page": 7
+  },
+  {
+   "ordinal": 11,
+   "page": 7,
+   "last_page": 8
+  },
+  {
+   "ordinal": 12,
+   "page": 8,
+   "last_page": 9
+  },
+  {
+   "ordinal": 13,
+   "page": 9,
+   "last_page": 10
+  },
+  {
+   "ordinal": 14,
+   "page": 10,
+   "last_page": 10
+  }
+ ],
+ "chunks_with_wrong_page": [],
+ "answers": [
+  {
+   "page_id": "b00p026",
+   "question": "Cô đầu ở nhà cô Đầu Tú mà cậu cả vào hát chơi tên là gì và chừng bao nhiêu tuổi?",
+   "answer": "Cô đầu ở nhà cô Đầu Tú mà cậu cả vào hát chơi tên là Tú-Anh, tuổi từ 17 đến 18.",
+   "expected_pdf_page": 3,
+   "cited_pages": [
+    2,
+    3,
+    1,
+    3,
+    6,
+    6
+   ],
+   "first_starts_there": false,
+   "first_covers": true,
+   "any_covers": true,
+   "status": 200,
+   "citations": [
+    {
+     "chunk_id": "24cc07ad-bbef-40c4-b3b7-383f58d1b753",
+     "page": 2,
+     "score": 0.03278688524590164
+    },
+    {
+     "chunk_id": "2a24b18c-772e-4c45-ab1a-31664efafd5b",
+     "page": 3,
+     "score": 0.03200204813108039
+    },
+    {
+     "chunk_id": "f89a0ffb-5324-4f88-a88f-1b4e514ae088",
+     "page": 1,
+     "score": 0.031754032258064516
+    },
+    {
+     "chunk_id": "ecd35960-edaa-4343-9811-b947a1b6e922",
+     "page": 3,
+     "score": 0.03149801587301587
+    },
+    {
+     "chunk_id": "0e10f502-dd7f-45fb-9398-201e2c58dd86",
+     "page": 6,
+     "score": 0.029857397504456328
+    },
+    {
+     "chunk_id": "8c4c0c45-0ac9-4058-8d8b-cd2f1ce92504",
+     "page": 6,
+     "score": 0.02946912242686891
+    }
+   ],
+   "seconds": 0.6,
+   "abstained": false
+  },
+  {
+   "page_id": "b00p054",
+   "question": "Trần-Quân nói mình túng tiền bao nhiêu nên xin Hà-Thị cho vay?",
+   "answer": "Từ trích dẫn trước, Trần-Quân đề nghị Hà-Thị giúp mình vay 50 triệu đồng.",
+   "expected_pdf_page": 5,
+   "cited_pages": [
+    5,
+    4,
+    7,
+    9,
+    6,
+    2
+   ],
+   "first_starts_there": true,
+   "first_covers": true,
+   "any_covers": true,
+   "status": 200,
+   "citations": [
+    {
+     "chunk_id": "716a4dfc-4703-4fc5-b54e-3322251c315e",
+     "page": 5,
+     "score": 0.03252247488101534
+    },
+    {
+     "chunk_id": "16fd63f3-e25e-4984-95bd-ad602f45b019",
+     "page": 4,
+     "score": 0.032266458495966696
+    },
+    {
+     "chunk_id": "818c77be-05cb-42d9-9c2a-68a1478bb012",
+     "page": 7,
+     "score": 0.03125763125763126
+    },
+    {
+     "chunk_id": "12dd5801-59f3-4c81-83c6-e7b4ddaed57f",
+     "page": 9,
+     "score": 0.030776515151515152
+    },
+    {
+     "chunk_id": "0e10f502-dd7f-45fb-9398-201e2c58dd86",
+     "page": 6,
+     "score": 0.029910714285714284
+    },
+    {
+     "chunk_id": "cdcbc322-8eda-4e29-9dd3-53ca7dd7e710",
+     "page": 2,
+     "score": 0.02900988017658188
+    }
+   ],
+   "seconds": 0.3,
+   "abstained": false
+  },
+  {
+   "page_id": "b00p017",
+   "question": "Hai hôm sau khi công-tử đọc câu thơ «Nhân-diện-bất-chi-hà-xứ-khứ», Liễu-Oanh mắc bệnh gì?",
+   "answer": "Lai mol lúc nữa, giày \"Nhân-diện-bất-chi-hà-xứ-khứ\" (Lư) không phải vì được mà ham-mê, Nam-tước chỉ là ham-mê về sự đánh bạc. Bạn của Nam-tước thường nói với Nam-tước rằng: \"Sự đánh bạc có một cái thú riêng\" Nam-tước không hiểu cái thú ấy là cái thú gì; nay Nam-tước cũng bị mắc trong vòng cái thú ấy.",
+   "expected_pdf_page": 2,
+   "cited_pages": [
+    4,
+    10,
+    6,
+    2,
+    2,
+    9
+   ],
+   "first_starts_there": false,
+   "first_covers": false,
+   "any_covers": true,
+   "status": 200,
+   "citations": [
+    {
+     "chunk_id": "ad2a592a-9716-47d4-84fa-3f2811019451",
+     "page": 4,
+     "score": 0.03278688524590164
+    },
+    {
+     "chunk_id": "6272450a-a04e-456f-971b-a96fb33e02b4",
+     "page": 10,
+     "score": 0.03200204813108039
+    },
+    {
+     "chunk_id": "8c4c0c45-0ac9-4058-8d8b-cd2f1ce92504",
+     "page": 6,
+     "score": 0.03128054740957967
+    },
+    {
+     "chunk_id": "cdcbc322-8eda-4e29-9dd3-53ca7dd7e710",
+     "page": 2,
+     "score": 0.030536130536130537
+    },
+    {
+     "chunk_id": "24cc07ad-bbef-40c4-b3b7-383f58d1b753",
+     "page": 2,
+     "score": 0.030117753623188408
+    },
+    {
+     "chunk_id": "12dd5801-59f3-4c81-83c6-e7b4ddaed57f",
+     "page": 9,
+     "score": 0.030117753623188408
+    }
+   ],
+   "seconds": 0.6,
+   "abstained": false
+  },
+  {
+   "page_id": "b00p042",
+   "question": "Nhà bà Phủ ở phố hàng Bút đã bán, người mua lấy đất ấy để làm gì?",
+   "answer": "người mua lấy đất ấy để làm nhà bà ở.",
+   "expected_pdf_page": 4,
+   "cited_pages": [
+    4,
+    3,
+    1,
+    10,
+    2,
+    3
+   ],
+   "first_starts_there": true,
+   "first_covers": true,
+   "any_covers": true,
+   "status": 200,
+   "citations": [
+    {
+     "chunk_id": "ad2a592a-9716-47d4-84fa-3f2811019451",
+     "page": 4,
+     "score": 0.03278688524590164
+    },
+    {
+     "chunk_id": "ecd35960-edaa-4343-9811-b947a1b6e922",
+     "page": 3,
+     "score": 0.03225806451612903
+    },
+    {
+     "chunk_id": "ed238500-2d94-47e8-bcdf-d1f88e8d0efd",
+     "page": 1,
+     "score": 0.031009615384615385
+    },
+    {
+     "chunk_id": "6272450a-a04e-456f-971b-a96fb33e02b4",
+     "page": 10,
+     "score": 0.030158730158730156
+    },
+    {
+     "chunk_id": "cdcbc322-8eda-4e29-9dd3-53ca7dd7e710",
+     "page": 2,
+     "score": 0.0288981288981289
+    },
+    {
+     "chunk_id": "2a24b18c-772e-4c45-ab1a-31664efafd5b",
+     "page": 3,
+     "score": 0.028850145288501453
+    }
+   ],
+   "seconds": 0.2,
+   "abstained": false
+  },
+  {
+   "page_id": "b01p040",
+   "question": "Nam-tước đánh bạc chỉ vì ham mê điều gì, không phải vì ham được tiền?",
+   "answer": "Nam-tước đánh bạc chỉ vì ham-mê về sự đánh bạc, không phải vì ham được tiền.",
+   "expected_pdf_page": 7,
+   "cited_pages": [
+    6,
+    7,
+    6,
+    2,
+    10,
+    9
+   ],
+   "first_starts_there": false,
+   "first_covers": true,
+   "any_covers": true,
+   "status": 200,
+   "citations": [
+    {
+     "chunk_id": "8c4c0c45-0ac9-4058-8d8b-cd2f1ce92504",
+     "page": 6,
+     "score": 0.03278688524590164
+    },
+    {
+     "chunk_id": "818c77be-05cb-42d9-9c2a-68a1478bb012",
+     "page": 7,
+     "score": 0.03200204813108039
+    },
+    {
+     "chunk_id": "0e10f502-dd7f-45fb-9398-201e2c58dd86",
+     "page": 6,
+     "score": 0.03200204813108039
+    },
+    {
+     "chunk_id": "24cc07ad-bbef-40c4-b3b7-383f58d1b753",
+     "page": 2,
+     "score": 0.030090497737556562
+    },
+    {
+     "chunk_id": "6272450a-a04e-456f-971b-a96fb33e02b4",
+     "page": 10,
+     "score": 0.029910714285714284
+    },
+    {
+     "chunk_id": "12dd5801-59f3-4c81-83c6-e7b4ddaed57f",
+     "page": 9,
+     "score": 0.015625
+    }
+   ],
+   "seconds": 0.3,
+   "abstained": false
+  },
+  {
+   "page_id": "b01p012",
+   "question": "Đạo-sĩ vạch chiếc đũa vào mặt giăng thì ai bước ra múa hát?",
+   "answer": "Dạo-sĩ",
+   "expected_pdf_page": 6,
+   "cited_pages": [
+    6,
+    3,
+    2,
+    3,
+    1,
+    7
+   ],
+   "first_starts_there": true,
+   "first_covers": true,
+   "any_covers": true,
+   "status": 200,
+   "citations": [
+    {
+     "chunk_id": "0e10f502-dd7f-45fb-9398-201e2c58dd86",
+     "page": 6,
+     "score": 0.03278688524590164
+    },
+    {
+     "chunk_id": "2a24b18c-772e-4c45-ab1a-31664efafd5b",
+     "page": 3,
+     "score": 0.031754032258064516
+    },
+    {
+     "chunk_id": "24cc07ad-bbef-40c4-b3b7-383f58d1b753",
+     "page": 2,
+     "score": 0.03149801587301587
+    },
+    {
+     "chunk_id": "ecd35960-edaa-4343-9811-b947a1b6e922",
+     "page": 3,
+     "score": 0.029877369007803793
+    },
+    {
+     "chunk_id": "ed238500-2d94-47e8-bcdf-d1f88e8d0efd",
+     "page": 1,
+     "score": 0.02964254577157803
+    },
+    {
+     "chunk_id": "818c77be-05cb-42d9-9c2a-68a1478bb012",
+     "page": 7,
+     "score": 0.015873015873015872
+    }
+   ],
+   "seconds": 0.2,
+   "abstained": false
+  },
+  {
+   "page_id": "b01p049",
+   "question": "Người bạn cho võ-sĩ vay bao nhiêu đồng tiền vàng để thử đỏ đen?",
+   "answer": "Người bạn cho võ-sĩ là 50$.",
+   "expected_pdf_page": 8,
+   "cited_pages": [
+    7,
+    8,
+    5,
+    9,
+    6,
+    6
+   ],
+   "first_starts_there": false,
+   "first_covers": true,
+   "any_covers": true,
+   "status": 200,
+   "citations": [
+    {
+     "chunk_id": "818c77be-05cb-42d9-9c2a-68a1478bb012",
+     "page": 7,
+     "score": 0.032266458495966696
+    },
+    {
+     "chunk_id": "9dd6f545-5321-4413-aea3-5c9cdf58158c",
+     "page": 8,
+     "score": 0.03225806451612903
+    },
+    {
+     "chunk_id": "716a4dfc-4703-4fc5-b54e-3322251c315e",
+     "page": 5,
+     "score": 0.032018442622950824
+    },
+    {
+     "chunk_id": "12dd5801-59f3-4c81-83c6-e7b4ddaed57f",
+     "page": 9,
+     "score": 0.03149801587301587
+    },
+    {
+     "chunk_id": "0e10f502-dd7f-45fb-9398-201e2c58dd86",
+     "page": 6,
+     "score": 0.030536130536130537
+    },
+    {
+     "chunk_id": "8c4c0c45-0ac9-4058-8d8b-cd2f1ce92504",
+     "page": 6,
+     "score": 0.029437229437229435
+    }
+   ],
+   "seconds": 0.2,
+   "abstained": false
+  },
+  {
+   "page_id": "b01p062",
+   "question": "Võ-sĩ trả lại cho lão Viễn-Toa vật gì khi nói mình không được gì của lão nữa?",
+   "answer": "Võ-sĩ trả lại cho lão Viễn-Toa một cái hộp bạc.",
+   "expected_pdf_page": 9,
+   "cited_pages": [
+    8,
+    9,
+    7,
+    1,
+    5,
+    1
+   ],
+   "first_starts_there": false,
+   "first_covers": true,
+   "any_covers": true,
+   "status": 200,
+   "citations": [
+    {
+     "chunk_id": "9dd6f545-5321-4413-aea3-5c9cdf58158c",
+     "page": 8,
+     "score": 0.03278688524590164
+    },
+    {
+     "chunk_id": "12dd5801-59f3-4c81-83c6-e7b4ddaed57f",
+     "page": 9,
+     "score": 0.03225806451612903
+    },
+    {
+     "chunk_id": "818c77be-05cb-42d9-9c2a-68a1478bb012",
+     "page": 7,
+     "score": 0.031746031746031744
+    },
+    {
+     "chunk_id": "ed238500-2d94-47e8-bcdf-d1f88e8d0efd",
+     "page": 1,
+     "score": 0.029513888888888888
+    },
+    {
+     "chunk_id": "716a4dfc-4703-4fc5-b54e-3322251c315e",
+     "page": 5,
+     "score": 0.015625
+    },
+    {
+     "chunk_id": "f89a0ffb-5324-4f88-a88f-1b4e514ae088",
+     "page": 1,
+     "score": 0.015384615384615385
+    }
+   ],
+   "seconds": 1.6,
+   "abstained": false
+  }
+ ]
+}
