@@ -16,7 +16,7 @@ Answer model (user's decision, 2026-11-28): the app's default is `qwen2.5:0.5b-i
 
 - Never read, copy or commit secrets: `.env`, `.env.*` (except `.env.example`), `*.pem`, `*.key`, `credentials*.json`.
 - Never commit or push directly to `main`. All work goes through a short-lived branch and a pull request. `main` should be protected on GitHub (pull request required, required CI checks, no force-push).
-- Agents may push their own feature branches (`feat/*`, `fix/*`, `chore/*`, `task/*`) without asking when lint, typecheck and tests pass locally and the diff contains no secret, local path, private identifier or data file. Never force-push.
+- Agents may push their own feature branches (`feat/*`, `fix/*`, `chore/*`, `task/*`) without asking when lint, typecheck and the tests of the changed packages pass locally (CI runs the full suite on every pull request) and the diff contains no secret, local path, private identifier or data file. Never force-push.
 - Ask the user before: changing repository settings or visibility, deleting a remote branch, deploying, or running anything that calls a paid API at scale.
 
 ## Pull requests: agent review, auto-merge (standing approval from the user, 2026-10-29)
