@@ -133,9 +133,9 @@ def run_bench(label, base_url, model, rnd, info, levels, kind):
 def setup_vllm():
     sh("pip install -q uv", check=True)
     # transformers 5 removed a tokenizer attribute that vLLM 0.10.2 reads at start-up.
-    # The flashinfer extra: the official vLLM image ships it and samples with it (note 8).
+    # No flashinfer extra: its top-p kernel stops the engine on a T4 (note 9).
     # One line: a continuation line that starts with "%" reads as an IPython magic in a notebook.
-    sh(f"uv venv --clear /tmp/v && uv pip install -q --python /tmp/v/bin/python 'vllm[flashinfer]=={VLLM_VERSION}' 'transformers>=4.55.2,<5'", check=True)
+    sh(f"uv venv --clear /tmp/v && uv pip install -q --python /tmp/v/bin/python vllm=={VLLM_VERSION} 'transformers>=4.55.2,<5'", check=True)
     return out("/tmp/v/bin/python -c 'import vllm,torch;print(vllm.__version__,torch.__version__)' 2>/dev/null")
 
 
