@@ -83,7 +83,7 @@ services:
       OLLAMA_URL: http://host.docker.internal:11434
       # Reading image-only pages: "none" skips them, "tesseract" (in the worker image) or "ollama"
       # (a vision model on the host; pull it first). docs/benchmarks/page-readers.md compares them.
-      PAGE_READER: ${PAGE_READER:-none}
+      PAGE_READER: ${PAGE_READER:-tesseract}
       PAGE_READER_MODEL: ${PAGE_READER_MODEL:-qwen3.5:0.8b}
       PAGE_READER_TIMEOUT: ${PAGE_READER_TIMEOUT:-300}
     extra_hosts:

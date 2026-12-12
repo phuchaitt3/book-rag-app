@@ -5,7 +5,7 @@
 ## Input and settings
 
 - A 10-page PDF built by [scan_e2e.py](../../experiments/pages/scan_e2e.py) from the public-domain pages of #271: 4 pages with a text layer (the proofread text) and 6 image-only pages (the scans). 2,318,669 bytes, sha256 `fb3700cd1d10142ab00bf5234dff66a8c0c75f30e53cc12a6620dc01e6f43d61`. No bookmarks, so the book is one section.
-- Compose stack at app code `36319ff` with `PAGE_READER=tesseract` (the default stays `none`, #356): Tesseract 5.5.0, `vie+eng`, pages rendered at 300 dpi. Embeddings `bge-m3`, answers `qwen2.5:0.5b-instruct`, no reranker.
+- Compose stack at app code `36319ff` with `PAGE_READER=tesseract` (the default was `none` then; #356 changed it to `tesseract`): Tesseract 5.5.0, `vie+eng`, pages rendered at 300 dpi. Embeddings `bge-m3`, answers `qwen2.5:0.5b-instruct`, no reranker.
 - Raw output: [result.json](../../experiments/pages/results/scan-e2e/result.json).
 
 ## Result
