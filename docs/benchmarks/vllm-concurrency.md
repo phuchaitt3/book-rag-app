@@ -327,6 +327,34 @@ Wall time is from the end of the previous arm (the first from the end of install
 **The smoke does not pass as written.** Criterion 5 fails for both Ollama arms. Cause: Ollama 0.40.13's OpenAI-compatible request has no `repeat_penalty` field ([source](https://github.com/ollama/ollama/blob/v0.40.13/openai/openai.go)), so the field is dropped. The penalty in force was still none: the server logged `repeat_penalty = 1.000` for every request, the two 1.8 probes included, and 1.0 is Ollama's default at that version. So confound 6 is controlled, but not by the request field note 1 describes, and `fair_report.py` marks every Ollama pair invalid. Criterion 6: `--generation-config vllm` is in the server's arguments and no default-sampling line appears in the log.
 <!-- numcheck: ok: smoke checks of 8 prompts, named as such, not a result -->
 
+### Smoke evidence (run 4, 2026-12-13; 8 prompts, not a result)
+
+Commit `63a7714` (note 7), Kaggle T4 (15 GB), manual interactive run (tag `smoke4`), one round at 4 in flight plus the decision-cell rerun. Raw files: `experiments/serving/results/fair-smoke4-*` (n = 8 prompts per arm; `fair-smoke4-server-lines.txt` holds the server-log lines the checks rest on).
+
+| Check | vllm-awq | vllm-fp16 | ollama-q4km | ollama-fp16 |
+|---|---|---|---|---|
+| 1. Engine and attention (server log) | V1, Triton | V1, Triton | llama.cpp, flash attention | llama.cpp, flash attention |
+| 2. Failed requests (of 8, per run) | 0 | 0 | 0 | 0 |
+| 3. Prompt tokens, sum of 8 requests (runs 1 / 2) | 25,856 / 25,863 | 25,856 | 25,856 / 25,863 | 25,856 |
+| 4. Same prompt twice, cached tokens the second time (of 2,873) | 2,864 | 2,864 | 2,872 | 2,872 |
+| 4. Unique first line, cached tokens (limit: 203 + 16) | 192 | 192 | 201 | 201 |
+| 5. Probe text differs at penalty 1.0 and 1.8 | yes | yes | yes | yes |
+| 6. Penalty, temperature, top_p, top_k in force (server log) | 1.1, 0.7, 0.8, 20 (model's file) | 1.1, 0.7, 0.8, 20 (model's file) | 1.1, 0.7, 0.8, 20 (request) | 1.1, 0.7, 0.8, 20 (request) |
+| 6. Decision-cell rerun completed | yes | not run | yes | not run |
+| Cached tokens per counted request (runs 1 / 2) | 192 / 192 | 192 | 201 / 0 | 201 |
+| Output tokens, sum of 8 requests (runs 1 / 2) | 195 / 167 | 217 | 192 / 492 | 192 |
+| Wall time, seconds (runs 1 / 2) | 102 / 59 | 75 | 133 / 19 | 41 |
+
+Wall time is from the end of the previous arm (the first from the end of installation, 18:55:35 UTC) to the end of the arm's benchmark, so it holds server start and, for Ollama, the model download; 429 s in all.
+
+**The smoke passes all six criteria.** The native Ollama path ran against a real server for the first time: every counted request reports its cached tokens, and the log shows `repeat_penalty = 1.100` for every request but the two that the probe sets to 1.0 and 1.8.
+
+Two limits it found, to carry into the result:
+
+- **Ollama's reuse of the shared system prompt depends on what ran before.** In run 1 each request reused 201 tokens, from the saved state of the probe's system-prompt-only request (`f_keep = 0.990`, which is 201 of 203 tokens). In run 2, a restarted server with no probe, each counted request reused 0. vLLM reused 192 in both. This is within the validity rule (note 3 caps reuse, it does not require it). In the full run the decision cell's first run follows a probe and its reruns do not.
+- **vLLM samples without FlashInfer.** Its log says FlashInfer is not available and that it falls back to PyTorch's top-p and top-k sampling. Sampling is on since note 7.
+<!-- numcheck: ok: smoke checks of 8 prompts, named as such, not a result -->
+
 ### Smoke pass criteria (rewritten 2026-12-13; the 2026-12-01 text named XFormers)
 
 The smoke run (`fair-smoke`, 8 prompts, 4 in flight) passes when, for all four arms (`vllm-awq` included):
@@ -338,5 +366,5 @@ The smoke run (`fair-smoke`, 8 prompts, 4 in flight) passes when, for all four a
 5. the probe shows each server honours the penalty field (different text at 1.0 and 1.8);
 6. the vLLM log shows the sampling values taken from the model (note 7), and the rerun of the decision cell (a restarted server, alternating order) completed.
 
-Until a smoke run passes, no full run is made and there is no result. History: runs 1 and 2 failed on the T4 (see the notes above); run 3, the first with the Triton backend, failed criterion 5 for Ollama (evidence above).
+Until a smoke run passes, no full run is made and there is no result. History: runs 1 and 2 failed on the T4 (see the notes above); run 3, the first with the Triton backend, failed criterion 5 for Ollama; run 4, after note 7, passed all six (evidence above).
 <!-- numcheck: ok: pass criteria, not measured figures -->
