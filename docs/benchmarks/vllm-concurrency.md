@@ -266,7 +266,7 @@ Per pair and level: time to first token (p50, p95), total latency on matched pro
 
 ### Remaining limits, whatever the result
 
-One model size, one GPU class (T4, which gives vLLM neither bf16 nor FlashAttention 2), the quantized pair has two quantization formats and an older AWQ kernel, answer lengths are matched by selection and not forced (the matched prompts lean towards short answers), one round per cell (three runs only for the decision cell, 2026-12-13), the app's own sampling differs from the fixed sampling used here (note 1), vLLM shares one prefix cache across requests while Ollama caches per slot (note 3), a free shared Kaggle host, memory is set differently (vLLM reserves 85% of the card; Ollama sizes its own), and answer quality is not graded.
+One model size, one GPU class (T4, which gives vLLM neither bf16 nor FlashAttention 2), the quantized pair has two quantization formats and an older AWQ kernel, answer lengths are matched by selection and not forced (the matched prompts lean towards short answers), one round per cell (three runs only for the decision cell, 2026-12-13), the two repetition penalties differ and answers are sampled (note 7), vLLM shares one prefix cache across requests while Ollama caches per slot (note 3), a free shared Kaggle host, memory is set differently (vLLM reserves 85% of the card; Ollama sizes its own), and answer quality is not graded.
 <!-- numcheck: ok: a setting, not a measured figure -->
 
 ### Notes before the full run
@@ -282,6 +282,11 @@ One model size, one GPU class (T4, which gives vLLM neither bf16 nor FlashAttent
 - **Note 4, one round plus a noise check** (replaces three rounds; practice: `findings/serving-benchmark-repeat-runs`). Full mode runs one round of all four arms at 1, 4 and 16 in flight. In the same kernel the decision cell (quantized pair, 16 in flight) runs two more times, each with a server restart, in alternating arm order. **Rule:** a metric differs when the per-request 95% bootstrap intervals (resampled as in #245) do not overlap, **and** the gap is at least 20% of the larger value, **and** the gap exceeds twice the noise (the range of the decision cell's three runs, relative to their median; the larger of the two arms' ranges for that metric). Aggregate output tokens/s has no per-request interval: its interval is the range of the runs available (three in the decision cell, one elsewhere, where only the other two conditions bind). If the noise is large compared with the gaps, the result is reported to the user, who decides on more rounds.
 - **Note 5, fallback.** If `vllm-awq` fails on Triton but `vllm-fp16` passes, the 16-bit pair runs, `ollama-q4km` stays as a descriptive arm, and the noise check uses the 16-bit pair at 16 in flight. If both vLLM arms fail, the outcome is a blocked/null finish.
 - **Note 6, one question decides.** Only the pre-named question decides (quantized pair, 16 in flight, aggregate output tokens/s: is vLLM better?). Every other verdict in the write-up is labelled exploratory, because of the many comparisons.
+- **Note 7, 2026-12-13, after smoke run 3: each server is asked as the app asks it** (the user's decision: mimic the app as closely as possible; before any full run). Replaces note 1, the "Input" row's sampling and `max_tokens`, and the control of confound 6.
+  - Ollama is called on its native `/api/chat` with the app's `CHAT_OPTIONS`: temperature 0.7, top_p 0.8, top_k 20, repeat_penalty 1.1, num_ctx 8192, num_predict 512. vLLM is called on `/v1/chat/completions` with the app's request: temperature 0.7, top_p 0.8, max_tokens 512, and without `--generation-config vllm`, so it takes top_k 20 and repetition_penalty 1.1 from the model's `generation_config.json`. A test compares both request bodies with the app adapters' own; the benchmark adds only the nonce line and, for vLLM, `stream_options` to get token counts.
+  - **Confound 6** becomes: both servers apply a penalty of 1.1. **Limit:** the two penalties are not the same rule (Ollama looks back 64 tokens; vLLM, as far as its documentation goes, over the prompt and the whole answer).
+  - **Limit:** answers are sampled, so they differ between arms and between runs. Total latency is still judged on prompts with matched lengths only, and may not reach 50 of them.
+  - The penalty probe runs at temperature 0, so that only the penalty can change the text. Criterion 6 becomes: the vLLM log shows the sampling values taken from the model, and the decision-cell rerun completed.
 <!-- numcheck: ok: design settings and thresholds fixed before the run, not measured figures -->
 
 ### Smoke evidence (run 1, 2026-12-01; 8 prompts, not a result)
@@ -331,7 +336,7 @@ The smoke run (`fair-smoke`, 8 prompts, 4 in flight) passes when, for all four a
 3. equal prompt tokens in the two arms of each pair;
 4. in the probe, the same prompt twice is almost fully cached the second time, and a unique-line request caches no more than the system-prompt prefix plus one block;
 5. the probe shows each server honours the penalty field (different text at 1.0 and 1.8);
-6. the vLLM log shows the sampling defaults of note 1, and the rerun of the decision cell (a restarted server, alternating order) completed.
+6. the vLLM log shows the sampling values taken from the model (note 7), and the rerun of the decision cell (a restarted server, alternating order) completed.
 
 Until a smoke run passes, no full run is made and there is no result. History: runs 1 and 2 failed on the T4 (see the notes above); run 3, the first with the Triton backend, failed criterion 5 for Ollama (evidence above).
 <!-- numcheck: ok: pass criteria, not measured figures -->

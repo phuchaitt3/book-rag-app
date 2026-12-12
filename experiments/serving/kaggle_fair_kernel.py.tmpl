@@ -26,13 +26,10 @@ SMOKE = MODE == "smoke"
 LEVELS = "4" if SMOKE else "1,4,16"
 DECISION_LEVEL = "4" if SMOKE else "16"
 RERUNS = 1 if SMOKE else 2
-# The same fixed sampling for both servers (note 1 of the pre-registration): temperature 0 is in
-# every request body; these fields switch off every penalty and filter explicitly. Ollama's OpenAI
-# endpoint takes the penalty as `repeat_penalty`, vLLM as `repetition_penalty`.
-SAMPLING = {
-    "vllm": {"repetition_penalty": 1.0, "top_p": 1.0, "top_k": -1},
-    "ollama": {"repeat_penalty": 1.0, "top_p": 1.0},
-}
+# Each server is asked as the app asks it (note 7 of the pre-registration): Ollama on its native
+# `/api/chat`, vLLM on the OpenAI endpoint, with the app's settings (APP_SAMPLING in
+# concurrency_bench.py). The names below are the penalty field of each API.
+API = {"vllm": "openai", "ollama": "ollama"}
 PENALTY_FIELD = {"vllm": "repetition_penalty", "ollama": "repeat_penalty"}
 W = pathlib.Path("/kaggle/working")
 B, R = W / "bundle", W / "results"
@@ -103,8 +100,9 @@ def probe(base_url, model, prompt, kind):
     prompt twice as it is (the positive control: the second is almost fully cached). unique-1/2:
     the same prompt with its own first line in the user message (cached tokens must not pass the
     prefix plus one block). penalty-1.0/1.8: the same prompt with the penalty field at 1.0 and at
-    1.8; the answers must differ, or the server ignores the field."""
-    sampling = SAMPLING[kind]
+    1.8, both at temperature 0; the answers must differ, or the server ignores the field."""
+    sampling = bench_lib.APP_SAMPLING[API[kind]]
+    greedy = {**sampling, "temperature": 0}
     keys = ("prompt_tokens", "cached_tokens", "output_tokens", "error", "error_message", "text")
     plan = [
         ("prefix", prompt["messages"][:1], 1, sampling, False),
@@ -112,12 +110,12 @@ def probe(base_url, model, prompt, kind):
         ("repeat-2", prompt["messages"], 32, sampling, False),
         ("unique-1", bench_lib.with_nonce(prompt["messages"], "probe", "probe", 1), 32, sampling, False),
         ("unique-2", bench_lib.with_nonce(prompt["messages"], "probe", "probe", 2), 32, sampling, False),
-        ("penalty-1.0", prompt["messages"], 64, {**sampling, PENALTY_FIELD[kind]: 1.0}, True),
-        ("penalty-1.8", prompt["messages"], 64, {**sampling, PENALTY_FIELD[kind]: 1.8}, True),
+        ("penalty-1.0", prompt["messages"], 64, {**greedy, PENALTY_FIELD[kind]: 1.0}, True),
+        ("penalty-1.8", prompt["messages"], 64, {**greedy, PENALTY_FIELD[kind]: 1.8}, True),
     ]
     rows = []
     for name, messages, max_tokens, fields, keep_text in plan:
-        rec = bench_lib.send(base_url, model, messages, max_tokens, fields, keep_text)
+        rec = bench_lib.send(base_url, model, messages, max_tokens, fields, keep_text, API[kind])
         rows.append({"kind": name, **{k: rec.get(k) for k in keys if k in rec or k == "error"}})
     return rows
 
@@ -125,7 +123,9 @@ def probe(base_url, model, prompt, kind):
 def run_bench(label, base_url, model, rnd, info, levels, kind):
     env = {**ENV, "BASE_URL": base_url, "MODEL": model, "LABEL": f"{label}-r{rnd}",
            "PROMPTS": str(B / "prompts.jsonl"), "OUT_DIR": str(R), "SERVER_INFO": info,
-           "CONCURRENCY": levels, "NONCE": f"339-r{rnd}", "SAMPLING": json.dumps(SAMPLING[kind])}
+           "CONCURRENCY": levels, "NONCE": f"339-r{rnd}", "API": API[kind],
+           "SAMPLING": json.dumps(bench_lib.APP_SAMPLING[API[kind]]),
+           "MAX_TOKENS": str(bench_lib.APP_MAX_TOKENS)}
     r = sh(f"{sys.executable} {B / 'concurrency_bench.py'}", env=env)
     print(label, "round", rnd, "bench exit", r.returncode, flush=True)
 
@@ -165,7 +165,8 @@ EVIDENCE = re.compile(
     r"LLM engine|attention backend|Using .* backend|Attention|FlashInfer|XFORMERS|Marlin|AWQ|enable_prefix_caching|"
     r"enable_chunked_prefill|[Pp]refix [Cc]ach|[Cc]hunked [Pp]refill|Maximum concurrency|"
     r"KV cache|kv_unified|n_slots|n_ctx_slot|flash_attn|offloaded|prompt eval time|"
-    r"cached n_tokens|LCP similarity|cache reuse|[Dd]efault sampling|generation[ _]config|WARNING"
+    r"cached n_tokens|LCP similarity|cache reuse|sampling param|repeat_penalty|generation[ _]config|"
+    r"WARNING"
 )
 
 
@@ -186,10 +187,10 @@ def serve(arm, rnd, versions, levels=LEVELS):
     log = open(log_path, "w")
     if kind == "vllm":
         port, name = 8000, "qwen"
-        # --generation-config vllm: ignore the model repository's sampling defaults
-        # (repetition_penalty 1.1), which Ollama does not apply.
+        # No --generation-config flag: as under the app, vLLM takes what a request leaves out
+        # (top_k 20, repetition_penalty 1.1) from the model's generation_config.json.
         flags = (f"{extra} --dtype half --max-model-len 8192 --gpu-memory-utilization 0.85 "
-                 "--max-num-seqs 16 --generation-config vllm --enable-prompt-tokens-details").strip()
+                 "--max-num-seqs 16 --enable-prompt-tokens-details").strip()
         cmd = f"/tmp/v/bin/vllm serve {model} {flags} --port {port} --served-model-name {name}"
         env = ENV
         ready, info = "/v1/models", f"vLLM {versions['vllm']}; {model}; {flags}"
@@ -213,7 +214,8 @@ def serve(arm, rnd, versions, levels=LEVELS):
             (R / f"{arm}-show.txt").write_text(out(f"ollama show {model}; ollama list", env=env))
         prompt = json.loads((B / "prompts.jsonl").read_text(encoding="utf-8").splitlines()[0])
         # The first request loads the model; it is not part of the probe or the benchmark.
-        bench_lib.send(url, name, [{"role": "user", "content": "Hello"}], 4, SAMPLING[kind])
+        bench_lib.send(url, name, [{"role": "user", "content": "Hello"}], 4,
+                       bench_lib.APP_SAMPLING[API[kind]], api=API[kind])
         if rnd == 1:
             (R / f"{arm}-probe.json").write_text(json.dumps(probe(url, name, prompt, kind), indent=2))
             print((R / f"{arm}-probe.json").read_text(), flush=True)
