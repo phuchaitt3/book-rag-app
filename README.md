@@ -49,19 +49,24 @@ flowchart LR
         W[Next.js web]
         A[FastAPI API]
         K[Worker]
-        P[Provider interfaces]
         DB[(PostgreSQL + pgvector, also the job queue)]
+        S[(File store)]
     end
     subgraph models["Model servers"]
-        M[LLM, embedder, reranker]
+        E[Embedder]
+        R[Reranker]
+        L[LLM]
     end
     U --> W
     W -->|SSE stream| A
-    A -->|save book, enqueue job| DB
+    A -->|save book, enqueue job, search chunks| DB
+    A -->|save PDF| S
     K -->|take job, store chunks and vectors| DB
-    A --> P
-    K --> P
-    P --> M
+    K -->|read PDF| S
+    A -->|embed question| E
+    A -->|re-order results| R
+    A -->|write answer| L
+    K -->|embed chunks| E
 ```
 
 The diagram groups boxes by where they run. The worker is a separate process (`apps/worker`) that parses, chunks and embeds a book; one runs today and more can run. Each model sits behind a provider interface and is a fake, Ollama or a hosted service.
