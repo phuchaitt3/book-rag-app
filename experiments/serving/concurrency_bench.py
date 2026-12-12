@@ -15,10 +15,17 @@ number of content deltas), `decode_tps` (output_tokens / (t_total - t_first_toke
 reserves up front; vLLM reserves `gpu_memory_utilization` of the card for its KV cache).
 
 Environment: BASE_URL, MODEL, LABEL, PROMPTS (required), CONCURRENCY ("1,4,16"), MAX_TOKENS
-(256), WARMUP (4), OUT_DIR, GPU_INDEX (0), SERVER_INFO (free text stored in the summary).
+(256), WARMUP (4), OUT_DIR, GPU_INDEX (0), SERVER_INFO (free text stored in the summary), NONCE
+(unset: prompts are sent as they are; set: every request gets its own first line, so a server
+cannot reuse a cached prefix from an earlier request; the same NONCE gives the same lines, so two
+arms receive identical input, #339).
+
+Each record also holds `index` (position in the prompts file) and, when the server reports them,
+`prompt_tokens`, `cached_tokens` and `finish_reason`.
 Standard library only, besides `measure.py` next to it (percentiles and bootstrap intervals).
 """
 
+import hashlib
 import json
 import os
 import subprocess
@@ -48,6 +55,9 @@ def parse_stream(lines: Iterable[tuple[float, bytes]], start: float) -> dict[str
     }
     deltas = 0
     usage_tokens: int | None = None
+    prompt_tokens: int | None = None
+    cached_tokens: int | None = None
+    finish_reason: str | None = None
     for ts, raw in lines:
         line = raw.decode("utf-8", errors="replace").strip()
         if not line.startswith("data:"):
@@ -57,14 +67,24 @@ def parse_stream(lines: Iterable[tuple[float, bytes]], start: float) -> dict[str
             rec["t_total"] = ts - start
             break
         event = json.loads(data)
-        if event.get("usage") and event["usage"].get("completion_tokens") is not None:
-            usage_tokens = int(event["usage"]["completion_tokens"])
+        usage = event.get("usage") or {}
+        if usage.get("completion_tokens") is not None:
+            usage_tokens = int(usage["completion_tokens"])
+        if usage.get("prompt_tokens") is not None:
+            prompt_tokens = int(usage["prompt_tokens"])
+        details = usage.get("prompt_tokens_details") or {}
+        if details.get("cached_tokens") is not None:
+            cached_tokens = int(details["cached_tokens"])
         for choice in event.get("choices", []):
+            finish_reason = choice.get("finish_reason") or finish_reason
             if (choice.get("delta") or {}).get("content"):
                 deltas += 1
                 if rec["t_first_token"] is None:
                     rec["t_first_token"] = ts - start
     rec["output_tokens"] = usage_tokens if usage_tokens is not None else deltas
+    rec["prompt_tokens"] = prompt_tokens
+    rec["cached_tokens"] = cached_tokens
+    rec["finish_reason"] = finish_reason
     if rec["t_total"] is None or rec["t_first_token"] is None:
         rec["error"] = True
     elif rec["t_total"] > rec["t_first_token"] and rec["output_tokens"] > 1:
@@ -99,6 +119,17 @@ def send(base_url: str, model: str, messages: list[dict], max_tokens: int) -> di
             "error": True,
             "error_message": f"{type(exc).__name__}: {exc}",
         }
+
+
+def with_nonce(messages: list[dict], nonce: str, level: object, index: int) -> list[dict]:
+    """A copy of `messages` whose first message starts with a line unique to this request.
+
+    The line starts the first message so that the shared prefix ends before the first block a
+    server could cache. It depends only on (nonce, level, index).
+    """
+    line = hashlib.sha256(f"{nonce}:{level}:{index}".encode()).hexdigest()[:16]
+    first = {**messages[0], "content": f"{line}\n{messages[0]['content']}"}
+    return [first, *messages[1:]]
 
 
 def stat(values: list[float]) -> dict[str, Any]:
@@ -179,17 +210,26 @@ def run_level(
     concurrency: int,
     max_tokens: int,
     gpu_index: str,
+    nonce: str = "",
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    def one(item: tuple[int, dict]) -> dict[str, Any]:
+        index, prompt = item
+        messages = prompt["messages"]
+        if nonce:
+            messages = with_nonce(messages, nonce, concurrency, index)
+        return {"index": index, **send(base_url, model, messages, max_tokens)}
+
     watcher = VramWatcher(gpu_index).start()
     t0 = time.perf_counter()
     with ThreadPoolExecutor(max_workers=concurrency) as pool:
-        records = list(
-            pool.map(lambda p: send(base_url, model, p["messages"], max_tokens), prompts)
-        )
+        records = list(pool.map(one, enumerate(prompts)))
     wall = time.perf_counter() - t0
     peak = watcher.stop()
     summary = summarise_level(records, wall, concurrency)
     summary["peak_vram_mib"] = peak
+    for key in ("prompt_tokens", "cached_tokens"):
+        got = [r[key] for r in records if r.get(key) is not None]
+        summary[key] = sum(got) if got else None
     return records, summary
 
 
@@ -204,11 +244,13 @@ def main() -> None:
     levels = [int(x) for x in env.get("CONCURRENCY", "1,4,16").split(",")]
     max_tokens, warmup = int(env.get("MAX_TOKENS", "256")), int(env.get("WARMUP", "4"))
     gpu_index, out_dir = env.get("GPU_INDEX", "0"), Path(env.get("OUT_DIR", HERE / "results"))
-    for p in prompts[:warmup]:  # not counted: loads the model and warms the kernels
-        send(base_url, model, p["messages"], max_tokens)
+    nonce = env.get("NONCE", "")
+    for i, p in enumerate(prompts[:warmup]):  # not counted: loads the model and warms the kernels
+        messages = with_nonce(p["messages"], nonce, "warm", i) if nonce else p["messages"]
+        send(base_url, model, messages, max_tokens)
     summaries, raw = [], []
     for c in levels:
-        records, summary = run_level(base_url, model, prompts, c, max_tokens, gpu_index)
+        records, summary = run_level(base_url, model, prompts, c, max_tokens, gpu_index, nonce)
         summaries.append(summary)
         raw += [{"concurrency": c, **r} for r in records]
         print(
@@ -234,6 +276,7 @@ def main() -> None:
                 "max_tokens": max_tokens,
                 "warmup": warmup,
                 "temperature": 0,
+                "nonce": nonce,
                 "when": datetime.now(UTC).isoformat(timespec="seconds"),
                 "levels": summaries,
             },

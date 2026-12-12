@@ -51,9 +51,18 @@ def test_limit_keeps_the_first_prompts(tmp_path: Path) -> None:
 
 
 def test_kernel_runs_only_a_checksummed_ollama() -> None:
-    template = kaggle_run.KERNELS["serving"]["template"].read_text(encoding="utf-8")
-    assert "install.sh" not in template and "| sh" not in template
-    assert "OLLAMA_SHA256" in template and "does not match the pin" in template
+    for name in ("serving", "fair"):
+        template = kaggle_run.KERNELS[name]["template"].read_text(encoding="utf-8")
+        assert "install.sh" not in template and "| sh" not in template
+        assert "OLLAMA_SHA256" in template and "does not match the pin" in template
+
+
+def test_fair_kernels_build_valid_python(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(kaggle_run, "BUILD", tmp_path / "build")
+    for name, mode in (("fair-smoke", "smoke"), ("fair", "full")):
+        script = (kaggle_run.build(name, None, "someone") / "script.py").read_text()
+        assert f'MODE = "{mode}"' in script
+        compile(script, "script.py", "exec")
 
 
 def _done(stdout: str = "", code: int = 0) -> subprocess.CompletedProcess[str]:

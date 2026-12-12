@@ -1,0 +1,34 @@
+[
+  {
+    "kind": "repeat-1",
+    "prompt_tokens": null,
+    "cached_tokens": null,
+    "output_tokens": 0,
+    "error": true,
+    "error_message": "HTTPError: HTTP Error 500: Internal Server Error"
+  },
+  {
+    "kind": "repeat-2",
+    "prompt_tokens": null,
+    "cached_tokens": null,
+    "output_tokens": 0,
+    "error": true,
+    "error_message": "HTTPError: HTTP Error 500: Internal Server Error"
+  },
+  {
+    "kind": "unique-1",
+    "prompt_tokens": null,
+    "cached_tokens": null,
+    "output_tokens": 0,
+    "error": true,
+    "error_message": "HTTPError: HTTP Error 500: Internal Server Error"
+  },
+  {
+    "kind": "unique-2",
+    "prompt_tokens": null,
+    "cached_tokens": null,
+    "output_tokens": 0,
+    "error": true,
+    "error_message": "HTTPError: HTTP Error 500: Internal Server Error"
+  }
+]
