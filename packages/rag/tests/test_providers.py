@@ -90,9 +90,11 @@ async def test_ollama_llm_streams_content_and_builds_payload() -> None:
     assert seen[0][1]["messages"] == [{"role": "user", "content": "hi"}]
     assert seen[0][1]["stream"] is True
     assert seen[0][1]["options"] == {
-        "temperature": 0,
-        "num_ctx": 8192,
+        "temperature": 0.7,
+        "top_p": 0.8,
+        "top_k": 20,
         "repeat_penalty": 1.1,
+        "num_ctx": 8192,
         "num_predict": 512,
     }
 

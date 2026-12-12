@@ -17,12 +17,19 @@ from book_rag.providers.base import Message
 # Posts a JSON payload and yields the decoded JSON lines of the response.
 PostFn = Callable[[str, dict[str, Any]], Iterator[dict[str, Any]]]
 
-# Sent with every answer request. Left unset, the server picks: temperature 0.8, so the same
-# question gets a different answer each run, a context size that depends on the machine, and no
-# length limit. repeat_penalty 1.1 is the value Qwen ships for the default model; without it, a
-# question looped at temperature 0 (#387). The 512 cap (the length in Qwen's quickstart) ends a
-# loop that still happens.
-CHAT_OPTIONS = {"temperature": 0, "num_ctx": 8192, "repeat_penalty": 1.1, "num_predict": 512}
+# Sent with every answer request, because Ollama does not read the model maker's settings.
+# Temperature, top_p, top_k and repeat_penalty are what Qwen ships in generation_config.json for
+# the default model, qwen2.5:0.5b-instruct; they also apply to any model set by LLM_MODEL.
+# Temperature 0 made that model loop, with or without the penalty (#387). num_ctx fixes the
+# context size; the 512 cap (the length in Qwen's quickstart) ends a loop that still happens.
+CHAT_OPTIONS = {
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "repeat_penalty": 1.1,
+    "num_ctx": 8192,
+    "num_predict": 512,
+}
 
 
 def http_post(url: str, payload: dict[str, Any]) -> Iterator[dict[str, Any]]:
