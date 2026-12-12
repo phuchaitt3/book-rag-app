@@ -7,7 +7,7 @@
 | Item | Value |
 |---|---|
 | Commit | `fb14589` (agent and harness; this note, the tests and the results file come after it) |
-| Model | `qwen2.5:3b-instruct` (Q4_K_M) through Ollama, temperature 0, context 8192, for the agent and for the single-shot answer |
+| Model | `qwen2.5:3b-instruct` (Q4_K_M) through Ollama. Agent: temperature 0, context 8192. Single-shot: the app's chat endpoint, which then sent no options, so Ollama's default temperature (0.8) and the server's context size (not recorded) |
 | Tool protocol | JSON actions with schema-constrained output (`mode json`), see "Tool calling" |
 | Step cap | 4 tool-calling turns, then one forced answer with no tools (at most 5 model calls) |
 | Retriever | the app's hybrid search, reranker off, the same code for all arms (the agent through the MCP server over stdio, single-shot through the API) |
@@ -56,6 +56,7 @@ The first try used Ollama's native tool calling. With `qwen2.5:3b-instruct` it w
 
 ## Limits
 
+- The two arms' answer settings differ (see Conditions). Passages presented by single-shot do not depend on them; its cited passages, token overlap and latency do.
 - 40 questions, one run, one model, one book, one machine. The intervals are wide (about ±15 points): the agent and single-shot are not shown to differ either way, and a gain of 10 to 15 points would not have been detected.
 - Independent parts, not dependent hops (see above). A harder set (#183) may favour the agent.
 - A 3B model is a weak planner. A larger model may split questions better; the 7B model does not stay loaded next to `bge-m3` on this 6 GB GPU ([serving-latency.md](serving-latency.md)).

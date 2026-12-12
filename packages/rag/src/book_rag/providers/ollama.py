@@ -17,6 +17,13 @@ from book_rag.providers.base import Message
 # Posts a JSON payload and yields the decoded JSON lines of the response.
 PostFn = Callable[[str, dict[str, Any]], Iterator[dict[str, Any]]]
 
+# Sent with every answer request. Left unset, the server picks: temperature 0.8, so the same
+# question gets a different answer each run, a context size that depends on the machine, and no
+# length limit. repeat_penalty 1.1 is the value Qwen ships for the default model; without it, a
+# question looped at temperature 0 (#387). The 512 cap (the length in Qwen's quickstart) ends a
+# loop that still happens.
+CHAT_OPTIONS = {"temperature": 0, "num_ctx": 8192, "repeat_penalty": 1.1, "num_predict": 512}
+
 
 def http_post(url: str, payload: dict[str, Any]) -> Iterator[dict[str, Any]]:
     request = urllib.request.Request(
@@ -47,6 +54,7 @@ class OllamaLLM:
             "model": self._model,
             "messages": [{"role": m.role, "content": m.content} for m in messages],
             "stream": True,
+            "options": CHAT_OPTIONS,
         }
         lines = self._post(self._url, payload)
         sentinel = object()
