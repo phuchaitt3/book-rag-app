@@ -287,6 +287,7 @@ One model size, one GPU class (T4, which gives vLLM neither bf16 nor FlashAttent
   - **Confound 6** becomes: both servers apply a penalty of 1.1. **Limit:** the two penalties are not the same rule (Ollama looks back 64 tokens; vLLM, as far as its documentation goes, over the prompt and the whole answer).
   - **Limit:** answers are sampled, so they differ between arms and between runs. Total latency is still judged on prompts with matched lengths only, and may not reach 50 of them.
   - The penalty probe runs at temperature 0, so that only the penalty can change the text. Criterion 6 becomes: the vLLM log shows the sampling values taken from the model, and the decision-cell rerun completed.
+- **Note 8, 2026-12-13, after smoke run 4, before any full run: vLLM gets FlashInfer** (the user's decision). The kernel installs `vllm[flashinfer]==0.10.2` instead of `vllm==0.10.2`. Why: the official vLLM Docker image ships FlashInfer and a plain `pip install` does not, and sampling is on since note 7, so smoke runs 3 and 4 measured a slower sampling path (PyTorch) than a normal deployment uses. The log of run 4 says so. The smoke pass criteria gain criterion 7.
 <!-- numcheck: ok: design settings and thresholds fixed before the run, not measured figures -->
 
 ### Smoke evidence (run 1, 2026-12-01; 8 prompts, not a result)
@@ -364,7 +365,8 @@ The smoke run (`fair-smoke`, 8 prompts, 4 in flight) passes when, for all four a
 3. equal prompt tokens in the two arms of each pair;
 4. in the probe, the same prompt twice is almost fully cached the second time, and a unique-line request caches no more than the system-prompt prefix plus one block;
 5. the probe shows each server honours the penalty field (different text at 1.0 and 1.8);
-6. the vLLM log shows the sampling values taken from the model (note 7), and the rerun of the decision cell (a restarted server, alternating order) completed.
+6. the vLLM log shows the sampling values taken from the model (note 7), and the rerun of the decision cell (a restarted server, alternating order) completed;
+7. the vLLM log says it uses FlashInfer for top-p and top-k sampling, and no longer says FlashInfer is not available (added 2026-12-13, note 8).
 
-Until a smoke run passes, no full run is made and there is no result. History: runs 1 and 2 failed on the T4 (see the notes above); run 3, the first with the Triton backend, failed criterion 5 for Ollama; run 4, after note 7, passed all six (evidence above).
+Until a smoke run passes, no full run is made and there is no result. History: runs 1 and 2 failed on the T4 (see the notes above); run 3, the first with the Triton backend, failed criterion 5 for Ollama; run 4, after note 7, passed criteria 1 to 6 (evidence above). Criterion 7 is newer, so another smoke run comes before the full run.
 <!-- numcheck: ok: pass criteria, not measured figures -->
