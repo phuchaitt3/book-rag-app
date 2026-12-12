@@ -64,8 +64,10 @@ class OpenAICompatLLM:
             "model": self._model,
             "messages": [{"role": m.role, "content": m.content} for m in messages],
             "stream": True,
-            # As the Ollama adapter; the context size is a setting of the server here.
+            # As the Ollama adapter; the context size is a setting of the server here. The
+            # repetition penalty is not sent: llama.cpp and vLLM name it differently.
             "temperature": 0,
+            "max_tokens": 512,
         }
         pieces = parse_sse_pieces(self._post(self._url, payload, self._headers))
         sentinel = object()

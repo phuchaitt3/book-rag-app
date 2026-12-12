@@ -18,8 +18,11 @@ from book_rag.providers.base import Message
 PostFn = Callable[[str, dict[str, Any]], Iterator[dict[str, Any]]]
 
 # Sent with every answer request. Left unset, the server picks: temperature 0.8, so the same
-# question gets a different answer each run, and a context size that depends on the machine.
-CHAT_OPTIONS = {"temperature": 0, "num_ctx": 8192}
+# question gets a different answer each run, a context size that depends on the machine, and no
+# length limit. repeat_penalty 1.1 is the value Qwen ships for the default model; without it, a
+# question looped at temperature 0 (#387). The 512 cap (the length in Qwen's quickstart) ends a
+# loop that still happens.
+CHAT_OPTIONS = {"temperature": 0, "num_ctx": 8192, "repeat_penalty": 1.1, "num_predict": 512}
 
 
 def http_post(url: str, payload: dict[str, Any]) -> Iterator[dict[str, Any]]:
