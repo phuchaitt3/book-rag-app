@@ -135,6 +135,52 @@ def test_push_saves_the_ref_beside_the_bundle(tmp_path: Path, monkeypatch) -> No
     assert extra[-2:] == ("--account", "auto")
 
 
+def _fake_adapter(tmp_path: Path, monkeypatch, exit_code: int = 0) -> list[tuple[str, ...]]:
+    """A shared folder whose adapter only exits with `exit_code`; returns the guard's calls."""
+    calls = _record(monkeypatch)
+    (tmp_path / "kaggle_manual_adapt.py").write_text(f"raise SystemExit({exit_code})\n")
+    monkeypatch.setattr(kaggle_run, "GUARD", tmp_path / "kaggle_kernel.py")
+    monkeypatch.setattr(kaggle_run, "BUILD", tmp_path / "build")
+    monkeypatch.setattr(kaggle_run, "owner", lambda: "first")
+    return calls
+
+
+def test_manual_pushes_without_an_accelerator(tmp_path: Path, monkeypatch, capsys) -> None:
+    calls = _fake_adapter(tmp_path, monkeypatch)
+    assert kaggle_run.manual("fair-smoke", "t1", None, 0, ["--account", "a"]) == 0
+    assert len(calls) == 1
+    assert calls[0][0] == "push"
+    assert calls[0][calls[0].index("--") + 1 :] == ("--account", "a")
+    out = capsys.readouterr().out
+    assert "https://www.kaggle.com/code/first/book-rag-fair-serving-smoke/edit" in out
+    assert "result_t1.zip" in out
+
+
+def test_manual_pushes_nothing_when_the_adapter_fails(tmp_path: Path, monkeypatch) -> None:
+    calls = _fake_adapter(tmp_path, monkeypatch, exit_code=1)
+    assert kaggle_run.manual("fair-smoke", "t1", None, 0, []) == 1
+    assert calls == []
+
+
+@pytest.mark.parametrize("tag", ["", "a b", "x'y", "../up"])
+def test_manual_refuses_an_unsafe_tag(tmp_path: Path, monkeypatch, tag: str) -> None:
+    calls = _fake_adapter(tmp_path, monkeypatch)
+    with pytest.raises(SystemExit, match="use only letters"):
+        kaggle_run.manual("fair-smoke", tag, None, 0, [])
+    assert calls == []
+
+
+@pytest.mark.parametrize(("flags", "approved"), [([], False), (["--gpu-approved"], True)])
+def test_push_forwards_gpu_approval_only_when_given(
+    tmp_path: Path, monkeypatch, flags: list[str], approved: bool
+) -> None:
+    calls = _record(monkeypatch)
+    monkeypatch.setattr("sys.argv", ["kaggle_run.py", "push", "serving", *flags])
+    with pytest.raises(SystemExit):
+        kaggle_run.main()
+    assert ("--gpu-approved" in calls[0]) is approved
+
+
 def test_later_steps_use_the_saved_ref_else_account_a(tmp_path: Path, monkeypatch) -> None:
     calls = _record(monkeypatch)
     monkeypatch.setattr(kaggle_run, "BUILD", tmp_path)
@@ -175,6 +221,8 @@ def test_the_shared_command_accepts_these_arguments(tmp_path: Path, monkeypatch)
     monkeypatch.setattr(kaggle_run, "BUILD", tmp_path)
     monkeypatch.setattr(kaggle_run, "owner", lambda: "first")
     kaggle_run.push(tmp_path, 60, ["--account", "b", "--no-wait", "--allow-active"])
+    kaggle_run.push(tmp_path, 60, ["--gpu-approved"])
+    kaggle_run.push(tmp_path, None, ["--account", "a"])
     for cmd in ("status", "wait", "output"):
         kaggle_run.follow(cmd, "serving", version=2)
         kaggle_run.follow(cmd, "serving")

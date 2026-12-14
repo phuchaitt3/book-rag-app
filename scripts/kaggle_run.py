@@ -1,7 +1,12 @@
 """Build, push, wait for and fetch a Kaggle GPU kernel from files in this repository (#245).
 
-Four steps: build, push, wait, fetch. It uses the `kaggle` logins you already have; this script
-never reads the credential files.
+An agent does not start GPU runs, so the usual route is `manual <name> <tag>`: it builds, adapts the
+kernel with `~/claude-config/scripts/kaggle_manual_adapt.py` (no GPU, results in
+`result_<tag>.zip`), pushes it as a CPU run that stops at its first cell, and prints the editor link
+and the steps for the person who runs it on a GPU there.
+
+An explicitly approved GPU run has four steps: build, push, wait, fetch. It uses the `kaggle` logins
+you already have; this script never reads the credential files.
 
 This script builds the kernel folder. Everything after that goes to the shared
 `~/claude-config/scripts/kaggle_kernel.py` (#363): it pushes through the push guard, which waits
@@ -24,16 +29,19 @@ family's file or add a file; this script does not change.
 
 Usage (from the repository root)::
 
+    python scripts/kaggle_run.py manual serving my-tag --prompts <prompts.jsonl>
     python scripts/kaggle_run.py build serving --prompts experiments/serving/data/prompts-208.jsonl
-    python scripts/kaggle_run.py push serving      # may wait for a session: run in background
-    python scripts/kaggle_run.py push serving --account auto   # either account
+    # GPU push, only when the user asked for it; may wait for a session: run in background
+    python scripts/kaggle_run.py push serving --gpu-approved
+    python scripts/kaggle_run.py push serving --gpu-approved --account auto   # either account
     python scripts/kaggle_run.py status serving
     python scripts/kaggle_run.py wait serving      # polls every 60 s, then downloads the output
     python scripts/kaggle_run.py output serving    # downloads to build/kaggle/serving-output/
     python scripts/kaggle_run.py output serving --version 2    # an older version
 
-`build/` is git-ignored. The kernel is private, GPU on, internet on (it downloads weights and
-installs vLLM). Internet in kernels needs a phone-verified Kaggle account.
+`build/` is git-ignored. The built kernel is private, GPU on (`manual` turns it off for its push),
+internet on (it downloads weights and installs vLLM). Internet in kernels needs a phone-verified
+Kaggle account.
 """
 
 from __future__ import annotations
@@ -42,6 +50,7 @@ import argparse
 import base64
 import io
 import json
+import re
 import subprocess
 import sys
 import tomllib
@@ -137,14 +146,39 @@ def guard(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run([sys.executable, str(GUARD), *args], text=True)
 
 
-def push(folder: Path, timeout_s: int, extra: list[str]) -> int:
+def push(folder: Path, timeout_s: int | None, extra: list[str]) -> int:
     """Push through the guard; returns once Kaggle accepted the push or the guard gave up.
 
     The pushed `owner/slug` is saved in the folder: under `--account auto` it is not known before.
+    `timeout_s=None` is a CPU push: no accelerator and no run limit.
     """
     command = ["push", "-p", str(folder), "--ref-file", str(folder / "ref.txt"), "--"]
-    command += ["--accelerator", "NvidiaTeslaT4", "--run-timeout", str(timeout_s)]
+    if timeout_s is not None:
+        command += ["--accelerator", "NvidiaTeslaT4", "--run-timeout", str(timeout_s)]
     return guard(*command, *extra).returncode
+
+
+def manual(name: str, tag: str, prompts: Path | None, limit: int, extra: list[str]) -> int:
+    """Build, adapt and CPU-push a kernel that a person then runs on a GPU in the Kaggle editor."""
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", tag):  # it goes into notebook code and a file name
+        raise SystemExit(f"tag {tag!r}: use only letters, digits, '.', '_' and '-'")
+    adapter = GUARD.with_name("kaggle_manual_adapt.py")
+    if not adapter.is_file():
+        raise SystemExit(f"adapter not found at {adapter}; nothing was pushed")
+    if prompts is None:
+        print("warning: no --prompts, so the kernel holds no prompts file", file=sys.stderr)
+    folder = build(name, prompts, owner(), limit)
+    code = subprocess.run([sys.executable, str(adapter), str(folder), tag]).returncode
+    code = code or push(folder, None, extra)
+    if code:
+        return code
+    print(
+        f"\nOpen https://www.kaggle.com/code/{pushed_ref(name)}/edit\n"
+        "1. Set Accelerator to GPU T4 x2.\n"
+        "2. Run All. Keep the Kaggle tab in front to hear the beeps at the end.\n"
+        f"3. Download result_{tag}.zip and save it in your Downloads/kaggle-results folder."
+    )
+    return 0
 
 
 def pushed_ref(name: str) -> str:
@@ -170,23 +204,36 @@ def follow(cmd: str, name: str, version: int | None = None) -> int:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    p.add_argument("cmd", choices=["build", "push", "status", "wait", "output"])
+    p.add_argument("cmd", choices=["build", "manual", "push", "status", "wait", "output"])
     p.add_argument("kernel", choices=sorted(KERNELS))
-    p.add_argument("--prompts", type=Path, help="prompts file to embed (build)")
+    p.add_argument("tag", nargs="?", help="manual: name for result_<tag>.zip")
+    p.add_argument("--prompts", type=Path, help="prompts file to embed (build, manual)")
     p.add_argument("--limit", type=int, default=0, help="embed only the first n prompts (smoke)")
     p.add_argument("--timeout-s", type=int, default=3 * 3600, help="kernel run limit (push)")
     p.add_argument("--version", type=int, help="an older version (status, wait, output)")
-    p.add_argument("--no-wait", action="store_true", help="push: give up instead of waiting")
-    p.add_argument("--allow-active", action="store_true", help="push: skip the guard's checks")
-    p.add_argument("--account", choices=["a", "b", "auto"], default="a", help="push: which login")
+    p.add_argument(
+        "--no-wait", action="store_true", help="push, manual: give up instead of waiting"
+    )
+    p.add_argument(
+        "--allow-active", action="store_true", help="push, manual: skip the guard's checks"
+    )
+    p.add_argument(
+        "--account", choices=["a", "b", "auto"], default="a", help="push, manual: which login"
+    )
+    p.add_argument("--gpu-approved", action="store_true", help="push: the user asked for a GPU run")
     args = p.parse_args()
+    if (args.cmd == "manual") != (args.tag is not None):
+        p.error("a tag is required by `manual` and accepted by no other command")
 
+    flags = {"--no-wait": args.no_wait, "--allow-active": args.allow_active}
+    extra = ["--account", args.account, *(flag for flag, on in flags.items() if on)]
     if args.cmd == "build":
         print(build(args.kernel, args.prompts, owner(), args.limit))
+    elif args.cmd == "manual":
+        sys.exit(manual(args.kernel, args.tag, args.prompts, args.limit, extra))
     elif args.cmd == "push":
-        flags = {"--no-wait": args.no_wait, "--allow-active": args.allow_active}
-        extra = ["--account", args.account, *(flag for flag, on in flags.items() if on)]
-        sys.exit(push(BUILD / args.kernel, args.timeout_s, extra))
+        approval = ["--gpu-approved"] if args.gpu_approved else []
+        sys.exit(push(BUILD / args.kernel, args.timeout_s, [*extra, *approval]))
     else:
         sys.exit(follow(args.cmd, args.kernel, args.version))
 
