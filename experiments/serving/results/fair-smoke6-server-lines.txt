@@ -1,0 +1,52 @@
+Lines kept from the server logs of smoke run 6; the full logs were not kept.
+
+== ollama-fp16-r1-server.log
+  20 lines: POST "/api/chat"
+  14 lines: prompt-cache states reused (found better prompt)
+  1 lines: repeat_penalty = 1.000
+  18 lines: repeat_penalty = 1.100
+  1 lines: repeat_penalty = 1.800
+  2 lines: temp = 0.000
+  18 lines: temp = 0.700
+  20 lines: top_k = 20, top_p = 0.800
+== ollama-q4km-r1-server.log
+  20 lines: POST "/api/chat"
+  14 lines: prompt-cache states reused (found better prompt)
+  1 lines: repeat_penalty = 1.000
+  18 lines: repeat_penalty = 1.100
+  1 lines: repeat_penalty = 1.800
+  2 lines: temp = 0.000
+  18 lines: temp = 0.700
+  20 lines: top_k = 20, top_p = 0.800
+== ollama-q4km-r2-server.log
+  13 lines: POST "/api/chat"
+  13 lines: repeat_penalty = 1.100
+  13 lines: temp = 0.700
+  13 lines: top_k = 20, top_p = 0.800
+== vllm-awq-r1-server.log
+(APIServer pid=248) INFO 12-14 04:53:57 [utils.py:328] non-default args: {'model_tag': 'Qwen/Qwen2.5-0.5B-Instruct-AWQ', 'enable_prompt_tokens_details': True, 'model': 'Qwen/Qwen2.5-0.5B-Instruct-AWQ', 'dtype': 'half', 'max_model_len': 8192, 'quantization': 'awq', 'served_model_name': ['qwen'], 'gpu_memory_utilization': 0.85, 'max_num_seqs': 16}
+(EngineCore_DP0 pid=276) INFO 12-14 04:54:17 [core.py:76] Initializing a V1 LLM engine (v0.10.2) with config: model='Qwen/Qwen2.5-0.5B-Instruct-AWQ', speculative_config=None, tokenizer='Qwen/Qwen2.5-0.5B-Instruct-AWQ', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.float16, max_seq_len=8192, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, disable_custom_all_reduce=False, quantization=awq, enforce_eager=False, kv_cache_dtype=auto, device_config=cuda, decodin
+(EngineCore_DP0 pid=276) INFO 12-14 04:54:47 [topk_topp_sampler.py:58] Using FlashInfer for top-p & top-k sampling.
+(EngineCore_DP0 pid=276) INFO 12-14 04:54:48 [cuda.py:319] Using Triton backend on V1 engine.
+(APIServer pid=248) WARNING 12-14 04:56:50 [__init__.py:1695] Default sampling parameters have been overridden by the model's Hugging Face generation config recommended from the model creator. If this is not intended, please relaunch vLLM instance with `--generation-config vllm`.
+(APIServer pid=248) INFO 12-14 04:56:50 [serving_responses.py:130] Using default chat sampling params from model: {'repetition_penalty': 1.1, 'temperature': 0.7, 'top_k': 20, 'top_p': 0.8}
+(APIServer pid=248) INFO 12-14 04:56:50 [serving_chat.py:137] Using default chat sampling params from model: {'repetition_penalty': 1.1, 'temperature': 0.7, 'top_k': 20, 'top_p': 0.8}
+(APIServer pid=248) INFO 12-14 04:56:50 [serving_completion.py:76] Using default completion sampling params from model: {'repetition_penalty': 1.1, 'temperature': 0.7, 'top_k': 20, 'top_p': 0.8}
+== vllm-awq-r2-server.log
+(APIServer pid=1621) INFO 12-14 05:02:31 [utils.py:328] non-default args: {'model_tag': 'Qwen/Qwen2.5-0.5B-Instruct-AWQ', 'enable_prompt_tokens_details': True, 'model': 'Qwen/Qwen2.5-0.5B-Instruct-AWQ', 'dtype': 'half', 'max_model_len': 8192, 'quantization': 'awq', 'served_model_name': ['qwen'], 'gpu_memory_utilization': 0.85, 'max_num_seqs': 16}
+(EngineCore_DP0 pid=1648) INFO 12-14 05:02:49 [core.py:76] Initializing a V1 LLM engine (v0.10.2) with config: model='Qwen/Qwen2.5-0.5B-Instruct-AWQ', speculative_config=None, tokenizer='Qwen/Qwen2.5-0.5B-Instruct-AWQ', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.float16, max_seq_len=8192, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, disable_custom_all_reduce=False, quantization=awq, enforce_eager=False, kv_cache_dtype=auto, device_config=cuda, decodi
+(EngineCore_DP0 pid=1648) INFO 12-14 05:02:51 [topk_topp_sampler.py:58] Using FlashInfer for top-p & top-k sampling.
+(EngineCore_DP0 pid=1648) INFO 12-14 05:02:51 [cuda.py:319] Using Triton backend on V1 engine.
+(APIServer pid=1621) WARNING 12-14 05:03:09 [__init__.py:1695] Default sampling parameters have been overridden by the model's Hugging Face generation config recommended from the model creator. If this is not intended, please relaunch vLLM instance with `--generation-config vllm`.
+(APIServer pid=1621) INFO 12-14 05:03:09 [serving_responses.py:130] Using default chat sampling params from model: {'repetition_penalty': 1.1, 'temperature': 0.7, 'top_k': 20, 'top_p': 0.8}
+(APIServer pid=1621) INFO 12-14 05:03:09 [serving_chat.py:137] Using default chat sampling params from model: {'repetition_penalty': 1.1, 'temperature': 0.7, 'top_k': 20, 'top_p': 0.8}
+(APIServer pid=1621) INFO 12-14 05:03:09 [serving_completion.py:76] Using default completion sampling params from model: {'repetition_penalty': 1.1, 'temperature': 0.7, 'top_k': 20, 'top_p': 0.8}
+== vllm-fp16-r1-server.log
+(APIServer pid=1002) INFO 12-14 04:59:55 [utils.py:328] non-default args: {'model_tag': 'Qwen/Qwen2.5-0.5B-Instruct', 'enable_prompt_tokens_details': True, 'model': 'Qwen/Qwen2.5-0.5B-Instruct', 'dtype': 'half', 'max_model_len': 8192, 'served_model_name': ['qwen'], 'gpu_memory_utilization': 0.85, 'max_num_seqs': 16}
+(EngineCore_DP0 pid=1027) INFO 12-14 05:00:13 [core.py:76] Initializing a V1 LLM engine (v0.10.2) with config: model='Qwen/Qwen2.5-0.5B-Instruct', speculative_config=None, tokenizer='Qwen/Qwen2.5-0.5B-Instruct', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.float16, max_seq_len=8192, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, disable_custom_all_reduce=False, quantization=None, enforce_eager=False, kv_cache_dtype=auto, device_config=cuda, decoding_conf
+(EngineCore_DP0 pid=1027) INFO 12-14 05:00:15 [topk_topp_sampler.py:58] Using FlashInfer for top-p & top-k sampling.
+(EngineCore_DP0 pid=1027) INFO 12-14 05:00:16 [cuda.py:319] Using Triton backend on V1 engine.
+(APIServer pid=1002) WARNING 12-14 05:00:51 [__init__.py:1695] Default sampling parameters have been overridden by the model's Hugging Face generation config recommended from the model creator. If this is not intended, please relaunch vLLM instance with `--generation-config vllm`.
+(APIServer pid=1002) INFO 12-14 05:00:51 [serving_responses.py:130] Using default chat sampling params from model: {'repetition_penalty': 1.1, 'temperature': 0.7, 'top_k': 20, 'top_p': 0.8}
+(APIServer pid=1002) INFO 12-14 05:00:51 [serving_chat.py:137] Using default chat sampling params from model: {'repetition_penalty': 1.1, 'temperature': 0.7, 'top_k': 20, 'top_p': 0.8}
+(APIServer pid=1002) INFO 12-14 05:00:51 [serving_completion.py:76] Using default completion sampling params from model: {'repetition_penalty': 1.1, 'temperature': 0.7, 'top_k': 20, 'top_p': 0.8}

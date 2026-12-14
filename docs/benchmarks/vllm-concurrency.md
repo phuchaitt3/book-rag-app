@@ -407,6 +407,33 @@ Cells typed into one interactive Kaggle T4 session of the probe notebook, not a 
 - `FLASHINFER_EXTRA_LDFLAGS` did not reach the link command in the same session, although `jit/cpp_ext.py` reads it. Why is not established.
 <!-- numcheck: ok: a start-up check of 16 requests, not a result -->
 
+### Smoke evidence (run 6, 2026-12-14; 8 prompts, not a result)
+
+Commit `8b316df` (note 10, FlashInfer 0.5.3), Kaggle T4 (15 GB), manual interactive run (tag `smoke6`), one round at 4 in flight plus the decision-cell rerun. Raw files: `experiments/serving/results/fair-smoke6-*` (n = 8 prompts per arm; `fair-smoke6-server-lines.txt` holds the server-log lines the checks rest on).
+
+| Check | vllm-awq | vllm-fp16 | ollama-q4km | ollama-fp16 |
+|---|---|---|---|---|
+| 1. Engine and attention (server log) | V1, Triton | V1, Triton | llama.cpp, flash attention | llama.cpp, flash attention |
+| 2. Failed requests (of 8, per run) | 0 | 0 | 0 | 0 |
+| 3. Prompt tokens, sum of 8 requests (runs 1 / 2) | 25,856 / 25,863 | 25,856 | 25,856 / 25,863 | 25,856 |
+| 4. Same prompt twice, cached tokens the second time (of 2,873) | 2,864 | 2,864 | 2,872 | 2,872 |
+| 4. Unique first line, cached tokens (limit: 203 + 16) | 192 | 192 | 201 | 201 |
+| 5. Probe text differs at penalty 1.0 and 1.8 | yes | yes | yes | yes |
+| 6. Penalty, temperature, top_p, top_k in force (server log) | 1.1, 0.7, 0.8, 20 (model's file) | 1.1, 0.7, 0.8, 20 (model's file) | 1.1, 0.7, 0.8, 20 (request) | 1.1, 0.7, 0.8, 20 (request) |
+| 6. Decision-cell rerun completed | yes | not run | yes | not run |
+| 7. Top-p and top-k sampling (server log) | FlashInfer | FlashInfer | not asked | not asked |
+| Cached tokens per counted request (runs 1 / 2) | 192 / 192 | 192 | 201 / 0 | 201 |
+| Output tokens, sum of 8 requests (runs 1 / 2) | 243 / 691 | 653 | 169 / 302 | 189 |
+| Wall time, seconds (runs 1 / 2) | 219 / 80 | 92 | 145 / 21 | 43 |
+
+Wall time is from the end of the previous arm (the first from the end of installation, 04:53:40 UTC) to the end of the arm's benchmark, so it holds server start and, for Ollama, the model download; 600 s in all.
+
+**The smoke passes all seven criteria**, and `env.txt` shows `flashinfer` 0.5.3. `fair_report.py` marks no pair invalid. This is the first run of the committed kernel with FlashInfer on a GPU.
+
+- **The first vLLM server of a session starts slower.** From its argument line to its sampling-parameter lines the first `vllm-awq` server took 173 s, against 63 s in run 4. The likely cause is FlashInfer compiling its sampling kernel on first use; the log does not time that step. The later vLLM servers of the same session did not show it.
+- **Ollama's reuse of the shared system prompt still depends on what ran before** (201 tokens per request in run 1, after the probe; 0 in run 2), as in run 4.
+<!-- numcheck: ok: smoke checks of 8 prompts, named as such, not a result -->
+
 ### Smoke pass criteria (rewritten 2026-12-13; the 2026-12-01 text named XFormers)
 
 The smoke run (`fair-smoke`, 8 prompts, 4 in flight) passes when, for all four arms (`vllm-awq` included):
@@ -419,5 +446,5 @@ The smoke run (`fair-smoke`, 8 prompts, 4 in flight) passes when, for all four a
 6. the vLLM log shows the sampling values taken from the model (note 7), and the rerun of the decision cell (a restarted server, alternating order) completed;
 7. the vLLM log shows FlashInfer doing the top-p and top-k sampling (note 10).
 
-Until a smoke run passes, no full run is made and there is no result. History: runs 1 and 2 failed on the T4 (see the notes above); run 3, the first with the Triton backend, failed criterion 5 for Ollama; run 4, after note 7, passed criteria 1 to 6 (evidence above). Run 5 tried FlashInfer under a seventh criterion and failed; note 9 removed both. Note 10 brought FlashInfer and criterion 7 back with another version, so run 4 no longer stands for the full run: smoke run 6 must pass criteria 1 to 7.
+Until a smoke run passes, no full run is made and there is no result. History: runs 1 and 2 failed on the T4 (see the notes above); run 3, the first with the Triton backend, failed criterion 5 for Ollama; run 4, after note 7, passed criteria 1 to 6 (evidence above). Run 5 tried FlashInfer under a seventh criterion and failed; note 9 removed both. Note 10 brought FlashInfer and criterion 7 back with another version, so run 4 no longer stands for the full run: smoke run 6 must pass criteria 1 to 7. Run 6 passed all seven (evidence above); the full run still waits for the user's yes.
 <!-- numcheck: ok: pass criteria, not measured figures -->
