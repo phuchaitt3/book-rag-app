@@ -13,6 +13,8 @@ import base64, hashlib, io, json, os, pathlib, re, shutil, signal, subprocess, s
 BUNDLE = "__BUNDLE__"
 MODE = "__MODE__"
 VLLM_VERSION = "0.10.2"
+# Not the 0.3.0 of the vLLM extra, whose sampling kernel fails to launch on a T4 (note 10).
+FLASHINFER_VERSION = "0.5.3"
 # Same version as the #245 runs; the checksum is the release asset's digest.
 OLLAMA_URL = "https://github.com/ollama/ollama/releases/download/v0.40.13/ollama-linux-amd64.tar.zst"
 OLLAMA_SHA256 = "c9490e0f520be21271d969e6703f012268b1d39f8b70dd58854e5bfef7a75bb6"
@@ -43,6 +45,9 @@ ENV = {**os.environ, "CUDA_VISIBLE_DEVICES": "0"}
 # memory with the AWQ weights and compiled while serving (smoke run 1, #339); its XFormers backend
 # has no kernel for V1's paged attention on a T4 and failed every request (smoke run 2).
 ENV["VLLM_ATTENTION_BACKEND"] = "TRITON_ATTN_VLLM_V1"
+# FlashInfer compiles its sampling kernel on first use and links it with -lcuda. The Kaggle image
+# keeps libcuda.so only in the driver's folder, which the linker does not search (note 10).
+ENV["LIBRARY_PATH"] = ":".join(filter(None, ["/usr/local/nvidia/lib64", ENV.get("LIBRARY_PATH")]))
 
 
 def sh(cmd, **kw):
@@ -133,10 +138,10 @@ def run_bench(label, base_url, model, rnd, info, levels, kind):
 def setup_vllm():
     sh("pip install -q uv", check=True)
     # transformers 5 removed a tokenizer attribute that vLLM 0.10.2 reads at start-up.
-    # No flashinfer extra: its top-p kernel stops the engine on a T4 (note 9).
     # One line: a continuation line that starts with "%" reads as an IPython magic in a notebook.
-    sh(f"uv venv --clear /tmp/v && uv pip install -q --python /tmp/v/bin/python vllm=={VLLM_VERSION} 'transformers>=4.55.2,<5'", check=True)
-    return out("/tmp/v/bin/python -c 'import vllm,torch;print(vllm.__version__,torch.__version__)' 2>/dev/null")
+    sh(f"uv venv --clear /tmp/v && uv pip install -q --python /tmp/v/bin/python vllm=={VLLM_VERSION} flashinfer-python=={FLASHINFER_VERSION} 'transformers>=4.55.2,<5'", check=True)
+    return out("/tmp/v/bin/python -c 'import vllm,torch,importlib.metadata as m;"
+               "print(vllm.__version__,torch.__version__,m.version(\"flashinfer-python\"))' 2>/dev/null")
 
 
 def setup_ollama():
@@ -194,7 +199,7 @@ def serve(arm, rnd, versions, levels=LEVELS):
                  "--max-num-seqs 16 --enable-prompt-tokens-details").strip()
         cmd = f"/tmp/v/bin/vllm serve {model} {flags} --port {port} --served-model-name {name}"
         env = ENV
-        ready, info = "/v1/models", f"vLLM {versions['vllm']}; {model}; {flags}"
+        ready, info = "/v1/models", f"vLLM,torch,flashinfer {versions['vllm']}; {model}; {flags}"
     else:
         port, name = 11434, model
         env = {**ENV, "OLLAMA_HOST": f"127.0.0.1:{port}", "OLLAMA_NUM_PARALLEL": "16",
@@ -238,7 +243,7 @@ for key, fn in (("vllm", setup_vllm), ("ollama", setup_ollama)):
     versions[key] = fn()
 (R / "env.txt").write_text(
     out("nvidia-smi; python --version; df -h /kaggle/working | tail -1")
-    + f"\nvllm,torch {versions['vllm']}\n{versions['ollama']}\nmode {MODE}\nrepo commit __COMMIT__\n"
+    + f"\nvllm,torch,flashinfer {versions['vllm']}\n{versions['ollama']}\nmode {MODE}\nrepo commit __COMMIT__\n"
 )
 
 

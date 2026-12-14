@@ -291,6 +291,7 @@ One model size, one GPU class (T4, which gives vLLM neither bf16 nor FlashAttent
 - **Note 9, 2026-12-13, after smoke run 5, before any full run: FlashInfer is out again** (replaces note 8 and criterion 7). With it, both vLLM arms stopped at start-up on the T4 (smoke evidence, run 5). The kernel installs `vllm==0.10.2` as for smoke run 4. **Limit:** vLLM samples through its PyTorch path, not FlashInfer. This can only cost vLLM speed or change nothing, so it works against vLLM in the deciding question; its size is not measured. The official vLLM image ships FlashInfer; whether it fails the same way on a T4 is not tested. The kernel also differs from run 4's in one setup flag (`uv venv --clear`, so it can be rerun in one session).
 - **2026-12-13, hold on the full run** (the user's decision): no full run until the FlashInfer question is worked out, so that a result against vLLM does not have to be rerun for lack of it. Note 9 is the fallback, not yet accepted for the full run. The full-run kernel pushed for note 9 (`book-rag-fair-serving`, version 1) was not run on a GPU.
 - **2026-12-14, the hold ends: note 9 stands** (the user's rule, set before probe run 3: if it fails for any reason, no more probes, no FlashInfer, no patch to vLLM). Run 3 failed (see the probe section). The full run uses vLLM's PyTorch sampling path, stated as the limit of note 9. It still waits for the user's yes.
+- **Note 10, 2026-12-14, before any full run: FlashInfer is back** (the user's decision to debug in one interactive session, which ends the rule of the entry above; replaces note 9). The kernel installs `vllm==0.10.2` with `flashinfer-python==0.5.3` and puts `/usr/local/nvidia/lib64` in `LIBRARY_PATH` for the servers. The smoke pass criteria gain criterion 7 again. **Limits:** 0.5.3 is newer than the official vLLM 0.10.2 image's FlashInfer (0.3.0, whose sampling kernel fails to launch on a T4: [issue 1697](https://github.com/flashinfer-ai/flashinfer/issues/1697), fixed by [PR 1727](https://github.com/flashinfer-ai/flashinfer/pull/1727)), and the link needs a workaround for the Kaggle image. So the vLLM arms are not the official image as shipped. Smoke run 4 used the PyTorch path, so a new smoke run comes before the full run.
 <!-- numcheck: ok: design settings and thresholds fixed before the run, not measured figures -->
 
 ### Smoke evidence (run 1, 2026-12-01; 8 prompts, not a result)
@@ -397,6 +398,15 @@ Commit `8a7e2af` (note 8, FlashInfer installed), Kaggle T4 (15 GB), manual inter
   This is the sampling call alone. Its share of an engine step was not measured.
 <!-- numcheck: ok: a probe of one function on random input, not a result -->
 
+### FlashInfer debugging session (2026-12-14; a start-up check, not a result)
+
+Cells typed into one interactive Kaggle T4 session of the probe notebook, not a committed kernel. The cells and their output: `experiments/serving/results/flashinfer-debug-cells.txt`.
+
+- With `LIBRARY_PATH=/usr/local/nvidia/lib64` and an empty FlashInfer cache, 0.5.3 compiled, linked and ran its top-k and top-p sampling on the T4 (batch 16).
+- `vllm serve` started with both models, logged `Using FlashInfer for top-p & top-k sampling` and answered 16 of 16 requests sent at once.
+- `FLASHINFER_EXTRA_LDFLAGS` did not reach the link command in the same session, although `jit/cpp_ext.py` reads it. Why is not established.
+<!-- numcheck: ok: a start-up check of 16 requests, not a result -->
+
 ### Smoke pass criteria (rewritten 2026-12-13; the 2026-12-01 text named XFormers)
 
 The smoke run (`fair-smoke`, 8 prompts, 4 in flight) passes when, for all four arms (`vllm-awq` included):
@@ -406,7 +416,8 @@ The smoke run (`fair-smoke`, 8 prompts, 4 in flight) passes when, for all four a
 3. equal prompt tokens in the two arms of each pair;
 4. in the probe, the same prompt twice is almost fully cached the second time, and a unique-line request caches no more than the system-prompt prefix plus one block;
 5. the probe shows each server honours the penalty field (different text at 1.0 and 1.8);
-6. the vLLM log shows the sampling values taken from the model (note 7), and the rerun of the decision cell (a restarted server, alternating order) completed.
+6. the vLLM log shows the sampling values taken from the model (note 7), and the rerun of the decision cell (a restarted server, alternating order) completed;
+7. the vLLM log shows FlashInfer doing the top-p and top-k sampling (note 10).
 
-Until a smoke run passes, no full run is made and there is no result. History: runs 1 and 2 failed on the T4 (see the notes above); run 3, the first with the Triton backend, failed criterion 5 for Ollama; run 4, after note 7, passed criteria 1 to 6 (evidence above). Run 5 tried FlashInfer under a seventh criterion and failed; note 9 removed both, so run 4 is the passing smoke run for the full run.
+Until a smoke run passes, no full run is made and there is no result. History: runs 1 and 2 failed on the T4 (see the notes above); run 3, the first with the Triton backend, failed criterion 5 for Ollama; run 4, after note 7, passed criteria 1 to 6 (evidence above). Run 5 tried FlashInfer under a seventh criterion and failed; note 9 removed both. Note 10 brought FlashInfer and criterion 7 back with another version, so run 4 no longer stands for the full run: smoke run 6 must pass criteria 1 to 7.
 <!-- numcheck: ok: pass criteria, not measured figures -->
