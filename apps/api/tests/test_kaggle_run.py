@@ -51,9 +51,28 @@ def test_limit_keeps_the_first_prompts(tmp_path: Path) -> None:
 
 
 def test_kernel_runs_only_a_checksummed_ollama() -> None:
-    template = kaggle_run.KERNELS["serving"]["template"].read_text(encoding="utf-8")
-    assert "install.sh" not in template and "| sh" not in template
-    assert "OLLAMA_SHA256" in template and "does not match the pin" in template
+    for name in ("serving", "fair"):
+        template = kaggle_run.KERNELS[name]["template"].read_text(encoding="utf-8")
+        assert "install.sh" not in template and "| sh" not in template
+        assert "OLLAMA_SHA256" in template and "does not match the pin" in template
+
+
+def test_fair_kernels_build_valid_python(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(kaggle_run, "BUILD", tmp_path / "build")
+    for name, mode in (("fair-smoke", "smoke"), ("fair", "full")):
+        script = (kaggle_run.build(name, None, "someone") / "script.py").read_text()
+        assert f'MODE = "{mode}"' in script
+        compile(script, "script.py", "exec")
+
+
+def test_flashinfer_probe_and_its_helper_are_valid_python(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(kaggle_run, "BUILD", tmp_path / "build")
+    out = kaggle_run.build("flashinfer-probe", None, "someone")
+    script = (out / "script.py").read_text(encoding="utf-8")
+    compile(script, "script.py", "exec")
+    # The helper is a string in the kernel, so compiling the kernel does not check it.
+    helper = script.split("UNIT = r'''", 1)[1].split("'''", 1)[0]
+    compile(helper, "unit.py", "exec")
 
 
 def _done(stdout: str = "", code: int = 0) -> subprocess.CompletedProcess[str]:

@@ -1,0 +1,12 @@
+== vllm-awq-r1
+(EngineCore_DP0 pid=283) INFO 12-12 19:35:42 [core.py:76] Initializing a V1 LLM engine (v0.10.2) with config: model='Qwen/Qwen2.5-0.5B-Instruct-AWQ', speculative_config=None, tokenizer='Qwen/Qwen2.5-0.5B-Instruct-AWQ', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.float16, max_seq_len=8192, download_dir=None, load_forma
+(EngineCore_DP0 pid=283) INFO 12-12 19:35:49 [topk_topp_sampler.py:58] Using FlashInfer for top-p & top-k sampling.
+(EngineCore_DP0 pid=283) ERROR 12-12 19:37:45 [core.py:718] EngineCore failed to start.
+(EngineCore_DP0 pid=283) ERROR 12-12 19:37:45 [core.py:718] RuntimeError: TopPSamplingFromProbs failed with error code too many resources requested for launch
+(EngineCore_DP0 pid=283) RuntimeError: TopPSamplingFromProbs failed with error code too many resources requested for launch
+== vllm-fp16-r1
+(EngineCore_DP0 pid=877) INFO 12-12 19:40:28 [core.py:76] Initializing a V1 LLM engine (v0.10.2) with config: model='Qwen/Qwen2.5-0.5B-Instruct', speculative_config=None, tokenizer='Qwen/Qwen2.5-0.5B-Instruct', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.float16, max_seq_len=8192, download_dir=None, load_format=auto, 
+(EngineCore_DP0 pid=877) INFO 12-12 19:40:30 [topk_topp_sampler.py:58] Using FlashInfer for top-p & top-k sampling.
+(EngineCore_DP0 pid=877) ERROR 12-12 19:41:00 [core.py:718] EngineCore failed to start.
+(EngineCore_DP0 pid=877) ERROR 12-12 19:41:00 [core.py:718] RuntimeError: TopPSamplingFromProbs failed with error code too many resources requested for launch
+(EngineCore_DP0 pid=877) RuntimeError: TopPSamplingFromProbs failed with error code too many resources requested for launch

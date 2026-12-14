@@ -1,0 +1,28 @@
+Interactive cells on a Kaggle T4 (GPU T4 x2), 2026-12-14, in one session of the flashinfer-probe
+notebook. Typed and run by the user; the output is pasted back as given.
+
+--- find / -name 'libcuda.so*' (the driver's folder; two Julia copies and cuda-13.0/compat also listed)
+/usr/local/nvidia/lib64/libcuda.so.580.178.04
+/usr/local/nvidia/lib64/libcuda.so
+/usr/local/nvidia/lib64/libcuda.so.1
+
+--- install
+uv venv --clear /tmp/vf && uv pip install --python /tmp/vf/bin/python vllm==0.10.2 flashinfer-python==0.5.3 'transformers>=4.55.2,<5'
+
+--- t.py: flashinfer.sampling.top_k_top_p_sampling_from_logits on randn(16, 151936), top_k 20, top_p 0.8
+FLASHINFER_EXTRA_LDFLAGS=-L/usr/local/nvidia/lib64: fails, "/usr/bin/ld: cannot find -lcuda";
+the link command holds no such -L flag.
+rm -rf /root/.cache/flashinfer; LIBRARY_PATH=/usr/local/nvidia/lib64:
+OK torch.Size([16])
+
+--- vllm serve with the fair kernel's flags, LIBRARY_PATH as above, VLLM_ATTENTION_BACKEND=TRITON_ATTN_VLLM_V1,
+--- 16 chat requests at once (max_tokens 64, temperature 0.7, top_p 0.8, top_k 20); HTTP codes,
+--- the sampler line, then GPU memory after the server is stopped
+=== Qwen/Qwen2.5-0.5B-Instruct-AWQ --quantization awq
+200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200
+Using FlashInfer for top-p & top-k sampling.
+0 MiB
+=== Qwen/Qwen2.5-0.5B-Instruct
+200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200
+Using FlashInfer for top-p & top-k sampling.
+0 MiB

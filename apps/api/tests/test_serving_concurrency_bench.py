@@ -2,9 +2,14 @@ import importlib.util
 import json
 import sys
 import threading
+from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from types import ModuleType
+
+from book_rag.providers.base import Message
+from book_rag.providers.ollama import OllamaLLM
+from book_rag.providers.openai_compat import OpenAICompatLLM
 
 SERVING = Path(__file__).resolve().parents[3] / "experiments" / "serving"
 
@@ -110,3 +115,84 @@ def test_send_records_http_error() -> None:
     finally:
         server.shutdown()
     assert rec["error"] and "HTTPError" in rec["error_message"]
+
+
+def test_send_adds_the_sampling_fields_to_the_body(tmp_path: Path) -> None:
+    out = tmp_path / "captured.jsonl"
+    server = HTTPServer(("127.0.0.1", 0), stub.make_handler(out))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        url = f"http://127.0.0.1:{server.server_port}"
+        bench.send(url, "m", [{"role": "user", "content": "hi"}], 8, {"repetition_penalty": 1.0})
+    finally:
+        server.shutdown()
+    body = json.loads(out.read_text().splitlines()[0])
+    assert body["temperature"] == 0 and body["max_tokens"] == 8
+    assert body["repetition_penalty"] == 1.0
+
+
+def test_warm_up_sends_one_request_per_slot_each_with_its_own_line(tmp_path: Path) -> None:
+    out = tmp_path / "captured.jsonl"
+    server = HTTPServer(("127.0.0.1", 0), stub.make_handler(out))
+    # the stub handles one request at a time, which is enough to count the requests
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    prompts = [{"messages": [{"role": "system", "content": "S"}, {"role": "user", "content": "q"}]}]
+    try:
+        url = f"http://127.0.0.1:{server.server_port}"
+        bench.warm_up(url, "m", prompts, 3, 8, nonce="n", sampling={"top_p": 1.0})
+    finally:
+        server.shutdown()
+    bodies = [json.loads(x) for x in out.read_text().splitlines()]
+    assert len(bodies) == 3 and all(b["top_p"] == 1.0 for b in bodies)
+    firsts = {b["messages"][1]["content"].splitlines()[0] for b in bodies}
+    assert len(firsts) == 3 and all(b["messages"][0]["content"] == "S" for b in bodies)
+
+
+_MESSAGES = [Message("system", "S"), Message("user", "q")]
+_DICTS = [{"role": m.role, "content": m.content} for m in _MESSAGES]
+
+
+async def test_the_ollama_body_is_what_the_app_adapter_posts() -> None:
+    posted: list[tuple[str, dict]] = []
+
+    def post(url: str, payload: dict) -> Iterator[dict]:
+        posted.append((url, payload))
+        return iter([])
+
+    _ = [piece async for piece in OllamaLLM("m", "http://x", post=post).stream(_MESSAGES)]
+    body = bench.request_body(
+        "ollama", "m", _DICTS, bench.APP_MAX_TOKENS, bench.APP_SAMPLING["ollama"]
+    )
+    assert posted == [("http://x" + bench.PATHS["ollama"], body)]
+
+
+async def test_the_openai_body_is_what_the_app_adapter_posts_plus_the_usage_option() -> None:
+    posted: list[tuple[str, dict]] = []
+
+    def post(url: str, payload: dict, headers: dict) -> Iterator[bytes]:
+        posted.append((url, payload))
+        return iter([])
+
+    _ = [piece async for piece in OpenAICompatLLM("m", "http://x", post=post).stream(_MESSAGES)]
+    body = bench.request_body(
+        "openai", "m", _DICTS, bench.APP_MAX_TOKENS, bench.APP_SAMPLING["openai"]
+    )
+    assert body.pop("stream_options") == {"include_usage": True}
+    assert posted == [("http://x" + bench.PATHS["openai"], body)]
+
+
+def test_parse_ollama_stream_reads_counts_from_the_done_line() -> None:
+    lines = [
+        (1.0, b'{"message": {"content": "a"}, "done": false}\n'),
+        (2.0, b'{"message": {"content": "b"}, "done": false}\n'),
+        (
+            3.0,
+            b'{"message": {"content": ""}, "done": true, "done_reason": "stop", "eval_count": 5,'
+            b' "prompt_eval_count": 40, "prompt_eval_cached_count": 32}\n',
+        ),
+    ]
+    rec = bench.parse_ollama_stream(lines, 0.0, keep_text=True)
+    assert (rec["t_first_token"], rec["t_total"], rec["output_tokens"]) == (1.0, 3.0, 5)
+    assert (rec["prompt_tokens"], rec["cached_tokens"], rec["finish_reason"]) == (40, 32, "stop")
+    assert (rec["text"], rec["decode_tps"], rec["error"]) == ("ab", 2.0, False)
+    assert bench.parse_ollama_stream(lines[:2], 0.0)["error"] is True
