@@ -290,6 +290,7 @@ One model size, one GPU class (T4, which gives vLLM neither bf16 nor FlashAttent
 - **Note 8, 2026-12-13, after smoke run 4, before any full run: vLLM gets FlashInfer** (the user's decision). The kernel installs `vllm[flashinfer]==0.10.2` instead of `vllm==0.10.2`. Why: the official vLLM Docker image ships FlashInfer and a plain `pip install` does not, and sampling is on since note 7, so smoke runs 3 and 4 measured a slower sampling path (PyTorch) than a normal deployment uses. The log of run 4 says so. The smoke pass criteria gain criterion 7.
 - **Note 9, 2026-12-13, after smoke run 5, before any full run: FlashInfer is out again** (replaces note 8 and criterion 7). With it, both vLLM arms stopped at start-up on the T4 (smoke evidence, run 5). The kernel installs `vllm==0.10.2` as for smoke run 4. **Limit:** vLLM samples through its PyTorch path, not FlashInfer. This can only cost vLLM speed or change nothing, so it works against vLLM in the deciding question; its size is not measured. The official vLLM image ships FlashInfer; whether it fails the same way on a T4 is not tested. The kernel also differs from run 4's in one setup flag (`uv venv --clear`, so it can be rerun in one session).
 - **2026-12-13, hold on the full run** (the user's decision): no full run until the FlashInfer question is worked out, so that a result against vLLM does not have to be rerun for lack of it. Note 9 is the fallback, not yet accepted for the full run. The full-run kernel pushed for note 9 (`book-rag-fair-serving`, version 1) was not run on a GPU.
+- **2026-12-14, the hold ends: note 9 stands** (the user's rule, set before probe run 3: if it fails for any reason, no more probes, no FlashInfer, no patch to vLLM). Run 3 failed (see the probe section). The full run uses vLLM's PyTorch sampling path, stated as the limit of note 9. It still waits for the user's yes.
 <!-- numcheck: ok: design settings and thresholds fixed before the run, not measured figures -->
 
 ### Smoke evidence (run 1, 2026-12-01; 8 prompts, not a result)
@@ -371,9 +372,9 @@ Commit `8a7e2af` (note 8, FlashInfer installed), Kaggle T4 (15 GB), manual inter
 **The smoke fails.** FlashInfer installed and vLLM chose it, then its top-p kernel stopped both vLLM engines at start-up, in vLLM's warm-up sampling pass: `TopPSamplingFromProbs failed with error code too many resources requested for launch`. No search result reported this error for a T4 (searched 2026-12-13); the cause is not established.
 <!-- numcheck: ok: a smoke run of 8 prompts, named as such, not a result -->
 
-### FlashInfer probe (runs 1 and 2; one function and a server start, not a result)
+### FlashInfer probe (runs 1 to 3; one function and a server start, not a result)
 
-`flashinfer-probe` kernel, Kaggle T4, manual interactive runs. It calls vLLM 0.10.2's own sampling function on random logits (vocabulary 151936, batch 1, 4 and 16), then starts `vllm serve` with the fair kernel's flags. Raw files: `experiments/serving/results/flashinfer-probe1-*` and `flashinfer-probe2-*`.
+`flashinfer-probe` kernel, Kaggle T4, manual interactive runs. It calls vLLM 0.10.2's own sampling function on random logits (vocabulary 151936, batch 1, 4 and 16), then starts `vllm serve` with the fair kernel's flags. Raw files: `experiments/serving/results/flashinfer-probe1-*`, `flashinfer-probe2-*` and `flashinfer-probe3-*`.
 
 | Run | FlashInfer | Install | Sampling call | `vllm serve`, both models |
 |---|---|---|---|---|
@@ -381,14 +382,17 @@ Commit `8a7e2af` (note 8, FlashInfer installed), Kaggle T4 (15 GB), manual inter
 | 1 | 0.4.0 | **no** | not run | not run |
 | 2, 2026-12-14, commit `d3d22dc` | 0.3.0 (the control again) | yes | fails as in run 1 | not run |
 | 2 | 0.5.3 | yes | **fails at the link step**: `cannot find -lcuda` | does not start, same error |
+| 3, 2026-12-14, commit `3ee3de0` | 0.5.3, link fix meant but **not applied** | yes | fails as in run 2 | does not start, same error |
 
 - **0.4.0 cannot be installed.** It requires `apache-tvm-ffi==0.1.0b15`, which has no files on PyPI (resolve-only run on the laptop, so this line is not from the Kaggle logs).
-- **0.5.3 did not reach the launch**, so whether it fixes the launch error on a T4 is still not known. It compiles its sampling kernel on first use and links it with `-lcuda`, adding `-L$CUDA_HOME/lib64/stubs`; the linker found no `libcuda.so` on this image. 0.3.0 built on the same image. Hypothesis, untested: the image has no CUDA stub libraries, and pointing `FLASHINFER_EXTRA_LDFLAGS` at a folder with a `libcuda.so` link to the driver's library is enough.
-- **Cost of vLLM's PyTorch sampling path** (run 2; the same direct call, top-k 20 and top-p 0.8, median of 200 calls after 20 warm-up):
+- **0.5.3 did not reach the launch**, so whether it fixes the launch error on a T4 is still not known. It compiles its sampling kernel on first use and links it with `-lcuda`, adding `-L$CUDA_HOME/lib64/stubs`; the linker found no `libcuda.so` on this image. 0.3.0 built on the same image. Hypothesis, still untested: the image has no CUDA stub libraries, and pointing `FLASHINFER_EXTRA_LDFLAGS` at a folder with a `libcuda.so` link to the driver's library is enough.
+- **Run 3 did not test that hypothesis.** The probe looked for the driver's `libcuda.so.1` only in `ldconfig -p`, which lists `libcudart` and no `libcuda` on this image, so it made no link and set no `FLASHINFER_EXTRA_LDFLAGS`. The stubs folder `/usr/local/cuda/lib64/stubs` is empty. The probe did not search other folders for the driver's library.
+- **Cost of vLLM's PyTorch sampling path** (runs 2 and 3; the same direct call, top-k 20 and top-p 0.8, median of 200 calls after 20 warm-up):
 
 | Batch | 1 | 4 | 16 |
 |---|---|---|---|
-| Median, ms per call | 0.878 | 1.743 | 3.826 |
+| Median, ms per call (run 2) | 0.878 | 1.743 | 3.826 |
+| Median, ms per call (run 3) | 0.820 | 1.601 | 3.748 |
 
   This is the sampling call alone. Its share of an engine step was not measured.
 <!-- numcheck: ok: a probe of one function on random input, not a result -->
