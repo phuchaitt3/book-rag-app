@@ -1,0 +1,306 @@
+{
+  "control": {
+    "versions": {
+      "torch": "2.8.0",
+      "vllm": "0.10.2",
+      "flashinfer-python": "0.3.0"
+    },
+    "gpu": "Tesla T4",
+    "compute_capability": [
+      7,
+      5
+    ],
+    "calls": [
+      {
+        "case": "top-k and top-p",
+        "batch": 1,
+        "ok": false,
+        "error": "RuntimeError: TopPSamplingFromProbs failed with error code too many resources requested for launch"
+      },
+      {
+        "case": "top-k and top-p",
+        "batch": 4,
+        "ok": false,
+        "error": "RuntimeError: TopPSamplingFromProbs failed with error code too many resources requested for launch"
+      },
+      {
+        "case": "top-k and top-p",
+        "batch": 16,
+        "ok": false,
+        "error": "RuntimeError: TopPSamplingFromProbs failed with error code too many resources requested for launch"
+      }
+    ],
+    "timing": [],
+    "sampler_forward": "forward_cuda",
+    "exit_code": 0,
+    "log_lines": [
+      "Error in sitecustomize; set PYTHONVERBOSE for traceback:",
+      "ModuleNotFoundError: No module named 'wrapt'",
+      "INFO 12-14 03:56:12 [topk_topp_sampler.py:58] Using FlashInfer for top-p & top-k sampling.",
+      "Traceback (most recent call last):",
+      "    return flashinfer_sample(logits.contiguous(), k, p, generators), None",
+      "  File \"/tmp/v/lib/python3.13/site-packages/vllm/v1/sample/ops/topk_topp_sampler.py\", line 251, in flashinfer_sample",
+      "    next_token_ids = flashinfer.sampling.top_k_top_p_sampling_from_logits(",
+      "  File \"/tmp/v/lib/python3.13/site-packages/flashinfer/sampling.py\", line 982, in top_k_top_p_sampling_from_logits",
+      "  File \"/tmp/v/lib/python3.13/site-packages/flashinfer/sampling.py\", line 722, in top_p_sampling_from_probs",
+      "RuntimeError: TopPSamplingFromProbs failed with error code too many resources requested for launch",
+      "{'case': 'top-k and top-p', 'batch': 1, 'ok': False, 'error': 'RuntimeError: TopPSamplingFromProbs failed with error code too many resources requested for launch'}"
+    ]
+  },
+  "seconds": {
+    "control": 206,
+    "fix": 107,
+    "serve-awq": 83,
+    "serve-fp16": 63
+  },
+  "fix": {
+    "versions": {
+      "torch": "2.8.0",
+      "vllm": "0.10.2",
+      "flashinfer-python": "0.5.3"
+    },
+    "gpu": "Tesla T4",
+    "compute_capability": [
+      7,
+      5
+    ],
+    "calls": [
+      {
+        "case": "top-k and top-p",
+        "batch": 1,
+        "ok": false,
+        "error": "RuntimeError: Ninja build failed. Ninja output:\nninja: Entering directory `/root/.cache/flashinfer/0.5.3/75/cached_ops'\n[1/4] /usr/local/cuda/bin/nvcc --generate-dependencies-with-compile --dependency-output sampling/flashinfer_sampling_binding.cuda.o.d -DPy_LIMITED_API=0x03090000 -D_GLIBCXX_USE_CXX11_ABI=1 -isystem /usr/include/python3.13 -isystem /usr/local/cuda/include -isystem /usr/local/cuda/include/cccl -isystem /tmp/vf/lib/python3.13/site-packages/tvm_ffi/include -isystem /tmp/vf/lib/python3.13/site-packages/tvm_ffi/include -isystem /tmp/vf/lib/python3.13/site-packages/flashinfer/data/i"
+      },
+      {
+        "case": "top-k and top-p",
+        "batch": 4,
+        "ok": false,
+        "error": "RuntimeError: Ninja build failed. Ninja output:\nninja: Entering directory `/root/.cache/flashinfer/0.5.3/75/cached_ops'\n[1/1] c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\nFAILED: [code=1] sampling/sampling.so \nc++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\n/usr/bin/ld: cannot find -lcuda: No suc"
+      },
+      {
+        "case": "top-k and top-p",
+        "batch": 16,
+        "ok": false,
+        "error": "RuntimeError: Ninja build failed. Ninja output:\nninja: Entering directory `/root/.cache/flashinfer/0.5.3/75/cached_ops'\n[1/1] c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\nFAILED: [code=1] sampling/sampling.so \nc++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\n/usr/bin/ld: cannot find -lcuda: No suc"
+      },
+      {
+        "case": "top-p only",
+        "batch": 1,
+        "ok": false,
+        "error": "RuntimeError: Ninja build failed. Ninja output:\nninja: Entering directory `/root/.cache/flashinfer/0.5.3/75/cached_ops'\n[1/1] c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\nFAILED: [code=1] sampling/sampling.so \nc++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\n/usr/bin/ld: cannot find -lcuda: No suc"
+      },
+      {
+        "case": "top-p only",
+        "batch": 4,
+        "ok": false,
+        "error": "RuntimeError: Ninja build failed. Ninja output:\nninja: Entering directory `/root/.cache/flashinfer/0.5.3/75/cached_ops'\n[1/1] c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\nFAILED: [code=1] sampling/sampling.so \nc++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\n/usr/bin/ld: cannot find -lcuda: No suc"
+      },
+      {
+        "case": "top-p only",
+        "batch": 16,
+        "ok": false,
+        "error": "RuntimeError: Ninja build failed. Ninja output:\nninja: Entering directory `/root/.cache/flashinfer/0.5.3/75/cached_ops'\n[1/1] c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\nFAILED: [code=1] sampling/sampling.so \nc++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\n/usr/bin/ld: cannot find -lcuda: No suc"
+      },
+      {
+        "case": "top-k only",
+        "batch": 1,
+        "ok": false,
+        "error": "RuntimeError: Ninja build failed. Ninja output:\nninja: Entering directory `/root/.cache/flashinfer/0.5.3/75/cached_ops'\n[1/1] c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\nFAILED: [code=1] sampling/sampling.so \nc++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\n/usr/bin/ld: cannot find -lcuda: No suc"
+      },
+      {
+        "case": "top-k only",
+        "batch": 4,
+        "ok": false,
+        "error": "RuntimeError: Ninja build failed. Ninja output:\nninja: Entering directory `/root/.cache/flashinfer/0.5.3/75/cached_ops'\n[1/1] c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\nFAILED: [code=1] sampling/sampling.so \nc++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\n/usr/bin/ld: cannot find -lcuda: No suc"
+      },
+      {
+        "case": "top-k only",
+        "batch": 16,
+        "ok": false,
+        "error": "RuntimeError: Ninja build failed. Ninja output:\nninja: Entering directory `/root/.cache/flashinfer/0.5.3/75/cached_ops'\n[1/1] c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\nFAILED: [code=1] sampling/sampling.so \nc++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\n/usr/bin/ld: cannot find -lcuda: No suc"
+      }
+    ],
+    "timing": [
+      {
+        "path": "flashinfer",
+        "batch": 1,
+        "error": "Ninja build failed. Ninja output:\nninja: Entering directory `/root/.cache/flashinfer/0.5.3/75/cached_ops'\n[1/1] c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\nFAILED: [code=1] sampling/sampling.so \nc++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\n/usr/bin/ld: cannot find -lcuda: No such file or dire"
+      },
+      {
+        "path": "pytorch",
+        "batch": 1,
+        "calls": 200,
+        "median_ms": 0.878,
+        "p90_ms": 0.932
+      },
+      {
+        "path": "flashinfer",
+        "batch": 4,
+        "error": "Ninja build failed. Ninja output:\nninja: Entering directory `/root/.cache/flashinfer/0.5.3/75/cached_ops'\n[1/1] c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\nFAILED: [code=1] sampling/sampling.so \nc++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\n/usr/bin/ld: cannot find -lcuda: No such file or dire"
+      },
+      {
+        "path": "pytorch",
+        "batch": 4,
+        "calls": 200,
+        "median_ms": 1.743,
+        "p90_ms": 1.751
+      },
+      {
+        "path": "flashinfer",
+        "batch": 16,
+        "error": "Ninja build failed. Ninja output:\nninja: Entering directory `/root/.cache/flashinfer/0.5.3/75/cached_ops'\n[1/1] c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\nFAILED: [code=1] sampling/sampling.so \nc++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\n/usr/bin/ld: cannot find -lcuda: No such file or dire"
+      },
+      {
+        "path": "pytorch",
+        "batch": 16,
+        "calls": 200,
+        "median_ms": 3.826,
+        "p90_ms": 3.837
+      }
+    ],
+    "sampler_forward": "forward_cuda",
+    "exit_code": 0,
+    "log_lines": [
+      "Error in sitecustomize; set PYTHONVERBOSE for traceback:",
+      "ModuleNotFoundError: No module named 'wrapt'",
+      "INFO 12-14 03:58:05 [topk_topp_sampler.py:58] Using FlashInfer for top-p & top-k sampling.",
+      "Traceback (most recent call last):",
+      "  File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/jit/cpp_ext.py\", line 287, in run_ninja",
+      "    raise CalledProcessError(retcode, process.args,",
+      "subprocess.CalledProcessError: Command '['ninja', '-v', '-C', '/root/.cache/flashinfer/0.5.3/75/cached_ops', '-f', '/root/.cache/flashinfer/0.5.3/75/cached_ops/sampling/build.ninja']' returned non-zero exit status 1.",
+      "    return flashinfer_sample(logits.contiguous(), k, p, generators), None",
+      "  File \"/tmp/vf/lib/python3.13/site-packages/vllm/v1/sample/ops/topk_topp_sampler.py\", line 251, in flashinfer_sample",
+      "    next_token_ids = flashinfer.sampling.top_k_top_p_sampling_from_logits(",
+      "  File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/sampling.py\", line 1024, in top_k_top_p_sampling_from_logits",
+      "  File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/sampling.py\", line 1349, in top_k_mask_logits",
+      "  File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/sampling.py\", line 49, in get_sampling_module",
+      "  File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/jit/core.py\", line 309, in build_and_load",
+      "  File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/jit/core.py\", line 295, in build",
+      "    raise RuntimeError(msg) from e",
+      "RuntimeError: Ninja build failed. Ninja output:",
+      "ninja: Entering directory `/root/.cache/flashinfer/0.5.3/75/cached_ops'",
+      "[1/4] /usr/local/cuda/bin/nvcc --generate-dependencies-with-compile --dependency-output sampling/flashinfer_sampling_binding.cuda.o.d -DPy_LIMITED_API=0x03090000 -D_GLIBCXX_USE_CXX11_ABI=1 -isystem /usr/include/python3.13 -isystem /usr/local/cuda/include -isystem /usr/local/cuda/include/cccl -isystem /tmp/vf/lib/python3.13/site-packages/tvm_ffi/include -isystem /tmp/vf/lib/python3.13/site-packages/tvm_ffi/include -isystem /tmp/vf/lib/python3.13/site-packages/flashinfer/data/include -isystem /tmp/vf/lib/python3.13/site-packages/flashinfer/data/csrc -isystem /tmp/vf/lib/python3.13/site-packages/",
+      "[2/4] /usr/local/cuda/bin/nvcc --generate-dependencies-with-compile --dependency-output sampling/renorm.cuda.o.d -DPy_LIMITED_API=0x03090000 -D_GLIBCXX_USE_CXX11_ABI=1 -isystem /usr/include/python3.13 -isystem /usr/local/cuda/include -isystem /usr/local/cuda/include/cccl -isystem /tmp/vf/lib/python3.13/site-packages/tvm_ffi/include -isystem /tmp/vf/lib/python3.13/site-packages/tvm_ffi/include -isystem /tmp/vf/lib/python3.13/site-packages/flashinfer/data/include -isystem /tmp/vf/lib/python3.13/site-packages/flashinfer/data/csrc -isystem /tmp/vf/lib/python3.13/site-packages/flashinfer/data/cutla",
+      "[3/4] /usr/local/cuda/bin/nvcc --generate-dependencies-with-compile --dependency-output sampling/sampling.cuda.o.d -DPy_LIMITED_API=0x03090000 -D_GLIBCXX_USE_CXX11_ABI=1 -isystem /usr/include/python3.13 -isystem /usr/local/cuda/include -isystem /usr/local/cuda/include/cccl -isystem /tmp/vf/lib/python3.13/site-packages/tvm_ffi/include -isystem /tmp/vf/lib/python3.13/site-packages/tvm_ffi/include -isystem /tmp/vf/lib/python3.13/site-packages/flashinfer/data/include -isystem /tmp/vf/lib/python3.13/site-packages/flashinfer/data/csrc -isystem /tmp/vf/lib/python3.13/site-packages/flashinfer/data/cut",
+      "[4/4] c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so",
+      "c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so",
+      "{'case': 'top-k and top-p', 'batch': 1, 'ok': False, 'error': \"RuntimeError: Ninja build failed. Ninja output:\\nninja: Entering directory `/root/.cache/flashinfer/0.5.3/75/cached_ops'\\n[1/4] /usr/local/cuda/bin/nvcc --generate-dependencies-with-compile --dependency-output sampling/flashinfer_sampling_binding.cuda.o.d -DPy_LIMITED_API=0x03090000 -D_GLIBCXX_USE_CXX11_ABI=1 -isystem /usr/include/python3.13 -isystem /usr/local/cuda/include -isystem /usr/local/cuda/include/cccl -isystem /tmp/vf/lib/python3.13/site-packages/tvm_ffi/include -isystem /tmp/vf/lib/python3.13/site-packages/tvm_ffi/includ",
+      "{'case': 'top-k and top-p', 'batch': 4, 'ok': False, 'error': \"RuntimeError: Ninja build failed. Ninja output:\\nninja: Entering directory `/root/.cache/flashinfer/0.5.3/75/cached_ops'\\n[1/1] c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\\nFAILED: [code=1] sampling/sampling.so \\nc++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lc",
+      "    next_token_ids = flashinfer.sampling.top_p_sampling_from_probs(",
+      "  File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/sampling.py\", line 762, in top_p_sampling_from_probs",
+      "{'case': 'top-p only', 'batch': 1, 'ok': False, 'error': \"RuntimeError: Ninja build failed. Ninja output:\\nninja: Entering directory `/root/.cache/flashinfer/0.5.3/75/cached_ops'\\n[1/1] c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\\nFAILED: [code=1] sampling/sampling.so \\nc++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -",
+      "    next_token_ids = flashinfer.sampling.top_k_sampling_from_probs(",
+      "  File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/sampling.py\", line 845, in top_k_sampling_from_probs",
+      "{'case': 'top-k only', 'batch': 1, 'ok': False, 'error': \"RuntimeError: Ninja build failed. Ninja output:\\nninja: Entering directory `/root/.cache/flashinfer/0.5.3/75/cached_ops'\\n[1/1] c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so\\nFAILED: [code=1] sampling/sampling.so \\nc++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -"
+    ]
+  },
+  "serve-awq": {
+    "model": "Qwen/Qwen2.5-0.5B-Instruct-AWQ",
+    "flags": "--quantization awq --dtype half --max-model-len 8192 --gpu-memory-utilization 0.85 --max-num-seqs 16 --enable-prompt-tokens-details",
+    "started": false,
+    "uses_flashinfer": true,
+    "pass": false,
+    "log_lines": [
+      "Error in sitecustomize; set PYTHONVERBOSE for traceback:",
+      "ModuleNotFoundError: No module named 'wrapt'",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m INFO 12-14 03:59:44 [core.py:76] Initializing a V1 LLM engine (v0.10.2) with config: model='Qwen/Qwen2.5-0.5B-Instruct-AWQ', speculative_config=None, tokenizer='Qwen/Qwen2.5-0.5B-Instruct-AWQ', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.float16, max_seq_len=8192, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, disable_custom_all_reduce=False, quantization=awq, enforce_eager=False, kv_cache_dtype=auto, device_config=",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m INFO 12-14 03:59:46 [topk_topp_sampler.py:58] Using FlashInfer for top-p & top-k sampling.",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m ERROR 12-14 04:00:27 [core.py:718] Traceback (most recent call last):",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m ERROR 12-14 04:00:27 [core.py:718]   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/jit/cpp_ext.py\", line 287, in run_ninja",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m ERROR 12-14 04:00:27 [core.py:718]     raise CalledProcessError(retcode, process.args,",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m ERROR 12-14 04:00:27 [core.py:718] subprocess.CalledProcessError: Command '['ninja', '-v', '-C', '/root/.cache/flashinfer/0.5.3/75/cached_ops', '-f', '/root/.cache/flashinfer/0.5.3/75/cached_ops/sampling/build.ninja']' returned non-zero exit status 1.",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m ERROR 12-14 04:00:27 [core.py:718]     return flashinfer_sample(logits.contiguous(), k, p, generators), None",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m ERROR 12-14 04:00:27 [core.py:718]   File \"/tmp/vf/lib/python3.13/site-packages/vllm/v1/sample/ops/topk_topp_sampler.py\", line 251, in flashinfer_sample",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m ERROR 12-14 04:00:27 [core.py:718]     next_token_ids = flashinfer.sampling.top_k_top_p_sampling_from_logits(",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m ERROR 12-14 04:00:27 [core.py:718]   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/sampling.py\", line 1024, in top_k_top_p_sampling_from_logits",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m ERROR 12-14 04:00:27 [core.py:718]   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/sampling.py\", line 1349, in top_k_mask_logits",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m ERROR 12-14 04:00:27 [core.py:718]   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/sampling.py\", line 49, in get_sampling_module",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m ERROR 12-14 04:00:27 [core.py:718]   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/jit/core.py\", line 309, in build_and_load",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m ERROR 12-14 04:00:27 [core.py:718]   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/jit/core.py\", line 295, in build",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m ERROR 12-14 04:00:27 [core.py:718]     raise RuntimeError(msg) from e",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m ERROR 12-14 04:00:27 [core.py:718] RuntimeError: Ninja build failed. Ninja output:",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m ERROR 12-14 04:00:27 [core.py:718] ninja: Entering directory `/root/.cache/flashinfer/0.5.3/75/cached_ops'",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m ERROR 12-14 04:00:27 [core.py:718] [1/1] c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m ERROR 12-14 04:00:27 [core.py:718] c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m Traceback (most recent call last):",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/jit/cpp_ext.py\", line 287, in run_ninja",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m     raise CalledProcessError(retcode, process.args,",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m subprocess.CalledProcessError: Command '['ninja', '-v', '-C', '/root/.cache/flashinfer/0.5.3/75/cached_ops', '-f', '/root/.cache/flashinfer/0.5.3/75/cached_ops/sampling/build.ninja']' returned non-zero exit status 1.",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m     return flashinfer_sample(logits.contiguous(), k, p, generators), None",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/v1/sample/ops/topk_topp_sampler.py\", line 251, in flashinfer_sample",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m     next_token_ids = flashinfer.sampling.top_k_top_p_sampling_from_logits(",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/sampling.py\", line 1024, in top_k_top_p_sampling_from_logits",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/sampling.py\", line 1349, in top_k_mask_logits",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/sampling.py\", line 49, in get_sampling_module",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/jit/core.py\", line 309, in build_and_load",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/jit/core.py\", line 295, in build",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m     raise RuntimeError(msg) from e",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m RuntimeError: Ninja build failed. Ninja output:",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m ninja: Entering directory `/root/.cache/flashinfer/0.5.3/75/cached_ops'",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m [1/1] c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so",
+      "\u001b[1;36m(EngineCore_DP0 pid=506)\u001b[0;0m c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so",
+      "\u001b[1;36m(APIServer pid=478)\u001b[0;0m Traceback (most recent call last):",
+      "\u001b[1;36m(APIServer pid=478)\u001b[0;0m     raise RuntimeError(\"Engine core initialization failed. \"",
+      "\u001b[1;36m(APIServer pid=478)\u001b[0;0m RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}"
+    ],
+    "log_tail": "      client_config=client_config,\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     ) as engine_client:\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     ^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m   File \"/usr/lib/python3.13/contextlib.py\", line 214, in __aenter__\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     return await anext(self.gen)\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m            ^^^^^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/entrypoints/openai/api_server.py\", line 179, in build_async_engine_client\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     async with build_async_engine_client_from_engine_args(\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m             engine_args,\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m             ^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     ...<2 lines>...\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m             client_config=client_config,\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     ) as engine:\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     ^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m   File \"/usr/lib/python3.13/contextlib.py\", line 214, in __aenter__\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     return await anext(self.gen)\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m            ^^^^^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/entrypoints/openai/api_server.py\", line 221, in build_async_engine_client_from_engine_args\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     async_llm = AsyncLLM.from_vllm_config(\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m         vllm_config=vllm_config,\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     ...<4 lines>...\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m         client_count=client_count,\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m         client_index=client_index)\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/utils/__init__.py\", line 1589, in inner\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     return fn(*args, **kwargs)\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/v1/engine/async_llm.py\", line 212, in from_vllm_config\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     return cls(\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m         vllm_config=vllm_config,\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     ...<8 lines>...\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m         client_index=client_index,\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     )\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/v1/engine/async_llm.py\", line 136, in __init__\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     self.engine_core = EngineCoreClient.make_async_mp_client(\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m         vllm_config=vllm_config,\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m         ^^^^^^^^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     ...<4 lines>...\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m         client_index=client_index,\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m         ^^^^^^^^^^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     )\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     ^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/v1/engine/core_client.py\", line 102, in make_async_mp_client\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     return AsyncMPClient(*client_args)\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/v1/engine/core_client.py\", line 769, in __init__\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     super().__init__(\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     ~~~~~~~~~~~~~~~~^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m         asyncio_mode=True,\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m         ^^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     ...<3 lines>...\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m         client_addresses=client_addresses,\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     )\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     ^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/v1/engine/core_client.py\", line 448, in __init__\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     with launch_core_engines(vllm_config, executor_class,\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m          ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m                              log_stats) as (engine_manager,\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m                              ^^^^^^^^^^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m   File \"/usr/lib/python3.13/contextlib.py\", line 148, in __exit__\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     next(self.gen)\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     ~~~~^^^^^^^^^^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/v1/engine/utils.py\", line 729, in launch_core_engines\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     wait_for_engine_startup(\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     ~~~~~~~~~~~~~~~~~~~~~~~^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m         handshake_socket,\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m         ^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     ...<5 lines>...\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m         coordinator.proc if coordinator else None,\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     )\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     ^\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/v1/engine/utils.py\", line 782, in wait_for_engine_startup\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m     raise RuntimeError(\"Engine core initialization failed. \"\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m                        \"See root cause above. \"\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m                        f\"Failed core proc(s): {finished}\")\n\u001b[1;36m(APIServer pid=478)\u001b[0;0m RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}\n"
+  },
+  "serve-fp16": {
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "flags": "--dtype half --max-model-len 8192 --gpu-memory-utilization 0.85 --max-num-seqs 16 --enable-prompt-tokens-details",
+    "started": false,
+    "uses_flashinfer": true,
+    "pass": false,
+    "log_lines": [
+      "Error in sitecustomize; set PYTHONVERBOSE for traceback:",
+      "ModuleNotFoundError: No module named 'wrapt'",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m INFO 12-14 04:01:01 [core.py:76] Initializing a V1 LLM engine (v0.10.2) with config: model='Qwen/Qwen2.5-0.5B-Instruct', speculative_config=None, tokenizer='Qwen/Qwen2.5-0.5B-Instruct', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.float16, max_seq_len=8192, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, disable_custom_all_reduce=False, quantization=None, enforce_eager=False, kv_cache_dtype=auto, device_config=cuda, d",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m INFO 12-14 04:01:03 [topk_topp_sampler.py:58] Using FlashInfer for top-p & top-k sampling.",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m ERROR 12-14 04:01:30 [core.py:718] Traceback (most recent call last):",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m ERROR 12-14 04:01:30 [core.py:718]   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/jit/cpp_ext.py\", line 287, in run_ninja",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m ERROR 12-14 04:01:30 [core.py:718]     raise CalledProcessError(retcode, process.args,",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m ERROR 12-14 04:01:30 [core.py:718] subprocess.CalledProcessError: Command '['ninja', '-v', '-C', '/root/.cache/flashinfer/0.5.3/75/cached_ops', '-f', '/root/.cache/flashinfer/0.5.3/75/cached_ops/sampling/build.ninja']' returned non-zero exit status 1.",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m ERROR 12-14 04:01:30 [core.py:718]     return flashinfer_sample(logits.contiguous(), k, p, generators), None",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m ERROR 12-14 04:01:30 [core.py:718]   File \"/tmp/vf/lib/python3.13/site-packages/vllm/v1/sample/ops/topk_topp_sampler.py\", line 251, in flashinfer_sample",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m ERROR 12-14 04:01:30 [core.py:718]     next_token_ids = flashinfer.sampling.top_k_top_p_sampling_from_logits(",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m ERROR 12-14 04:01:30 [core.py:718]   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/sampling.py\", line 1024, in top_k_top_p_sampling_from_logits",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m ERROR 12-14 04:01:30 [core.py:718]   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/sampling.py\", line 1349, in top_k_mask_logits",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m ERROR 12-14 04:01:30 [core.py:718]   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/sampling.py\", line 49, in get_sampling_module",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m ERROR 12-14 04:01:30 [core.py:718]   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/jit/core.py\", line 309, in build_and_load",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m ERROR 12-14 04:01:30 [core.py:718]   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/jit/core.py\", line 295, in build",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m ERROR 12-14 04:01:30 [core.py:718]     raise RuntimeError(msg) from e",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m ERROR 12-14 04:01:30 [core.py:718] RuntimeError: Ninja build failed. Ninja output:",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m ERROR 12-14 04:01:30 [core.py:718] ninja: Entering directory `/root/.cache/flashinfer/0.5.3/75/cached_ops'",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m ERROR 12-14 04:01:30 [core.py:718] [1/1] c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m ERROR 12-14 04:01:30 [core.py:718] c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m Traceback (most recent call last):",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/jit/cpp_ext.py\", line 287, in run_ninja",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m     raise CalledProcessError(retcode, process.args,",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m subprocess.CalledProcessError: Command '['ninja', '-v', '-C', '/root/.cache/flashinfer/0.5.3/75/cached_ops', '-f', '/root/.cache/flashinfer/0.5.3/75/cached_ops/sampling/build.ninja']' returned non-zero exit status 1.",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m     return flashinfer_sample(logits.contiguous(), k, p, generators), None",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/v1/sample/ops/topk_topp_sampler.py\", line 251, in flashinfer_sample",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m     next_token_ids = flashinfer.sampling.top_k_top_p_sampling_from_logits(",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/sampling.py\", line 1024, in top_k_top_p_sampling_from_logits",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/sampling.py\", line 1349, in top_k_mask_logits",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/sampling.py\", line 49, in get_sampling_module",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/jit/core.py\", line 309, in build_and_load",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/flashinfer/jit/core.py\", line 295, in build",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m     raise RuntimeError(msg) from e",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m RuntimeError: Ninja build failed. Ninja output:",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m ninja: Entering directory `/root/.cache/flashinfer/0.5.3/75/cached_ops'",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m [1/1] c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so",
+      "\u001b[1;36m(EngineCore_DP0 pid=832)\u001b[0;0m c++ sampling/sampling.cuda.o sampling/renorm.cuda.o sampling/flashinfer_sampling_binding.cuda.o -shared -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcudart -lcuda -o sampling/sampling.so",
+      "\u001b[1;36m(APIServer pid=807)\u001b[0;0m Traceback (most recent call last):",
+      "\u001b[1;36m(APIServer pid=807)\u001b[0;0m     raise RuntimeError(\"Engine core initialization failed. \"",
+      "\u001b[1;36m(APIServer pid=807)\u001b[0;0m RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}"
+    ],
+    "log_tail": "      client_config=client_config,\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     ) as engine_client:\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     ^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m   File \"/usr/lib/python3.13/contextlib.py\", line 214, in __aenter__\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     return await anext(self.gen)\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m            ^^^^^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/entrypoints/openai/api_server.py\", line 179, in build_async_engine_client\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     async with build_async_engine_client_from_engine_args(\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m             engine_args,\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m             ^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     ...<2 lines>...\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m             client_config=client_config,\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     ) as engine:\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     ^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m   File \"/usr/lib/python3.13/contextlib.py\", line 214, in __aenter__\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     return await anext(self.gen)\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m            ^^^^^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/entrypoints/openai/api_server.py\", line 221, in build_async_engine_client_from_engine_args\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     async_llm = AsyncLLM.from_vllm_config(\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m         vllm_config=vllm_config,\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     ...<4 lines>...\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m         client_count=client_count,\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m         client_index=client_index)\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/utils/__init__.py\", line 1589, in inner\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     return fn(*args, **kwargs)\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/v1/engine/async_llm.py\", line 212, in from_vllm_config\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     return cls(\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m         vllm_config=vllm_config,\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     ...<8 lines>...\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m         client_index=client_index,\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     )\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/v1/engine/async_llm.py\", line 136, in __init__\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     self.engine_core = EngineCoreClient.make_async_mp_client(\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m         vllm_config=vllm_config,\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m         ^^^^^^^^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     ...<4 lines>...\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m         client_index=client_index,\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m         ^^^^^^^^^^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     )\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     ^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/v1/engine/core_client.py\", line 102, in make_async_mp_client\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     return AsyncMPClient(*client_args)\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/v1/engine/core_client.py\", line 769, in __init__\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     super().__init__(\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     ~~~~~~~~~~~~~~~~^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m         asyncio_mode=True,\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m         ^^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     ...<3 lines>...\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m         client_addresses=client_addresses,\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     )\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     ^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/v1/engine/core_client.py\", line 448, in __init__\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     with launch_core_engines(vllm_config, executor_class,\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m          ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m                              log_stats) as (engine_manager,\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m                              ^^^^^^^^^^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m   File \"/usr/lib/python3.13/contextlib.py\", line 148, in __exit__\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     next(self.gen)\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     ~~~~^^^^^^^^^^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/v1/engine/utils.py\", line 729, in launch_core_engines\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     wait_for_engine_startup(\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     ~~~~~~~~~~~~~~~~~~~~~~~^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m         handshake_socket,\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m         ^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     ...<5 lines>...\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m         coordinator.proc if coordinator else None,\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     )\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     ^\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m   File \"/tmp/vf/lib/python3.13/site-packages/vllm/v1/engine/utils.py\", line 782, in wait_for_engine_startup\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m     raise RuntimeError(\"Engine core initialization failed. \"\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m                        \"See root cause above. \"\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m                        f\"Failed core proc(s): {finished}\")\n\u001b[1;36m(APIServer pid=807)\u001b[0;0m RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}\n"
+  },
+  "verdict": {
+    "control_fails_with_launch_error": true,
+    "control_calls_all_ok": false,
+    "fix_calls_all_ok": false,
+    "serve_awq_pass": false,
+    "serve_fp16_pass": false
+  }
+}

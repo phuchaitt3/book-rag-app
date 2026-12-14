@@ -371,6 +371,28 @@ Commit `8a7e2af` (note 8, FlashInfer installed), Kaggle T4 (15 GB), manual inter
 **The smoke fails.** FlashInfer installed and vLLM chose it, then its top-p kernel stopped both vLLM engines at start-up, in vLLM's warm-up sampling pass: `TopPSamplingFromProbs failed with error code too many resources requested for launch`. No search result reported this error for a T4 (searched 2026-12-13); the cause is not established.
 <!-- numcheck: ok: a smoke run of 8 prompts, named as such, not a result -->
 
+### FlashInfer probe (runs 1 and 2; one function and a server start, not a result)
+
+`flashinfer-probe` kernel, Kaggle T4, manual interactive runs. It calls vLLM 0.10.2's own sampling function on random logits (vocabulary 151936, batch 1, 4 and 16), then starts `vllm serve` with the fair kernel's flags. Raw files: `experiments/serving/results/flashinfer-probe1-*` and `flashinfer-probe2-*`.
+
+| Run | FlashInfer | Install | Sampling call | `vllm serve`, both models |
+|---|---|---|---|---|
+| 1, 2026-12-13, commit `5cec921` | 0.3.0 (the vLLM extra; the control) | yes | fails: `too many resources requested for launch` | not run |
+| 1 | 0.4.0 | **no** | not run | not run |
+| 2, 2026-12-14, commit `d3d22dc` | 0.3.0 (the control again) | yes | fails as in run 1 | not run |
+| 2 | 0.5.3 | yes | **fails at the link step**: `cannot find -lcuda` | does not start, same error |
+
+- **0.4.0 cannot be installed.** It requires `apache-tvm-ffi==0.1.0b15`, which has no files on PyPI (resolve-only run on the laptop, so this line is not from the Kaggle logs).
+- **0.5.3 did not reach the launch**, so whether it fixes the launch error on a T4 is still not known. It compiles its sampling kernel on first use and links it with `-lcuda`, adding `-L$CUDA_HOME/lib64/stubs`; the linker found no `libcuda.so` on this image. 0.3.0 built on the same image. Hypothesis, untested: the image has no CUDA stub libraries, and pointing `FLASHINFER_EXTRA_LDFLAGS` at a folder with a `libcuda.so` link to the driver's library is enough.
+- **Cost of vLLM's PyTorch sampling path** (run 2; the same direct call, top-k 20 and top-p 0.8, median of 200 calls after 20 warm-up):
+
+| Batch | 1 | 4 | 16 |
+|---|---|---|---|
+| Median, ms per call | 0.878 | 1.743 | 3.826 |
+
+  This is the sampling call alone. Its share of an engine step was not measured.
+<!-- numcheck: ok: a probe of one function on random input, not a result -->
+
 ### Smoke pass criteria (rewritten 2026-12-13; the 2026-12-01 text named XFormers)
 
 The smoke run (`fair-smoke`, 8 prompts, 4 in flight) passes when, for all four arms (`vllm-awq` included):
