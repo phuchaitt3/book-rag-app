@@ -1,0 +1,11 @@
+# Does FlashInfer's sampling work on a T4 with vLLM 0.10.2 (#339)? A smoke check, no prompts file.
+template = "experiments/serving/kaggle_flashinfer_probe.py.tmpl"
+prompts_as = "prompts.jsonl"
+
+# path in the repository = path in the bundle
+[files]
+"experiments/serving/measure.py" = "measure.py"
+"experiments/serving/concurrency_bench.py" = "concurrency_bench.py"
+
+[kernels.flashinfer-probe]
+slug = "book-rag-flashinfer-probe"

@@ -1,0 +1,18 @@
+# vLLM (AWQ) and Ollama on one T4: the concurrency benchmark of
+# experiments/serving/concurrency_bench.py (#245).
+template = "experiments/serving/kaggle_kernel.py.tmpl"
+prompts_as = "prompts.jsonl"
+
+# path in the repository = path in the bundle
+[files]
+"experiments/serving/measure.py" = "measure.py"
+"experiments/serving/concurrency_bench.py" = "concurrency_bench.py"
+
+[kernels.serving]
+slug = "book-rag-serving-bench"
+vars = { __VLLM_MODEL__ = "Qwen/Qwen2.5-3B-Instruct-AWQ", __OLLAMA_MODEL__ = "qwen2.5:3b-instruct" }
+
+# The same comparison on the app's default model size (#245 amendment).
+[kernels.serving-05b]
+slug = "book-rag-serving-bench-05b"
+vars = { __VLLM_MODEL__ = "Qwen/Qwen2.5-0.5B-Instruct-AWQ", __OLLAMA_MODEL__ = "qwen2.5:0.5b-instruct" }

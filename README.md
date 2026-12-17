@@ -42,16 +42,34 @@ Target design; see [Status](#status) for what exists today. Decisions behind it:
 
 ```mermaid
 flowchart LR
-    U[Browser] --> W[Next.js web]
-    W -->|SSE stream| A[FastAPI API]
-    A --> DB[(PostgreSQL + pgvector)]
-    A -->|enqueue ingestion| Q[Postgres queue]
-    Q --> K[Worker: parse, chunk, embed]
-    K --> DB
-    A --> P[Provider interfaces]
-    K --> P
-    P --> M[LLM, embedder, reranker: fake, Ollama or hosted]
+    subgraph local["User's machine"]
+        U[Browser]
+    end
+    subgraph server["Server side (Docker Compose)"]
+        W[Next.js web]
+        A[FastAPI API]
+        K[Worker]
+        DB[(PostgreSQL + pgvector, also the job queue)]
+        S[(File store)]
+    end
+    subgraph models["Model servers"]
+        E[Embedder]
+        R[Reranker]
+        L[LLM]
+    end
+    U --> W
+    W -->|SSE stream| A
+    A -->|save book, enqueue job, search chunks| DB
+    A -->|save PDF| S
+    K -->|take job, store chunks and vectors| DB
+    K -->|read PDF| S
+    A -->|embed question| E
+    A -->|re-order results| R
+    A -->|write answer| L
+    K -->|embed chunks| E
 ```
+
+The diagram groups boxes by where they run. The worker is a separate process (`apps/worker`) that parses, chunks and embeds a book; one runs today and more can run. Each model sits behind a provider interface and is a fake, Ollama or a hosted service.
 
 An answer is built from hybrid retrieval (vector search plus Postgres full-text search), a cross-encoder rerank step (bge-reranker-v2-m3 served by Hugging Face TEI; local runs only so far, [ADR 0009](docs/adr/0009-reranker-local-tei-service.md)), and a streamed LLM reply that cites book, section and page. Every model sits behind an interface, so local, test and production runs differ only in configuration.
 
@@ -66,7 +84,7 @@ An answer is built from hybrid retrieval (vector search plus Postgres full-text 
 | Hybrid retrieval and streamed, cited answers (API) | done; the reranker runs locally (TEI in Compose), not yet in a hosted setup; on that PDF it lifts Hit@1 from 47.6% to 80.8% ([results](docs/benchmarks/e2e-real-model.md)) |
 | Abstain on questions the book does not answer (fixed reply, no model call, `abstained` flag, metric) | done; with the reranker, a 0.2557 score threshold abstains on 100% of 19 blind unanswerable questions at a 5.3% false-abstain rate ([results](docs/benchmarks/abstain.md)) |
 | LLM-as-judge for answer quality (local model, rubric, repeat consistency) | built; **unvalidated** until the 40-row human labelling sheet is filled in and compared ([note](docs/benchmarks/judge.md)) |
-| Web: upload with progress, streaming chat with citation chips | done; not yet checked against the running stack |
+| Web: upload with progress, streaming chat with citation chips | done; checked once by hand against the running Compose stack on 2026-12-09 (commit `7c031e3`, a laptop, bge-m3 and the default `qwen2.5:0.5b-instruct`, #370): a 10-page text PDF cut from a book (the cut file has no bookmarks) uploaded, the progress bar ran through ingestion, one question streamed a full answer, and six citation chips appeared, the first pointing to the page that holds the fact asked. One manual local run on a short PDF, not an automated test (#231); answer quality, speed and section names are not checked |
 | Evaluation set and CI eval job | CI job done (`.github/workflows/eval.yml`); **eval in CI:** deterministic harness with fake providers, no model, no paid API; plumbing/regression scores, not model quality; baseline (n=6 answerable, 7 questions): citation hit 100.0%, cited-answer hit 50.0%, citation validity 85.7% (n=7), token F1 0.8333 (n=6); the job fails when a score drops below `evals/baseline.json` ([note](docs/benchmarks/answer-eval.md)) |
 | Authentication, per-user libraries, hosted demo | planned |
 
@@ -74,7 +92,24 @@ The milestone plan and open work are tracked in this repository's pull requests 
 
 ## Run locally
 
-Requires Docker and pnpm. [uv](https://docs.astral.sh/uv/) is needed only for the checks below.
+Requires Docker, pnpm and [Ollama](https://ollama.com) with two models. [uv](https://docs.astral.sh/uv/) is needed only for the checks below.
+
+The Compose stack does not start Ollama: the API and the worker expect it on port 11434 of your machine. Without it, processing a book and answering a question fail. Either install it and pull the models:
+
+```sh
+ollama pull bge-m3                  # embeddings
+ollama pull qwen2.5:0.5b-instruct   # answers (the default LLM_MODEL)
+```
+
+or run the official image (add `--gpus all` for an NVIDIA GPU; after a reboot, `docker start ollama`). This route assumes Docker Desktop: on Linux, containers cannot reach a port published on `127.0.0.1` through `host.docker.internal`.
+
+```sh
+docker run -d --name ollama -p 127.0.0.1:11434:11434 -v ollama-models:/root/.ollama ollama/ollama@sha256:ccc42bcd3d5fcf7ab0d532b300382154e1a4da56fc666bdb313b78ebdd912754
+docker exec ollama ollama pull bge-m3
+docker exec ollama ollama pull qwen2.5:0.5b-instruct
+```
+
+Then start the stack:
 
 ```sh
 pnpm stack:up      # Postgres + pgvector, API on :8000, web on :3000 (all in Docker)
@@ -87,6 +122,8 @@ A one-shot `migrate` service creates the database tables before the API and work
 For a large HNSW index build (100k+ chunks), raise `maintenance_work_mem` in the session that runs `CREATE INDEX` (for example `SET maintenance_work_mem = '2GB'`); the db service has `shm_size: 3g` in `compose.yaml` so the parallel workers get enough shared memory (Docker's default `/dev/shm` is 64 MB).
 
 The home page shows whether the API is reachable. `GET /healthz` is liveness; `GET /readyz` also checks the database.
+
+**Scanned pages.** Image-only pages are read with Tesseract by default. It is in the worker image; a worker run outside Docker needs the `tesseract` binary with the `vie` and `eng` packs, or a PDF with an image-only page fails. Set `PAGE_READER=none` to skip those pages, or `ollama` to read them with a vision model on the host's Ollama; [what each reader measured](docs/benchmarks/page-readers.md#choosing-a-reader).
 
 **Tracing.** To see where one slow answer spent its time, start Jaeger (`docker compose -f compose.observability.yaml up -d jaeger`), run the API with `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318`, ask a question, and open http://127.0.0.1:16686. The span tree and an exported example trace are in [docs/operations/tracing.md](docs/operations/tracing.md).
 
@@ -103,8 +140,8 @@ pnpm lint:web && pnpm typecheck:web && pnpm build:web
 `.github/workflows/security.yml` runs on pull requests, on pushes to `main` and weekly:
 
 - **codeql**: CodeQL static analysis (default queries) for Python and JavaScript/TypeScript, reported to code scanning.
-- **images**: builds the API, worker and web images without pushing them, scans each with Trivy (full report as SARIF to code scanning; the job fails only on a fixable CRITICAL vulnerability), and uploads a CycloneDX SBOM per image as a workflow artifact (`sbom-api`, `sbom-worker`, `sbom-web`).
-- **dependency-review**: on pull requests, flags newly added dependencies with known vulnerabilities. It runs only once the repository variable `DEPENDENCY_GRAPH` is `true`, which needs the owner to enable Settings > Security > Code security > Dependency graph first.
+- **images**: builds the API, worker and web images without pushing them, scans each with Trivy (full report as SARIF to code scanning; the job fails only on a fixable CRITICAL vulnerability, and on a pull request only when it changes a Dockerfile, a dependency manifest or lockfile, or this workflow, so that a newly published fix does not block unrelated work; push and weekly runs always check), and uploads a CycloneDX SBOM per image as a workflow artifact (`sbom-api`, `sbom-worker`, `sbom-web`).
+- **dependency-review**: on pull requests, fails on newly added dependencies with a known vulnerability of high severity or above. It runs only once the repository variable `DEPENDENCY_GRAPH` is `true`, which needs the owner to enable Settings > Advanced Security > Dependency graph first.
 
 Every job has least-privilege `permissions:` and every action is pinned by commit SHA.
 
@@ -129,6 +166,8 @@ Settings are read from environment variables. Copy [.env.example](.env.example) 
 | `LOG_FORMAT` | `text` | Log format of the API and the worker: `text` (plain, for local work) or `json` (one JSON object per line with `timestamp`, `level`, `logger`, `message` and, where known, `request_id`, `book_id`, `job_id`). Every API response carries `X-Request-ID` (the caller's, or a generated one); errors the API raises are `application/problem+json` (RFC 9457) with the same `request_id`. With tracing on, JSON log lines also carry `trace_id` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset (tracing off) | OTLP/HTTP collector for traces, for example `http://127.0.0.1:4318` (Jaeger from `compose.observability.yaml`). Unset: no tracer provider or exporter is created. API and worker; see [docs/operations/tracing.md](docs/operations/tracing.md) |
 | `DATABASE_URL` | local Compose Postgres (`postgresql+asyncpg://...`) | Async SQLAlchemy connection URL |
+| `SHUTDOWN_DRAIN_TIMEOUT` | `20` | Seconds the API waits at shutdown for answers still streaming before it closes its pools; see [docs/operations/shutdown.md](docs/operations/shutdown.md) |
+| `SHUTDOWN_TIMEOUT` | `20` | Worker only: seconds the running ingestion job may take to finish after SIGTERM before it is returned to the queue |
 | `CORS_ORIGINS` | `["http://localhost:3000"]` | Origins allowed to call the API (JSON list) |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | API address the web app calls (set in `apps/web/.env.local`) |
 | `NEXT_PUBLIC_DEV_USER` | `dev-user` | User id the web app sends as `X-Dev-User` (honoured only when the API runs in `development` or `test`; `dev-user` owns the books uploaded before owners existed) |

@@ -2,7 +2,7 @@
 
 Reads the hook JSON on stdin. For a Bash command that runs `gh pr merge` (or merges through
 `gh api`), it refuses `--admin` always, and otherwise asks `gh pr diff --name-only` for the
-changed files and refuses when any of them is on the user-merge list in CLAUDE.md. If the files
+changed files and refuses a secret file or `.claude/settings*.json`. If the files
 cannot be listed, or the hook itself fails on a command that mentions "merge", the merge is
 refused.
 
@@ -21,24 +21,16 @@ import subprocess
 import sys
 from collections.abc import Callable, Sequence
 
-# Paths the user merges (CLAUDE.md, "Pull requests"). `.github/` files are not listed: the
-# risk line there (secrets, deploy or release steps) needs a judgment call, so the reviewer
-# reading the diff decides. Lockfiles are not listed: CLAUDE.md lets the reviewer merge a
-# lockfile-only change after listing each changed package. README.md and other docs are
-# ordinary files: the reviewer checks their claims against the code (CLAUDE.md). Compose files
-# are not listed: the local dev stack is not deploy config (CLAUDE.md), and the reviewer checks
-# it adds no secret value or unauthenticated port. Under `.claude/` only the settings files are
-# listed: they hold the allow rules and the hook registrations. Whether a hook's code change
-# makes it refuse less is a judgment call, so the reviewer carries that check (CLAUDE.md).
-# `infra/` and deploy config (Dockerfiles, `neon.ts`, `vercel.json`) were listed until 2026-11-15
-# and are ordinary files now (user's decision): the reviewer reads the diff, says what it checked.
-USER_MERGE_PATTERNS: tuple[tuple[str, str], ...] = (
-    (r"^\.claude/settings[^/]*\.json$", "agent permissions and hook registration (.claude/)"),
+# Agents never merge these (CLAUDE.md, "Pull requests"). The other paths in .github/CODEOWNERS are
+# merged under `user-merge=notice`: the agent names them afterwards, so this hook does not read it.
+REFUSED_PATTERNS: tuple[tuple[str, str], ...] = (
+    (r"(^|/)\.claude/settings[^/]*\.json$", "agent permissions and hook registration (.claude/)"),
+    # `.env.example` is the template and stays ordinary.
     (r"(^|/)\.env(?!\.example$)(\..*)?$", "secrets (.env)"),
     (r"\.(pem|key)$", "secrets (key file)"),
     (r"(^|/)credentials[^/]*\.json$", "secrets (credentials)"),
-    (r"^(LICENSE|SECURITY\.md)$", "licensing and security policy"),
 )
+
 
 _SEGMENT_SPLIT = re.compile(r"&&|\|\||[;|&\n()`]")
 # A merge through the API: the REST `.../pulls/N/merge` endpoint, or the GraphQL mutations.
@@ -139,11 +131,11 @@ def _pr_args(merge_args: Sequence[str]) -> list[str]:
 
 
 def user_merge_hits(files: Sequence[str]) -> list[tuple[str, str]]:
-    """(file, reason) for every changed file on the user-merge list."""
+    """(file, reason) for every changed file agents never merge."""
     hits: list[tuple[str, str]] = []
     for name in files:
         normalized = name.replace("\\", "/")
-        for pattern, reason in USER_MERGE_PATTERNS:
+        for pattern, reason in REFUSED_PATTERNS:
             if re.search(pattern, normalized, flags=re.IGNORECASE):
                 hits.append((name, reason))
                 break

@@ -1,0 +1,34 @@
+[
+  {
+    "kind": "repeat-1",
+    "prompt_tokens": 2873,
+    "cached_tokens": null,
+    "output_tokens": 27,
+    "error": false,
+    "error_message": null
+  },
+  {
+    "kind": "repeat-2",
+    "prompt_tokens": 2873,
+    "cached_tokens": 2864,
+    "output_tokens": 27,
+    "error": false,
+    "error_message": null
+  },
+  {
+    "kind": "unique-1",
+    "prompt_tokens": 2889,
+    "cached_tokens": null,
+    "output_tokens": 27,
+    "error": false,
+    "error_message": null
+  },
+  {
+    "kind": "unique-2",
+    "prompt_tokens": 2886,
+    "cached_tokens": null,
+    "output_tokens": 27,
+    "error": false,
+    "error_message": null
+  }
+]

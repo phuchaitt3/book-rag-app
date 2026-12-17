@@ -1,0 +1,68 @@
+{
+  "label": "vllm-awq-r2",
+  "model": "qwen",
+  "server": "vLLM 0.10.2 2.8.0+cu128; Qwen/Qwen2.5-0.5B-Instruct-AWQ; --quantization awq --dtype half --max-model-len 8192 --gpu-memory-utilization 0.85 --max-num-seqs 16 --enable-prompt-tokens-details",
+  "prompts": 8,
+  "max_tokens": 512,
+  "warmup": "C uncounted requests at once before each level",
+  "api": "openai",
+  "temperature": 0.7,
+  "sampling": {
+    "temperature": 0.7,
+    "top_p": 0.8
+  },
+  "nonce": "339-r2",
+  "when": "2026-12-12T19:02:44+00:00",
+  "levels": [
+    {
+      "concurrency": 4,
+      "requests": 8,
+      "errors": 0,
+      "wall_s": 7.8838389480000615,
+      "output_tokens": 167,
+      "aggregate_tps": 21.18257375645197,
+      "t_first_token": {
+        "n": 8,
+        "p50": 0.9445466470000383,
+        "p50_ci95": [
+          0.9046864809999988,
+          2.6990370629999916
+        ],
+        "p95": 3.42845576000002,
+        "p95_ci95": [
+          0.9500016460000325,
+          3.42845576000002
+        ]
+      },
+      "t_total": {
+        "n": 8,
+        "p50": 2.9270655520000446,
+        "p50_ci95": [
+          2.0088183899999876,
+          6.613866083000062
+        ],
+        "p95": 7.453340573999981,
+        "p95_ci95": [
+          4.630635580999979,
+          7.453340573999981
+        ]
+      },
+      "decode_tps": {
+        "n": 8,
+        "p50": 8.598609255071745,
+        "p50_ci95": [
+          6.615142731164217,
+          9.792476066743083
+        ],
+        "p95": 51.37460736751919,
+        "p95_ci95": [
+          8.7900763671882,
+          51.37460736751919
+        ]
+      },
+      "peak_vram_mib": 13003,
+      "prompt_tokens": 25863,
+      "cached_tokens": 1536
+    }
+  ]
+}

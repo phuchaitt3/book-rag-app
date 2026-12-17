@@ -64,6 +64,12 @@ class OpenAICompatLLM:
             "model": self._model,
             "messages": [{"role": m.role, "content": m.content} for m in messages],
             "stream": True,
+            # As the Ollama adapter; the context size is a setting of the server here. top_k and
+            # the repetition penalty are not in the OpenAI API and are not sent; vLLM takes
+            # them from the model's generation_config.json by itself. Per model: #391.
+            "temperature": 0.7,
+            "top_p": 0.8,
+            "max_tokens": 512,
         }
         pieces = parse_sse_pieces(self._post(self._url, payload, self._headers))
         sentinel = object()

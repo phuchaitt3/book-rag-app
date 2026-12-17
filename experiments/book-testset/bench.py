@@ -15,6 +15,10 @@ Arm 1 (v1's index of questions) has no counterpart: no generated-question index 
 book exists yet, and one would need a generator other than the one that wrote these
 questions (docs/benchmarks/README.md, checklist item 2).
 
+MULTI_QUESTIONS (#183) names questions.multi.jsonl: its questions are ranked by the same arms
+and their top chunk ids are written to RANKINGS as {arm: {question id: [chunk ids]}}, which
+multichunk.py scores (Recall@k over the required parts). They are not scored here.
+
 Query sets, from questions.jsonl (generate.py):
   seen   questions written with the chunk in view.
   blind  the same questions rewritten without the chunk in view (as #173's sets).
@@ -51,6 +55,8 @@ import numpy as np
 OUT = Path(os.environ.get("OUT_DIR", Path(__file__).parent / "data"))
 QUESTIONS = Path(os.environ.get("QUESTIONS", OUT / "questions.jsonl"))
 RESULTS = Path(os.environ.get("RESULTS", OUT / "results.json"))
+MULTI_QUESTIONS = os.environ.get("MULTI_QUESTIONS")
+RANKINGS = Path(os.environ.get("RANKINGS", OUT / "rankings.multi.json"))
 SEED = 177
 TOP_K = 10
 CANDIDATES = 30
@@ -87,6 +93,11 @@ chunks = [json.loads(x) for x in (OUT / "chunks.jsonl").read_text(encoding="utf-
 passages = [c["text"] for c in chunks]
 questions = [json.loads(x) for x in QUESTIONS.read_text(encoding="utf-8").splitlines()]
 scored = [q for q in questions if q["kind"] != "unanswerable"]
+multi: list[dict[str, Any]] = (
+    [json.loads(x) for x in Path(MULTI_QUESTIONS).read_text(encoding="utf-8").splitlines()]
+    if MULTI_QUESTIONS
+    else []
+)
 log(f"{len(passages)} chunks, {len(questions)} questions ({len(scored)} scored)")
 
 query_sets: dict[str, list[dict[str, Any]]] = {}
@@ -116,6 +127,11 @@ for name, rows in query_sets.items():
     }
     if leaks:
         raise SystemExit(f"leakage: {leaks} queries of {name} are contained in a chunk")
+if multi:
+    leaks = sum(any(normalise(q["question"]) in p for p in norm_passages) for q in multi)
+    leak_report["multi"] = {"queries_in_index": leaks}
+    if leaks:
+        raise SystemExit(f"leakage: {leaks} multi-chunk questions are contained in a chunk")
 log(f"leakage check passed: {json.dumps(leak_report)}")
 if CHECK_ONLY:
     raise SystemExit(0)
@@ -273,8 +289,7 @@ def rerank(texts: list[str], ids: list[str], candidates: list[list[int]]) -> lis
 ranked: dict[str, dict[str, list[int]]] = {}  # arm -> question id -> ranking
 score_cache: dict[tuple[str, int], float] = {}  # (question id, chunk) -> reranker score
 near_dup: dict[str, bool] = {}
-for kind in ("seen", "blind"):
-    rows = query_sets[kind]
+for kind, rows in (("seen", query_sets["seen"]), ("blind", query_sets["blind"]), ("multi", multi)):
     if not rows:
         continue
     t0 = time.perf_counter()
@@ -310,6 +325,12 @@ for kind in ("seen", "blind"):
             ranked.setdefault(arm, {})[q["id"]] = r
     timings[f"{kind}_s"] = time.perf_counter() - t0
     log(f"{kind} ranked")
+
+if multi:
+    leak_report["multi"]["near_duplicates"] = sum(near_dup[q["id"]] for q in multi)
+    lists = {arm: {q["id"]: per_id[q["id"]] for q in multi} for arm, per_id in ranked.items()}
+    RANKINGS.write_text(json.dumps(lists), encoding="utf-8")
+    log(f"rankings of {len(multi)} multi-chunk questions written")
 
 # ---------------------------------------------------------------- score each set
 report: dict[str, Any] = {}
