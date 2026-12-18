@@ -31,7 +31,7 @@ class Book:
         return self.start + self.size
 
 
-def layout(small_size: int, n_small: int, held_small: int = 3) -> list[Book]:
+def layout(small_size: int, n_small: int, held_small: int = 20) -> list[Book]:
     """The books in dataset order: one big, ten mid, then `n_small` normal ones.
 
     At `small_size` 1000 and `n_small` 75, 375 and 875 the totals are 200,000, 500,000 and

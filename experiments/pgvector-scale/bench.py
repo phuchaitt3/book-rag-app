@@ -752,7 +752,9 @@ def main() -> None:
     p.add_argument("--qps", type=float, default=5)
     p.add_argument("--n-queries", type=int, default=200)
     p.add_argument("--many-seconds", type=float, default=60)
-    p.add_argument("--held-small", type=int, default=3)
+    # 20 held-back chunks per normal book: 20 distinct queries per book, so a run rarely repeats one
+    # (3 gave 25-45% repeats, which would make cached latency look better than varied traffic)
+    p.add_argument("--held-small", type=int, default=20, help="held-back chunks per normal book")
     p.add_argument("--cutoff", type=int, default=200, help="minimum passage length, characters")
     p.add_argument("--max-hours", type=float, default=5)
     p.add_argument("--seed", default="418")
