@@ -1,13 +1,17 @@
 """Pure helpers of the pgvector scale test (#418): book layout, percentiles and recall.
 
-No database and no network here, so the unit tests run in CI. `bench.py` does the rest.
+No database and no network here, so the unit tests run in CI. numpy is imported inside the
+functions that need it (it is not a dependency of the repository, only of the Kaggle kernel).
+`bench.py` does the rest.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-import numpy as np
+if TYPE_CHECKING:
+    import numpy as np
 
 K = 30  # the app's candidate count per search leg
 TIE_EPS = 1e-5  # a returned chunk scoring this close to the K-th best counts as a hit
@@ -81,6 +85,8 @@ def recall_one(
     `ranges` are the global chunk index ranges the search covered; a returned index outside them
     is a miss. A returned chunk scoring within `TIE_EPS` of the k-th best counts as a hit.
     """
+    import numpy as np
+
     scores = np.concatenate([vectors[s:e] @ query for s, e in ranges])
     kk = min(k, len(scores))
     kth = float(np.partition(scores, len(scores) - kk)[len(scores) - kk])
@@ -102,6 +108,8 @@ def kth_scores(
     block: int = 50_000,
 ) -> np.ndarray:
     """The k-th best dot product of each query over the ranges, in blocks (for the big cases)."""
+    import numpy as np
+
     best = np.full((len(queries), k), -np.inf, dtype=np.float32)
     total = 0
     for s, e in ranges:
@@ -118,6 +126,7 @@ def recall_from_kth(
     vectors: np.ndarray, query: np.ndarray, returned: list[int], kth: float, k: int = K, n: int = K
 ) -> float:
     """Recall of one query given its k-th best score (from `kth_scores`); `n` = candidates."""
+
     kk = min(k, n)
     hits = sum(float(vectors[i] @ query) >= kth - TIE_EPS for i in returned)
     return min(hits, kk) / kk

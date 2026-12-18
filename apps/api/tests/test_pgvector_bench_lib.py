@@ -1,0 +1,142 @@
+"""Tests of the pure helpers of the pgvector scale test (#418, experiments/pgvector-scale).
+
+numpy is not a dependency of the repository, so the tests that need it skip without it; run them
+with `uv run --with numpy pytest apps/api/tests/test_pgvector_bench_lib.py`.
+"""
+
+import importlib.util
+import itertools
+import sys
+import tomllib
+from pathlib import Path
+from types import ModuleType
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def _load() -> ModuleType:
+    path = ROOT / "experiments" / "pgvector-scale" / "bench_lib.py"
+    spec = importlib.util.spec_from_file_location("bench_lib", path)
+    assert spec is not None
+    assert spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod  # a dataclass looks its module up here
+    spec.loader.exec_module(mod)
+    return mod
+
+
+lib = _load()
+
+
+@pytest.mark.parametrize(("n_small", "chunks"), [(75, 200_000), (375, 500_000), (875, 1_000_000)])
+def test_layout_totals_at_the_three_steps(n_small: int, chunks: int) -> None:
+    books = lib.layout(1000, n_small)
+    assert books[-1].end == chunks
+    assert [b.kind for b in books[:12]] == ["big"] + ["mid"] * 10 + ["small"]
+    assert len(books) == 11 + n_small
+
+
+def test_layout_books_are_contiguous_and_scale_down() -> None:
+    books = lib.layout(10, 75)
+    assert books[0].start == 0
+    assert all(a.end == b.start for a, b in itertools.pairwise(books))
+    assert books[0].size == 1000
+    assert books[1].size == 25
+    assert lib.rows_needed(books) == sum(b.size + b.held for b in books)
+    assert books[-1].held == 20  # 20 held-back queries per normal book
+
+
+def test_percentile_and_summarize() -> None:
+    values = [float(v) for v in range(1, 101)]
+    assert lib.percentile(values, 0.5) == 51.0
+    assert lib.percentile(values, 0.99) == 100.0
+    assert lib.percentile([7.0], 0.99) == 7.0
+    assert lib.summarize([], 3) == {"calls": 0, "errors": 3}
+    out = lib.summarize(values, 2)
+    assert out["calls"] == 100
+    assert out["errors"] == 2
+    assert out["p95_ms"] == 96.0
+
+
+def test_every_migration_is_in_the_kernel_bundle() -> None:
+    files = tomllib.loads(
+        (ROOT / "scripts" / "kaggle_kernels" / "pgvector_scale.toml").read_text(encoding="utf-8")
+    )["files"]
+    bundled = set(files)
+    for migration in (ROOT / "apps" / "api" / "migrations" / "versions").glob("*.py"):
+        assert migration.relative_to(ROOT).as_posix() in bundled
+    for needed in (
+        "apps/api/alembic.ini",
+        "apps/api/migrations/env.py",
+        "apps/api/migrations/script.py.mako",
+        "experiments/pgvector-scale/bench.py",
+        "experiments/pgvector-scale/bench_lib.py",
+    ):
+        assert needed in bundled
+    assert all((ROOT / src).is_file() for src in bundled)
+
+
+def _unit_vectors(n: int, dim: int = 16, seed: int = 1):
+    import numpy as np
+
+    rng = np.random.default_rng(seed)
+    v = rng.normal(size=(n, dim)).astype(np.float32)
+    return v / np.linalg.norm(v, axis=1, keepdims=True)
+
+
+def test_kth_scores_match_brute_force() -> None:
+    np = pytest.importorskip("numpy")
+    vectors = _unit_vectors(500)
+    queries = _unit_vectors(7, seed=2)
+    ranges = [(0, 120), (300, 500)]
+    got = lib.kth_scores(vectors, ranges, queries, k=10, block=64)
+    for q, g in zip(queries, got, strict=True):
+        scores = np.concatenate([vectors[s:e] @ q for s, e in ranges])
+        assert g == pytest.approx(np.sort(scores)[::-1][9], abs=1e-6)
+
+
+def test_kth_scores_with_fewer_rows_than_k() -> None:
+    np = pytest.importorskip("numpy")
+    vectors = _unit_vectors(5)
+    q = _unit_vectors(1, seed=3)
+    got = lib.kth_scores(vectors, [(0, 5)], q, k=30)
+    assert got[0] == pytest.approx(float((vectors @ q[0]).min()), abs=1e-6)
+    assert np.isfinite(got).all()
+
+
+def test_recall_one_perfect_partial_and_outside_ranges() -> None:
+    np = pytest.importorskip("numpy")
+    vectors = _unit_vectors(200)
+    q = _unit_vectors(1, seed=4)[0]
+    ranges = [(0, 100)]
+    order = list(np.argsort(-(vectors[:100] @ q)))
+    assert lib.recall_one(vectors, ranges, q, order[:30]) == 1.0
+    assert lib.recall_one(vectors, ranges, q, order[:15]) == 0.5
+    assert lib.recall_one(vectors, ranges, q, order[30:60]) == 0.0
+    assert lib.recall_one(vectors, ranges, q, list(range(100, 130))) == 0.0  # outside the book
+    assert lib.recall_one(vectors, ranges, q, []) == 0.0
+
+
+def test_recall_one_counts_a_tie_with_the_kth_score_as_a_hit() -> None:
+    np = pytest.importorskip("numpy")
+    base = _unit_vectors(40)
+    vectors = np.concatenate([base, base[29:30]])  # row 40 duplicates the 30th-best row
+    q = base[0]
+    top = list(np.argsort(-(vectors[:41] @ q)))
+    kth_row = top[29]
+    twin = 40 if kth_row == 29 else 29
+    got = [i for i in top[:29]] + [twin if twin != kth_row else 40]
+    assert lib.recall_one(vectors, [(0, 41)], q, got, k=30) >= 29 / 30
+
+
+def test_recall_from_kth_agrees_with_recall_one() -> None:
+    np = pytest.importorskip("numpy")
+    vectors = _unit_vectors(300)
+    q = _unit_vectors(1, seed=5)[0]
+    returned = [int(i) for i in np.argsort(-(vectors @ q))[:20]]
+    kth = lib.kth_scores(vectors, [(0, 300)], q[None, :])[0]
+    assert lib.recall_from_kth(vectors, q, returned, float(kth)) == pytest.approx(
+        lib.recall_one(vectors, [(0, 300)], q, returned)
+    )
