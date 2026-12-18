@@ -1,0 +1,15 @@
+# pgvector search at 1 million chunks (#418). CPU only: `gpu = false` pushes it without an accelerator.
+template = "experiments/pgvector-scale/kaggle_probe.py.tmpl"
+prompts_as = "unused.jsonl"
+gpu = false
+
+# path in the repository = path in the bundle (the probe needs none)
+[files]
+
+[kernels.pgvector-probe]
+slug = "book-rag-pgvector-probe"
+
+# Text length distribution over all vi shards (text column only), to choose the length cut-off.
+[kernels.pgvector-lengths]
+slug = "book-rag-pgvector-lengths"
+template = "experiments/pgvector-scale/kaggle_lengths.py.tmpl"
