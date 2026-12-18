@@ -63,3 +63,9 @@ vars = { __ARGS__ = "--small-size 100 --steps 75 --seconds 10 --n-queries 50 --m
 slug = "book-rag-pgvector-full"
 template = "experiments/pgvector-scale/kaggle_bench.py.tmpl"
 vars = { __ARGS__ = "--small-size 1000 --steps 75,375,875 --seconds 60,60,300 --n-queries 200 --many-seconds 60 --tag full" }
+
+# One-off check of the keyword leg at 20,000 chunks (no cases run); a diagnosis, not a result.
+[kernels.pgvector-kw-diag]
+slug = "book-rag-pgvector-kw-diag"
+template = "experiments/pgvector-scale/kaggle_bench.py.tmpl"
+vars = { __ARGS__ = "--small-size 100 --steps 75 --kw-diag --tag kwdiag" }
