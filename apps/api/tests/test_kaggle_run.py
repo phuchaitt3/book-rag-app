@@ -181,6 +181,22 @@ def test_push_forwards_gpu_approval_only_when_given(
     assert ("--gpu-approved" in calls[0]) is approved
 
 
+def test_a_cpu_kernel_builds_without_gpu_and_pushes_without_accelerator(
+    tmp_path: Path, monkeypatch
+) -> None:
+    calls = _record(monkeypatch)
+    cpu = {**kaggle_run.KERNELS["serving"], "gpu": False}
+    monkeypatch.setattr(kaggle_run, "KERNELS", {**kaggle_run.KERNELS, "serving": cpu})
+    monkeypatch.setattr(kaggle_run, "BUILD", tmp_path / "build")
+    out = kaggle_run.build("serving", None, "someone")
+    assert json.loads((out / "kernel-metadata.json").read_text())["enable_gpu"] is False
+    monkeypatch.setattr("sys.argv", ["kaggle_run.py", "push", "serving"])
+    with pytest.raises(SystemExit):
+        kaggle_run.main()
+    assert "--accelerator" not in calls[0] and "--run-timeout" not in calls[0]
+    assert "--gpu-approved" not in calls[0]
+
+
 def test_later_steps_use_the_saved_ref_else_account_a(tmp_path: Path, monkeypatch) -> None:
     calls = _record(monkeypatch)
     monkeypatch.setattr(kaggle_run, "BUILD", tmp_path)
