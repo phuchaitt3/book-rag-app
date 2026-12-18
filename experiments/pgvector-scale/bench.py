@@ -147,7 +147,7 @@ def setup_postgres(args: argparse.Namespace) -> dict:
     return {
         **conf,
         "dev_shm_free_bytes": shm_free,
-        "postgres": sh("postgres --version", check=False),
+        "postgres": sh("psql --version", check=False),
     }
 
 
@@ -589,7 +589,7 @@ async def case_d(st, c, searcher, cap, tuned, step) -> dict:
     return res
 
 
-async def case_f(st, c, sessions, step) -> dict:
+async def case_f(st, c, sessions, step, total) -> dict:
     """All books at once, no filter, `hnsw.ef_search` 40, 100 and 200."""
     from sqlalchemy import text
 
@@ -597,7 +597,7 @@ async def case_f(st, c, sessions, step) -> dict:
     rows_idx = [rng.randrange(len(c.held_vec)) for _ in range(st.args.n_queries)]
     queries = c.held_vec[rows_idx]
     t = time.perf_counter()
-    kth = kth_scores(c.vectors, [(0, len(c.vectors))], queries)
+    kth = kth_scores(c.vectors, [(0, total)], queries)  # only the rows loaded so far
     truth_s = round(time.perf_counter() - t, 1)
     out = {"truth_s": truth_s}
     for ef in (40, 100, 200):
@@ -708,9 +708,8 @@ async def run(st: State) -> None:
         res["copy_rows_per_s"] = round(sum(b.size for b in new) / res["copy_s"])
         save(st)
         guard(st)
-        res["index_build"] = await build_indexes(admin)
-        res["sizes"] = await sizes(admin)
-        save(st)
+        # Statistics first, while no index exists: an UPDATE of a row would otherwise add an entry
+        # to every index. VACUUM FULL then drops the dead row versions, so table sizes are true.
         t = time.perf_counter()
         sem = asyncio.Semaphore(4)
 
@@ -721,6 +720,10 @@ async def run(st: State) -> None:
 
         await asyncio.gather(*(stats(b) for b in new))
         res["stats_s"] = round(time.perf_counter() - t, 1)
+        res["vacuum_full_s"] = await timed(admin, "VACUUM FULL chunks")
+        res["index_build"] = await build_indexes(admin)
+        res["sizes"] = await sizes(admin)
+        save(st)
         res["analyze_s"] = await timed(admin, "ANALYZE")
         res["ram"] = {"available_bytes": meminfo()["MemAvailable"], "postgres_rss": postgres_rss()}
         save(st)
@@ -728,7 +731,7 @@ async def run(st: State) -> None:
         res["cases"] = await case_abc(st, c, searcher, cap, tuned, nb, secs[si], step)
         res["D"] = await case_d(st, c, searcher, cap, tuned, step)
         save(st)
-        res["F"] = await case_f(st, c, sessions, step)
+        res["F"] = await case_f(st, c, sessions, step, total)
         if si == len(steps) - 1:
             res["many_users"] = await many_users(st, c, searcher, nb, step)
         res["ram_after"] = {
