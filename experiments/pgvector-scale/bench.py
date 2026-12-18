@@ -654,6 +654,54 @@ async def many_users(st, c, searcher, n_books, step) -> dict:
 # ---------------------------------------------------------------- main
 
 
+async def kw_diag(st, c, searcher, cap, n_books, step) -> dict:
+    """One-off check of the keyword leg (#418): its cost with nobody else running (so it shows the
+    price of one call, not queueing), and whether the nested-loop plan is the cause."""
+    out: dict = {}
+    for case in ("A", "B", "C"):
+        specs = make_specs(case, 12, random.Random(f"diag-{case}"), c, n_books)[2:]  # 2 warm-up
+        kw_ms, vec_ms = [], []
+        for spec in specs:
+            ids = [book_uuid(b) for b in spec.books]
+            t = time.perf_counter()
+            await searcher.text_search(ids, spec.qtext, K, owner_id=OWNER)
+            kw_ms.append((time.perf_counter() - t) * 1000)
+            t = time.perf_counter()
+            await searcher.vector_search(ids, spec.qvec.tolist(), K, owner_id=OWNER)
+            vec_ms.append((time.perf_counter() - t) * 1000)
+        out[case] = {
+            "books_per_call": len(specs[0].books),
+            "kw_alone": summarize(kw_ms, 0),
+            "vec_alone": summarize(vec_ms, 0),
+        }
+    # One book (case A queries): the app's statement as it is, then with the nested loop off.
+    specs = make_specs("A", 10, random.Random("diag-plan"), c, n_books)
+    variants = {
+        "as_is": [],
+        "no_nestloop": ["SET LOCAL enable_nestloop = off"],
+        "no_nestloop_no_bitmap": [
+            "SET LOCAL enable_nestloop = off",
+            "SET LOCAL enable_bitmapscan = off",
+        ],
+    }
+    plans: dict[str, list[str]] = {k: [] for k in variants}
+    times: dict[str, list[float]] = {k: [] for k in variants}
+    for spec in specs:
+        await searcher.text_search([book_uuid(spec.books[0])], spec.qtext, K, owner_id=OWNER)
+        statement, params = cap.last["kw"]
+        for name, settings in variants.items():
+            plan = await explain(statement, params, settings)
+            plans[name].append(plan)
+            m = re.search(r"Execution Time: ([\d.]+) ms", plan)
+            times[name].append(float(m.group(1)) if m else float("nan"))
+    for name in variants:
+        out[f"plan_{name}"] = summarize(times[name], 0)
+        (Path(st.args.out) / f"diag-{step}-{name}.txt").write_text(
+            ("\n\n" + "=" * 70 + "\n\n").join(plans[name][:3])
+        )
+    return out
+
+
 async def run(st: State) -> None:
     import asyncpg
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
@@ -728,6 +776,11 @@ async def run(st: State) -> None:
         res["ram"] = {"available_bytes": meminfo()["MemAvailable"], "postgres_rss": postgres_rss()}
         save(st)
         guard(st)
+        if a.kw_diag:
+            res["kw_diag"] = await kw_diag(st, c, searcher, cap, nb, step)
+            save(st)
+            done = nb
+            continue
         res["cases"] = await case_abc(st, c, searcher, cap, tuned, nb, secs[si], step)
         res["D"] = await case_d(st, c, searcher, cap, tuned, step)
         save(st)
@@ -761,6 +814,9 @@ def main() -> None:
     p.add_argument("--tag", default="run")
     p.add_argument("--out", default="results")
     p.add_argument("--pgdata", default="/tmp/pgdata")
+    p.add_argument(
+        "--kw-diag", action="store_true", help="load, index, test the keyword leg, skip the cases"
+    )
     p.add_argument("--no-setup", action="store_true", help="Postgres is already running")
     args = p.parse_args()
     st = State(args, time.time(), {"args": vars(args), "timings": {}, "steps": {}})
