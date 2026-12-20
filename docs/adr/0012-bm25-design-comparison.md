@@ -1,0 +1,54 @@
+# 0012: Four BM25 designs for the keyword leg are compared, with pass criteria fixed before any run
+
+**Status:** Proposed   **Date:** 2026-12-20
+**Open until:** #423
+**Decided by:** owner (designs and criteria), agents (details)   **Confidence:** low (nothing is measured at the sizes that matter)
+**Review:** [#423](https://github.com/phuchaitt3/book-rag-app/issues/423)
+
+## Context
+
+[ADR 0011](0011-bm25-in-postgres-stored-statistics.md) computes BM25 in Postgres from stored per-book statistics. At 20,000 chunks and 86 books on a Kaggle CPU, the keyword leg took 64 ms for one book and 876 to 1,058 ms for ten books, far above the vector leg (18 to 34 ms); at 5 requests per second the ten-book cases queued (smoke runs, measured 2026-12, #418). Scalability comes before features in this project, and the 1M-chunk run in #418 should measure the design that will be kept.
+
+The saved query plan for one 20,000-chunk search shows why. The query unpacks the word list of each candidate chunk once per query word: 456 unpackings for 38 candidates and 12 query words, about 44 of 59 ms (measured, diag-20000-as_is.txt). The index scan also returned 6,207 chunks from all books to keep 38 (3.4 ms). So the order of the joins is part of the cost; turning off the nested-loop plan was 18 times slower, so planner switches are not a fix.
+
+## Options considered
+
+1. **Today's query (baseline).** Same tables. Known cost above.
+2. **Fixed query.** Same tables; each candidate chunk is unpacked once. Smallest change; scores identical by construction. It may still grow with the library because the index scan reads chunks of other books.
+3. **Word list.** One row per (book, word) holding packed arrays of chunk reference, word count and what is needed for chunk length, plus the word's document frequency. One statement serves all books in a search. Per-book statistics stay. A row per word per chunk was rejected: about 250M rows and tens of GB at 1M chunks (estimate).
+4. **pg_textsearch (Timescale), shared index with a book filter.** PostgreSQL licence, installs as an extension. It ranks with statistics over the whole index, not per book, and applies other conditions after ranking. Scores therefore cannot equal today's; quality is checked instead (criterion 5). No source documents why the scope is the whole index.
+- **Not tested:** one pg_textsearch index per book. Practice does not scale to thousands of indexes: Postgres planning time grows linearly with the number of partitions, and Elasticsearch advises a shared index once tenants are many (search snippets, checked 2026-12-20; see the links in the comment on #423). ParadeDB (AGPL; free edition has no physical standby copies of its indexes; grouping by book is beta). VectorChord-BM25 (AGPLv3 or ELv2; tested only on English; returns the top 100 by default, so a book filter can lose results).
+
+## Decision
+
+Compare designs 1 to 4 on keyword search alone, at about 20,000 and 200,000 chunks, with the same data and queries, against the criteria below. Nothing in the app changes until the result is in.
+
+Pass criteria (set 2026-12-20, before any run):
+1. Median at 200k with nothing else running: one book at most 20 ms; ten books at most 50 ms; and at least 3 times faster than today's query at the same size.
+2. The median grows at most 1.5 times from 20k to 200k at equal book sizes.
+3. At 5 searches per second: p95 at most 150 ms, no errors.
+4. Fixed query and word list: the same top 30 as today for every query; only equal scores may swap.
+5. pg_textsearch: fused Hit@5 at most 1 point below today's (90.4 PDF, 89.9 HTML, 208 questions); top-30 overlap reported.
+6. Keyword-search disk at most 2 times today's (130 MB at 20k).
+7. Time to add one 250-chunk book at most 2 times today's.
+
+Build time and time on the largest book are reported without a limit. Sizes at 1M are labelled as estimates.
+
+Winner: the fixed query if it passes everything. Otherwise the word list if it passes. pg_textsearch replaces either only if it passes everything and is at least 2 times faster in the ten-book cases at 200k. If none passes, the result goes to the owner.
+
+## Why
+
+The simplest change goes first because it keeps scores identical and the tables as they are. The word list is the fallback because it removes the cross-book scan, at the cost of a new table. pg_textsearch is included because it could remove our own scoring code, but it changes the statistics, so it must also earn a quality bar.
+
+Assumptions that would change the answer: the 20,000-chunk figures are smoke runs on a free CPU, not final; the cost growing with the library is a hypothesis (inference from one plan); pg_textsearch may not install on Kaggle, and no managed Postgres host was found that offers it.
+
+## Consequences
+
+- Good: the 1M run in #418 measures one chosen design, and the criteria cannot move after the results.
+- Bad: the comparison costs several runs before #418's full run can start; the app change (migration, backfill, removal of the old path) must land before that run.
+- Follow-up: a separate issue for the app change opens when #423 closes; this record then becomes Accepted or Rejected, and a new ADR supersedes 0011 if the chosen design changes its decision.
+- Known gap: whether a pg_textsearch partial index keeps its own statistics is not documented; it is out of scope here.
+
+## Change log
+
+- 2026-12-20: proposed (#423).
