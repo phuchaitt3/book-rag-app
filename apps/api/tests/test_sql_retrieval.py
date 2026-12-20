@@ -378,3 +378,31 @@ async def test_bm25_finds_the_adjacent_pair_before_the_scattered_words(
     scattered = "Gia đình nhà Nguyễn ở Long An"
     assert {"Vua Gia Long lập ra triều", BM25_TEXTS[1]} == set(texts[:2])
     assert texts[2] == scattered
+
+
+async def test_bm25_ranks_a_short_chunk_above_a_long_one_with_the_same_word_count() -> None:
+    # Regression for #430: asyncpg truncated b=0.75 to 0, so chunk length was ignored and the
+    # two chunks tied. The long chunk comes first, so a tie would not favour the short one.
+    long_text = "Huế " + " ".join(f"từ{i}" for i in range(40))
+    with PostgresContainer("pgvector/pgvector:pg17", driver="asyncpg") as pg:
+        url = pg.get_connection_url()
+        config = Config(str(ALEMBIC_INI))
+        config.set_main_option("sqlalchemy.url", url)
+        await asyncio.to_thread(command.upgrade, config, "head")
+        engine = create_async_engine(url)
+        sessions = async_sessionmaker(engine, expire_on_commit=False)
+        book = Book(id=uuid4(), title="B", owner_id=DEV_OWNER)
+        async with sessions.begin() as session:
+            session.add(book)
+            await session.flush()
+            session.add_all(
+                Chunk(book_id=book.id, ordinal=i, text=t, page=i + 1)
+                for i, t in enumerate([long_text, "Huế đẹp lắm", "Sông Hương chảy qua"])
+            )
+            await session.flush()
+            await refresh_book_stats(session, book.id)
+        found = await SqlChunkSearcher(sessions).text_search(
+            [book.id], "Huế", 3, owner_id=DEV_OWNER
+        )
+        await engine.dispose()
+    assert [c.text for c in found] == ["Huế đẹp lắm", long_text]

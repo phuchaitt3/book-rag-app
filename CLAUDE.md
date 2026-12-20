@@ -12,6 +12,8 @@ Monorepo: `apps/api` (Python, FastAPI), `apps/web` (Next.js), `packages/rag`, `i
 
 This repository is **public**: everything committed or pushed is published.
 
+Abstain cut-off (user's decision, 2026-12-20, #428): the default reranker cut-off is 0.6929 (80.9% of 68 unanswerable test questions refused, 4.8% of 104 answerable ones wrongly refused; intervals in the doc); `docs/benchmarks/abstain.md`, "Current default", is the newest and best-supported abstain result, so read it before older sections that quote 0.2557, and quote its numbers.
+
 Answer model (user's decision, 2026-11-28): the app's default is `qwen2.5:0.5b-instruct`; `LLM_MODEL` overrides it. Report a number, or call a task done, only after a run on the model that ships (until a hosted vendor is chosen, that default). The answer quality of 0.5B is not measured yet (#287, parked). (inference: findings/model-size-during-development)
 
 ## Hard limits (handoff files cannot relax these)
