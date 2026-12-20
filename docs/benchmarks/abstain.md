@@ -2,6 +2,22 @@
 
 The chat endpoint used to answer every question. It now replies with a fixed "not found" text, without calling the model, when the best passage scores under a threshold. This note records how the threshold was measured and what it costs.
 
+## Current default (#428, 2026-12-20): the F1 cut-off 0.6929. Read this first.
+
+**This is the newest and best-supported result; where an older section below quotes the 0.2557 cut-off, this one is the shipped setting.** The default reranker cut-off is **0.6929**, the cut-off that maximises F1 on the dev half of the #375 pool (refusal is the positive class; answerable questions in original wording; ties go to the lowest cut-off). The rule was written in [f1_cut.py](../../experiments/abstain/f1_cut.py) before any test number was computed (the 2% rule's test numbers were already known, so it is not fully blind). Reported once on the test half (seed 375; 68 unanswerable and 104 answerable questions, split by source passage):
+
+| Test half | Result |
+|---|---|
+| Unanswerable questions refused (recall) | **80.9%** (55 of 68; Wilson 95% 70.0 to 88.5) |
+| Answerable questions wrongly refused | **4.8%** (5 of 104; Wilson 2.1 to 10.8) |
+| Precision / F1 / accuracy / MCC | 91.7% / 85.9% / 89.5% / 0.78 |
+| Same cut-off on reworded answerable questions | 16.3% wrongly refused (17 of 104) |
+| The shipped 0.2557 on the same half | 67.6% recall, 2.9% wrongly refused (F1 about 78.6%) |
+
+Spread over 20 other split seeds: cut-off 0.696 to 0.870, recall 79.4% to 97.1% (median 92.6%), wrongly refused 4.8% to 12.5%, F1 82.1% to 94.3%. One split can land anywhere in these ranges, so quote the interval, not the point. Reproduce: `uv run python experiments/abstain/f1_cut.py` (offline, reads the saved scores, runs no model). Limits are those of the #375 section: one book, model-written questions, no real-user query, 68 unanswerable test questions. These figures are scores on saved retrieval runs; the answer quality of the shipped 0.5B model is not measured here (#287).
+
+The printed resume figures "81% refused, 5% wrongly refused" are this run. Set `ABSTAIN_BELOW_RERANKED` to override the default (`-1` turns it off).
+
 **Result of the larger run (#291, 2026-12-10; status: model-reviewed, human-checked (owner's quick check, 2026-12-10)).** On **136 new blind, fully unanswerable questions** (set U), the app with the reranker on and the shipped threshold abstains on **67.6%** (92 of 136; Wilson 95% 59.4 to 74.9; bootstrap 59.6 to 75.7). The pre-registered rule ("good" = Wilson lower bound at least 85%) is **not met**: the lower bound is 59.4%. Without the reranker it abstains on **13.2%** (18 of 136; Wilson 8.5 to 20.0). The old "100% of 19" is not a general claim: on this stack the same 19 questions still abstain at 100% (19 of 19), so the stack matches the old run and the difference is the questions. The weak patterns are false-premise questions (1 of 20) and near-misses (5 of 16). On the 40 partly answered questions (set P, reported on its own) the reranker-on app abstained on 0. Details in "Result of #291" below; the paragraph after this one is the #222 result, kept as it was.
 
 **Dev/test re-evaluation (#375, 2026-12-10).** With the cut-off chosen on a dev half and reported once on a test half (questions split by source passage), a cut-off allowing 2% of dev answerable questions to be refused gives, on the test half, **79.4%** recall on unanswerable questions (95% 69.1 to 88.2) at a **4.8%** false-positive rate (1.0 to 9.6), 104 answerable and 68 unanswerable test questions, original wording; on reworded questions the same cut-off refuses 16.3% of answerable ones. No real-user queries; see "Update 2026-12-10 (#375)". The shipped cut-off is unchanged.

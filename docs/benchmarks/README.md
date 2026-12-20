@@ -8,7 +8,7 @@ Measured results for retrieval and answering. Each note links the script that pr
 - [retrieval-gap.md](retrieval-gap.md): why the app is below the benchmark (the full-text leg).
 - [fts-options.md](fts-options.md): ways to fix the full-text leg (#204): BM25 in Postgres matches the benchmark; its latency cost.
 - [agent-eval.md](agent-eval.md): a tool-using agent over the MCP tools against single-shot chat on 40 two-part questions (#243): no measurable gain (45.0% against 42.5% both-hit); a larger k does better (65.0%).
-- [abstain.md](abstain.md): abstaining on questions the book does not answer (#222): the reranker score at 0.2557 abstains on 100% of 19 blind unanswerable questions at 5.3% false abstains; the fused score is a weak signal.
+- [abstain.md](abstain.md): abstaining on questions the book does not answer (#222): the default reranker cut-off 0.6929 (#428, read first) refuses 80.9% of unanswerable and wrongly refuses 4.8% of answerable test questions; older sections quote 0.2557; the fused score is a weak signal.
 - [judge.md](judge.md): an LLM-as-judge for answer quality on a local model (#244): repeatable (96% identical scores on rerun) but UNVALIDATED until a human fills in the 40-row labelling sheet.
 - [set-local-cost.md](set-local-cost.md): the extra `SET LOCAL` statement in vector search costs one round trip (#93).
 - [scan-e2e.md](scan-e2e.md): a PDF with text and scanned pages through upload, Tesseract, ingestion and chat (#341): all 6 scanned pages read; a citation gives the page where its passage starts. Not an accuracy measurement.

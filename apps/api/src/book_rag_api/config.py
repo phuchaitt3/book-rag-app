@@ -4,8 +4,9 @@ from typing import Literal
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# Measured defaults, docs/benchmarks/abstain.md.
-ABSTAIN_RERANKED: float | None = 0.2557
+# Measured defaults, docs/benchmarks/abstain.md ("Current default"). The reranked cut-off is the
+# F1-chosen 0.6929 of #428; before it the default was 0.2557 (#222).
+ABSTAIN_RERANKED: float | None = 0.6929
 ABSTAIN_FUSED: float | None = 0.0299
 
 
