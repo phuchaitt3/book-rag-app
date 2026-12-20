@@ -1,0 +1,63 @@
+# Adds Ollama to the stack, so nothing has to be installed or started by hand (#393). The base
+# stack expects an Ollama on the host (README, "Run locally"); this file runs one instead and
+# points the API and the worker at it.
+#   pnpm stack:up:ollama       (CPU; works on any machine)
+#   pnpm stack:up:ollama:gpu   (adds the NVIDIA GPU: compose.ollama.gpu.yaml)
+# Not in compose.yaml for the same reason as the reranker: the base stack should start on any
+# machine, and a pull of about 1.5 GB of models should be a choice.
+# CPU by default, GPU in its own file: a GPU reservation stops the container from starting on a
+# machine with no NVIDIA runtime. With the reranker too, add both files:
+#   docker compose -f compose.yaml -f compose.reranker.yaml -f compose.ollama.yaml -f compose.ollama.gpu.yaml up -d --build
+# On a 6 GB card the reranker (about 3.2 GB), bge-m3 and the 0.5B answer model together are
+# expected to fit; not measured yet.
+# The image is the one pinned in docs/benchmarks/README.md ("Local Ollama (#304)"), by digest.
+# No published port: the API and the worker reach it on the Compose network, so an Ollama already
+# running on the host (port 11434) does not clash. To use this one from the host, add a ports
+# entry on 127.0.0.1 with a free port.
+# Models live in the ollama-models volume and stay after `pnpm stack:down` (never use `-v`).
+# The one-shot ollama-pull service downloads bge-m3 and the answer model on first start; the API
+# and the worker wait for it, so the first `up` takes minutes. Pull another model with
+# `docker compose -f compose.yaml -f compose.ollama.yaml exec ollama ollama pull <model>`.
+services:
+  ollama:
+    image: ollama/ollama@sha256:ccc42bcd3d5fcf7ab0d532b300382154e1a4da56fc666bdb313b78ebdd912754
+    volumes:
+      - ollama-models:/root/.ollama
+    labels:
+      # Who started this container (findings/shared-gpu-one-machine). The task part is set by
+      # whoever runs it: OLLAMA_OWNER=<chat>-<task>.
+      com.book-rag-app.owner: ${OLLAMA_OWNER:-book-rag-app-ollama}
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  ollama-pull:
+    image: ollama/ollama@sha256:ccc42bcd3d5fcf7ab0d532b300382154e1a4da56fc666bdb313b78ebdd912754
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:0.5b-instruct}
+    entrypoint: ["/bin/sh", "-c", "ollama pull bge-m3 && ollama pull \"$$LLM_MODEL\""]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    environment:
+      OLLAMA_URL: http://ollama:11434
+    depends_on:
+      ollama-pull:
+        condition: service_completed_successfully
+
+  worker:
+    environment:
+      OLLAMA_URL: http://ollama:11434
+    depends_on:
+      ollama-pull:
+        condition: service_completed_successfully
+
+volumes:
+  ollama-models:

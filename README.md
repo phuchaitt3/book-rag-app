@@ -92,9 +92,18 @@ The milestone plan and open work are tracked in this repository's pull requests 
 
 ## Run locally
 
-Requires Docker, pnpm and [Ollama](https://ollama.com) with two models. [uv](https://docs.astral.sh/uv/) is needed only for the checks below.
+Requires Docker and pnpm. [uv](https://docs.astral.sh/uv/) is needed only for the checks below.
 
-The Compose stack does not start Ollama: the API and the worker expect it on port 11434 of your machine. Without it, processing a book and answering a question fail. Either install it and pull the models:
+**Ollama in Compose (simplest).** An add-on file runs Ollama with the stack and downloads the two models (about 1.5 GB, once; they stay in the `ollama-models` volume). The API and the worker wait for the download, so the first start takes a few minutes:
+
+```sh
+pnpm stack:up:ollama        # CPU, works on any machine
+pnpm stack:up:ollama:gpu    # adds the NVIDIA GPU (Docker with the NVIDIA runtime)
+```
+
+It publishes no port, so an Ollama already on your machine does not clash. With it you do not install or start Ollama yourself: use these commands instead of `pnpm stack:up` below (`pnpm stack:down` stops it too). The rest of this section is for your own Ollama.
+
+**Or your own Ollama.** The base stack does not start Ollama: the API and the worker expect it on port 11434 of your machine. Without it, processing a book and answering a question fail. Install [Ollama](https://ollama.com) and pull the models:
 
 ```sh
 ollama pull bge-m3                  # embeddings
