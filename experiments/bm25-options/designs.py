@@ -34,17 +34,11 @@ __all__ = [
     "POSTINGS_BUILD",
     "POSTINGS_DDL",
     "RARE_SHARE",
-    "SHIPPED_B",
-    "SHIPPED_K1",
     "WORDLIST_SEARCH",
     "B",
     "pgts_token",
     "pgts_tokens",
 ]
-
-# What today's query really uses: asyncpg truncates the floats K1 and B to integers (see below).
-SHIPPED_K1 = float(int(K1))
-SHIPPED_B = float(int(B))
 
 # The query's words as (term, query term frequency): unigrams and syllable bigrams, the same
 # lexemes as `chunks.tsv_bi` (#95), so a query and a chunk tokenise alike.
@@ -55,10 +49,9 @@ q AS (
 )"""
 
 # ------------------------------------------------------------------ design 2: fixed query
-# Same tables and formula as today's query, with `k1` and `b` cast to float8. Without the cast
-# asyncpg types `:k1` and `:b` as integers (from `:k1 + 1`, `1 - :b`) and truncates 1.2 to 1 and
-# 0.75 to 0, so today's query (design 1) ranks with k1=1, b=0 (no length normalisation), see
-# `SHIPPED_K1`, `SHIPPED_B`. The other difference: `unpacked` unpacks each candidate's
+# Same tables and formula as today's query (which casts `k1` and `b` to float8 since #430;
+# before that, asyncpg truncated them to 1 and 0). The difference: `unpacked` unpacks each
+# candidate's
 # word list once (MATERIALIZED stops the planner from repeating it for every query word, which
 # was 456 unpackings for 38 candidates and 12 words, diag-20000-as_is.txt). The word's score
 # terms are then joined to the query words. Columns: id, text, page, section_path, score.

@@ -271,12 +271,7 @@ async def test_same_top_list_and_scores_as_the_reference(db: dict[str, Any], que
         wordlist = await _run_wordlist(engine, db["mine"], query, OWNER)
         for book in db["mine"]:
             candidates, _ = await _reference(engine, book, query)
-            # Today's query ranks with k1=1, b=0 (asyncpg truncates the floats), so it is checked
-            # against the reference at those values; the fixed designs use k1=1.2, b=0.75.
-            shipped, _ = await _reference(
-                engine, book, query, designs.SHIPPED_K1, designs.SHIPPED_B
-            )
-            _assert_top(await _run_today(engine, book, query, OWNER), shipped)
+            _assert_top(await _run_today(engine, book, query, OWNER), candidates)
             fixed = await _run_fixed(engine, book, query, OWNER)
             _assert_top([i for i, _ in fixed], candidates)
             for chunk_id, score in fixed:
