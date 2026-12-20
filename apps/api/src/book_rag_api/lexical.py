@@ -49,6 +49,8 @@ async def has_stats(session: AsyncSession, book_id: UUID, owner_id: str) -> bool
     return bool(found)
 
 
+# `k1` and `b` are cast to float8: asyncpg types a bare `:k1` as an integer (from `:k1 + 1`) and
+# truncates 1.2 to 1 and 0.75 to 0, which switches length normalisation off (#430).
 # Both `s` and `cands` check that the book belongs to :owner_id, so another owner's book gives
 # no rows. Candidates are the chunks the GIN index finds for the query's rare words (all words
 # when none is rare); each is scored over every query word that the book contains. A term is
@@ -80,9 +82,10 @@ SELECT d.id, d.text, d.page, d.section_path
 FROM cands d, unnest(d.tsv_bi) u JOIN qt ON qt.term = u.lexeme, s
 GROUP BY d.id, d.text, d.page, d.section_path, d.token_count, s.avgdl, s.n
 ORDER BY sum(qt.qtf * ln(1 + (s.n - qt.df + 0.5) / (qt.df + 0.5))
-             * cardinality(u.positions) * (:k1 + 1)
+             * cardinality(u.positions) * (CAST(:k1 AS float8) + 1)
              / (cardinality(u.positions)
-                + :k1 * (1 - :b + :b * d.token_count / coalesce(s.avgdl, 1)))) DESC
+                + CAST(:k1 AS float8) * (1 - CAST(:b AS float8)
+                  + CAST(:b AS float8) * d.token_count / coalesce(s.avgdl, 1)))) DESC
 LIMIT :limit
 """
 )
