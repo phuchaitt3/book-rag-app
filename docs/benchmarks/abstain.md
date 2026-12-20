@@ -24,6 +24,43 @@ The printed resume figures "81% refused, 5% wrongly refused" are this run. Set `
 
 **Result (#222).** With the reranker on, a threshold of **0.2557** on the reranker's score makes the app abstain on **100%** of the blind unanswerable questions (19 of 19; the bootstrap interval is degenerate at 100-100, so read it as "at least about 85%" by the rule of three) and falsely abstain on **5.3%** (2.4-8.7) of the 208 blind answerable ones. Without the reranker the fused score separates the two sets much worse: at **0.0299** it abstains on **21.1%** (5.3-42.1) of the blind unanswerable questions and falsely on **4.3%** (1.9-7.2) of the answerable ones. Both are the shipped defaults (`ABSTAIN_BELOW_RERANKED`, `ABSTAIN_BELOW_FUSED`; an empty value turns one off).
 
+## What the 44 misses retrieved (#372, 2026-12-20)
+
+**Question.** In the #291 run (old cut-off 0.2557) 44 of the 136 unanswerable questions (set U) were not refused. Were they on topic with no answer, or did the book answer them after all? No threshold, question or score was changed; this reads the retrieval only.
+
+**Method.** The 44 questions were run through retrieval only (no model) on the same book (SHA-256 `e343ad1e`, 392 chunks); the top score of each matches the #291 run within 0.0006. A Claude Sonnet 5.5 subagent read all 5 passages of each and gave one label: `on-topic-no-answer`, `contains-answer` (the test label is wrong; only if a passage states the answer as asked), `unrelated` or `other`. The reading rule was fixed first: a false-premise question whose passage names a different fact is `on-topic-no-answer`. The assistant re-read 8 of the 44 against their passages and found no wrong label; one label was changed by the owner's decision (below). **The owner has not yet checked the labels** (10 are to be checked). Labels and one-line reasons: [labels-372.json](../../experiments/abstain/labels-372.json); the retrieved text is public-domain book text but is kept out of the repository. Intervals are Wilson 95%.
+
+| Label | n of 44 | Share (Wilson 95%) |
+|---|---|---|
+| on-topic-no-answer (the test label is right) | 42 | 95.5% (84.9 to 98.7) |
+| contains-answer (the test label is wrong) | 1 | 2.3% (0.4 to 11.8) |
+| unrelated | 1 | 2.3% (0.4 to 11.8) |
+| other | 0 | 0.0% |
+
+- **The one label error** is `u3-present-17` ("Ngày nay sông Bạch Đằng thuộc ranh giới của những quận huyện nào?"). A footnote on page 209 says the river "now" lies in huyện Thụy-nguyên, tỉnh Kiến-an. The owner read "ngày nay" as the time the book was written (not 2026), so the book answers it (with one district where the question says "districts"). Wording such as "ngày nay" and "bây giờ" is ambiguous for a history book written in the 1920s, which makes the "present" pattern a weak test of abstaining; it is the only pattern question with a label error here.
+- **The one unrelated** is `u3-later-00` (Nguyễn Huệ's reign name and year): the book seems to stop before the Tây Sơn, and the passages are about other rulers.
+- **Recomputed without the label error** (same thresholds, as #372 asks): set U is 135 questions. At 0.2557 the app refuses 68.1% (92 of 135; 59.9 to 75.4), against 67.6% of 136 before. On the test half, where this question sits (its score 0.760, so it was not refused at 0.6929), the default refuses 82.1% of unanswerable questions (55 of 67; 71.3 to 89.4), against 80.9% (55 of 68) before. These are 1-question changes inside intervals about 18 points wide.
+
+By pattern (n is the number of the 44; the last column is how many of them also pass, that is are not refused by, the default 0.6929):
+
+| Pattern | n | Labels | Not refused at 0.6929 |
+|---|---|---|---|
+| false-premise | 19 | 19 on-topic-no-answer | 12 |
+| near-miss | 11 | 11 on-topic-no-answer | 5 |
+| figures | 5 | 5 on-topic-no-answer | 3 |
+| private | 5 | 5 on-topic-no-answer | 2 |
+| present | 2 | 1 on-topic-no-answer, 1 contains-answer | 1 |
+| later | 2 | 1 on-topic-no-answer, 1 unrelated | 0 |
+| **All** | 44 | 42 / 1 / 1 | **23** (52.3%; 37.9 to 66.2) |
+
+Of the 42 on-topic misses, 22 (52.4%; 37.7 to 66.6) are still not refused at 0.6929; the one label error also passes it, and the unrelated one does not. Pattern counts of 2 to 19 are descriptive only.
+
+**What it shows.**
+- The misses are what the #291 section guessed: questions that stay on the book's topic. In 42 of 44 the passage is about the same people and events and lacks the fact asked for (a different dynasty or year for a false premise; "wood tipped with iron" with no species; a temple at Hương-lãm with no name). A relevance score cannot tell this from an answer, so a better cut-off does not remove these misses: 22 of the 42 still pass 0.6929. Catching them needs a check on the answer itself (for example the model or a checker saying the passage does not contain it), which is not built or measured.
+- The test labels hold: 1 of 44 is wrong, so the 136-question set is not mostly mislabelled. This is one model's reading checked by 8 re-reads; the owner's check of 10 is still to come.
+
+**Limits.** One reader (a Sonnet 5.5 subagent), 8 re-reads by the assistant, owner check pending. The 20 abstained questions that were also retrieved are not labelled. One book, one run.
+
 ## What changed in the app
 
 - `POST /books/{id}/chat`: if the first passage's score is under the threshold for its scale, the stream is `citations` (empty), one `token` (the fixed reply), `done` with `abstained: true`; the model is not called. An empty search result (no passage at all) also abstains. Every `done` now carries `abstained`, and every citation carries its `score` (OpenAPI and the web types are regenerated, ADR 0007).
