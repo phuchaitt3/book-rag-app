@@ -1,19 +1,20 @@
 """Tests of the four BM25 designs (#423, experiments/bm25-options/designs.py).
 
-They run on a throw-away Postgres from the official pgvector image (testcontainers), as the
-API's own database tests do, and skip when Docker is not running. Run from the repository root:
+They run on a throw-away Postgres from Timescale's image (testcontainers; it holds pgvector and
+pg_textsearch), and skip when Docker is not running. `BM25_TEST_IMAGE` names another image.
+Run from the repository root:
 
     uv run pytest experiments/bm25-options/test_designs.py
 
 The CI test job does not collect this folder (`testpaths` in the root pyproject.toml). The tests
-that need the pg_textsearch extension skip when it is not in the image; the official pgvector
-image does not have it, so they run in the Kaggle kernel.
+that need the pg_textsearch extension skip when it is not in the image.
 """
 
 from __future__ import annotations
 
 import asyncio
 import math
+import os
 import random
 import sys
 from collections.abc import Iterator
@@ -111,12 +112,21 @@ async def refresh_book_stats_raw(conn: Any, book_id: UUID) -> None:
         await conn.execute(text(statement), {"book_id": book_id})
 
 
+# Timescale's Postgres 17 image holds pgvector and pg_textsearch 1.6.1. Pinned by digest.
+IMAGE = os.environ.get(
+    "BM25_TEST_IMAGE",
+    "timescale/timescaledb-ha@sha256:0ab10d51606c6193b6bf4eb877f492b3083ba850aaa0e65c80a6f347b653c6ed",
+)
+
+
 @pytest.fixture(scope="module")
 def db() -> Iterator[dict[str, Any]]:
     try:
         from testcontainers.community.postgres import PostgresContainer
 
-        container = PostgresContainer("pgvector/pgvector:pg17", driver="asyncpg")
+        container = PostgresContainer(IMAGE, driver="asyncpg").with_command(
+            "postgres -c shared_preload_libraries=timescaledb,pg_textsearch"
+        )
         container.start()
     except Exception as exc:  # no Docker daemon, or the image cannot be pulled
         pytest.skip(f"no throw-away Postgres: {type(exc).__name__}")
