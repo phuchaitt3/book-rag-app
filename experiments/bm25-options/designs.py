@@ -34,11 +34,17 @@ __all__ = [
     "POSTINGS_BUILD",
     "POSTINGS_DDL",
     "RARE_SHARE",
+    "SHIPPED_B",
+    "SHIPPED_K1",
     "WORDLIST_SEARCH",
     "B",
     "pgts_token",
     "pgts_tokens",
 ]
+
+# What today's query really uses: asyncpg truncates the floats K1 and B to integers (see below).
+SHIPPED_K1 = float(int(K1))
+SHIPPED_B = float(int(B))
 
 # The query's words as (term, query term frequency): unigrams and syllable bigrams, the same
 # lexemes as `chunks.tsv_bi` (#95), so a query and a chunk tokenise alike.
@@ -49,7 +55,10 @@ q AS (
 )"""
 
 # ------------------------------------------------------------------ design 2: fixed query
-# Same tables and formula as today's query. The difference: `unpacked` unpacks each candidate's
+# Same tables and formula as today's query, with `k1` and `b` cast to float8. Without the cast
+# asyncpg types `:k1` and `:b` as integers (from `:k1 + 1`, `1 - :b`) and truncates 1.2 to 1 and
+# 0.75 to 0, so today's query (design 1) ranks with k1=1, b=0 (no length normalisation), see
+# `SHIPPED_K1`, `SHIPPED_B`. The other difference: `unpacked` unpacks each candidate's
 # word list once (MATERIALIZED stops the planner from repeating it for every query word, which
 # was 456 unpackings for 38 candidates and 12 words, diag-20000-as_is.txt). The word's score
 # terms are then joined to the query words. Columns: id, text, page, section_path, score.
@@ -79,8 +88,9 @@ WITH """
 ), scored AS (
   SELECT p.id,
          sum(qt.qtf * ln(1 + (s.n - qt.df + 0.5) / (qt.df + 0.5))
-             * p.tf * (:k1 + 1)
-             / (p.tf + :k1 * (1 - :b + :b * c.token_count / coalesce(s.avgdl, 1)))) AS score
+             * p.tf * (CAST(:k1 AS float8) + 1)
+             / (p.tf + CAST(:k1 AS float8) * (1 - CAST(:b AS float8)
+                 + CAST(:b AS float8) * c.token_count / coalesce(s.avgdl, 1)))) AS score
   FROM unpacked p JOIN qt ON qt.term = p.lexeme JOIN cands c ON c.id = p.id, s
   GROUP BY p.id
 )
@@ -148,8 +158,9 @@ WITH """
 ), scored AS (
   SELECT qt.book_id, x.id,
          sum(qt.qtf * ln(1 + (qt.n - qt.df + 0.5) / (qt.df + 0.5))
-             * x.tf * (:k1 + 1)
-             / (x.tf + :k1 * (1 - :b + :b * x.dl / coalesce(qt.avgdl, 1)))) AS score
+             * x.tf * (CAST(:k1 AS float8) + 1)
+             / (x.tf + CAST(:k1 AS float8) * (1 - CAST(:b AS float8)
+                 + CAST(:b AS float8) * x.dl / coalesce(qt.avgdl, 1)))) AS score
   FROM qt CROSS JOIN LATERAL unnest(qt.chunk_ids, qt.tfs, qt.dls) AS x(id, tf, dl)
   JOIN cand ON cand.book_id = qt.book_id AND cand.id = x.id
   GROUP BY qt.book_id, x.id

@@ -139,7 +139,11 @@ def _engine(db: dict[str, Any]) -> AsyncEngine:
 
 
 async def _reference(
-    engine: AsyncEngine, book_id: UUID, query: str
+    engine: AsyncEngine,
+    book_id: UUID,
+    query: str,
+    k1: float = designs.K1,
+    b: float = designs.B,
 ) -> tuple[dict[UUID, float], dict[UUID, float]]:
     """(scores of the candidate chunks, scores of all chunks that hold a query word), in Python.
 
@@ -192,13 +196,7 @@ async def _reference(
             if not f:
                 continue
             idf = math.log(1 + (n - df[w] + 0.5) / (df[w] + 0.5))
-            total += (
-                q[w]
-                * idf
-                * f
-                * (designs.K1 + 1)
-                / (f + designs.K1 * (1 - designs.B + designs.B * lengths[chunk_id] / avgdl))
-            )
+            total += q[w] * idf * f * (k1 + 1) / (f + k1 * (1 - b + b * lengths[chunk_id] / avgdl))
         scores[chunk_id] = total
     candidates = {c for c, counts in tf.items() if selecting & counts.keys()}
     return {c: scores[c] for c in candidates}, scores
@@ -273,7 +271,12 @@ async def test_same_top_list_and_scores_as_the_reference(db: dict[str, Any], que
         wordlist = await _run_wordlist(engine, db["mine"], query, OWNER)
         for book in db["mine"]:
             candidates, _ = await _reference(engine, book, query)
-            _assert_top(await _run_today(engine, book, query, OWNER), candidates)
+            # Today's query ranks with k1=1, b=0 (asyncpg truncates the floats), so it is checked
+            # against the reference at those values; the fixed designs use k1=1.2, b=0.75.
+            shipped, _ = await _reference(
+                engine, book, query, designs.SHIPPED_K1, designs.SHIPPED_B
+            )
+            _assert_top(await _run_today(engine, book, query, OWNER), shipped)
             fixed = await _run_fixed(engine, book, query, OWNER)
             _assert_top([i for i, _ in fixed], candidates)
             for chunk_id, score in fixed:
