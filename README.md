@@ -144,6 +144,8 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pyt
 pnpm lint:web && pnpm typecheck:web && pnpm build:web
 ```
 
+**Database tests use a real Postgres.** Tests that touch SQL (migrations, search, chat, books, worker ingestion) start a throw-away `pgvector/pgvector:pg17` container through testcontainers; they are not mocked. CI runs them in the default `uv run pytest` job on GitHub's runners (which have Docker) with no Postgres service configured, so a new SQL test needs no CI change. Locally, Docker must be running or these tests error. Copy the `PostgresContainer` fixture in `apps/api/tests/test_migrations.py` for a new one. Only embedders, rerankers and LLMs are faked.
+
 ### Supply-chain checks
 
 `.github/workflows/security.yml` runs on pull requests, on pushes to `main` and weekly:
