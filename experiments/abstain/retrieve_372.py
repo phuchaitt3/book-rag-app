@@ -64,15 +64,15 @@ def chunk_texts(ids: list[str]) -> dict[str, str]:
         "select json_agg(json_build_object('id', id, 'text', text)) "
         f"from chunks where id in ({listed})"
     )
-    out = subprocess.run([*PSQL, sql], capture_output=True, text=True, check=True).stdout
+    out = subprocess.run(
+        [*PSQL, sql], capture_output=True, text=True, encoding="utf-8", check=True
+    ).stdout
     return {r["id"]: r["text"] for r in json.loads(out)}
 
 
 def main() -> None:
     scored = json.loads(SCORES.read_text(encoding="utf-8"))["results"]
-    unanswerable = {
-        r["id"]: r for r in scored if not r["answerable"] and r["kind"] == "unanswerable"
-    }
+    unanswerable = {r["id"]: r for r in scored if r["id"].startswith("u3-")}
     questions = {}
     for path in (HERE / "questions.abstain.jsonl",):
         for line in path.read_text(encoding="utf-8").splitlines():

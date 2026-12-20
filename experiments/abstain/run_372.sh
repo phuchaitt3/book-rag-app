@@ -36,6 +36,11 @@ docker info >/dev/null 2>&1 || { echo NO DOCKER; exit 5; }
 git rev-parse HEAD
 docker compose $F up -d --build --scale web=0 2>&1 | tail -12
 for i in $(seq 1 120); do curl -sf localhost:8000/readyz >/dev/null 2>&1 && break; sleep 5; done
+if [ -n "$REUSE" ]; then
+  # The book stays in the Compose volume after teardown: skip the upload and the wait.
+  BOOK_ID=$(docker compose $F exec -T db psql -U bookrag -tAc "select id from books order by created_at desc limit 1" | tr -d '\r')
+  echo "reusing book $BOOK_ID"
+else
 RESP=$(python - <<P
 import urllib.request, json, uuid, os
 b = uuid.uuid4().hex
@@ -56,6 +61,7 @@ for i in $(seq 1 240); do
   echo "job: $S"; [ "$S" = "succeeded" ] && break; [ "$S" = "failed" ] && { echo INGEST FAILED; exit 3; }; sleep 15
 done
 echo "ingest_s=$(( $(date +%s) - START )) book=$BOOK_ID"
+fi
 docker compose $F exec -T db psql -U bookrag -tAc "select count(*) from chunks where book_id='$BOOK_ID'"
 BOOK_ID=$BOOK_ID PSQL="docker compose $F exec -T db psql -U bookrag -tAc" uv run python experiments/abstain/retrieve_372.py
 echo "== api log reranker warnings: $(docker compose $F logs api 2>&1 | grep -ci 'rerank.*\(fail\|timeout\|error\)')"
