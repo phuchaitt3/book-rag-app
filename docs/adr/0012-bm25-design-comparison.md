@@ -61,7 +61,7 @@ Assumptions that would change the answer: the 20,000-chunk figures are smoke run
 
 ## Quality result for design 4 (criterion 5, 2026-12-22)
 
-208 blind questions, Hit@5 after fusion with the same vector leg, with 24 other real Vietnamese books in the index (about 7,300 chunks; [quality.py](../../experiments/bm25-options/quality.py), [quality_corpus.py](../../experiments/bm25-options/quality_corpus.py)). Measured on the laptop; correctness only, not speed.
+208 blind questions, Hit@5 after fusion with the same vector leg, with 24 other real Vietnamese books in the index (about 7,400 chunks; [quality.py](../../experiments/bm25-options/quality.py), [quality_corpus.py](../../experiments/bm25-options/quality_corpus.py)). Measured on the laptop; correctness only, not speed.
 
 | Books searched | Version | Today | Design 4 | Difference [95% interval] | Questions gained / lost |
 |---|---|---|---|---|---|
