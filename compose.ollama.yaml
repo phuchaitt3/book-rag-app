@@ -14,7 +14,8 @@
 # No published port: the API and the worker reach it on the Compose network, so an Ollama already
 # running on the host (port 11434) does not clash. To use this one from the host, add a ports
 # entry on 127.0.0.1 with a free port.
-# Models live in the ollama-models volume and stay after `pnpm stack:down` (never use `-v`).
+# Models live in the ollama-models volume, shared by all projects on the machine, and stay after
+# `pnpm stack:down` (never use `-v`: README, "Shared model volumes").
 # The one-shot ollama-pull service downloads bge-m3 and the answer model on first start; the API
 # and the worker wait for it, so the first `up` takes minutes. Pull another model with
 # `docker compose -f compose.yaml -f compose.ollama.yaml exec ollama ollama pull <model>`.
@@ -61,3 +62,5 @@ services:
 
 volumes:
   ollama-models:
+    # Fixed name: every project on this machine shares one copy of the models (#442).
+    name: ollama-models
