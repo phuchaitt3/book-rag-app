@@ -17,7 +17,7 @@ class TesseractReader:
     name = "tesseract"
 
     def __init__(
-        self, languages: str = "vie+eng", command: str = "tesseract", timeout: float = 120.0
+        self, languages: str = "vie", command: str = "tesseract", timeout: float = 120.0
     ) -> None:
         self.languages = languages
         self.command = command

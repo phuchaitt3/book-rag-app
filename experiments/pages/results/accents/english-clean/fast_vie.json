@@ -1,0 +1,128 @@
+{
+ "summary": {
+  "status": "PROVISIONAL (owner checked 3 of 50 pages, #288)",
+  "config": "fast:vie",
+  "engine": "tesseract 5.5.0",
+  "set": "english-clean",
+  "jobs": 4,
+  "pages": 10,
+  "cer": 0.005034187391990383,
+  "cer_no_marks": 0.004132541888947329,
+  "accent_error_rate": 0.0009016455030430536,
+  "word_error_rate": 0.024390243902439025,
+  "mark_only_word_rate": 0.003991130820399113,
+  "median_seconds": 2.955
+ },
+ "pages": [
+  {
+   "id": "en00clean",
+   "seconds": 2.36,
+   "chars": 1163,
+   "distance": 4,
+   "distance_no_marks": 4,
+   "words": 200,
+   "words_wrong": 4,
+   "words_wrong_marks_only": 0,
+   "hyp": "From these remarks it will be seen that I look at the term\nspecies as one arbitrarily given, for the sake of convenience,\nto a set of individuals closely resembling each other, and\nthat it does not essentially differ from the term variety,\nwhich is given to less distinct and more fluctuating forms.\nThe term variety, again, in comparison with mere individual\ndifferences, is also applied arbitrarily, for convenience\n\nsake.\n\nThat climate acts in main part indirectly by favouring other\nspecies we clearly see in the prodigious number of plants\nwhich in our gardens can perfectly well endure our climate,\nbut which never become naturalised, for they cannot compete\nwith our native plants nor resist destruction by our native\nanimals.\n\nThe store of nutriment laid up within the seeds of many planfs\nseems at first sight to have no sort of relation to other\n\nplants. But from the strong ørowth of young plants produced\nfrom such seeds, as peas and beans, when sown in the midst of\nlong grass, it may be suspected that the chief use of the\nnufriment in the seed is to favour the growth of the\n\nseedlings, whilst struggling with other plants ørowing\nvigorously all around."
+  },
+  {
+   "id": "en01clean",
+   "seconds": 3.47,
+   "chars": 1232,
+   "distance": 12,
+   "distance_no_marks": 11,
+   "words": 225,
+   "words_wrong": 9,
+   "words_wrong_marks_only": 1,
+   "hyp": "That climate acts in main part indirectly by favouring other\nspecies we clearly see in the prodigious number of plants\nwhich ¡in our gardens can perfectly well endure our climate,\nbut which never become naturalised, for they cannot compete\nwith our native plants nor resist destruction by our native\nanimals.\n\nThe store of nutriment laid up within the seeds of many planfs\nseems at first sight to have no sort of relation to other\n\nplants. But from the strong ørowth of young plants produced\nfrom such seeds, as peas and beans, when sown in the midst of\nlong grass, it may be suspected that the chief use of the\nnufriment in the seed is to favour the growth of the\n\nseedlings, whilst struggling with other plants ørowing\nvigorously all around.\n\nHence we can see that when a plant or animal is placed in a\nnew Country, anong new competitors, the conditions oŸ its life\nwill generally be changed in an essential manner, although the\nclimate may be exactly the same as in its former home. TÝ its\naverage numbers are to increase in its new home, we should\nhave to modlify it in a different way to what we should have\nhad to do ïn its native country; for we should have to give it\nsome advantage over a different set of competitors or enemies."
+  },
+  {
+   "id": "en02clean",
+   "seconds": 3.34,
+   "chars": 1373,
+   "distance": 14,
+   "distance_no_marks": 10,
+   "words": 238,
+   "words_wrong": 11,
+   "words_wrong_marks_only": 3,
+   "hyp": "Hence we can see that when a plant or animal is placed in a\nnew Country, anong new competitors, the conditions of its life\nwill generally be changed in an essential manner, although the\nclimate may be exactly the same as in its former home. TÝ its\naverage numbers are to increase in its new home, we should\nhave to modlify it in a different way to what we should have\nhad to do ïn its native country; for we should have to give ïf\nsome advantage over a different set of competitors or enemies.\n\nIn looking at many small points of difference between species,\nwhich, as far as our ignorance permifs us to judge, seem quite\nunimportant, we must not forget that climate, food, &c., have\nno doubt produced some direct effect. Ït is also necessary to\nbear in mind that, owing to the law of correlation, when one\npart varies and the variations are accumulated through natural\nselection, other modlifications, often of the most unexpected\nnature, wilÏ ensue.\n\nIt must have struck most naturalists as a stranøge anomaly\nthat, both with animals and plants, some species of the same\nfamily and even of the same genus, though agreeing closely\nwith each other in their whole organisation, are\nhermaphrodites, and some unisexual. But ïf, in fact, all\nhermaphrodites do occasionally intercross, the difference\nbetween them and unisexual species is, as far as function is\nconcerned, very small."
+  },
+  {
+   "id": "en03clean",
+   "seconds": 2.72,
+   "chars": 1361,
+   "distance": 6,
+   "distance_no_marks": 5,
+   "words": 230,
+   "words_wrong": 6,
+   "words_wrong_marks_only": 1,
+   "hyp": "By considering the nature of the plants or animals which have\n\nin any country struggled successfully with the indigenes, and\nhave there become naturalised, we may gain some crude idea in\nwhat manner some of the natives would have had to be modified\nin order to gain an advantage over their compatriots; and we\nmay at least infer that diversification of structure,\n\namounting to new generic differences, would be profitable to\nthem.\n\nAfter the foregoing discussion, which has been much\n\ncompressed, we may assume that the modified descendants of any\none species wil] succeed so much the better as they become\n\nmore diversified in structure, and are thus enabled to\n\nencroach on places occupied by other beings. NÑow let us see\n\nhow this principle of benefit being derived from divergence of\ncharacter, combined with the principles of natural selection\n\nand of extinction, tends to act.\n\nThus it is, as I believe, that two or more øenera are produced\n\nby descent with modification, from two or more species of the\nsame genus. And the two or more parenft-species are supposed to\nbe descended from some one species of an earlier øenus. Ín our\ndiagram this is indicated by the broken lines beneath the\n\ncapital letters, converging in sub-branches downwards towards\na single point; this point represents a species, the supposed\nprogenitor of our several new sub-genera and genera."
+  },
+  {
+   "id": "en04clean",
+   "seconds": 2.56,
+   "chars": 1339,
+   "distance": 5,
+   "distance_no_marks": 5,
+   "words": 224,
+   "words_wrong": 3,
+   "words_wrong_marks_only": 0,
+   "hyp": "As natural selection acts by life and death, by the survival\nof the fittest, and by the destruction of the less well-fitted\nindividuals, I have sometimes felt great difficulty in\nunderstanding the origin or formation of parts of little\nimportance; almost as øreat, though of a very different kind,\nas in the case of the most perfect and complex organs.\n\n'We have seen that a species under new conditions of life may\nchange its habifs, or it may have diversified habits, with\n\nsome very unlike those of its nearest congeners. Hence we can\nunderstand, bearing in mind that each organic being is trying\nto live wherever it can live, how it has arisen that there are\nupland geese with webbed feet, øground woodpeckers, diving\nthrushes, and petrels with the habits of auks.\n\n'We have seen that in two beings widely remote from each other\nin the natural scale, organs serving for the same purpose and\n\nin external appearance closely similar may have been\nseparately and independently formed; but when such organs are\nclosely examined, essential differences in their structure can\nalmost always be detected; and this naturally follows from the\nprinciple of natural selection. On the other hand, the common\nrule throughout nature is infinite diversity of structure for\ngaining the same end; and this again naturally follows from\n\nthe same great principle."
+  },
+  {
+   "id": "en05clean",
+   "seconds": 2.27,
+   "chars": 1197,
+   "distance": 3,
+   "distance_no_marks": 2,
+   "words": 194,
+   "words_wrong": 3,
+   "words_wrong_marks_only": 1,
+   "hyp": "The fertility of varieties, that is of the forms known or\nbelieved to be descended from common parents, when crossed,\nand likewise the fertility of their mongrel offspring, is,\n\nwith reference to my theory, of equal importance with the\nsterility of species; for it seems to make a broad and clear\ndistinction between varieties and species.\n\nFinally, considering all the ascertained facts on the\nintercrossing of plants and animals, it may be concluded that\nsome degree of sferility, both in first crosses and in\n\nhybrids, is an extremely general result; but that it cannot,\nunder our present state of knowledge, be considered as\nabsolutely universal.\n\nÑo one has been able to point out what kind or what amount of\ndifference, in any recognisable character, is sufficient to\nprevent two species crossing. It can be shown that plants most\nwidely different in habit and general appearance, and having\nstrongly marked differences in every part of the flower, even\nin the pollen, in the fruit, and in the cotyledons, can be\ncrossed. Annual and peremnial plants, deciduous and evergreen\ntrees, plants inhabiting different stations and fitted for\nextremely different climates, can often be crossed with ease."
+  },
+  {
+   "id": "en06clean",
+   "seconds": 2.9,
+   "chars": 1214,
+   "distance": 1,
+   "distance_no_marks": 1,
+   "words": 197,
+   "words_wrong": 1,
+   "words_wrong_marks_only": 0,
+   "hyp": "Girou de Buzareingues crossed three varieties of gourd, which\nlike the maize has separated sexes, and he asserts that their\nmutual fertilisation is by so much the less easy as their\ndifferences are greater. How far these experiments may be\ntrusted, I know not; but the forms experimented on are ranked\nby Sagaret, who mainly founds his classification by the test\n\nof infertility, as varieties, and Naudin has come to the same\nconclusion.\n\nIndependently of the question of fertility and sterility, in\n\nall other respects there seems to be a general and close\nsimilarity in the offspring of crossed species, and oŸ crossed\nvarieties. If we look at species as having been specially\ncreated, and at varieties as having been produced by secondary\nlaws, this similarity would be an astonishing fact. But it\nharmonises perfectly with the view that there is no essential\ndistinction between species and varieties.\n\nIt is a more important consideration, leading to the same\nresult, as lately insisted on by Dr. Falconer, namely, that\n\nthe period during which each species underwent modification,\nthough long as measured by years, was probably short in\ncomparison with that during which it remained without\nundergoing any change."
+  },
+  {
+   "id": "en07clean",
+   "seconds": 3.01,
+   "chars": 1423,
+   "distance": 5,
+   "distance_no_marks": 4,
+   "words": 227,
+   "words_wrong": 5,
+   "words_wrong_marks_only": 1,
+   "hyp": "Again, no one will say that rudimentary or atrophied organs\nare of high physiological or vital importance; yet,\nundoubtedly, organs in this condition are often of much value\nin classification. Ño one will dispute that the rudimentary\nteeth in the upper jaws of young ruminants, and certain\nrudimentary bones of the leø, are highly serviceable in\nexhibiting the close affinity between Ruminanfs and\nPachyderms. Robert Brown has strongly insisted on the fact\nthat the position of the rudimentary florefs is of the highest\nimportance in the classification of the Grasses.\n\nOur classifications are often plainly influenced by chains of\naffinities. Nothing can be easier than to define a number of\ncharacters common to all birds; but with crustaceans, any such\ndefinition has hitherto been found impossible. There are\ncrustaceans at the opposite ends of the series, which have\nhardly a character in common; yet the species at both ends,\nfrom being plainly allied to others, and these to others, and\n\nso onwards, can be recognised as unequivocally belonging to\nthis, and to no other class of the Articulata.\n\nGeographical distribution has often been used, though perhaps\nnot quite logically, in classification, more especially in\n\nvery large øroups of closely allied forms. Temminck insists on\nthe utility or even necessity of this practice in certain\n\ngroups of birds; and it has been followed by several\nentomologists and botanists."
+  },
+  {
+   "id": "en08clean",
+   "seconds": 3.17,
+   "chars": 1483,
+   "distance": 8,
+   "distance_no_marks": 6,
+   "words": 258,
+   "words_wrong": 6,
+   "words_wrong_marks_only": 1,
+   "hyp": "Thus, as it seems to me, the leading facts in embryology,\nwhich are second to none in importance, are explained on the\nprinciple of variations in the many descendants from some one\nancient progenitor, having appeared at a not very early period\nof life, and having been inherited at a corresponding period.\nEmbryology rises greatly in interest, when we look at the\nembryo as a picture, more or less obscured, of the progenifor,\neither in its adult or larval state, of all the members of the\nsame great class.\n\nIt is an important fact that rudimentary organs, such as teeth\nin the upper jaws of whales and ruminants, can often be\ndetected in the embryo, but afterwards wholly disappear. Ït is\nalso, I believe, a universal rule, that a rudimentary part is\n\nOf greater size in the embryo relatively to the adjoining\n\nparts, than in the adult; so that the organ at this early age\n\n1s less rudimentary, or even cannot be said to be in any\n\ndegree rudimentary. Hence rudimentary organs in the adult are\noften said to have retained their embryonic condition.\n\nFinally, the several classes of facts which have been\nconsidered in this chapter, seem to me to proclaim so plainly,\nthat the innumerable species, genera and families, with which\nthis world is peopled, are all descended, each within its own\nclass or øroup, from common parents, and have all been\nmodified in the course of descent, that I should without\nhesitation adopt this view, even ï it were unsupported by\nother facts or argumenfs."
+  },
+  {
+   "id": "en09clean",
+   "seconds": 3.41,
+   "chars": 1524,
+   "distance": 9,
+   "distance_no_marks": 7,
+   "words": 262,
+   "words_wrong": 7,
+   "words_wrong_marks_only": 1,
+   "hyp": "It is an important fact that rudimentary organs, such as teeth\nin the upper jaws of whales and ruminants, can often be\ndetected in the embryo, but afterwards wholly disappear. Ït is\nalso, I believe, a universal rule, that a rudimentary part is\n\nOf greater size in the embryo relatively to the adjoining\n\nparts, than in the adult; so that the organ at this early age\n\n1s less rudimentary, or even cannot be said to be in any\n\ndegree rudimentary. Hence rudimentary organs in the adult are\noften said to have retained their embryonic condition.\n\nFinally, the several classes of facts which have been\nconsidered in this chapter, seem to me to proclaim so plainly,\nthat the innumerable species, genera and families, with which\nthis world is peopled, are all descended, each within its own\nclass or øroup, from common parents, and have all been\nmodlified in the course of descent, that I should without\nhesitation adopt this view, even ï it were unsupported by\nother facts or argumenfs.\n\nThat the geological record is imperfect all will admit; but\n\nthat it is imperfect to the degree required by our theory, few\nwill be inclined to admit. IÝ we look to long enough intervals\nof time, geology plainly declares that species have all\nchanged; and they have changed in the manner required by the\ntheory, for they have changed slowly and in a graduated\nmanner. We clearly see this in the fossil remains from\nconsecutive formations invariably being much more closely\nrelated to each other than are the fossils from widely\nseparated formations."
+  }
+ ]
+}

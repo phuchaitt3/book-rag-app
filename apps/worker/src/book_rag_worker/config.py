@@ -38,7 +38,8 @@ class WorkerSettings(BaseSettings):
     page_reader: Literal["none", "tesseract", "ollama"] = "tesseract"
     page_reader_model: str = DEFAULT_MODEL  # used by "ollama"
     page_reader_timeout: float = Field(default=300.0, gt=0)  # seconds per page, "ollama"
-    tesseract_languages: str = "vie+eng"
+    # Vietnamese alone: 40% fewer wrong accents than "vie+eng" on the scanned test pages (#342).
+    tesseract_languages: str = "vie"
     tesseract_command: str = "tesseract"
     # Tracing (#225): off unless set, for example http://localhost:4318.
     otel_exporter_otlp_endpoint: str | None = None

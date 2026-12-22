@@ -23,10 +23,10 @@ FONT = "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf"
 
 
 def prose(source: str) -> list[str]:
-    """Paragraphs of 300 to 900 characters from the body of the book, in book order."""
+    """Paragraphs of 300 to 600 characters from the body of the book, in book order."""
     body = source.split("*** START OF")[1].split("*** END OF")[0]
     paragraphs = [" ".join(p.split()) for p in re.split(r"\n\s*\n", body)]
-    return [p for p in paragraphs if 300 <= len(p) <= 900 and "_" not in p and p.isascii()]
+    return [p for p in paragraphs if 300 <= len(p) <= 600 and "_" not in p and p.isascii()]
 
 
 def draw(paragraphs: list[str]) -> Image.Image:
