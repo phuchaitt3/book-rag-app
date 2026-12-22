@@ -148,3 +148,13 @@ Raw results: [answers](../../experiments/e2e/results/answer-eval-qwen3b-rerank-o
 
 **Limits.** One book, one machine, one run. No judge model: token F1 and reference recall measure word overlap, and the cited-answer hit checks the cited chunk against the evidence sentence, so none of them says the answer is correct. The questions were written from the HTML chunks of the same book.
 
+## Re-measurement after the BM25 parameter fix (#436)
+
+**Why.** The app ran BM25 with k1 and b read as 1 and 0 until commit `65030e0` (#430), so the 86.5% and 94.2% above, and the refusal scores behind the 0.6929 cut-off, were measured on the faulty version.
+
+### Fixed before the run (written 2026-12-22, before any result was seen)
+
+- **Stack:** `main` with refusal off ([refusal_off.yaml](../../experiments/e2e/refusal_off.yaml)), the saved PDF (SHA-256 `e343ad1e…`, 392 chunks expected), laptop with the GPU clock capped.
+- **Runs:** [retrieval_check.py](../../experiments/e2e/retrieval_check.py) on the 208 reworded questions, reranker off and on; [abstain_scores.py](../../experiments/e2e/abstain_scores.py) with the reranker on, on the question files of #291.
+- **Search:** report Hit@1, Hit@5, MRR@6 per arm and the paired difference from the #241 files. No pass or fail line; the new figures replace the old as current whatever they are. A run counts only if all 208 questions are scored and the API log shows no reranker fallback.
+- **Refusals:** [fixed_cut_436.py](../../experiments/abstain/fixed_cut_436.py) applies the cut-off 0.6929 to the #375 test half (split unchanged). The cut-off is not re-tuned on these scores. Refusal figures are reported separately from search figures.

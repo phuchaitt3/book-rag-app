@@ -5,7 +5,10 @@ The reply is parsed as the server-sent events the API documents (`citations`, `t
 `done` or `error`) and scored:
 
 - citation hit: a returned citation's chunk contains the question's evidence sentence (the
-  matching rule of `experiments/e2e/retrieval_check.py`, imported, not copied);
+  matching rule of `experiments/e2e/retrieval_check.py`, imported, not copied). It is a
+  retrieval metric, so a refusal must not change it (#436): a refused reply carries no
+  citations, and if any question with evidence was refused the hit rate is not reported (n/a).
+  Run with `ABSTAIN_BELOW_RERANKED=-1 ABSTAIN_BELOW_FUSED=-1`, or use `retrieval_check.py`;
 - cited-answer hit: the same, but only for chunks the answer cites with a `[n]` marker;
 - citation validity: every `[n]` marker in the answer names a returned citation;
 - answer overlap: token F1 and reference recall between the answer and the test set's
@@ -152,10 +155,11 @@ def score_stream(
     result["format_error"] = _stream_problem(names, answer)
     result["citations"] = len(cites)
     if result["abstained"]:
-        # The fixed reply has no citations or markers, so the citation checks do not apply; for
-        # an answerable question it counts as a miss.
+        # The fixed reply has no citations or markers, so the citation checks do not apply. The
+        # user got no cited answer, so that counts as a miss; what retrieval ranked is unknown,
+        # so there is no citation_rank (#436).
         if row.get("evidence"):
-            result.update(citation_rank=None, cited_answer_hit=False)
+            result["cited_answer_hit"] = False
         if row.get("answer"):
             result.update(token_f1=0.0, reference_recall=0.0)
         return result
@@ -198,7 +202,10 @@ def summarise(results: list[dict[str, Any]], **meta: Any) -> dict[str, Any]:
     unanswerable = [r["abstained"] for r in results if not r["answerable"]]
     answerable = [r["abstained"] for r in results if r["answerable"]]
     streamed = [r for r in results if "citation_valid" in r]
-    with_evidence = [r for r in results if "citation_rank" in r]
+    with_evidence = [r for r in results if "cited_answer_hit" in r]
+    ranked = [r for r in with_evidence if "citation_rank" in r]
+    # Dropping only the refused rows would score the easier questions, so report nothing.
+    refused = len(with_evidence) - len(ranked)
     with_ref = [r for r in results if "token_f1" in r]
     return {
         **meta,
@@ -212,7 +219,10 @@ def summarise(results: list[dict[str, Any]], **meta: Any) -> dict[str, Any]:
         "false_abstain_rate_answerable_ci95": rate_interval(answerable),
         "answerable_questions": len(answerable),
         "scored_for_hit": len(with_evidence),
-        "citation_hit_pct": _pct([r["citation_rank"] is not None for r in with_evidence]),
+        "refused_with_evidence": refused,
+        "citation_hit_pct": None
+        if refused
+        else _pct([r["citation_rank"] is not None for r in ranked]),
         "cited_answer_hit_pct": _pct([r["cited_answer_hit"] for r in with_evidence]),
         "citation_valid_pct": _pct([r["citation_valid"] for r in streamed]),
         "answers_without_marker_pct": _pct([r["markers"] == 0 for r in streamed]),
