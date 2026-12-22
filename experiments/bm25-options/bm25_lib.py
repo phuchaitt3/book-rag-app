@@ -6,7 +6,8 @@ Designs are named d1 (today's query), d2 (fixed query), d3 (word list), d4 (pg_t
 
 Layout of the results the verdicts read (`results["steps"][<chunks>]`):
     cases[<case>][<design>]  latency summary (`p50_ms`, `calls`, `errors`), one search at a time
-    rate[<design>]           latency summary at the fixed request rate
+    rate[<design>]           latency summary at the fixed request rate, a mix of the cases;
+                             its `cases[<case>]` holds the same per case
     equiv[<design>]          {"queries": n, "mismatches": m} against d1 (d2, d3)
     overlap[d4]              {"mean": share of d1's top 30 that d4 also returns}
     kw_disk_mb[<design>]     keyword-search disk
@@ -165,11 +166,21 @@ def evaluate(
         out["2"][d] = _verdict(
             max(growth.values()) <= MAX_GROWTH if len(growth) == 3 else None, growth, MAX_GROWTH
         )
-        # 3: p95 and errors at the fixed rate
-        rate = big.get("rate", {}).get(d)
+        # 3: p95 of each judged case at the fixed rate (the big book has no limit), and errors
+        rate = big.get("rate", {}).get(d, {})
+        judged = (*ONE_BOOK_CASES, *TEN_BOOK_CASES)
+        p95 = {c: rate.get("cases", {}).get(c, {}).get("p95_ms") for c in judged}
+        measured = [v for v in p95.values() if v is not None]
+        rate_ok = None
+        if rate.get("errors") or any(v > RATE_P95_MS for v in measured):
+            rate_ok = False
+        elif len(measured) == len(judged):
+            rate_ok = True
         out["3"][d] = _verdict(
-            None if not rate else rate.get("p95_ms", 1e9) <= RATE_P95_MS and rate["errors"] == 0,
-            None if not rate else {"p95_ms": rate.get("p95_ms"), "errors": rate["errors"]},
+            rate_ok,
+            None
+            if not rate
+            else {**{f"p95_{c}_ms": v for c, v in p95.items()}, "errors": rate["errors"]},
             {"p95_ms": RATE_P95_MS, "errors": 0},
         )
         # 4: same top 30 as d1 (designs 2 and 3), at both sizes

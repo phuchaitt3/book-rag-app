@@ -67,7 +67,10 @@ def _results(small: dict, large: dict) -> dict:
 
 GOOD = {
     "equiv": {"d2": {"queries": 50, "mismatches": 0}, "d3": {"queries": 50, "mismatches": 0}},
-    "rate": {d: {"p95_ms": 100.0, "errors": 0} for d in lib.DESIGNS},
+    "rate": {
+        d: {"errors": 0, "cases": {c: {"p95_ms": 100.0} for c in ("A", "B", "C", "D")}}
+        for d in lib.DESIGNS
+    },
     "kw_disk_mb": {"d1": 100, "d2": 100, "d3": 150, "d4": 80},
     "add_book_s": {"d1": 1.0, "d2": 1.0, "d3": 1.5, "d4": 1.2},
     "overlap": {"d4": {"mean": 0.9}},
@@ -114,3 +117,17 @@ def test_pg_textsearch_needs_its_open_criterion_before_it_can_win() -> None:
     v = lib.evaluate(res, "20000", "200000")
     assert v["5"]["d4"]["pass"] is None  # Hit@5 is measured elsewhere
     assert "unless d4" in lib.winner(v, res, "200000")
+
+
+def test_the_rate_is_judged_per_case_and_the_big_book_has_no_limit() -> None:
+    def rate(errors: int = 0, **p95: float) -> dict:
+        cases = {c: {"p95_ms": v} for c, v in p95.items()}
+        return {"rate": {"d2": {"errors": errors, "cases": cases}}}
+
+    def verdict(step: dict) -> bool | None:
+        return lib.evaluate(_results({}, step), "20000", "200000")["3"]["d2"]["pass"]
+
+    assert verdict(rate(A=10, B=100, C=150, D=900)) is True
+    assert verdict(rate(A=10, B=151, C=100, D=10)) is False
+    assert verdict(rate(1, A=10, B=10, C=10, D=10)) is False
+    assert verdict(rate(A=10, B=10)) is None

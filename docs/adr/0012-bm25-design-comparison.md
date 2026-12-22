@@ -26,13 +26,15 @@ Compare designs 1 to 4 on keyword search alone, at about 20,000 and 200,000 chun
 Pass criteria (set 2026-12-20, before any run):
 1. Median at 200k with nothing else running: one book at most 20 ms; ten books at most 50 ms; and at least 3 times faster than today's query at the same size.
 2. The median grows at most 1.5 times from 20k to 200k at equal book sizes.
-3. At 5 searches per second: p95 at most 150 ms, no errors.
+3. At 5 searches per second, a mix of the four search kinds: p95 at most 150 ms for one book, ten normal books and ten mid-size books, each judged on its own; no errors. The big book's p95 is reported without a limit.
 4. Fixed query and word list: the same top 30 as today for every query; only equal scores may swap.
 5. pg_textsearch: fused Hit@5 at most 1 point below today's (90.4 PDF, 89.9 HTML, 208 questions); top-30 overlap reported.
 6. Keyword-search disk at most 2 times today's (130 MB at 20k).
 7. Time to add one 250-chunk book at most 2 times today's.
 
 Build time and time on the largest book are reported without a limit. Sizes at 1M are labelled as estimates.
+
+Book sizes (set before any real run): a normal book has 375 chunks, the ten mid-size books 750 and the one big book 3,750, so about 20,000 chunks is 34 books and about 200,000 is 514. 375 is an estimate of a normal book, not a measurement: of 10 scanned Vietnamese books from Wikimedia Commons, only 2 had any text layer (70 and 72 chunks, from partial and error-filled text). The big and mid-size books are smaller multiples of a normal one than in #418, so that the smaller size keeps at least ten normal books.
 
 Winner: the fixed query if it passes everything. Otherwise the word list if it passes. pg_textsearch replaces either only if it passes everything and is at least 2 times faster in the ten-book cases at 200k. If none passes, the result goes to the owner.
 
@@ -53,3 +55,4 @@ Assumptions that would change the answer: the 20,000-chunk figures are smoke run
 ## Change log
 
 - 2026-12-20: proposed (#423).
+- 2026-12-22, before any real run: book sizes recorded; criterion 3 is judged per search kind and the big book has no limit there, because one p95 over the mix lets the slowest kind decide and hides the others (suggested by an agent; #423).

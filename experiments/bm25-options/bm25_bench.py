@@ -5,11 +5,11 @@ sequential latency in four cases, latency at a fixed request rate, whether desig
 design 1's top 30, design 4's overlap with it, keyword-search disk, build times and the time to
 add one 250-chunk book. `bm25_lib.evaluate` turns the numbers into verdicts (see `report.py`).
 
-The corpus is Vietnamese Wikipedia passages (text only, no vectors), laid out like the pgvector
-kernel's: one big book (100x a normal one), ten mid books (2.5x), then normal books. Normal books
-keep their size at every step, so 20,000 and 200,000 chunks differ in the number of books only
-(`--small-size 100 --steps 75,1875`). A query is the first ten words of a held-back passage of a
-book in the case, as in the pgvector kernel.
+The corpus is Vietnamese Wikipedia passages (text only, no vectors), in the order of the pgvector
+kernel's layout: one big book (10x a normal one), ten mid books (2x), then normal books of 375
+chunks. Normal books keep their size at every step, so about 20,000 and 200,000 chunks differ in
+the number of books only (`--small-size 375 --steps 23,503`). A query is the first ten words of a
+held-back passage of a book in the case, as in the pgvector kernel.
 
 Run in a Kaggle CPU kernel (see scripts/kaggle_kernels/bm25_options.toml), or against any Postgres
 that has pgvector and pg_textsearch (`--no-setup --dsn ...`, for a smoke test).
@@ -40,6 +40,10 @@ import designs
 from bm25_lib import Book, K, layout, rows_needed, summarize
 
 MID_BOOKS = 10  # as in the pgvector kernel's layout
+# Smaller than the pgvector kernel's 100x and 2.5x, so that with 375-chunk normal books the smaller
+# step still has about 20,000 chunks and at least ten normal books (ADR 0012, "Book sizes").
+BIG_FACTOR = 10
+MID_FACTOR = 2
 
 DATASET = "CohereLabs/wikipedia-2023-11-embed-multilingual-v3"
 REVISION = "ade45fb52bd549f5e8c065636fe4160a43c2af36"
@@ -48,7 +52,7 @@ BOOK_BASE = 2 << 100
 CHUNK_BASE = 1 << 100
 EXTRA_BASE = 10**6  # book index of the books added by the add-a-book test
 ADD_BOOK_CHUNKS = 250
-ADD_BOOK_TRIALS = 3
+ADD_BOOK_TRIALS = 5
 HERE = Path(__file__).resolve().parent
 ALEMBIC_INI = HERE / "api" / "alembic.ini"
 if not ALEMBIC_INI.exists():  # run from the repository, not from the Kaggle bundle
@@ -514,8 +518,11 @@ async def sequential(searches: Searches, design: str, specs: list[Spec], cap_s: 
 
 
 async def at_rate(searches: Searches, design: str, specs: list[Spec], qps: float) -> dict:
+    """Start `specs` at `qps` without waiting for answers; latency overall and per case."""
     ms: list[float] = []
     errors: list[str] = []
+    by_case: dict[str, list[float]] = {s.case: [] for s in specs}
+    case_errors = dict.fromkeys(by_case, 0)
 
     async def one(spec: Spec) -> None:
         t = time.perf_counter()
@@ -523,8 +530,11 @@ async def at_rate(searches: Searches, design: str, specs: list[Spec], qps: float
             await asyncio.wait_for(searches.search(design, ids_of(spec), spec.qtext, K), 60)
         except Exception as exc:
             errors.append(repr(exc)[:300])
+            case_errors[spec.case] += 1
             return
-        ms.append((time.perf_counter() - t) * 1000)
+        took = (time.perf_counter() - t) * 1000
+        ms.append(took)
+        by_case[spec.case].append(took)
 
     tasks, start = [], time.perf_counter()
     for i, spec in enumerate(specs):
@@ -534,6 +544,7 @@ async def at_rate(searches: Searches, design: str, specs: list[Spec], qps: float
         tasks.append(asyncio.create_task(one(spec)))
     await asyncio.gather(*tasks)
     res = summarize(ms, len(errors))
+    res["cases"] = {c: summarize(v, case_errors[c]) for c, v in sorted(by_case.items())}
     if errors:
         res["first_error"] = errors[0]
     return res
@@ -616,7 +627,7 @@ async def run(st: State) -> None:
 
     a = st.args
     steps = [int(x) for x in a.steps.split(",")]
-    books = layout(a.small_size, steps[-1], a.held_small)
+    books = layout(a.small_size, steps[-1], a.held_small, BIG_FACTOR, MID_FACTOR)
     extra_n = ADD_BOOK_CHUNKS * ADD_BOOK_TRIALS
     need = rows_needed(books) + extra_n
     say(f"layout: {len(books)} books, {sum(b.size for b in books)} chunks, {need} passages")
@@ -774,8 +785,8 @@ async def run(st: State) -> None:
 def main() -> None:
     global ASYNC_DSN, DSN
     p = argparse.ArgumentParser()
-    p.add_argument("--small-size", type=int, default=100, help="chunks of a normal book")
-    p.add_argument("--steps", default="75,1875", help="normal books per step (20k, 200k chunks)")
+    p.add_argument("--small-size", type=int, default=375, help="chunks of a normal book")
+    p.add_argument("--steps", default="23,503", help="normal books per step (20k, 200k chunks)")
     p.add_argument("--n-queries", type=int, default=100, help="sequential searches per case")
     p.add_argument("--cap-seconds", type=float, default=120, help="time cap of one measurement")
     p.add_argument("--qps", type=float, default=5)

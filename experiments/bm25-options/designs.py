@@ -203,18 +203,23 @@ $$""",
 # Parameters: :query, :owner_id, :book_ids (uuid[]), :limit. One list over all selected books;
 # the book filter is a condition applied while the index is read in score order. Scores are
 # negative (smaller is better); the column is `score`, where larger is better, to match the others.
+# The words are a scalar subquery, not a column of a joined table: the index can only be read in
+# score order when the right side of `<@>` is fixed for the whole statement. With a joined column
+# every chunk of the selected books was scored one by one (about 0.33 ms each, #423 trial run).
+_WORDS = f"""(SELECT string_agg(replace(lexeme, ' ', '{BIGRAM_JOIN}'), ' ')
+    FROM unnest(to_tsvector('simple', :query) || bigram_tsvector(:query)))"""
+_DISTANCE = f"bm25_tokens(c.tsv_bi) <@> to_bm25query({_WORDS}, '{BM25_INDEX}')"
 PGTS_SEARCH = text(
     f"""
-WITH q AS (
-  SELECT string_agg(replace(lexeme, ' ', '{BIGRAM_JOIN}'), ' ') AS words
-  FROM unnest(to_tsvector('simple', :query) || bigram_tsvector(:query))
-)
-SELECT c.id, c.book_id, c.text, c.page, c.section_path,
-       -(bm25_tokens(c.tsv_bi) <@> to_bm25query(q.words, '{BM25_INDEX}')) AS score
-FROM chunks c, q
-WHERE c.book_id = ANY(:book_ids)
-  AND EXISTS (SELECT 1 FROM books b WHERE b.id = c.book_id AND b.owner_id = :owner_id)
-ORDER BY bm25_tokens(c.tsv_bi) <@> to_bm25query(q.words, '{BM25_INDEX}')
-LIMIT :limit
+SELECT r.id, r.book_id, r.text, r.page, r.section_path, -r.distance AS score
+FROM (
+  SELECT c.id, c.book_id, c.text, c.page, c.section_path, {_DISTANCE} AS distance
+  FROM chunks c
+  WHERE c.book_id = ANY(:book_ids)
+    AND EXISTS (SELECT 1 FROM books b WHERE b.id = c.book_id AND b.owner_id = :owner_id)
+  ORDER BY {_DISTANCE}
+  LIMIT :limit
+) r
+ORDER BY r.distance
 """
 )

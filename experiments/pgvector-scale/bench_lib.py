@@ -35,14 +35,21 @@ class Book:
         return self.start + self.size
 
 
-def layout(small_size: int, n_small: int, held_small: int = 20) -> list[Book]:
+def layout(
+    small_size: int,
+    n_small: int,
+    held_small: int = 20,
+    big_factor: float = BIG_FACTOR,
+    mid_factor: float = MID_FACTOR,
+) -> list[Book]:
     """The books in dataset order: one big, ten mid, then `n_small` normal ones.
 
     At `small_size` 1000 and `n_small` 75, 375 and 875 the totals are 200,000, 500,000 and
     1,000,000 chunks. A smaller `small_size` gives the same shape scaled down, for smoke runs.
+    Other factors change how large the big and mid books are next to a normal one (#423).
     """
-    sizes = [("big", BIG_FACTOR * small_size, HELD_BIG)]
-    sizes += [("mid", int(MID_FACTOR * small_size), HELD_MID)] * MID_BOOKS
+    sizes = [("big", int(big_factor * small_size), HELD_BIG)]
+    sizes += [("mid", int(mid_factor * small_size), HELD_MID)] * MID_BOOKS
     sizes += [("small", small_size, held_small)] * n_small
     books, start = [], 0
     for i, (kind, size, held) in enumerate(sizes):

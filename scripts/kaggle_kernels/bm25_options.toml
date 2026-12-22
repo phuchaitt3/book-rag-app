@@ -42,9 +42,9 @@ gpu = false
 # Smoke run at about 20,000 chunks, to find bugs. Nothing from it is a result.
 [kernels.bm25-smoke-20k]
 slug = "book-rag-bm25-smoke-20k"
-vars = { __ARGS__ = "--small-size 100 --steps 75 --n-queries 10 --cap-seconds 20 --rate-seconds 10 --n-quality 8 --explain --tag smoke20k" }
+vars = { __ARGS__ = "--small-size 375 --steps 23 --n-queries 10 --cap-seconds 20 --rate-seconds 10 --n-quality 8 --explain --tag smoke20k" }
 
 # The full run: about 20,000 and 200,000 chunks.
 [kernels.bm25-full]
 slug = "book-rag-bm25-full"
-vars = { __ARGS__ = "--small-size 100 --steps 75,1875 --explain --tag full" }
+vars = { __ARGS__ = "--small-size 375 --steps 23,503 --explain --tag full" }
