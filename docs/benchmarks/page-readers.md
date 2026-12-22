@@ -479,3 +479,52 @@ CER agreed with the laptop to about 0.002 in every row. The whole notebook took 
 about 2 minutes was images, install, download and load: no faster than the laptop, and it needed
 manual clicks.
 
+
+## Accent errors of Tesseract (#342): fixed before any run
+
+Written and committed 2026-12-22, before any configuration below was run. A rule changed after a
+result is seen is labelled so, and what it produces is exploratory. Every figure is provisional:
+ground truth spot-checked on 3 of 50 pages.
+
+**Why now.** Tesseract is the default reader, and its errors cost some retrieval (#340). About 40%
+of its character errors seem to be Vietnamese marks only.
+
+**Measures,** from the texts normalised as for the CER above:
+
+- *Accent error rate* (the one to reduce): (edit distance of the texts minus edit distance after
+  removing every Vietnamese mark from both, `đ` counting as `d`) / characters in the reference. It
+  is the part of the CER that disappears when marks are ignored.
+- *Words wrong in their marks only:* reference words aligned with a word that has the same letters
+  and different marks, as a share of reference words. This is what keyword search feels.
+- CER, and seconds per page.
+
+**Engine:** the one the app ships, Tesseract 5.5.0 from Debian in a container, on the PC, reading the
+set's JPEGs. The baseline is `vie+eng` with `tessdata_fast` 4.1.0, no image step.
+
+**Step 1, model:** `tessdata_fast` or `tessdata_best` (4.1.0), each with `vie+eng` and with `vie`
+alone. The language arm is added to the issue's list because the output holds letters Vietnamese
+does not use (`ö`, `ü`), which can only come from the English model.
+
+**Step 2, image,** on the step 1 choice: first width, enlarging pages narrower than 1920, 2560 or
+3200 px to that width (Lanczos, never shrinking); then, at the chosen width, one clean-up at a time:
+contrast stretch, background flattening, 3 px median filter, sharpening, and Tesseract's own adaptive
+Otsu and Sauvola binarisation.
+
+**Choice, on the 10 dev pages only:** at each step the lowest accent error rate among configurations
+whose CER is not above the baseline's. A step must lower it by at least 0.001 to be kept; otherwise
+the simpler setting stays.
+
+**Step 3, dictionary correction,** only if steps 1 and 2 leave the dev accent error rate above half
+the baseline's. It also reports invented words: words the pass changed into something that is not the
+word on the page.
+
+**Held-out:** one run of the chosen configuration and of the baseline on the 40 held-out pages. The
+default changes only if all hold:
+
+1. the accent error rate falls by at least 20% of the baseline's, and the 95% interval of the paired
+   difference (resampling the 10 books, seed 273) is below zero;
+2. the CER is not higher;
+3. the median time per page is at most 3 times the baseline's in the same container.
+
+A choice that drops `eng` also needs a check that English text is not read worse, because the setting
+applies to every scanned page. The 20% and the factor 3 are judgement, not findings.
