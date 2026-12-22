@@ -1,0 +1,128 @@
+{
+ "summary": {
+  "status": "PROVISIONAL (owner checked 3 of 50 pages, #288)",
+  "config": "fast:vie:otsu-adaptive",
+  "engine": "tesseract 5.5.0",
+  "set": "dev",
+  "jobs": 4,
+  "pages": 10,
+  "cer": 0.6386340117281821,
+  "cer_no_marks": 0.6059330803725422,
+  "accent_error_rate": 0.032700931355639874,
+  "word_error_rate": 0.4782880349890659,
+  "mark_only_word_rate": 0.08778506716651047,
+  "median_seconds": 3.115
+ },
+ "pages": [
+  {
+   "id": "b00p061",
+   "seconds": 1.87,
+   "chars": 1965,
+   "distance": 1261,
+   "distance_no_marks": 1198,
+   "words": 429,
+   "words_wrong": 336,
+   "words_wrong_marks_only": 25,
+   "hyp": "Š vếun, nên năm trên giường\n\nlíin lức\n\nđoàn- Viên hội ni với cậu SẾY 1n Tôi nghề đu) nà tre :\nsÄu-Ghảu, chiển-tranh đã xong, nhà nước ai-Pháp đã: duôi-\nĐiệp HỢP toi TRE NI: nợ, vậy chắc những ' BEHờ 110B: -dịa. sang\n\nơn cho cô ăn trống,\n›€ô; lay àm đứa bé, ngồi hữ tu truyện HH hi S018 ni ?hu- nhàn là vc\n_ nguồi chung-h: ậU, có lòng IHtỜng-0i ám bo Áp, DgẾP Khôje ét\ncực, nên khi nghe cò.\nẸ than văn NGà Pa: có TẬP trò. c 1 giờ, thời Ê\nqiêng 11 giờ. Phu-nhàn bèn rần rồ cơn ỌN: dệ p chủ.\n\n3ô GỖ, chăn ‹ chiế mừng mì \"n „du -qt tế, ch + -SẼ: - Bảo=\n\nKT HỚI gậi - ức\n“một lần Ià xem t0 H người đã thàrmuà nàng binh ến nhau. làng:\nChị em truyện vấn mội lúc, rồi, xổ Báo? Lại v4 nghĩ, - CỒN. KS\nIiột mình có Chúc-L2an eä ngà b6œ-,ÈAư 3, người vốn dủũ\n\nKho - -sữ0. D qả. được. -\n\nXÁC\n\nŠ lấy úc này đã nửa đẻ m, (RODđ2h NẾN dờu (, ngoài đường kế-\nđi người lại cũng hơi ¡vi tinkelhoäng mi nghe. Tiếng xe\n-_ chây, còn chung qu&hb: thời _ phẳng lặng, cạnh. khuya, chó.\n\nnế tà dế kêu, cảnh Ônữ ‹ li g =mịjcÌ tên\n\ncho có uHữt am MU] \"1 tài kì\ns TAND 2 A UẾ\n\ndiện\n\n_ không Tòng JÃI |\nđừng dưởi mà nh lên ng\ncHhời. Trông thấy bầ ầu giời cảnh vi như bao sạc cả Iếg\n\nthÄfng một. n\n'Ườ1 thấp, thoáng dưới —~ `.\nSẺ nhi: SE ý 752 SG\n\nTÊN có"
+  },
+  {
+   "id": "b01p076",
+   "seconds": 0.92,
+   "chars": 1079,
+   "distance": 494,
+   "distance_no_marks": 469,
+   "words": 240,
+   "words_wrong": 128,
+   "words_wrong_marks_only": 13,
+   "hyp": "“Giời đương giữa trưa, nóng như nung như\n$ đốt : Mấy khóm trúc củng mấy cây tử-vi ở vưè\nụ KP sân trước vẫn im nàn, TH E Tg giặng.\n\nđưa nộ thu về nh tôi và xả) Lối:\n\nnhưng lần nào lôi cũng từ~“chối:: œ Xin mời cụ;\n\nquả tôi không sao đước: * Gù cũng không có é\n_ nải quá, vì cụ cũng ehẳñg thụ đi. in Mộ s? cá\n\n$ I Wrọ * xuống giường,\nnằm ngửa.nhìn lên mái nhà. Trước tôi còn trông\ncụ nắm nghĩ tê gì, HP Rì- hấy Suy Bà\n\n: li” Rõ chắn chửa ! Minh Thờ g ở Hà-nội, T\n_ nhiên mò lên đây, tưởng đề xa lánh nơi thành-thị\n_ huyên-náo' mà đến huớng vài ngày cái thú thanh: MI\n-_ nhàn ở chốn quê-mùa tĩ›h-mịch ; ai ngở lên nằm. `\nbẹp ở một sỏ nhà danh nòng nực mà phìn ngọn -\n__ đèn nha-phiến, mà nghe tiếng rọc-tầu khẻ khè bêr\n—_ tai, Rõ buồi ñ quá ! | Chân Tuệ `"
+  },
+  {
+   "id": "b02p056",
+   "seconds": 1.68,
+   "chars": 1271,
+   "distance": 641,
+   "distance_no_marks": 602,
+   "words": 279,
+   "words_wrong": 151,
+   "words_wrong_marks_only": 16,
+   "hyp": "2 DẠY Rằng. . phải, hẳn xưa\n__- Xe ngựa đường xưa cát bụi làm.\n____ Ba luống cúc tùng (1! nhờ quả phúc,\n` _ 8áu mư2i mẻ tóc chửa hoa râm.\n\nlẸ\n\n¡ đà nhĩ- thuận ⁄2) hẳn E dấu Do) nhằm,\nð hoạn trông ra TP h g nẺ  hc\n\n_ Trải mùi trung- đỉnh ho ăm rậi\n\n: ề hết 2iee) vui thú khikhuya sớm.\n_.. Hươu vượn đầy sân,1ũ hãy. năm. -\n\"- Dân. đội ơn quật ¡ gòn thủa trước,.\n\n_ Đảng hai trầm kđôi; ch Tin năm, 1\nĐi | HA à Sử xÃ\nd — Hỏi\n\nTải chế kỀo cướp nó lên đảng:\n\n5) = VÔ 1lâÔng đến giữa đồng. ˆ\nDe LẦN € của, bất người quân tệ nhĩ ! - C n\nMe, hi) già da cóc (4) có đau không? -\nBầy giờ trót đã 5) sầy da trán, Xi án Z2\n-_ !Ngày trước đi đâu mất (6) mầy lông.. S\nĐC Thôi cũng đừng nên ky cóp nữa, SH cá ng\nnh Kéo mang tiếng đại với phường. -ngông.. `\n\nụ) Đào-Tiềm cáo quân về thăm vườn thấy hãy còn cây tùng, cúc. -\nJ Ghữ Luận-ngĩữ ; « Lục thập. nhỉ nhĩ thuận » nghĩa là sản mưới.\nuỗi thì tai nghe việc gì cũng hiệu lẽ. le vụ ắ\n-_f3) Tư-miä- Quang sáu mươi tuôi cáo TIẾP, về rủ bạn đồng-c:\ntùng làm một hội Tỷ -anh, St hiện hai Tu\nhả (4) Hoặc đọc là: (Mình ¿ già tuổi yếu)...\nThùng Mộ SÁ Đê"
+  },
+  {
+   "id": "b03p041",
+   "seconds": 5.33,
+   "chars": 1390,
+   "distance": 1277,
+   "distance_no_marks": 1240,
+   "words": 304,
+   "words_wrong": 106,
+   "words_wrong_marks_only": 17,
+   "hyp": "¬.<.....—-.\n\n¬ Hư š.ă.ẶằẶi.-.—TKẶằ—KTKẰ————\n\n-\nbồ LẺ ÔNG Hệ\n\n\\ TRƯỂN —— ĐẠO: TÂM VỢ vn.\n? 0 ÊN Hổ 1 SH NUNG Ả.\nTôi. _nghe Tin _ehồng là trước _nhất trong\n\n`\n,Š MANg ctế hoười | ta, mà đầu sự giáo-hóa. của.\n\n\"chủa. Cho nên đức minh- trương Lí: vả T JAYT\n| TH, còn Hải cơn lẺ: KHÔNG: được phép. khể?\n_ truyền lay c cho nỈ xau, Như ông ` vua _ehư-hä ìu màÀ\nˆ gián! đà: mụn TƯỚC “phả là tuyệt : hàng quan ' tin Í, kia? vÌ\n\nme\n\n+ là\n\ns\nÐ\n\n: dâm, thân phải đi ìy; quan nhỏ cùng. thường dân\n\n. siy ty g\n'ˆ cua \"gian dã ìm, phải ( chịu tôi cung- -cát, \"Lễ. đặt như -\n` 4 cÌ ĐI, $ VN,\nì x¬ là cho rằng: \"Sự giai gái loạn thườ ng thời loạn -\n\nN.:..“ L0 lI h.xối ` :\nNK. vong trông thấy. ` Nay nhỉ À như c cải nêu: trong -\n\n`... SEN TÔ\nN D là ng một. nước, mà. bỏ đường. 1IV- -nghi, -đông: lòng dâm\n\n_ loạn, phạm - lấy ` cái tội tuyệt giệt, thời còn hành ..\nh chính. lệnh mà. dạy v dân. được \"sao! Tôi lại có nghe - §ñ sả |\n_ Tăng: Sống mà. “niÙŠ\" thống: bằng chết TY Sung:\n\nhà\n\ncho vua nhiều; nếu nhà vua. giết tôi trước. \"thời vua _\n\nù v. \"2ý tý XÊU TH 2 _jị. VỀ\nÄ vn. còn “vui gì? Bức HH]: .25 M00 tuệ 12 v9Y , Mi”\nTÊN ha, došx% SE >\n\n— Vua ua Ngô nghệ - mà thẹn, phẩi Tai lo - Bái Gioanh_\n\n\"...\n\n'- Tôi cố chết : đề 'gÌữ nhau với I nhà: à vũa, quyết không - 1.\n——_ đảm nghe mạnh. Vả chỉ, nhả vua mà muốn xôi, jAêN\n\n| —— à lấy làm \"sự vui. Nay gần tôi m mà chết. thời hại. x.ÊN\n_ “Nà ni, an NT i2 '..:\n\ntÌ\n_.””: sẻ... 1.  k. 1a. og S\n\nì lẻ cùng các người đóng chặn cửa v ĩnh-h lạng, -\ntạng 2 7 „ đón “uy\n\n\".” tay đều kl không \\ Tời ươm. Trong ba mươi r ngày, có.\nNẽ` r' IS A0 TSNG `\n\n.Ñ __ Quân Tần sang cứu, vua “Chiêu~y ương lại lyẾ co\nta bÊ DỊ cI) lậT \"`. “Á LẺ 044\n\nẴ đua tự TIỀN Nà TÊN ti) nà Đá: KỀT,\n\nả x- mn, Tộc “SÁn),/939 M0050 bu 5LUUÀY XU NN, _N:\n_ AC Hyyàc” _Tỉnh- KHẤC: người đàn bà, lấy hòa nhu làm thường. -\n\n_ Nhưng Ì lúc- thường l lại ‹ cũng: có lúc biến n, cho nị nn  =~\n\nẦ “Tìgr, gi Nhà D01 T0 c0\n1 ..- dắn-dỏi cũng đà. “cần. Gặp cảnh- thế như nảng.\n\nh LAN Bc NT N Xá bu xà\n_m Gioanh mà. không có được một đức \"tính “đắn. - \\\n\nmi TẾ\n\n\"-~ trừ r một sự. chết, - khó tl hay I L Dẫu làm _ nh\nnh Ỷ l€óC - LA\n\nđược ` một sự chết nữa mà hết cũng không thỏa. ˆ\n( chết nữa mà ch cũng tông thỏa, Độc 4\n\n23.4) 123 4 LL XÁC ` ca\n\nBà c2: Nho 1= .€ MÔ ng\n_- nàng - Bả-Gioanh ấy, thật hỏa; ý cho người\n\nVưải»=<. F21 NƯ\n\nnghe. sa mà :}:4mging /61L ti đà hy (Ú si lì _ẻ\n\ns HÊ,\n\n= == . l ANi"
+  },
+  {
+   "id": "b04p030",
+   "seconds": 1.41,
+   "chars": 1631,
+   "distance": 299,
+   "distance_no_marks": 228,
+   "words": 378,
+   "words_wrong": 118,
+   "words_wrong_marks_only": 67,
+   "hyp": "Tớ của nhà-nước ra thê nào? ¬\n\nTừ: đời nhà Tản, vua Thủy-hoàng lây nước ta, chia làn\nđât Nam-hài, đât Quê-lâm, đắt Tượng-quận, mà đặt một\nquan úy ở đât Nam-hãi, quan lịnh ở đầt Long-xuyên, thê thì\nlàm sao mà tròng nom cho khắp mọi việc được? Nên chỉ\ntrong đời ây chưa phải là cách cai-trị. Làm thực ra việc\ncai-trl, từ vua Hán Vũ-đề là đầu. l2úc ây chia đât ta ra làm\n_chín quận, mỗi một quận có đặt quan tháithú, mà. tôm\nquyền cai-trị ở quan thú-sử, công việc nhà Hán so lại với\n_nhà Tân thời kỹ hơn, trong đời nhà Tày-Lián nhà Đông-\nHàn; tuy có chia đât đặt quan, mà chưa thây nói đền việc\nđánh thuê, mà lại nhiều cách làm ơn cho ta; như là đổi\nGiao-chl làm Giao-chau, nghĩa là đãi ta cũng như: các tỉnh\ntrung-châu nước 'Tầu. Cùng là cho người nước ta là ông\n_Eý-Tiên, làm quan thú-sử, đều là đãi cho ta lầy cách rộng\nrãi, ây là cách nhà Hán cai-trị nước ta thiệt là tử tê vậy\n\nĐền đời nhà Ngô nhà Tân, nhà Ngô thì chia đât Giao-\n_cbâu, mà đặt thêm ra đât Quãng-ehau. Nhà Tân thì lại chia\nđât Giao-châu làm ba quận, công việc chia đât lại càng kỹ\n\nhơn nhà Hán thủa trước, tuy rằng buỏi ây chưa nghe đên\n\n_ sự bắt đản nộp thuê, nhưng mà các quan thứ-sử đã phi\n\" dàng đỏ sẵn và châu đã phải chịu sự phu tượng, thê\n\nôi ày nước rbị cũng đã phải chịu việc quan. Và lại lúc äy\n\n__ nhà Ngô nhà Tần, cỏn đương tranh cạnh với nhau, nên chỉ\n_ không muôn thay đổi quan lại, mà để làm phiên nhiều cho\n_dân, như là ông Sï-Nhiêp làm quan đên 40 năm, ông Đào\nHuỳnh cũng là bôn dời làm quan thú-sử, òng Cô-Bý ông\n\nỖDỌẠẶẠẶạñiaá...:...... 5B,"
+  },
+  {
+   "id": "b05p101",
+   "seconds": 1.66,
+   "chars": 1964,
+   "distance": 311,
+   "distance_no_marks": 272,
+   "words": 424,
+   "words_wrong": 100,
+   "words_wrong_marks_only": 34,
+   "hyp": "_rồi, đề tôi đợi lương thuyền nó đến, tôi đánh tập hậu thì chắc\nNếu không xong, khi ấy tôi xin về chịu tội.\n\nứ nề Khánh-Dư cũng là một vỉ vương, nghe nhời\n. Khánh-Dư tức thì thu nhặt tàn quân, phục sẵn đón\n. Quả nhiên Ô-mã-Nhi vừa đi khỏi, thì thấy Trương-văn-\nác thuyền lương vào cửa bề Lục-thủy-đương Œ), Quân\n\"phục của Khánh-Dư đồ ra đánh. Văn-Hồ địch không nồi,. bao\n\"nhiêu thuyền lương bị quân Khánh-Dư phá cướp mất cä,và bắt\n“được khí giới rất nhiều. Còn Văn-Hồ thì lên cưởi một chiếc\nthuyền nhỏ chạy thoát ra Quìinh-châu. - š\n\n_ Khánh-Dư thẳng trận, đua thư về hành-t áo tiệp. Thượng-\n\"hoàng mừng rỡ, xá cho tội trước không bồi; rồi rog-đạo\nvương phán rằng :\n\n— Quân Nguyên cốt trông cậy có lương thảo, khí giới, nay\n_đä bị ta cướp được cả rồi, thì thế nỏ kbông tràng cửu được\n“nữa. Nhưng Tkoát-Hoan chưa biết, tất còn ngông nghênh đắc\n_chỉ, ta nên tha những quán bắt được cho về bảo lỉn với nó, thì\nquân nó tất ngã lòng, bấy giờ la phá mới d ¬\n\nHưng-dạo vuong tâu :\n\n_— Thượng-hoàng dạy „ xin tuân lịnh.\nên được tha về báo với Thoát-Hoan. Thoát-Hoan\nmới biết là thuyền lương Vän-Hồ tải sang vào đến cửa bề đã\nbị cướp mất cả rồi; quân sĩ nghe ty cổng xôn xao sợ rằng:\nTương thảo mỗi ngày một cạn . ' ¬\n\nThoát-Hoan thấy thể vừa lo vừa giản, liền sai Ô-mã-Nhi,\nPhàn-Tiếp dẫn 5.000 quân đến phá trại An-hưng. Ô-mä-Nhi\nTĩnh mệnh đẫn quân đi.\n\nHưng-đạo vương thấy quân Nguyên kéo đến, sai Dã-Tượng,\n'Yết-Kiêu dẫn quân ra khỏi ngoài trại 10 dặm cự nhau với quân\n_Ô-mä-Nhi. Đôi bên đàn trận, Dä-Tượng múa đại-đao ra trước,\nquát lên rằng: — ' c “ỐC\n\n— Bở quân giặc! Chủng mày sắp đến ngày lận số, còn dám\nđến đây khoe R khoang gì ?\n\nTrậ ân bên kia Phàn-Tiếp nhảy r tát rằng :\n\nThằng mặt mẹt kia, chớ nói khoác, hÑ Ìy coi phép đao của\nta đây\n\ntrong trận trêng thấy |\n\nđánh hãng, lắm, liền - guất ngựa 1\n- huyện Hoành-bồ, tỉnh Q m= ¬¬"
+  },
+  {
+   "id": "b06p180",
+   "seconds": 4.92,
+   "chars": 1865,
+   "distance": 1459,
+   "distance_no_marks": 1383,
+   "words": 400,
+   "words_wrong": 240,
+   "words_wrong_marks_only": 48,
+   "hyp": "—K\n\n. ==\n\n_ -©, Ilgx — SM ể.,... sẽ.\n\nđc\nAA_.\n`\nử\n\nsi Chiên: SN ta, :\nỄ BI: Kêu rứt. lời x4 Kà2 xuống TH\n\nXNK:\n2y:\n\n: ng chỉ tú Í bế: D TẠI đuôi theo. sau chém giết. 4 ` “iệ)\n\n_ giầy séo lần nhau mà ¡.chạy, Súc Nục cả kinh, c3 “truyền hậu- _\nca it hi he 0à: 724 2E RMDADN VN” Táo, 03\n_—__ quản lui chi Ay; lại chợt nghe một tiếng phảo nö, có một toán quân ho\n\n: XS ME C1 s P Di.\ntư toán quân ấy xông đột đến nơi, thế không thể cÁU, được, lý phải. :\nquản t thiết- ky tung! Ì ảnh | giầy séo, quan quàn bị giết, máu chầ \\yo\n2038101 v0 “HE + voAE¬ ¡Si 6 M >>. rủ k \\ HC sx\\š?'( 41-3) St\nJJ_P đầy Sông, thây: ĐC :hết dây dường. . Sức Nục khỏng | biết chạy dường\nỀ . Đương lúc mãi\nnà St sang E-145XÊ 1 SHIAMSITU TIỀN đt\nthần hiện ra chặn ngàng -\nNhàn 0171110 <1 Lệ\n\n: lïa 20217 ca Kệ 31 2N10\ny đà y{\n\nTT F % Bipofe: bà: gu\ntphonh trị di T hiện- ~mã là Vạn Nhân- Địch (\n\nôn xông vào đâm, _Súc Nà\n\n3 LÊ CA SƯ, TỶ, TÌ 12): SŸ\nkẻu lêu. °HỤ tiếng r lăn Xung ngựa. Chợt đâu CÓ:\n\nR tắt 1T + TY Si li.\n\\ X ›ng ở l 8Ì, “thết, to lên r rằng khỬt tà biện, ĐÊNS ớ,\nNo Na ¬ạ }.2 ĐH =` H\n\n—.Ch hủ-sơi 1Ì CiÓ hoi bảng, đã Có Tran 046 Ở ' đã y it: ị Bề\n\nP2 Ä1x co\n\"phong với Vạn Nhân Địch,)\n\nX witt trong ` bại- -quàn. mà _chạ) - trốn. Khi. chạy vị\nXi cv ĐÀ co ĐT\n\n: Si `5: 12x41 ,\nrước trại, trong “thấy: khỏi lửa chảy rực Lrời. Nguyên là Đồng - IT\n\nliêu-Oòng dụng dược bọn ì quần C Côn-luàn-nö sai lặa xuống Nước đií\n2 ly cổ 2t CSC ï\\ XI V/V Dàn cế g S4 XU 0 SE\n\nuục thủng chiến- thuyền của tà vớt quận đóng ở bên sỏng.. tu\n\nvế Sa: Ta %8 bài _x\nỉ TnN, kêu u ầm lên, j 1 thừa. thể đảnh - xỏng vào, -\n\n-\nvi5Ï= lò : XP LTE x22 lys\n\n\\ đãnh 1n h bộ, tiến vào đàng sau trai.\n\nNG ¬ sức NI\nng hỏa d a đốt lành lương ì trại đề u bị chảy sạch cã.\n\n'Súe Nực không dám, đãi Văn ø ¡ nửa. _ phải quay về hướng bắc.\n` Noo GIẾT đó Anh c0 CuêP cc sộ `\nmà chạy, lại Lê Đ: gặp một toán. ko, chặn. đường. Súc. Nục Ũ\n\n_ thất kinh kèu lên rạng Sa XI „à SA Do: \\i302\n\n- Trời ơi ! chết mặt rồi lệ\n\nc. Vu\nsẽ KỈ G* 2-5060\"\nHỒI THỨ XII hái\n\n' KUYMM l xà nÌ 47B: aủit _iỜNg\n—_ Giản giềt sạch huyện Nam- th, bạ:\n\nc— VẬy hăm kín thành Ngù-dư\nlv cua sợ để kho)\nš)w/VŸ,)x© vài\n\nSức \"Nục bố cả mũ vứt Nn 1Ó 6P, \"\nk THỘ ể ØIF£ bạ _\n_Š S. CU tác Tá: ĐÁ? T2 Vy mình _mội n kủ TT hay - về\n\n| ` Đường: bắc, chạy được hơn 10 đặm, khi rẽ qua đường để nhỏ, _\n)HG. HH 2U HS?\n\n5 đc TẾ/ 2 12f'+: TY HA -IÂN\n_ chợt L gặp wel ti\" tiêu chắn Nhờ 2i, 272: kinh ngã lăn _ vở\n\ncó Dàn Vệ\nTH, 2C\nNI\n\n“ÁN ra chặn ngang đường. Súc Nục : đương lúc DOBBS Sàn chợt dâu. đó Ẳ\nm\\\n\nVAN,"
+  },
+  {
+   "id": "b07p042",
+   "seconds": 4.36,
+   "chars": 978,
+   "distance": 660,
+   "distance_no_marks": 619,
+   "words": 221,
+   "words_wrong": 109,
+   "words_wrong_marks_only": 28,
+   "hyp": "K-\n\nF\n\n15\n\n1 \"— ơng vấn: nhÌÏi “Tử: viết š\n5d\nTHẾ [ầm nhuận ‹ chỉ 'trấm, phư thụ ¡chỉ tố,\nhy\n\nbất. hành h yên, khả. 2Ÿ mỉnh đã dĩ hĩ.\n\nnHOš và ~Ý\n\n; ¬% k ¬-.- xà\nMin ầm nhuận. chỉ trấm, phụ thụ \"“.. JN\n„‹ kế\n\n` _ bất hành yên, khả vị viễn đã ¿ đĩ hĩ. sẽ\n| Than xi _(em. \"trong. bộ gì ứ-thư. chỉnh bền 9P\nTẾ rực Ta: ên Hạluận về ể ý ì than: Uy ền... xi\n\"... 5. =5\nỀ Si Me “i0 lụt lý Ao ký Đi t- v —.\nSH D, __ DỊGH NGHĨA. A. — Ông Tủ-Trương _ >>.\nĐề — thọe. trỏ cao-đệ đức. hồng- -l”) chỗi - KẾ:\n__ thế nào ‹ là mình: hiều . sự Ệ, Đức.\n_ Khồng-tữ đáp rằng : Có. kể nái. đềm -\n\n_. CÔ gen thấm. cthía mỗi ngà' mội thi\n\nc xế hộ m Đ ng không. ĐỘÏ, có kể kêu sự oan thiết thác lạ c.\n\n¬- như hại tới da thịt, mà tỉnh thì: lì: nh\n` _ dối, n mình: không nghe. lầm ¡ mà biết nó.\n\n`. a trấm tố k hông. thực, thế Tới. TU\n\nđáng gọi là mình. trÝ, thế mới đáng -\n\nm. J.“. 7. .\n\n68. Tử-Trương “vấn sùng ng đức biện ˆ\n\ntả hoặc. Tử viết : chủ trung tín, §à nghĩa, -\n\"—— đức đã. CÁI chỉ: \"dục c Minh đc\n\n=' ĐI Tế YáN(6:2c 722\n\nNNn _ chỉ dục kỷ tử, ký dục. Ni chựu.\n1a... -- tử, thị hoặc di dã. Na -\nKi che trong Độ T ứ thứ “el r chính -văn `\n\nSo ch ý : ị - Nhan- cUyt ên _\n\n———_ quyền Hạ quận. Bất bu f bài cố,\nSA VY vs. Sen `.\nDỊCH NGHĨA — ' ng Tử Trương -\n\ncŠ 2: ĐI. làm. thế nào _nRì cao trọng được: _- lưng\n\nxế : TM.\n\n_ đức ti tim 'FỔ ( Và „ nẻ & t\n“2v v F <<\n\nĐề bóc,\n\nmạn\n\n_ gọi đà biết. +a . mà Hóc ng k ì"
+  },
+  {
+   "id": "b08p081",
+   "seconds": 5.28,
+   "chars": 961,
+   "distance": 1459,
+   "distance_no_marks": 1425,
+   "words": 209,
+   "words_wrong": 89,
+   "words_wrong_marks_only": 13,
+   "hyp": "1a)! 0N:\n\n“\n\nmg\n\n_xMVC.\n\n_- MếYt2 T n\n+ Mr Su DĐ,\n\n: \"\nLa 1 yÔ cu\n\nA\" : tu vb _. TNG: ï nối\n28:. Ú rổ cVi Sky ơì các anh tưởng tiều- đệ là. yếu tạ quái :\ns8 xử, To Di tiếc, Tˆ71)011 711944 Ti đệ 0Á: St tợt , T912: 43417\n\nDi Là\n\nSƠ ca\ncÍ k sá c ,\nÔÔ HỒITHỚMUỜIHA! ˆ\nTết K: Su ế Xe Nườn: Hệ t2 A4\n+ % vàng Và hệ, v ` 4\ng ; cũng Ì kế họ lên cho Khang Trung\n\nkẽ bế Ci tứ.\n\nNT cc N\n\n& sa KG rộ VÔ T6) NOT... vi 40) kế lấi w \"` ANE.ẻ.c ao h\n— Cát-Đồng đem VIỆC. tiêu- muội kế lại một lượt, ba\nĐi\n\n_ người bèn. kết bái làm anh: -em, đồng-tâm tiểu \"trừ Ñ\n\nXu\n\n: -gian- -lặc,. Cát Ì ño-mầu_- Thy y Tất- -Tùng -tưởng thảo\n_ _anh- hùng, xin đem. Cát Tỉ iỀu-thư. 'kết duy ên tơ tóc,\nN.....-ẽ...=5.......... . ¿vác h4 MS. (0ý vị 7Ã lo, w Ỷ x Phê\n'Tất- Tùng nhất định từ chối, Khang-Trung nói: — -\n\nso NC tr E-: DU Ý Sứy 1/11. ĐNR bái dịp ä Tả 3ÿtfil Ỹ TẢ\n——— Nhân-duy èn tiền định, hiền- nZ không ¡ nên từ,\n\nhề: h: Mi LÝ Cf.-2w|c.Yự CC n0 trái Ex nH l1 \"ã3‡tU tà `,\n_nøu-huynh: xin ở giữ: TÍ lác-hợp. » ¡ lẤ Thhem: KẾ DI Tê\n\nPuo là Š/2. Si thí: ng S10) xế? s.\n_ Hai người bèn Ì àm lệ. \"giao. › bái “hoa chúc ‹ động\n\"...... .`...... <“ lon đe bó\n\n. Sắng hòm _sau cơm. nước xong rồi , Hồ-Tã\n\ntế TÊN lo: suả4 >2 hen VỀ 6cySƒ XÃ1 'NG SF.\n\nTùng 2N việc Tô- S1 ng thuật lại cho. hai - người - 3 0 Ê,\n>0 xẻ” PRY°ẾG. Na :8f px cà sẻm ¬ xi6\n\n— nghe, \\ rà nói Tầng + =>: ; bã Nàng tản T VVS° n.\n\nli HA DN 'oên: B aua: „ái TA QÉ ` và\n* lệ 2y ÁP yt, * „ẽ\nq\n\nđ) co\n\nn3 - Tiều- -đệ muốn đến -Vĩnh- N ny nà nói với\n_ phụ e ử _ nh xui Tỉ lễu- -thư. » LH NG si\n\nli AưÊN: QAỆt: 5 bảo VÉN li Ni TGÀI. Xếi tiện . SN -\n« Tô. đại- nhàn cũng cáo - qua n về: _Tôi, do Y siiõg dỗ LẠP sứ I8)\n\n* sự 5 Nà lá — 6v\n¬ằ a+aŠ:':'©—©—¬©`Ò ` `  ‹Ss\nk°  .cCc. 5 ° - 3\n'Àdi:adaolf SP |\nMA — `. Š\n\nK càng My x8 01.~ KP j\nf -'Tất-T ng nói Tuê- si\nNẠI 0/1 S5 Ly  uệ 1 €)) VỆ 2, X LẠ L bzợ) Là\nVân: « “Vậy ° thời anh: em ta \\ hã hy về _Kim-Tỏa-sơn, ruôi-\n\"`... Xu vn Đệ\ntáný ,- L1 # & 1]$ lôtr-‡\n\nxxx cơ\n\nsan - -sẽ liệu. » ma\nđứng. đả ày lẻ lên. dường, —\n\nPL tha 7ï }. ng v.:\nn TY đoạn, ba. người cùng\n;lổ đềế 2Ã -& Y6: SẦn\n\nL8 dọn mấy T: _ bước, chợt thấy Lạ ý- -Đức Đm TP,\n-Màu- th dạ IA -Long ở: AP:g.š k Lâm chạy Độ...\n\nở a2 '2 90 #22\n\ncớ\n\nÑó tôn, tdằït KỘ"
+  },
+  {
+   "id": "b09p056",
+   "seconds": 5.4,
+   "chars": 1391,
+   "distance": 1396,
+   "distance_no_marks": 1347,
+   "words": 317,
+   "words_wrong": 154,
+   "words_wrong_marks_only": 20,
+   "hyp": "” —__n.\n-lủ in v TẾ ny -Ờn[\n“ +,\nhố “IA \"P E4 ¿ 1\n\ntà) SE TsssikxsuaaidflS XS nổ\n\nỶ)\"h\n\nl\n\nte\n\n+\n\nJà ấy - s.x vXêc K.. 1S s2 V2 ở k “1 mm,\nần gìn \"mỹ hơn gần € òng nuôiS.\nRoệt XU hà cà Tủ ¬ HN G(Ù:\n\n_ nấng cÏ ìng sự: - dạy bảo củ ủa người inẹ T rất “thiết hệ.\n\n: Ki NN ch: Y2. Suíc ¬ 4 7 le GÌ củ VN Ýẻn-\n_ Sự cho ăn. cỏ chừng mự ớ,: thức cho ăn có lành t tốt\nL0 0y G2 2i s6i28801ã) 10!\n_ thời khỏng hay SẼ 11) độc ; SỰ ch:\n\n_ đb'4 “dc 4 Kênh + .*\n\nN.<. TậK áo À IỂNG- l: Nữ\nSIM _ vi lắm rưa có 8 Bông: n ăng, thời không. hay\nth đà —\nŸ \"- Những -\n\n. rời đã' “hiều biết, - BếtL đi see UP\n\n_. si là một điều còn. thiếu ch: » phần nhiền người.\n.... s:Ð: ý MS?\n_ n bà -_ thường tự. _ nghĩ mình là mẹ hiền, °sin¡JHMỦD\nVn cài CC Ninh m1ĂẮ5%`..Ẳ%...ẽ\n\nk. vụ\ncạn bà nước tay thường có. chung một bệnh ‹ chiều\n_- Sự cÌ tiểu đó. tức là lòng. yêu quả. mã “nhằm. Mẹ.\n\n_yêu can 1: \\ tính -giời, là nhẽ thui ân, là ‹ đỨC Hay: ˆ\nli c  RKS va xì. Ã4 1224213810 340V\n\ns.- A1260. ĐÀN\" ng Hà ẢM\nc — nghĩa chữ * tên” mì à nói quả như thể ghé. Na ay kẻ xi\n¬ Si 2 lu ng Kha Dũ vÌ KV CÀ IINT kế g\nli “EM các tình~trạng làm hại con VÌ sự chiều. K.. JHỀI Di\nTP Ý Mũ: 'ttgdg 5i d vi: “hộ by gi si í tài “: tx j4byý: đực ch “ tông c :\nChiều cho ăn trong lam- lù lắm thời đứa. con ki\nV1? si 22 đá, T! TT THIỆN\n\ns LG ấn trợ Nế: ca Ea vết Le]\n-bEồi _- chiều cho chửi Nhập nghịch hôn lắm thời đũ: „ã\nl TP. S1 J2 su Röyê † tả No -°Ý: VĂN: Tàn: sảng:\nbi con ấy. 'lúc nhởn lẻ n, \"phí, ăn trộm ăn cắp, cũng:\n— s0 k7 uy „—_.ẽ *^A.....ˆ.. .«\n0% lá -bã-que ; : chiều cho 0 quấy ầv TâY. làm _nũng lắm -\nSáo lu\n-_ thời đứa. _€eon ấy. lúc _nhởn Tên, E phi bí äI \"hiếu “bất.\n2ì NHI TU Do Nà hào h eí nụ\n\"¬\"....` cũn, gẶ ầm cửa _hị án nhà, ( Con giai mà chiều -\n\nE9QfSf ` | \" keo) xẻi _-\n\n—_ Nắm, hư đi đ I\"g j con ¡| giai ; ; con gái _M à chiều lắm,\n\n¬.i\n\nXÁC\n\nvn tàn\n\ncing\n\n“=\nU\n\nTU đi “đẳng con gái. “Một _nhề đó thật ö hơ bi m3\n\nXÂM: SU0N h\nải ¡ dở VỀ Sự nuôi „ hật quả. như cho. Trẻ con: chơi h.\nLy, nhưn j sự “thể còn. chơi Na, “không ở lợi\nÀ ` : Mk-) ý Ảo\n_ trước mắt, cho nèn iLn; gười thấy. ; ING\nXe T -' HỘ HAI cấy\nhộ Than òi ! Mẹ, _` không - “mông cho é con hay, ˆ\nCỤ ca -#3ah0SS£BIESE TEr, ME AP\" LỆ NC cậN: Av huy\n_ S0 ngạn-ngữ có. \"âu rằng : « cøn e6 dại Ngiếc »ộ l4\n\nn_ˆ ch nh v) Xà le 01+ 42A11 H3 sa La\nÁ) sể\n\nv\n\nTrí\n\nth2—: : NÀ _.\n\"ng - tếệP mhớn Ì lên, phi ăn mi: A\\ cu XIA,0UNE bò- 'XHƯẾT -\n\n“án _ nhưng. nếu đến ín nhữ ìm mà ra -hiền thời. trải lần °"
+  }
+ ]
+}

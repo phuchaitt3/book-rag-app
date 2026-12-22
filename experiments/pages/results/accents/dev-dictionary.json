@@ -1,0 +1,31 @@
+{
+ "status": "PROVISIONAL (owner checked 3 of 50 pages, #288)",
+ "source": "fast_vie.json",
+ "listed_words": 6630,
+ "wrong_in_marks_only": 365,
+ "of_which_a_listed_word": 282,
+ "unique": {
+  "pages": 10,
+  "cer": 0.08616764401517765,
+  "cer_no_marks": 0.05677819937909624,
+  "accent_error_rate": 0.029389444636081407,
+  "word_error_rate": 0.18275538894095594,
+  "mark_only_word_rate": 0.11402686660418619,
+  "changed": 5,
+  "repaired": 1,
+  "invented": 4,
+  "invented_from_a_right_word": 1
+ },
+ "frequent": {
+  "pages": 10,
+  "cer": 0.08671955846843739,
+  "cer_no_marks": 0.05677819937909624,
+  "accent_error_rate": 0.029941359089341153,
+  "word_error_rate": 0.17619493908153702,
+  "mark_only_word_rate": 0.10746641674476726,
+  "changed": 137,
+  "repaired": 49,
+  "invented": 88,
+  "invented_from_a_right_word": 28
+ }
+}
