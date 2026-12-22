@@ -1,0 +1,1065 @@
+{
+ "summary": {
+  "label": "436-rerank",
+  "book_id": "c618c88c-8917-4ac2-b8f8-ec90ec357493",
+  "kind": "blind",
+  "top_k": 6,
+  "questions": 208,
+  "scored": 208,
+  "skipped_evidence_not_in_one_chunk": 0,
+  "retrieval_s_median": 3.195,
+  "hit@1": 84.1,
+  "hit@1_ci95": [
+   78.8,
+   88.9
+  ],
+  "hit@5": 94.7,
+  "hit@5_ci95": [
+   91.3,
+   97.6
+  ]
+ },
+ "skipped": [],
+ "results": [
+  {
+   "id": "c0-blind",
+   "rank": 1,
+   "retrieval_s": 3.063
+  },
+  {
+   "id": "c2-blind",
+   "rank": 1,
+   "retrieval_s": 3.086
+  },
+  {
+   "id": "c3-blind",
+   "rank": 1,
+   "retrieval_s": 3.33
+  },
+  {
+   "id": "c5-blind",
+   "rank": null,
+   "retrieval_s": 3.164
+  },
+  {
+   "id": "c8-blind",
+   "rank": null,
+   "retrieval_s": 3.236
+  },
+  {
+   "id": "c11-blind",
+   "rank": 1,
+   "retrieval_s": 3.332
+  },
+  {
+   "id": "c13-blind",
+   "rank": 1,
+   "retrieval_s": 3.637
+  },
+  {
+   "id": "c15-blind",
+   "rank": 1,
+   "retrieval_s": 2.943
+  },
+  {
+   "id": "c17-blind",
+   "rank": 1,
+   "retrieval_s": 3.483
+  },
+  {
+   "id": "c20-blind",
+   "rank": 1,
+   "retrieval_s": 3.213
+  },
+  {
+   "id": "c22-blind",
+   "rank": 1,
+   "retrieval_s": 3.425
+  },
+  {
+   "id": "c23-blind",
+   "rank": 1,
+   "retrieval_s": 3.112
+  },
+  {
+   "id": "c26-blind",
+   "rank": 1,
+   "retrieval_s": 3.379
+  },
+  {
+   "id": "c27-blind",
+   "rank": 1,
+   "retrieval_s": 3.701
+  },
+  {
+   "id": "c28-blind",
+   "rank": 1,
+   "retrieval_s": 2.842
+  },
+  {
+   "id": "c29-blind",
+   "rank": 1,
+   "retrieval_s": 3.468
+  },
+  {
+   "id": "c33-blind",
+   "rank": 1,
+   "retrieval_s": 3.305
+  },
+  {
+   "id": "c34-blind",
+   "rank": 1,
+   "retrieval_s": 3.332
+  },
+  {
+   "id": "c35-blind",
+   "rank": 1,
+   "retrieval_s": 3.427
+  },
+  {
+   "id": "c36-blind",
+   "rank": 1,
+   "retrieval_s": 3.121
+  },
+  {
+   "id": "c39-blind",
+   "rank": 1,
+   "retrieval_s": 3.411
+  },
+  {
+   "id": "c40-blind",
+   "rank": 1,
+   "retrieval_s": 3.115
+  },
+  {
+   "id": "c43-blind",
+   "rank": 1,
+   "retrieval_s": 3.02
+  },
+  {
+   "id": "c44-blind",
+   "rank": 1,
+   "retrieval_s": 3.386
+  },
+  {
+   "id": "c45-blind",
+   "rank": 2,
+   "retrieval_s": 3.476
+  },
+  {
+   "id": "c46-blind",
+   "rank": 1,
+   "retrieval_s": 3.19
+  },
+  {
+   "id": "c48-blind",
+   "rank": 1,
+   "retrieval_s": 2.867
+  },
+  {
+   "id": "c50-blind",
+   "rank": 1,
+   "retrieval_s": 3.493
+  },
+  {
+   "id": "c52-blind",
+   "rank": 1,
+   "retrieval_s": 3.463
+  },
+  {
+   "id": "c53-blind",
+   "rank": 1,
+   "retrieval_s": 3.233
+  },
+  {
+   "id": "c55-blind",
+   "rank": 1,
+   "retrieval_s": 3.15
+  },
+  {
+   "id": "c56-blind",
+   "rank": 1,
+   "retrieval_s": 2.894
+  },
+  {
+   "id": "c57-blind",
+   "rank": 1,
+   "retrieval_s": 2.893
+  },
+  {
+   "id": "c58-blind",
+   "rank": 1,
+   "retrieval_s": 3.502
+  },
+  {
+   "id": "c62-blind",
+   "rank": 1,
+   "retrieval_s": 3.442
+  },
+  {
+   "id": "c63-blind",
+   "rank": 1,
+   "retrieval_s": 3.553
+  },
+  {
+   "id": "c65-blind",
+   "rank": 1,
+   "retrieval_s": 3.12
+  },
+  {
+   "id": "c66-blind",
+   "rank": 1,
+   "retrieval_s": 2.891
+  },
+  {
+   "id": "c69-blind",
+   "rank": 1,
+   "retrieval_s": 3.245
+  },
+  {
+   "id": "c74-blind",
+   "rank": 1,
+   "retrieval_s": 3.285
+  },
+  {
+   "id": "c75-blind",
+   "rank": 1,
+   "retrieval_s": 3.325
+  },
+  {
+   "id": "c76-blind",
+   "rank": 1,
+   "retrieval_s": 3.621
+  },
+  {
+   "id": "c78-blind",
+   "rank": 1,
+   "retrieval_s": 3.029
+  },
+  {
+   "id": "c79-blind",
+   "rank": 1,
+   "retrieval_s": 3.157
+  },
+  {
+   "id": "c80-blind",
+   "rank": 1,
+   "retrieval_s": 3.409
+  },
+  {
+   "id": "c81-blind",
+   "rank": 3,
+   "retrieval_s": 3.668
+  },
+  {
+   "id": "c82-blind",
+   "rank": 1,
+   "retrieval_s": 3.425
+  },
+  {
+   "id": "c84-blind",
+   "rank": 1,
+   "retrieval_s": 3.158
+  },
+  {
+   "id": "c85-blind",
+   "rank": 1,
+   "retrieval_s": 3.353
+  },
+  {
+   "id": "c86-blind",
+   "rank": 1,
+   "retrieval_s": 3.094
+  },
+  {
+   "id": "c89-blind",
+   "rank": 1,
+   "retrieval_s": 3.39
+  },
+  {
+   "id": "c91-blind",
+   "rank": 1,
+   "retrieval_s": 3.219
+  },
+  {
+   "id": "c93-blind",
+   "rank": 1,
+   "retrieval_s": 3.242
+  },
+  {
+   "id": "c95-blind",
+   "rank": 1,
+   "retrieval_s": 3.173
+  },
+  {
+   "id": "c96-blind",
+   "rank": 6,
+   "retrieval_s": 2.894
+  },
+  {
+   "id": "c97-blind",
+   "rank": null,
+   "retrieval_s": 3.008
+  },
+  {
+   "id": "c98-blind",
+   "rank": null,
+   "retrieval_s": 3.15
+  },
+  {
+   "id": "c100-blind",
+   "rank": 1,
+   "retrieval_s": 3.112
+  },
+  {
+   "id": "c101-blind",
+   "rank": 1,
+   "retrieval_s": 3.308
+  },
+  {
+   "id": "c102-blind",
+   "rank": 1,
+   "retrieval_s": 3.408
+  },
+  {
+   "id": "c104-blind",
+   "rank": 4,
+   "retrieval_s": 3.107
+  },
+  {
+   "id": "c105-blind",
+   "rank": 1,
+   "retrieval_s": 3.104
+  },
+  {
+   "id": "c106-blind",
+   "rank": 1,
+   "retrieval_s": 3.077
+  },
+  {
+   "id": "c108-blind",
+   "rank": 1,
+   "retrieval_s": 3.183
+  },
+  {
+   "id": "c109-blind",
+   "rank": 2,
+   "retrieval_s": 2.971
+  },
+  {
+   "id": "c111-blind",
+   "rank": 1,
+   "retrieval_s": 3.227
+  },
+  {
+   "id": "c113-blind",
+   "rank": 1,
+   "retrieval_s": 3.137
+  },
+  {
+   "id": "c118-blind",
+   "rank": 1,
+   "retrieval_s": 3.375
+  },
+  {
+   "id": "c121-blind",
+   "rank": 1,
+   "retrieval_s": 3.324
+  },
+  {
+   "id": "c122-blind",
+   "rank": 5,
+   "retrieval_s": 3.329
+  },
+  {
+   "id": "c123-blind",
+   "rank": 1,
+   "retrieval_s": 2.954
+  },
+  {
+   "id": "c125-blind",
+   "rank": 1,
+   "retrieval_s": 3.34
+  },
+  {
+   "id": "c126-blind",
+   "rank": 1,
+   "retrieval_s": 3.334
+  },
+  {
+   "id": "c127-blind",
+   "rank": 2,
+   "retrieval_s": 3.243
+  },
+  {
+   "id": "c128-blind",
+   "rank": 1,
+   "retrieval_s": 3.074
+  },
+  {
+   "id": "c130-blind",
+   "rank": 1,
+   "retrieval_s": 2.962
+  },
+  {
+   "id": "c131-blind",
+   "rank": 1,
+   "retrieval_s": 2.86
+  },
+  {
+   "id": "c132-blind",
+   "rank": 1,
+   "retrieval_s": 3.16
+  },
+  {
+   "id": "c133-blind",
+   "rank": 1,
+   "retrieval_s": 3.249
+  },
+  {
+   "id": "c134-blind",
+   "rank": 1,
+   "retrieval_s": 3.075
+  },
+  {
+   "id": "c136-blind",
+   "rank": 1,
+   "retrieval_s": 3.649
+  },
+  {
+   "id": "c139-blind",
+   "rank": 1,
+   "retrieval_s": 3.33
+  },
+  {
+   "id": "c142-blind",
+   "rank": 1,
+   "retrieval_s": 3.432
+  },
+  {
+   "id": "c143-blind",
+   "rank": 1,
+   "retrieval_s": 3.345
+  },
+  {
+   "id": "c145-blind",
+   "rank": 3,
+   "retrieval_s": 3.492
+  },
+  {
+   "id": "c146-blind",
+   "rank": 2,
+   "retrieval_s": 3.204
+  },
+  {
+   "id": "c148-blind",
+   "rank": 1,
+   "retrieval_s": 3.267
+  },
+  {
+   "id": "c149-blind",
+   "rank": 1,
+   "retrieval_s": 3.129
+  },
+  {
+   "id": "c151-blind",
+   "rank": 1,
+   "retrieval_s": 3.195
+  },
+  {
+   "id": "c152-blind",
+   "rank": 1,
+   "retrieval_s": 3.231
+  },
+  {
+   "id": "c153-blind",
+   "rank": 1,
+   "retrieval_s": 3.29
+  },
+  {
+   "id": "c155-blind",
+   "rank": 1,
+   "retrieval_s": 3.156
+  },
+  {
+   "id": "c156-blind",
+   "rank": 1,
+   "retrieval_s": 3.524
+  },
+  {
+   "id": "c158-blind",
+   "rank": 1,
+   "retrieval_s": 3.289
+  },
+  {
+   "id": "c161-blind",
+   "rank": 1,
+   "retrieval_s": 3.088
+  },
+  {
+   "id": "c162-blind",
+   "rank": 1,
+   "retrieval_s": 3.314
+  },
+  {
+   "id": "c164-blind",
+   "rank": 1,
+   "retrieval_s": 3.154
+  },
+  {
+   "id": "c166-blind",
+   "rank": 1,
+   "retrieval_s": 2.999
+  },
+  {
+   "id": "c167-blind",
+   "rank": 1,
+   "retrieval_s": 2.864
+  },
+  {
+   "id": "c169-blind",
+   "rank": 1,
+   "retrieval_s": 2.748
+  },
+  {
+   "id": "c170-blind",
+   "rank": 1,
+   "retrieval_s": 2.95
+  },
+  {
+   "id": "c171-blind",
+   "rank": null,
+   "retrieval_s": 2.986
+  },
+  {
+   "id": "c173-blind",
+   "rank": 1,
+   "retrieval_s": 3.128
+  },
+  {
+   "id": "c174-blind",
+   "rank": null,
+   "retrieval_s": 2.901
+  },
+  {
+   "id": "c182-blind",
+   "rank": null,
+   "retrieval_s": 2.733
+  },
+  {
+   "id": "c183-blind",
+   "rank": 4,
+   "retrieval_s": 2.955
+  },
+  {
+   "id": "c186-blind",
+   "rank": 1,
+   "retrieval_s": 3.162
+  },
+  {
+   "id": "c187-blind",
+   "rank": 1,
+   "retrieval_s": 2.805
+  },
+  {
+   "id": "c189-blind",
+   "rank": 1,
+   "retrieval_s": 3.502
+  },
+  {
+   "id": "c193-blind",
+   "rank": 2,
+   "retrieval_s": 3.237
+  },
+  {
+   "id": "c194-blind",
+   "rank": 2,
+   "retrieval_s": 2.995
+  },
+  {
+   "id": "c196-blind",
+   "rank": 2,
+   "retrieval_s": 2.817
+  },
+  {
+   "id": "c199-blind",
+   "rank": 1,
+   "retrieval_s": 3.123
+  },
+  {
+   "id": "c200-blind",
+   "rank": 3,
+   "retrieval_s": 3.105
+  },
+  {
+   "id": "c201-blind",
+   "rank": 4,
+   "retrieval_s": 2.982
+  },
+  {
+   "id": "c202-blind",
+   "rank": 1,
+   "retrieval_s": 3.117
+  },
+  {
+   "id": "c203-blind",
+   "rank": 1,
+   "retrieval_s": 3.216
+  },
+  {
+   "id": "c204-blind",
+   "rank": 1,
+   "retrieval_s": 3.375
+  },
+  {
+   "id": "c205-blind",
+   "rank": 1,
+   "retrieval_s": 3.225
+  },
+  {
+   "id": "c206-blind",
+   "rank": 1,
+   "retrieval_s": 3.563
+  },
+  {
+   "id": "c207-blind",
+   "rank": 1,
+   "retrieval_s": 3.192
+  },
+  {
+   "id": "c208-blind",
+   "rank": 1,
+   "retrieval_s": 3.479
+  },
+  {
+   "id": "c209-blind",
+   "rank": null,
+   "retrieval_s": 3.818
+  },
+  {
+   "id": "c210-blind",
+   "rank": 1,
+   "retrieval_s": 3.507
+  },
+  {
+   "id": "c212-blind",
+   "rank": 1,
+   "retrieval_s": 3.458
+  },
+  {
+   "id": "c215-blind",
+   "rank": 1,
+   "retrieval_s": 3.111
+  },
+  {
+   "id": "c216-blind",
+   "rank": 1,
+   "retrieval_s": 3.269
+  },
+  {
+   "id": "c219-blind",
+   "rank": 2,
+   "retrieval_s": 3.272
+  },
+  {
+   "id": "c220-blind",
+   "rank": 1,
+   "retrieval_s": 3.134
+  },
+  {
+   "id": "c221-blind",
+   "rank": 1,
+   "retrieval_s": 2.949
+  },
+  {
+   "id": "c222-blind",
+   "rank": 1,
+   "retrieval_s": 3.637
+  },
+  {
+   "id": "c224-blind",
+   "rank": 1,
+   "retrieval_s": 3.399
+  },
+  {
+   "id": "c226-blind",
+   "rank": 1,
+   "retrieval_s": 3.443
+  },
+  {
+   "id": "c228-blind",
+   "rank": 1,
+   "retrieval_s": 2.982
+  },
+  {
+   "id": "c229-blind",
+   "rank": 1,
+   "retrieval_s": 3.015
+  },
+  {
+   "id": "c230-blind",
+   "rank": 1,
+   "retrieval_s": 3.098
+  },
+  {
+   "id": "c232-blind",
+   "rank": 1,
+   "retrieval_s": 3.509
+  },
+  {
+   "id": "c234-blind",
+   "rank": 1,
+   "retrieval_s": 2.982
+  },
+  {
+   "id": "c236-blind",
+   "rank": 1,
+   "retrieval_s": 3.592
+  },
+  {
+   "id": "c239-blind",
+   "rank": 1,
+   "retrieval_s": 3.374
+  },
+  {
+   "id": "c240-blind",
+   "rank": 1,
+   "retrieval_s": 3.121
+  },
+  {
+   "id": "c241-blind",
+   "rank": 1,
+   "retrieval_s": 3.26
+  },
+  {
+   "id": "c243-blind",
+   "rank": 1,
+   "retrieval_s": 3.629
+  },
+  {
+   "id": "c244-blind",
+   "rank": 1,
+   "retrieval_s": 3.277
+  },
+  {
+   "id": "c246-blind",
+   "rank": 1,
+   "retrieval_s": 2.869
+  },
+  {
+   "id": "c248-blind",
+   "rank": 1,
+   "retrieval_s": 2.982
+  },
+  {
+   "id": "c249-blind",
+   "rank": 1,
+   "retrieval_s": 3.057
+  },
+  {
+   "id": "c252-blind",
+   "rank": 1,
+   "retrieval_s": 2.847
+  },
+  {
+   "id": "c253-blind",
+   "rank": 1,
+   "retrieval_s": 3.319
+  },
+  {
+   "id": "c254-blind",
+   "rank": 1,
+   "retrieval_s": 3.163
+  },
+  {
+   "id": "c258-blind",
+   "rank": 1,
+   "retrieval_s": 3.238
+  },
+  {
+   "id": "c259-blind",
+   "rank": 1,
+   "retrieval_s": 3.498
+  },
+  {
+   "id": "c260-blind",
+   "rank": 1,
+   "retrieval_s": 3.376
+  },
+  {
+   "id": "c261-blind",
+   "rank": 1,
+   "retrieval_s": 2.894
+  },
+  {
+   "id": "c263-blind",
+   "rank": 1,
+   "retrieval_s": 2.89
+  },
+  {
+   "id": "c265-blind",
+   "rank": 1,
+   "retrieval_s": 3.203
+  },
+  {
+   "id": "c266-blind",
+   "rank": 1,
+   "retrieval_s": 3.132
+  },
+  {
+   "id": "c267-blind",
+   "rank": 1,
+   "retrieval_s": 3.504
+  },
+  {
+   "id": "c269-blind",
+   "rank": 1,
+   "retrieval_s": 2.835
+  },
+  {
+   "id": "c273-blind",
+   "rank": 1,
+   "retrieval_s": 3.171
+  },
+  {
+   "id": "c274-blind",
+   "rank": 1,
+   "retrieval_s": 3.133
+  },
+  {
+   "id": "c275-blind",
+   "rank": 1,
+   "retrieval_s": 3.195
+  },
+  {
+   "id": "c278-blind",
+   "rank": 1,
+   "retrieval_s": 2.97
+  },
+  {
+   "id": "c280-blind",
+   "rank": 1,
+   "retrieval_s": 3.188
+  },
+  {
+   "id": "c281-blind",
+   "rank": 1,
+   "retrieval_s": 3.016
+  },
+  {
+   "id": "c283-blind",
+   "rank": 1,
+   "retrieval_s": 2.989
+  },
+  {
+   "id": "c284-blind",
+   "rank": 1,
+   "retrieval_s": 3.148
+  },
+  {
+   "id": "c288-blind",
+   "rank": 1,
+   "retrieval_s": 3.234
+  },
+  {
+   "id": "c289-blind",
+   "rank": 1,
+   "retrieval_s": 2.891
+  },
+  {
+   "id": "c290-blind",
+   "rank": 1,
+   "retrieval_s": 2.982
+  },
+  {
+   "id": "c292-blind",
+   "rank": 1,
+   "retrieval_s": 3.067
+  },
+  {
+   "id": "c294-blind",
+   "rank": 1,
+   "retrieval_s": 3.641
+  },
+  {
+   "id": "c295-blind",
+   "rank": 2,
+   "retrieval_s": 3.158
+  },
+  {
+   "id": "c296-blind",
+   "rank": 1,
+   "retrieval_s": 2.967
+  },
+  {
+   "id": "c297-blind",
+   "rank": 1,
+   "retrieval_s": 3.069
+  },
+  {
+   "id": "c298-blind",
+   "rank": 1,
+   "retrieval_s": 2.788
+  },
+  {
+   "id": "c303-blind",
+   "rank": 1,
+   "retrieval_s": 3.002
+  },
+  {
+   "id": "c304-blind",
+   "rank": 1,
+   "retrieval_s": 2.969
+  },
+  {
+   "id": "c305-blind",
+   "rank": null,
+   "retrieval_s": 2.995
+  },
+  {
+   "id": "c306-blind",
+   "rank": null,
+   "retrieval_s": 2.864
+  },
+  {
+   "id": "c307-blind",
+   "rank": 1,
+   "retrieval_s": 2.629
+  },
+  {
+   "id": "c308-blind",
+   "rank": 2,
+   "retrieval_s": 3.343
+  },
+  {
+   "id": "c309-blind",
+   "rank": 3,
+   "retrieval_s": 3.153
+  },
+  {
+   "id": "c311-blind",
+   "rank": 1,
+   "retrieval_s": 2.872
+  },
+  {
+   "id": "c313-blind",
+   "rank": 1,
+   "retrieval_s": 3.334
+  },
+  {
+   "id": "c315-blind",
+   "rank": 1,
+   "retrieval_s": 3.406
+  },
+  {
+   "id": "c317-blind",
+   "rank": 1,
+   "retrieval_s": 3.01
+  },
+  {
+   "id": "c318-blind",
+   "rank": 1,
+   "retrieval_s": 3.438
+  },
+  {
+   "id": "c319-blind",
+   "rank": 1,
+   "retrieval_s": 3.361
+  },
+  {
+   "id": "c321-blind",
+   "rank": 1,
+   "retrieval_s": 3.106
+  },
+  {
+   "id": "c322-blind",
+   "rank": 2,
+   "retrieval_s": 3.522
+  },
+  {
+   "id": "c325-blind",
+   "rank": 1,
+   "retrieval_s": 3.554
+  },
+  {
+   "id": "c326-blind",
+   "rank": 3,
+   "retrieval_s": 3.45
+  },
+  {
+   "id": "c327-blind",
+   "rank": 1,
+   "retrieval_s": 3.517
+  },
+  {
+   "id": "c328-blind",
+   "rank": 1,
+   "retrieval_s": 3.574
+  },
+  {
+   "id": "c330-blind",
+   "rank": 1,
+   "retrieval_s": 2.758
+  },
+  {
+   "id": "c332-blind",
+   "rank": 1,
+   "retrieval_s": 2.991
+  },
+  {
+   "id": "c333-blind",
+   "rank": 2,
+   "retrieval_s": 3.339
+  },
+  {
+   "id": "c334-blind",
+   "rank": 1,
+   "retrieval_s": 3.34
+  },
+  {
+   "id": "c335-blind",
+   "rank": 1,
+   "retrieval_s": 3.142
+  },
+  {
+   "id": "c336-blind",
+   "rank": 1,
+   "retrieval_s": 3.391
+  },
+  {
+   "id": "c338-blind",
+   "rank": 1,
+   "retrieval_s": 3.517
+  },
+  {
+   "id": "c339-blind",
+   "rank": 1,
+   "retrieval_s": 3.603
+  },
+  {
+   "id": "c344-blind",
+   "rank": 1,
+   "retrieval_s": 3.153
+  },
+  {
+   "id": "c346-blind",
+   "rank": 3,
+   "retrieval_s": 3.376
+  },
+  {
+   "id": "c348-blind",
+   "rank": 1,
+   "retrieval_s": 3.521
+  },
+  {
+   "id": "c350-blind",
+   "rank": 1,
+   "retrieval_s": 3.262
+  },
+  {
+   "id": "c351-blind",
+   "rank": 1,
+   "retrieval_s": 3.952
+  }
+ ]
+}

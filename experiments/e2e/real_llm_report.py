@@ -4,7 +4,9 @@ Reads the per-question rows that `evals/answer_eval.py` wrote and computes, over
 Hit@1, Hit@5, MRR@6 (rank of the evidence sentence among the cited chunks), cited-answer hit,
 citation validity, the share of answers with no `[n]` marker, the false-abstain rate, the mean
 token F1 and reference recall, and the error counts. Intervals: bootstrap, 10,000 resamples of
-the questions, seed 285. A row that abstained has no rank and counts as a miss, as in the harness.
+the questions, seed 285. Hit@k and MRR are retrieval metrics: a refused
+reply carries no citations, so if any question with evidence was refused they are not reported
+(n = 0, #436). Cited-answer hit counts a refusal as a miss.
 
   uv run python experiments/e2e/real_llm_report.py experiments/e2e/results/answer-eval-<label>.json
 
@@ -46,7 +48,9 @@ def stat(
 
 def summarise(results: Sequence[dict[str, Any]]) -> dict[str, Any]:
     answerable = [r for r in results if r["answerable"]]
-    evid = [r for r in answerable if "citation_rank" in r]
+    evid = [r for r in answerable if "cited_answer_hit" in r]
+    # A refused row hides what retrieval ranked (older result files store it as rank None).
+    ranked = [] if any(r["abstained"] for r in evid) else [r for r in evid if "citation_rank" in r]
     streamed = [r for r in results if "citation_valid" in r]
     ref = [r for r in answerable if "token_f1" in r]
 
@@ -57,10 +61,10 @@ def summarise(results: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "questions": len(results),
         "format_errors": sum(r["format_error"] is not None for r in results),
         "stream_errors": sum(bool(r["stream_error"]) for r in results),
-        "hit@1": stat(evid, lambda r: rank(r) <= 1),
-        "hit@5": stat(evid, lambda r: rank(r) <= 5),
-        "hit@6": stat(evid, lambda r: rank(r) <= 6),
-        "mrr@6": stat(evid, lambda r: 1 / rank(r) if rank(r) <= 6 else 0.0),
+        "hit@1": stat(ranked, lambda r: rank(r) <= 1),
+        "hit@5": stat(ranked, lambda r: rank(r) <= 5),
+        "hit@6": stat(ranked, lambda r: rank(r) <= 6),
+        "mrr@6": stat(ranked, lambda r: 1 / rank(r) if rank(r) <= 6 else 0.0),
         "cited_answer_hit": stat(evid, lambda r: bool(r["cited_answer_hit"])),
         "citation_valid": stat(streamed, lambda r: bool(r["citation_valid"])),
         "no_marker": stat(streamed, lambda r: r["markers"] == 0),
