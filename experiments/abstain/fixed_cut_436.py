@@ -27,7 +27,7 @@ def refused(label, which, key="top_score"):
     scores = a.scores(rows, label, part, which, key)
     k, n = sum(s < CUT for s in scores), len(scores)
     low, high = a.wilson(k, n)
-    return f"{k} of {n} = {100 * k / n:.1f}% (Wilson 95% {a.pct(low)} to {a.pct(high)})"
+    return f"{k} of {n} = {100 * k / n:.1f}% (Wilson 95% {low} to {high})"
 
 
 print("cut", CUT)

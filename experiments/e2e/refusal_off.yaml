@@ -7,3 +7,5 @@ services:
       ABSTAIN_BELOW_RERANKED: "-1"
       ABSTAIN_BELOW_FUSED: "-1"
       CHAT_RATE_LIMIT: "0"
+      # Only the ranked chunks are read, so no answer model is loaded.
+      LLM_PROVIDER: fake
