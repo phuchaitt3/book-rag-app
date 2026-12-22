@@ -37,7 +37,8 @@ def prepare(raw: bytes, min_width: int, cleanup: str) -> bytes:
     image = Image.open(io.BytesIO(raw))
     if image.width >= min_width and cleanup not in PIXEL_STEPS:
         return raw
-    image = image.convert("L")
+    # In colour: in grey, 2 dev pages of brown paper on a white scanner bed come back empty.
+    image = image.convert("RGB")
     if image.width < min_width:
         height = round(image.height * min_width / image.width)
         image = image.resize((min_width, height), Image.Resampling.LANCZOS)
@@ -51,7 +52,7 @@ def prepare(raw: bytes, min_width: int, cleanup: str) -> bytes:
     elif cleanup == "sharpen":
         image = image.filter(ImageFilter.UnsharpMask(radius=2, percent=150, threshold=3))
     out = io.BytesIO()
-    image.save(out, "PNG", compress_level=1)
+    image.save(out, "PNG", compress_level=1, icc_profile=None)
     return out.getvalue()
 
 

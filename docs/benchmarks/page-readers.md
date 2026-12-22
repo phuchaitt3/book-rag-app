@@ -528,3 +528,29 @@ default changes only if all hold:
 
 A choice that drops `eng` also needs a check that English text is not read worse, because the setting
 applies to every scanned page. The 20% and the factor 3 are judgement, not findings.
+
+**Changed 2026-12-22, after dev results were seen, before any held-out run.** The script turned a page
+grey before enlarging or cleaning it. Tesseract then returned no text for dev pages b07p042 and
+b08p081 at 2560 px and wider, with contrast stretch and with the median filter: they are brown paper
+on a white scanner bed, and one threshold on the grey image separates the paper from the bed, not the
+ink from the paper. In colour Tesseract reads both. The image steps now keep the colour and were run
+again; the grey runs are in `experiments/pages/results/accents/dev-grey/` and choose nothing.
+
+**Time limit applied on the dev pages (2026-12-22, before any held-out run).** A configuration that
+cannot meet held-out condition 3 is not a candidate. This removes background flattening: it had the
+lowest accent error rate in colour, but takes 5 to 18 s a page by itself, against 2.3 s for the whole
+baseline, and it would need an image library in the app.
+
+**Step 3 rules (2026-12-22, before the pass was run).** Steps 1 and 2 leave the dev accent error rate
+at 0.029, above half the baseline's (0.024), so the pass is tried on the chosen configuration's text.
+The word list is the Vietnamese spelling dictionary of Debian's `hunspell-vi` 1:25.2.3-1 (6,631
+entries). A word that is not in the list, but has the letters of a listed one once marks are ignored,
+is replaced:
+
+- *unique:* only when exactly one listed word has those letters;
+- *frequent:* by the most frequent of them (`wordfreq` 3, Vietnamese list).
+
+A word already in the list is never touched, so an error that makes another real word (`cỏ` for `cô`)
+stays. The pass is kept only if it lowers the dev accent error rate by at least 0.001, the CER is not
+higher, and it repairs more words than it invents. *Invented* counts every replacement that is not
+the word on the page, whether the word was right before or wrong.
