@@ -89,7 +89,7 @@ def read_page(job: tuple[str, str, str]) -> dict:
 
 def main() -> None:
     args = argparse.ArgumentParser()
-    args.add_argument("--set", choices=("dev", "heldout"), required=True)
+    args.add_argument("--set", required=True, help="dev or heldout; english-clean, english-scan")
     args.add_argument("--out", type=Path, required=True)
     args.add_argument("--pages", default="/pages")
     args.add_argument("--jobs", type=int, default=4)

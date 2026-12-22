@@ -12,7 +12,6 @@ import json
 import re
 import sys
 from collections import defaultdict
-from collections.abc import Callable
 from pathlib import Path
 
 from accent_metrics import align, norm, score_page, strip_marks, summarise, words
@@ -62,7 +61,6 @@ def count_changes(reference: str, before: str, after: str) -> dict[str, int]:
 def main() -> None:
     pages, dictionary, source, out = map(Path, sys.argv[1:5])
     groups = load(dictionary)
-    listed: Callable[[str], bool] = lambda w: w in groups.get(strip_marks(w), set())  # noqa: E731
     rows = json.loads(source.read_text(encoding="utf-8"))["pages"]
     report: dict = {"status": "PROVISIONAL (owner checked 3 of 50 pages, #288)"}
     report["source"] = source.name
@@ -75,7 +73,7 @@ def main() -> None:
         if x and y and x != y and strip_marks(x) == strip_marks(y)
     ]
     report["wrong_in_marks_only"] = len(wrong)
-    report["of_which_a_listed_word"] = sum(map(listed, wrong))
+    report["of_which_a_listed_word"] = sum(w in groups[strip_marks(w)] for w in wrong)
     for variant in ("unique", "frequent"):
         scored, changes = [], defaultdict(int)
         for r in rows:

@@ -554,3 +554,10 @@ A word already in the list is never touched, so an error that makes another real
 stays. The pass is kept only if it lowers the dev accent error rate by at least 0.001, the CER is not
 higher, and it repairs more words than it invents. *Invented* counts every replacement that is not
 the word on the page, whether the word was right before or wrong.
+
+**English check, fixed 2026-12-22 before it was run.** The choice on the dev pages is `tessdata_fast`
+with `vie` alone, which drops `eng`. Ten pages of English prose (*On the Origin of Species*, Project
+Gutenberg 2009) are drawn at 300 dpi, once clean and once degraded like a poor scan (tinted paper,
+slight turn, blur, noise, 1280 px wide, strong JPEG compression). Pass: on each of the two sets the
+CER with `vie` is at most 0.01 above the CER with `vie+eng`. The 0.01 is judgement. If it fails, the
+default keeps both languages, whatever the held-out pages say.
