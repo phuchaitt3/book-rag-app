@@ -59,6 +59,22 @@ Assumptions that would change the answer: the 20,000-chunk figures are smoke run
 - Limits found: the filter inside the index takes at most 64 words; a longer one read the whole table (113 s), so it is capped, longest words first. Connections must set `default_text_search_config` to `simple`. The index column's planner statistics are turned off (they cost 11 ms of planning per search).
 - Warning for the real run: with ten normal books the median grew about 5 times from 20k to 200k in both forms, so design 4 is likely to miss criterion 2 (at most 1.5 times). The criteria are unchanged.
 
+## Quality result for design 4 (criterion 5, 2026-12-22)
+
+208 blind questions, Hit@5 after fusion with the same vector leg, with 24 other real Vietnamese books in the index (about 7,300 chunks; [quality.py](../../experiments/bm25-options/quality.py), [quality_corpus.py](../../experiments/bm25-options/quality_corpus.py)). Measured on the laptop; correctness only, not speed.
+
+| Books searched | Version | Today | Design 4 | Difference [95% interval] | Questions gained / lost |
+|---|---|---|---|---|---|
+| The right one | PDF | 89.9 | 89.9 | 0.0 [-2.4, 2.4] | 3 / 3 |
+| The right one | HTML | 89.9 | 90.4 | +0.5 [-1.4, 2.4] | 3 / 2 |
+| The right one and nine others | PDF | 82.7 | 86.1 | +3.4 [-1.0, 7.7] | 15 / 8 |
+| The right one and nine others | HTML | 86.5 | 86.5 | 0.0 [-4.3, 3.8] | 9 / 9 |
+
+- **Criterion 5 passes**, also against the published 90.4 on the PDF. The rule is on the measured difference; the intervals are too wide to exclude a loss of more than 1 point.
+- Ten books: top-30 overlap with today's is 0.34, yet no worse. The keyword leg alone finds the passage in 82.2% (PDF) and 84.6% (HTML) against today's 61.1% and 65.4%, because today's search interleaves the ten books' lists by rank, so the right book's second-best chunk comes after every other book's best.
+- The baseline is 89.9 on the PDF, not 90.4: the published figure predates #430 (k1 and b were cut to 1 and 0), and the re-measurement in #437 also gives 89.9. With the old k1 and b the keyword leg alone reproduces its published 86.5; the fused figure still differs by one question, cause not found.
+- Limits: one question book, a library of 25 books rather than hundreds, and design 4's statistics change with the library.
+
 ## Consequences
 
 - Good: the 1M run in #418 measures one chosen design, and the criteria cannot move after the results.
@@ -72,3 +88,4 @@ Assumptions that would change the answer: the 20,000-chunk figures are smoke run
 - 2026-12-20: proposed (#423).
 - 2026-12-22, before any real run: book sizes recorded; criterion 3 is judged per search kind and the big book has no limit there, because one p95 over the mix lets the slowest kind decide and hides the others (suggested by an agent; #423).
 - 2026-12-22, before any real run: design 4 selects one book inside the index and several books after ranking, and drops chunks that match no query word (decided by an agent from a local check; #423). Criteria unchanged.
+- 2026-12-22: criterion 5 measured for design 4 with other books in the index: passes. Criterion 2 still fails (#423). Criteria unchanged.
