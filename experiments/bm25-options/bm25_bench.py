@@ -642,7 +642,7 @@ async def run(st: State) -> None:
     searches = Searches(sessions)
     admin = await asyncpg.connect(DSN)
     ext = await admin.fetchrow(
-        "SELECT extversion FROM pg_available_extensions WHERE name = $1", "pg_textsearch"
+        "SELECT default_version FROM pg_available_extensions WHERE name = $1", "pg_textsearch"
     )
     st.results["pg_textsearch_version"] = ext[0] if ext else None
     done = 0

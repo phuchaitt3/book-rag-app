@@ -47,6 +47,7 @@ Assumptions that would change the answer: the 20,000-chunk figures are smoke run
 - Good: the 1M run in #418 measures one chosen design, and the criteria cannot move after the results.
 - Bad: the comparison costs several runs before #418's full run can start; the app change (migration, backfill, removal of the old path) must land before that run.
 - Follow-up: a separate issue for the app change opens when #423 closes; this record then becomes Accepted or Rejected, and a new ADR supersedes 0011 if the chosen design changes its decision.
+- Follow-up: if the winning design goes into the app, the tests in `experiments/bm25-options` move to `apps/api/tests` in the same change (owner's decision, 2026-12-20).
 - Known gap: whether a pg_textsearch partial index keeps its own statistics is not documented; it is out of scope here.
 
 ## Change log

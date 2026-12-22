@@ -108,21 +108,23 @@ def keyword_disk_mb(sizes: dict[str, float], design: str) -> float:
     raise ValueError(design)
 
 
-def _p50(step: dict, case: str, design: str) -> float | None:
+def _p50(step: dict[str, Any], case: str, design: str) -> float | None:
     cell = step.get("cases", {}).get(case, {}).get(design)
     return cell.get("p50_ms") if cell else None
 
 
-def _verdict(passed: bool | None, value: Any, limit: Any) -> dict:
+def _verdict(passed: bool | None, value: Any, limit: Any) -> dict[str, Any]:
     return {"pass": passed, "value": value, "limit": limit}
 
 
-def evaluate(results: dict, small: str, large: str) -> dict[str, dict[str, dict]]:
+def evaluate(
+    results: dict[str, Any], small: str, large: str
+) -> dict[str, dict[str, dict[str, Any]]]:
     """Verdicts per criterion ("1" to "7") and design. `pass` is None when it cannot be decided
     here (missing numbers, or criterion 5's fused Hit@5, which needs the question set)."""
     steps = results["steps"]
     s, big = steps.get(small, {}), steps.get(large, {})
-    out: dict[str, dict[str, dict]] = {str(i): {} for i in range(1, 8)}
+    out: dict[str, dict[str, dict[str, Any]]] = {str(i): {} for i in range(1, 8)}
     for d in DESIGNS:
         # 1: medians at the larger size, and the speed-up over d1 in each of the three cases
         one = [_p50(big, c, d) for c in ONE_BOOK_CASES]
@@ -130,20 +132,24 @@ def evaluate(results: dict, small: str, large: str) -> dict[str, dict[str, dict]
         if None in one + ten:
             out["1"][d] = _verdict(None, None, None)
         else:
-            speed = []
+            speed: list[float] = []
             for c in (*ONE_BOOK_CASES, *TEN_BOOK_CASES):
-                base = _p50(big, c, "d1")
-                speed.append(base / _p50(big, c, d) if base and _p50(big, c, d) else None)
-            ok = max(one) <= ONE_BOOK_MS and max(ten) <= TEN_BOOKS_MS
+                base, own = _p50(big, c, "d1"), _p50(big, c, d)
+                if base and own:
+                    speed.append(base / own)
+            slowest = min(speed) if len(speed) == len(ONE_BOOK_CASES + TEN_BOOK_CASES) else None
+            worst_one = max(v for v in one if v is not None)
+            worst_ten = max(v for v in ten if v is not None)
+            ok = worst_one <= ONE_BOOK_MS and worst_ten <= TEN_BOOKS_MS
             if d != "d1":
-                ok = ok and None not in speed and min(speed) >= MIN_SPEEDUP  # type: ignore[type-var]
+                ok = ok and slowest is not None and slowest >= MIN_SPEEDUP
             out["1"][d] = _verdict(
                 ok,
                 {
-                    "one_book_ms": max(one),
-                    "ten_books_ms": max(ten),
-                    "min_speedup": None if d == "d1" or None in speed else round(min(speed), 1),
-                },  # type: ignore[type-var]
+                    "one_book_ms": worst_one,
+                    "ten_books_ms": worst_ten,
+                    "min_speedup": None if d == "d1" or slowest is None else round(slowest, 1),
+                },
                 {
                     "one_book_ms": ONE_BOOK_MS,
                     "ten_books_ms": TEN_BOOKS_MS,
@@ -194,7 +200,9 @@ def evaluate(results: dict, small: str, large: str) -> dict[str, dict[str, dict]
     return out
 
 
-def winner(verdicts: dict[str, dict[str, dict]], results: dict, large: str) -> str:
+def winner(
+    verdicts: dict[str, dict[str, dict[str, Any]]], results: dict[str, Any], large: str
+) -> str:
     """The ADR's rule: d2 if it passes all; else d3; d4 replaces either only if it passes all and is
     at least 2 times faster in the ten-book cases at the larger size; else the owner decides."""
 
@@ -207,10 +215,13 @@ def winner(verdicts: dict[str, dict[str, dict]], results: dict, large: str) -> s
     big = results["steps"].get(large, {})
 
     def faster(d: str, than: str) -> bool | None:
-        r = [(_p50(big, c, than), _p50(big, c, d)) for c in TEN_BOOK_CASES]
-        if any(a is None or b is None for a, b in r):
-            return None
-        return all(a / b >= D4_MIN_SPEEDUP for a, b in r)  # type: ignore[operator]
+        ratios: list[float] = []
+        for c in TEN_BOOK_CASES:
+            a, b = _p50(big, c, than), _p50(big, c, d)
+            if a is None or b is None:
+                return None
+            ratios.append(a / b)
+        return all(r >= D4_MIN_SPEEDUP for r in ratios)
 
     base = None
     for d in ("d2", "d3"):
