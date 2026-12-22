@@ -75,6 +75,23 @@ Assumptions that would change the answer: the 20,000-chunk figures are smoke run
 - The baseline is 89.9 on the PDF, not 90.4: the published figure predates #430 (k1 and b were cut to 1 and 0), and the re-measurement in #437 also gives 89.9. With the old k1 and b the keyword leg alone reproduces its published 86.5; the fused figure still differs by one question, cause not found.
 - Limits: one question book, a library of 25 books rather than hundreds, and design 4's statistics change with the library.
 
+## Ten books as ten one-book searches (design 4, local check, 2026-12-22)
+
+One fix attempt for the ten-book growth: one statement runs a one-book search per book, each filtered inside the index, and merges the lists by score (`pgts_union` in [designs.py](../../experiments/bm25-options/designs.py), measured with [ten_book_check.py](../../experiments/bm25-options/ten_book_check.py)). Written out per book, not joined to a list of books, because the filter works inside the index only when its words are known at planning time.
+
+Median, ms, 100 searches per case, both sizes and both forms in turn; two runs. Laptop: CPU at most 3.0 GHz, Lenovo Quiet, GPU capped at 1500 MHz, 1 GB of shared buffers. Compare the two forms with each other, not with the limits of criterion 1.
+
+| | 20k, current | 20k, new | 200k, current | 200k, new | Growth, current | Growth, new |
+|---|---|---|---|---|---|---|
+| Ten normal books | 6.7 / 6.4 | 43.7 / 42.9 | 33.5 / 31.7 | 28.1 / 28.5 | 5.03 / 4.98 | **0.64 / 0.66** |
+| Ten mid-size books | 7.8 / 6.4 | 55.8 / 46.1 | 23.3 / 18.0 | 37.3 / 31.2 | 2.98 / 2.80 | **0.67 / 0.68** |
+
+- **The ranking is the same**: none of 440 ten-book queries (40 of them warm-up, not timed) had a different top 30; only equal scores swapped. The quality result above therefore carries over.
+- **Growth meets criterion 2 locally.** The new form is slower at 20k than at 200k (cause not found; one-book searches show it too), which flatters the ratio. The pages read per search do not have that problem: about 28,600 at 20k and 28,700 at 200k (one plan each, ten normal books), against 3,800 and 14,400 for the current form.
+- **The price is a high fixed cost**: 6 to 7 times slower than the current form at 20k. At 200k it is slightly faster for normal books and about 1.6 to 1.7 times slower for mid-size books. The gain is expected above 200k, which is not measured.
+- **Criterion 1 (ten books at most 50 ms) is open.** Scaled to Kaggle, the estimate for 200k is about 35 to 70 ms (inference: Kaggle took about 1.3 times the laptop's time for the current ten-book search and about 1.9 times for one book).
+- The current form stays the default of design 4 until a Kaggle run is approved and read.
+
 ## Consequences
 
 - Good: the 1M run in #418 measures one chosen design, and the criteria cannot move after the results.
@@ -89,3 +106,4 @@ Assumptions that would change the answer: the 20,000-chunk figures are smoke run
 - 2026-12-22, before any real run: book sizes recorded; criterion 3 is judged per search kind and the big book has no limit there, because one p95 over the mix lets the slowest kind decide and hides the others (suggested by an agent; #423).
 - 2026-12-22, before any real run: design 4 selects one book inside the index and several books after ranking, and drops chunks that match no query word (decided by an agent from a local check; #423). Criteria unchanged.
 - 2026-12-22: criterion 5 measured for design 4 with other books in the index: passes. Criterion 2 still fails (#423). Criteria unchanged.
+- 2026-12-22: ten one-book searches in one statement checked locally as the one fix attempt for design 4's ten-book growth; criteria unchanged (#423).

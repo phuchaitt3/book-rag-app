@@ -446,8 +446,16 @@ async def test_pgts_search_finds_the_chunk_and_keeps_the_book_filter(db: dict[st
                 # Quotes and backslashes in the query do not break the filter.
                 for raw in ("it's", "back\\slash c:\\temp", "'", "\\"):
                     await conn.execute(search, {**mine, "query": raw})
+            # One search per book, merged by score, ranks like the search over all books.
+            for query in ("quark zebra", "zebra", "khôngtồntại"):
+                every = {**params, "query": query, "limit": 10_000}
+                many = (await conn.execute(designs.PGTS_SEARCH_MANY, every)).all()
+                union = (await conn.execute(designs.pgts_union(len(db["mine"])), every)).all()
+                assert [r.score for r in union] == [r.score for r in many]
+                assert {r.id for r in union} == {r.id for r in many}
             other = {**params, "book_ids": [db["stranger"]]}
             assert (await conn.execute(designs.PGTS_SEARCH_ONE, other)).all() == []
+            assert (await conn.execute(designs.pgts_union(1), other)).all() == []
             assert (await conn.execute(designs.PGTS_SEARCH_MANY, other)).all() == []
             # A long question stays within the 64 words that are filtered inside the index.
             long = " ".join(f"word{i}" for i in range(100)) + " zebra"

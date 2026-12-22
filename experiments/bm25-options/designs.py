@@ -41,6 +41,7 @@ __all__ = [
     "pgts_search",
     "pgts_token",
     "pgts_tokens",
+    "pgts_union",
 ]
 
 # The query's words as (term, query term frequency): unigrams and syllable bigrams, the same
@@ -278,3 +279,31 @@ PGTS_SEARCH_MANY = text(_pgts_sql("(c.book_id = ANY(:book_ids)) IS TRUE"))
 def pgts_search(n_books: int) -> TextClause:
     """Design 4's statement for a search over `n_books` books."""
     return PGTS_SEARCH_ONE if n_books == 1 else PGTS_SEARCH_MANY
+
+
+def pgts_union(n_books: int) -> TextClause:
+    """One one-book search per book, merged by score, in one statement (#423, ten-book growth).
+
+    Same parameters and ranking as `PGTS_SEARCH_MANY`: scores use whole-index statistics, so the
+    lists of different books are comparable. The branches are written out, not joined to a list of
+    books, because the filter is applied inside the index only when its words are known at planning
+    time.
+    """
+    branches = "\n  UNION ALL\n".join(
+        f"""  (SELECT c.id, c.book_id, c.text, c.page, c.section_path, {_DISTANCE} AS distance
+   FROM chunks c
+   WHERE {_DOC} @@ bm25_filter(:query, (CAST(:book_ids AS uuid[]))[{i}])
+     AND EXISTS (SELECT 1 FROM books b WHERE b.id = c.book_id AND b.owner_id = :owner_id)
+   ORDER BY {_DISTANCE}
+   LIMIT :limit)"""
+        for i in range(1, n_books + 1)
+    )
+    return text(f"""
+SELECT r.id, r.book_id, r.text, r.page, r.section_path, -r.distance AS score
+FROM (
+{branches}
+) r
+WHERE r.distance < 0
+ORDER BY r.distance
+LIMIT :limit
+""")
