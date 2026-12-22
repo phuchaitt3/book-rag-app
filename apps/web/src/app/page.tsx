@@ -1,5 +1,5 @@
+import { Account } from "./account";
 import { ApiStatus } from "./api-status";
-import { Library } from "./library";
 
 export default function Home() {
   return (
@@ -10,7 +10,7 @@ export default function Home() {
         page.
       </p>
       <ApiStatus />
-      <Library />
+      <Account />
     </main>
   );
 }
