@@ -271,7 +271,10 @@ def chunk_id(book: int, ordinal: int) -> uuid.UUID:
 async def drop_structures(admin: Any) -> None:
     for sql in (
         "DROP INDEX IF EXISTS ix_chunks_bm25",
-        "DROP FUNCTION IF EXISTS bm25_tokens(tsvector)",
+        "DROP FUNCTION IF EXISTS bm25_filter(text, uuid)",
+        "DROP FUNCTION IF EXISTS bm25_words(text)",
+        "DROP FUNCTION IF EXISTS bm25_doc(tsvector, uuid)",
+        "DROP FUNCTION IF EXISTS bm25_book(uuid)",
         "DROP TABLE IF EXISTS bm25_postings",
         "DROP INDEX IF EXISTS ix_chunks_tsv_bi",
     ):
@@ -291,10 +294,12 @@ async def build_base(admin: Any) -> dict:
 
 
 async def build_pgts(admin: Any) -> dict:
-    ext, func, index = designs.PGTS_DDL
-    await admin.execute(ext)
-    await admin.execute(func)
-    return {"pgts_index_s": await timed(admin, index)}
+    *before, index, stats_off = designs.PGTS_DDL
+    for sql in before:
+        await admin.execute(sql)
+    out = {"pgts_index_s": await timed(admin, index)}
+    await admin.execute(stats_off)
+    return out
 
 
 async def size_mb(conn: Any, sql: str) -> float:
@@ -430,7 +435,7 @@ class Searches:
 
     async def d4_all(self, books: list[uuid.UUID], query: str, limit: int) -> list[Hit]:
         params = {"book_ids": books, "owner_id": OWNER, "query": query, "limit": limit}
-        rows = await self._rows(designs.PGTS_SEARCH, params)
+        rows = await self._rows(designs.pgts_search(len(books)), params)
         return [Hit(r.id, r.book_id, r.score) for r in rows]
 
     async def search(
@@ -603,7 +608,7 @@ async def explain_all(st: State, sessions: Any, c: Corpus, n_books: int, step: s
                     "d2": (designs.FIXED_SEARCH, params_one_book(ids[0], spec.qtext, K)),
                     "d3": (designs.WORDLIST_SEARCH, params_many_books(ids, spec.qtext, K)),
                     "d4": (
-                        designs.PGTS_SEARCH,
+                        designs.pgts_search(len(ids)),
                         {"book_ids": ids, "owner_id": OWNER, "query": spec.qtext, "limit": K},
                     ),
                 }
@@ -612,7 +617,7 @@ async def explain_all(st: State, sessions: Any, c: Corpus, n_books: int, step: s
                     plans[d].append("\n".join(r[0] for r in rows))
         for d, p in plans.items():
             (out / f"explain-{step}-{case}-{d}.txt").write_text(
-                ("\n\n" + "=" * 70 + "\n\n").join(p)
+                ("\n\n" + "=" * 70 + "\n\n").join(p), encoding="utf-8"
             )
 
 
@@ -646,7 +651,10 @@ async def run(st: State) -> None:
         connect_args={
             "statement_cache_size": 0,
             "prepared_statement_name_func": lambda: f"__asyncpg_{uuid.uuid4()}__",
-            "server_settings": {"statement_timeout": str(int(a.statement_timeout_s * 1000))},
+            "server_settings": {
+                "statement_timeout": str(int(a.statement_timeout_s * 1000)),
+                **designs.PGTS_SETTINGS,  # designs 1 to 3 name 'simple' in every call
+            },
         },
     )
     sessions = async_sessionmaker(engine, expire_on_commit=False)

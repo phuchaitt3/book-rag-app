@@ -19,7 +19,7 @@ ranks all selected books together, because its scores are comparable across book
 
 from __future__ import annotations
 
-from sqlalchemy import text
+from sqlalchemy import TextClause, text
 
 from book_rag_api.lexical import BM25_SEARCH, K1, RARE_SHARE, B
 
@@ -30,12 +30,15 @@ __all__ = [
     "FIXED_SEARCH",
     "K1",
     "PGTS_DDL",
-    "PGTS_SEARCH",
+    "PGTS_SEARCH_MANY",
+    "PGTS_SEARCH_ONE",
+    "PGTS_SETTINGS",
     "POSTINGS_BUILD",
     "POSTINGS_DDL",
     "RARE_SHARE",
     "WORDLIST_SEARCH",
     "B",
+    "pgts_search",
     "pgts_token",
     "pgts_tokens",
 ]
@@ -170,12 +173,19 @@ ORDER BY r.book_id, r.rn
 )
 
 # ------------------------------------------------------------------ design 4: pg_textsearch
-# pg_textsearch (Timescale) indexes text or text[] and flattens an array by joining its elements
-# with spaces, so a bigram lexeme 'hoc sinh' would split into two words. `pgts_token` joins the
-# two words with BIGRAM_JOIN instead (letters only, so the default parser keeps one word), and
-# `bm25_tokens` repeats each lexeme once per position so word counts match `tsv_bi`.
+# The index holds one text per chunk, `bm25_doc`: a marker word for the chunk's book, then each
+# `tsv_bi` lexeme once per position, so word counts match `tsv_bi`. A bigram lexeme 'hoc sinh' would
+# split into two words, so BIGRAM_JOIN joins them (letters only: the parser keeps one word).
+#
+# Why the book is a word in the index: pg_textsearch applies any other condition after ranking. At
+# 200,000 chunks one 375-chunk book is 0.2% of the table, and both plans were far over the 20 ms
+# limit (#423, local check): scoring every chunk of the book, or reading the ranking and dropping
+# about 9,700 chunks of other books. A `@@` filter on the indexed text is applied inside the ranked
+# scan, so only the book's matching chunks are scored. Several books use the plain filter instead
+# (`pgts_search`): they are a larger share of the table, and it was about twice as fast there.
 BIGRAM_JOIN = "qxq"
 BM25_INDEX = "ix_chunks_bm25"
+FILTER_WORDS = 63  # with the book, the 64 words pg_textsearch filters inside the index
 
 
 def pgts_token(lexeme: str) -> str:
@@ -184,42 +194,87 @@ def pgts_token(lexeme: str) -> str:
 
 
 def pgts_tokens(lexemes: dict[str, int]) -> list[str]:
-    """Index tokens of a chunk given its lexemes and word counts (the SQL function's result)."""
+    """Index tokens of a chunk given its lexemes and word counts, without the book marker."""
     return sorted(pgts_token(w) for w, n in lexemes.items() for _ in range(n))
 
 
+# The four functions are IMMUTABLE so that the planner turns them into constants: the filter is
+# applied inside the index only when its words are known at planning time. Names are qualified
+# because an index build runs with an empty search_path.
 PGTS_DDL = [
     "CREATE EXTENSION IF NOT EXISTS pg_textsearch",
-    f"""
-CREATE FUNCTION bm25_tokens(v tsvector) RETURNS text[]
+    # letters only, so the marker is one word for the parser
+    """
+CREATE FUNCTION bm25_book(b uuid) RETURNS text
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
-  SELECT coalesce(array_agg(replace(u.lexeme, ' ', '{BIGRAM_JOIN}')), '{{}}')
+  SELECT 'bk' || translate(b::text, '0123456789-', 'ghijklmnop')
+$$""",
+    f"""
+CREATE FUNCTION bm25_doc(v tsvector, b uuid) RETURNS text
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+  SELECT public.bm25_book(b)
+         || coalesce(' ' || string_agg(replace(u.lexeme, ' ', '{BIGRAM_JOIN}'), ' '), '')
   FROM unnest(v) u, generate_series(1, cardinality(u.positions))
 $$""",
-    f"CREATE INDEX {BM25_INDEX} ON chunks USING bm25 (bm25_tokens(tsv_bi)) "
+    f"""
+CREATE FUNCTION bm25_words(q text) RETURNS text
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+  SELECT string_agg(replace(lexeme, ' ', '{BIGRAM_JOIN}'), ' ')
+  FROM unnest(to_tsvector('simple', q) || public.bigram_tsvector(q))
+$$""",
+    # (the book) and (any single word of the query). A chunk with a bigram of the query also holds
+    # its two words, so bigrams are left out. A filter of over 64 words is not applied inside the
+    # index: the query then read the whole table (113 s at 200,000 chunks).
+    # So at most FILTER_WORDS are used, longest first (a rough stand-in for rarest); all words still
+    # count in the score.
+    r"""
+CREATE FUNCTION bm25_filter(q text, book uuid) RETURNS tsquery
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+  SELECT public.bm25_book(book)::tsquery && string_agg(
+           '''' || replace(replace(w, '\', '\\'), '''', '''''') || '''', ' | ')::tsquery
+  FROM (SELECT w FROM unnest(tsvector_to_array(to_tsvector('simple', q))) w
+        ORDER BY length(w) DESC, w LIMIT """
+    + f"""{FILTER_WORDS}) t
+$$""",
+    f"CREATE INDEX {BM25_INDEX} ON chunks USING bm25 (bm25_doc(tsv_bi, book_id)) "
     f"WITH (text_config='simple', k1={K1}, b={B})",
+    # ANALYZE would keep long sample texts of the indexed expression, and the planner reads them for
+    # the `@@` filter in every search (11 ms of planning; 0.4 ms without them).
+    f"ALTER INDEX {BM25_INDEX} ALTER COLUMN 1 SET STATISTICS 0",
 ]
 
-# Parameters: :query, :owner_id, :book_ids (uuid[]), :limit. One list over all selected books;
-# the book filter is a condition applied while the index is read in score order. Scores are
-# negative (smaller is better); the column is `score`, where larger is better, to match the others.
-# The words are a scalar subquery, not a column of a joined table: the index can only be read in
-# score order when the right side of `<@>` is fixed for the whole statement. With a joined column
-# every chunk of the selected books was scored one by one (about 0.33 ms each, #423 trial run).
-_WORDS = f"""(SELECT string_agg(replace(lexeme, ' ', '{BIGRAM_JOIN}'), ' ')
-    FROM unnest(to_tsvector('simple', :query) || bigram_tsvector(:query)))"""
-_DISTANCE = f"bm25_tokens(c.tsv_bi) <@> to_bm25query({_WORDS}, '{BM25_INDEX}')"
-PGTS_SEARCH = text(
-    f"""
+# `text @@ tsquery` reads the text with this setting, and the index is used only when it equals the
+# index's text_config: every connection that searches needs it.
+PGTS_SETTINGS = {"default_text_search_config": "pg_catalog.simple"}
+
+# Parameters: :query, :owner_id, :book_ids (uuid[]), :limit. One list over all selected books.
+# Scores are negative (smaller is better); the column is `score`, where larger is better, to match
+# the others. A distance of 0 means no query word matched: designs 1 to 3 never return such a chunk.
+_DOC = "bm25_doc(c.tsv_bi, c.book_id)"
+_DISTANCE = f"{_DOC} <@> to_bm25query(bm25_words(:query), '{BM25_INDEX}')"
+
+
+def _pgts_sql(book_filter: str) -> str:
+    return f"""
 SELECT r.id, r.book_id, r.text, r.page, r.section_path, -r.distance AS score
 FROM (
   SELECT c.id, c.book_id, c.text, c.page, c.section_path, {_DISTANCE} AS distance
   FROM chunks c
-  WHERE c.book_id = ANY(:book_ids)
+  WHERE {book_filter}
     AND EXISTS (SELECT 1 FROM books b WHERE b.id = c.book_id AND b.owner_id = :owner_id)
   ORDER BY {_DISTANCE}
   LIMIT :limit
 ) r
+WHERE r.distance < 0
 ORDER BY r.distance
 """
-)
+
+
+PGTS_SEARCH_ONE = text(_pgts_sql(f"{_DOC} @@ bm25_filter(:query, (CAST(:book_ids AS uuid[]))[1])"))
+# IS TRUE keeps the planner off the book index, which would score every chunk of the books.
+PGTS_SEARCH_MANY = text(_pgts_sql("(c.book_id = ANY(:book_ids)) IS TRUE"))
+
+
+def pgts_search(n_books: int) -> TextClause:
+    """Design 4's statement for a search over `n_books` books."""
+    return PGTS_SEARCH_ONE if n_books == 1 else PGTS_SEARCH_MANY

@@ -44,6 +44,21 @@ The simplest change goes first because it keeps scores identical and the tables 
 
 Assumptions that would change the answer: the 20,000-chunk figures are smoke runs on a free CPU, not final; the cost growing with the library is a hypothesis (inference from one plan); pg_textsearch may not install on Kaggle, and no managed Postgres host was found that offers it.
 
+**How design 4 selects books (set before any real run).** A local check at 199,875 chunks (laptop, CPU turbo off, 1 GB of shared buffers, 40 searches per case unless noted; not a result of the comparison) found that the first version missed criterion 1 for one 375-chunk book: the planner scored all 375 chunks one by one (209 ms, 6 searches), and forcing the ranking index did not help (128 ms, 40 searches), because it read past about 9,700 chunks of other books. Design 4 now has two statements:
+
+| Median, ms | 20k, marker | 20k, filter after ranking | 200k, marker | 200k, filter after ranking |
+|---|---|---|---|---|
+| One normal book | **8** | 12 | **6** | 128 |
+| Ten normal books | 15 | **7** | 77 | **36** |
+| Ten mid-size books | 12 | **7** | 35 | **20** |
+
+- One book: each chunk's indexed text starts with a marker word for its book, and the search filters on that word inside the index. The index size did not change (295 to 296 MB).
+- Several books: the book filter is applied after ranking, always through the ranking index.
+- Chunks that match no query word are dropped, as designs 1 to 3 do.
+- Considered and rejected: the marker for any number of books (one statement, but about twice as slow for ten); a book filter alone (128 ms for one book).
+- Limits found: the filter inside the index takes at most 64 words; a longer one read the whole table (113 s), so it is capped, longest words first. Connections must set `default_text_search_config` to `simple`. The index column's planner statistics are turned off (they cost 11 ms of planning per search).
+- Warning for the real run: with ten normal books the median grew about 5 times from 20k to 200k in both forms, so design 4 is likely to miss criterion 2 (at most 1.5 times). The criteria are unchanged.
+
 ## Consequences
 
 - Good: the 1M run in #418 measures one chosen design, and the criteria cannot move after the results.
@@ -56,3 +71,4 @@ Assumptions that would change the answer: the 20,000-chunk figures are smoke run
 
 - 2026-12-20: proposed (#423).
 - 2026-12-22, before any real run: book sizes recorded; criterion 3 is judged per search kind and the big book has no limit there, because one p95 over the mix lets the slowest kind decide and hides the others (suggested by an agent; #423).
+- 2026-12-22, before any real run: design 4 selects one book inside the index and several books after ranking, and drops chunks that match no query word (decided by an agent from a local check; #423). Criteria unchanged.

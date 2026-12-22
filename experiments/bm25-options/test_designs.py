@@ -142,7 +142,7 @@ def db() -> Iterator[dict[str, Any]]:
 
 
 def _engine(db: dict[str, Any]) -> AsyncEngine:
-    return create_async_engine(db["url"])
+    return create_async_engine(db["url"], connect_args={"server_settings": designs.PGTS_SETTINGS})
 
 
 # ------------------------------------------------------------------ reference BM25
@@ -371,20 +371,21 @@ async def test_quotes_and_backslashes_in_the_query_and_the_text(db: dict[str, An
 
 
 async def test_pgts_tokens_equal_the_lexemes_of_tsv_bi(db: dict[str, Any]) -> None:
-    """The SQL function and `pgts_tokens` agree, and every token survives pg_textsearch's reading.
+    """`bm25_doc` is the book marker plus `pgts_tokens`, and every token survives the parser.
 
-    pg_textsearch flattens a text[] with spaces and parses it with the index's text search
-    configuration. A bigram lexeme 'a b' must therefore become one word; every token must parse
-    to exactly itself under `simple`.
+    pg_textsearch parses the text with the index's text search configuration. A bigram lexeme
+    'a b' must therefore become one word; every token must parse to exactly itself under `simple`.
     """
     engine = _engine(db)
     try:
         async with engine.begin() as conn:
-            await conn.execute(text(designs.PGTS_DDL[1]))
+            await conn.execute(text(designs.PGTS_DDL[1]))  # bm25_book
+            await conn.execute(text(designs.PGTS_DDL[2]))  # bm25_doc
             rows = (
                 await conn.execute(
                     text(
-                        "SELECT c.id, bm25_tokens(c.tsv_bi) AS toks,"
+                        "SELECT c.id, bm25_doc(c.tsv_bi, c.book_id) AS doc,"
+                        " bm25_book(c.book_id) AS book,"
                         " (SELECT jsonb_object_agg(u.lexeme, cardinality(u.positions))"
                         "  FROM unnest(c.tsv_bi) u) AS lex"
                         " FROM chunks c WHERE c.book_id = :b LIMIT 60"
@@ -394,16 +395,18 @@ async def test_pgts_tokens_equal_the_lexemes_of_tsv_bi(db: dict[str, Any]) -> No
             ).all()
             assert rows
             for r in rows:
-                assert sorted(r.toks) == designs.pgts_tokens(r.lex)
-                flattened = " ".join(r.toks)
+                marker, *toks = r.doc.split(" ")
+                assert marker == r.book
+                assert sorted(toks) == designs.pgts_tokens(r.lex)
                 parsed = (
                     await conn.execute(
                         text("SELECT array_agg(lexeme) FROM unnest(to_tsvector('simple', :t))"),
-                        {"t": flattened},
+                        {"t": r.doc},
                     )
                 ).scalar()
-                assert sorted(parsed or []) == sorted(set(r.toks))
-            await conn.execute(text("DROP FUNCTION bm25_tokens(tsvector)"))
+                assert sorted(parsed or []) == sorted({marker, *toks})
+            await conn.execute(text("DROP FUNCTION bm25_doc(tsvector, uuid)"))
+            await conn.execute(text("DROP FUNCTION bm25_book(uuid)"))
     finally:
         await engine.dispose()
 
@@ -426,12 +429,30 @@ async def test_pgts_search_finds_the_chunk_and_keeps_the_book_filter(db: dict[st
                 pytest.skip("pg_textsearch is not in this Postgres image")
         params = {"query": "quark zebra", "owner_id": OWNER, "book_ids": db["mine"], "limit": 5}
         async with engine.connect() as conn:
-            rows = (await conn.execute(designs.PGTS_SEARCH, params)).all()
-            assert rows
-            assert {r.book_id for r in rows} <= set(db["mine"])
-            assert all("zebra" in r.text or "quark" in r.text for r in rows[:2])
-            assert [r.score for r in rows] == sorted((r.score for r in rows), reverse=True)
+            for books in (db["mine"], db["mine"][:1]):  # the two statements of design 4
+                search = designs.pgts_search(len(books))
+                mine = {**params, "book_ids": books}
+                rows = (await conn.execute(search, mine)).all()
+                assert rows
+                assert {r.book_id for r in rows} <= set(books)
+                scores = [r.score for r in rows]
+                assert scores == sorted(scores, reverse=True)
+                # Only chunks that hold a query word come back, however short the list.
+                rows = (await conn.execute(search, {**mine, "limit": 10_000})).all()
+                assert rows
+                assert all("zebra" in r.text or "quark" in r.text for r in rows)
+                none = {**mine, "query": "khôngtồntại"}
+                assert (await conn.execute(search, none)).all() == []
+                # Quotes and backslashes in the query do not break the filter.
+                for raw in ("it's", "back\\slash c:\\temp", "'", "\\"):
+                    await conn.execute(search, {**mine, "query": raw})
             other = {**params, "book_ids": [db["stranger"]]}
-            assert (await conn.execute(designs.PGTS_SEARCH, other)).all() == []
+            assert (await conn.execute(designs.PGTS_SEARCH_ONE, other)).all() == []
+            assert (await conn.execute(designs.PGTS_SEARCH_MANY, other)).all() == []
+            # A long question stays within the 64 words that are filtered inside the index.
+            long = " ".join(f"word{i}" for i in range(100)) + " zebra"
+            count = text("SELECT numnode(bm25_filter(:q, :b))")
+            nodes = (await conn.execute(count, {"q": long, "b": db["mine"][0]})).scalar_one()
+            assert (nodes + 1) // 2 == designs.FILTER_WORDS + 1
     finally:
         await engine.dispose()
