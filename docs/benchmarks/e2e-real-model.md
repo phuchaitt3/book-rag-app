@@ -62,6 +62,8 @@ One book, one machine, one run per arm, no repeats. The questions were written f
 
 ## Re-measurement after the BM25 fix, 2026-11-14 (#241)
 
+> **Measured before commit `65030e0`.** The app then ran BM25 with k1 and b read as 1 and 0 (#430), so the figures in this section describe the faulty version. The current ones are in [Re-measurement after the BM25 parameter fix (#436)](#re-measurement-after-the-bm25-parameter-fix-436).
+
 The first run (above) is kept as it was. #204 then replaced the full-text leg with BM25 from stored per-book statistics ([ADR 0011](../adr/0011-bm25-in-postgres-stored-statistics.md)). This section repeats the run on the shipped code to measure the app's own number after the fix.
 
 **Result.** Hit@5 is **86.5%** without the reranker (was 75.5%) and **94.2%** with it (was 88.9%). Hit@1 is **64.9%** (was 47.6%) and **84.1%** (was 80.8%). The no-reranker Hit@5 equals the 86.5% that [retrieval-gap.md](retrieval-gap.md) predicted from the fix alone. The reranker still adds the most at rank 1 (+19.2 points Hit@1, +7.7 Hit@5) and costs about 2.7 s of median retrieval time (0.116 s to 2.827 s).
@@ -124,6 +126,8 @@ Made **after** the 3B result below had been read, so it replaces the amendment's
 
 ### Result of the `qwen2.5:3b-instruct` run, 2026-11-28 (not the shipped model)
 
+> **The Hit@k and MRR rows below are not retrieval figures.** They count a refused question as a miss, and the run predates commit `65030e0`. For retrieval, use [the #436 section](#re-measurement-after-the-bm25-parameter-fix-436).
+
 All 208 questions were sent once through the running app with a real answer model. This is the first measurement of the app's answers; it describes the 3B model, which stopped being the default the same day. It does not describe what ships (see the amendment).
 
 | Metric (95% bootstrap interval, seed 285) | Value | Questions |
@@ -158,3 +162,27 @@ Raw results: [answers](../../experiments/e2e/results/answer-eval-qwen3b-rerank-o
 - **Runs:** [retrieval_check.py](../../experiments/e2e/retrieval_check.py) on the 208 reworded questions, reranker off and on; [abstain_scores.py](../../experiments/e2e/abstain_scores.py) with the reranker on, on the question files of #291.
 - **Search:** report Hit@1, Hit@5, MRR@6 per arm and the paired difference from the #241 files. No pass or fail line; the new figures replace the old as current whatever they are. A run counts only if all 208 questions are scored and the API log shows no reranker fallback.
 - **Refusals:** [fixed_cut_436.py](../../experiments/abstain/fixed_cut_436.py) applies the cut-off 0.6929 to the #375 test half (split unchanged). The cut-off is not re-tuned on these scores. Refusal figures are reported separately from search figures.
+
+### Result, 2026-12-22
+
+**With the reranker, Hit@5 is 94.7%; without it, 89.9%. These replace 94.2% and 86.5% as the current figures.** With the reranker, one more question of 208 is a top-5 hit. Without it Hit@5 rose by 3.4 points and Hit@1 fell by 2.4; both intervals reach zero, so neither change is established.
+
+| Arm (208 questions) | Hit@1 | Hit@5 | MRR@6 | Median retrieval time |
+|---|---|---|---|---|
+| Reranker off | 62.5% (55.8–68.8) | 89.9% (85.6–93.8) | 73.8% | 0.217 s |
+| Reranker on | **84.1%** (78.8–88.9) | **94.7%** (91.3–97.6) | 88.5% | 3.195 s |
+
+Paired difference against the #241 files, same questions, new minus old, in points (bootstrap 95%):
+
+| Arm | Hit@1 | Hit@5 | Hit@5 questions gained / lost |
+|---|---|---|---|
+| Reranker off | -2.4 (-7.2 to +2.4) | +3.4 (0.0 to +6.7) | 10 / 3 |
+| Reranker on | 0.0 (0.0 to 0.0) | +0.5 (0.0 to +1.4) | 1 / 0 |
+
+**Refusals at the unchanged cut-off 0.6929** (test half of #375, Wilson 95%): 55 of 68 unanswerable questions refused (80.9%, 70.0 to 88.5), 5 of 104 answerable ones wrongly refused (4.8%, 2.1 to 10.8), 17 of 104 when reworded (16.3%). All three counts equal the ones published before the fix. Over the whole unanswerable set, 113 of 136 are refused.
+
+**Validity.** All 208 questions were scored in both arms, the PDF gave the expected 392 chunks, and there was no reranker fallback. The GPU clock was capped at 1350 MHz and CPU turbo was off, so do not compare the times with those of #241. Files: [reranker on](../../experiments/e2e/results/retrieval-436-rerank.json), [reranker off](../../experiments/e2e/results/retrieval-436-no-rerank.json), [refusal scores](../../experiments/e2e/results/abstain-scores-436-rerank.json).
+
+**The answer-model run (#285) was not repeated.** Its Hit@5 of 91.8% mixes two things: whether search found the passage, and whether the app chose to answer. Six questions whose passage ranked first were refused and counted as misses. The scoring script now reports no Hit@k or MRR for a run that refused any question with evidence, so search is measured with refusal off, as here. The 3B run was not repeated, and the 0.5B model has no run yet (#287).
+
+**Limits.** One book, one machine, one run per arm; questions written by a model from the HTML chunks of the same book.
