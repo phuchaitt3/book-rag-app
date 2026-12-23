@@ -1,6 +1,6 @@
 # Book RAG
 
-Ask questions about Vietnamese books and get answers with citations to the section and page.
+Ask questions about PDFs and get answers with citations to the section and page. Tested first on Vietnamese books.
 
 > Work in progress. This is the rebuild of a [university project](https://github.com/phuchaitt3/book-rag) (v1).
 
