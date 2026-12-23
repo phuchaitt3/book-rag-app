@@ -24,6 +24,9 @@ RAIN = 40
 SPECIAL = "Ông O'Brien đọc sách ở c:\\temp\\file và nói 'xin chào' với zebra"
 # Other users' passages, all about rain too, and shorter, so they rank above mine.
 CROWD = 4000
+# And many books of theirs, one passage each, so that my books are few among all books: the planner
+# then expects a join from my books to be cheap, and would score their passages outside the index.
+CROWD_BOOKS = 200
 # Over 63 different words, a one-book search finds passages by the 63 longest only, so the word that
 # matches must be among them: a passage that holds only a dropped, shorter word is not found.
 LONG_QUESTION = " ".join(f"w{i}" for i in range(100)) + " zebra"
@@ -65,6 +68,10 @@ async def _seed(library: Library) -> None:
             )
         crowd = {"book": library.stranger, "body": "mưa ngày %s", "count": CROWD}
         await conn.execute(_CHUNKS, crowd)
+        for _ in range(CROWD_BOOKS):
+            other = uuid4()
+            await conn.execute(_BOOK, {"id": other, "owner": STRANGER})
+            await conn.execute(_CHUNKS, {"book": other, "body": "nắng ngày %s", "count": 1})
     admin = create_async_engine(library.url, isolation_level="AUTOCOMMIT")
     async with admin.connect() as conn:
         await conn.execute(text("ANALYZE"))
@@ -192,8 +199,9 @@ async def test_repeated_searches_keep_using_the_index(
         await conn.execute(SEARCH_SETTINGS)
         explain = await conn.execute(text("EXPLAIN " + statement.text), params)
         plan = "\n".join(explain.scalars())
+    # Every passage is scored inside the index: no join from the books to their chunks.
     assert "Index Scan using ix_chunks_bm25" in plan
-    assert "Seq Scan on chunks" not in plan
+    assert "on chunks" not in plan.replace("using ix_chunks_bm25 on chunks", "")
     if n_books == 1:
         assert "Index Cond" in plan or "bk" in plan
 

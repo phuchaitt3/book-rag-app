@@ -21,16 +21,24 @@ _DOC = "bm25_doc(c.tsv_bi, c.book_id)"
 _DISTANCE = f"{_DOC} <@> to_bm25query(bm25_words(:query), 'ix_chunks_bm25')"
 
 
+# The books asked for that are this owner's (none of another owner's). Not a join to `books`: from a
+# join the planner reads each book's chunks and scores them outside the ranking index, about 1 ms a
+# chunk (0.8 s for 750 chunks; #461). An array built before the search leaves it no such plan, and
+# IS TRUE keeps it off the book index for the same reason.
+_OWNED = (
+    "(c.book_id = ANY(ARRAY(SELECT b.id FROM books b"
+    " WHERE b.id = ANY(:book_ids) AND b.owner_id = :owner_id))) IS TRUE"
+)
+
+
 def _sql(book_filter: str) -> str:
-    # Distances are negative, smaller is better; 0 means that no query word matched. The owner
-    # check gives no rows for another owner's book.
+    # Distances are negative, smaller is better; 0 means that no query word matched.
     return f"""
 SELECT r.id, r.book_id, r.text, r.page, r.section_path
 FROM (
   SELECT c.id, c.book_id, c.text, c.page, c.section_path, {_DISTANCE} AS distance
   FROM chunks c
   WHERE {book_filter}
-    AND EXISTS (SELECT 1 FROM books b WHERE b.id = c.book_id AND b.owner_id = :owner_id)
   ORDER BY {_DISTANCE}
   LIMIT :limit
 ) r
@@ -41,10 +49,11 @@ ORDER BY r.distance
 
 # Parameters of both: :query, :owner_id, :book_ids (uuid[]), :limit.
 # One book: its marker word is filtered inside the index, so only its matching chunks are scored.
-SEARCH_ONE_BOOK = text(_sql(f"{_DOC} @@ bm25_filter(:query, (CAST(:book_ids AS uuid[]))[1])"))
-# Several books: a plain filter after ranking, about twice as fast there (#423). IS TRUE keeps the
-# planner off the book index, which would score every chunk of the books.
-SEARCH_BOOKS = text(_sql("(c.book_id = ANY(:book_ids)) IS TRUE"))
+SEARCH_ONE_BOOK = text(
+    _sql(f"{_DOC} @@ bm25_filter(:query, (CAST(:book_ids AS uuid[]))[1]) AND {_OWNED}")
+)
+# Several books: a plain filter after ranking, about twice as fast there (#423).
+SEARCH_BOOKS = text(_sql(_OWNED))
 
 
 def search_statement(n_books: int) -> TextClause:

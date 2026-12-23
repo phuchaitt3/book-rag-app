@@ -1,4 +1,4 @@
-"""Keyword search for a user with few chunks in a 20,000-chunk library, and the index build (#461).
+"""Keyword search for small and mid-size users among 20,000 chunks, and the index build (#461).
 
 The search reads the shared index until it has 30 chunks of the user or no match is left, so a user
 with few chunks among many others is its slow case. Checked here through the app's own searcher:
@@ -6,8 +6,10 @@ the time, and that no matching chunk is missing.
 
 Library: 20,000 chunks in books of 375, each chunk two halves of random real Vietnamese chunks
 (`other_books.jsonl` of quality_corpus.py), so word frequencies are realistic. Small users: one
-book of 5 chunks; three books of 5; ten books of 5. Beside them one and ten normal books. Queries:
-the 208 blind questions, one at a time, after a warm-up pass.
+book of 5 chunks; three books of 5; ten books of 5. Mid-size users: 2 books of 75 and 2 books of
+375, searched together and one book alone. Beside them one and ten normal books of the library
+user (3,750 chunks). Queries: the 208 blind questions, one at a time, after 20 warm-up searches.
+The index is built three times. The database is published on 127.0.0.1 only.
 
   DATA_DIR=<folder> uv run python experiments/bm25-options/small_user.py [--chunks N]
 """
@@ -39,7 +41,13 @@ from book_rag_api.retrieval import SqlChunkSearcher
 
 BOOK = 375
 LIMIT = 30
-SMALL = {"small-1": 1, "small-3": 3, "small-10": 10}  # user: books of 5 chunks
+USERS = {  # user: (books, chunks in each)
+    "small-1": (1, 5),
+    "small-3": (3, 5),
+    "small-10": (10, 5),
+    "mid-150": (2, 75),
+    "mid-750": (2, BOOK),
+}
 
 
 def lines(path: Path) -> list[dict[str, Any]]:
@@ -87,10 +95,14 @@ async def run(url: str, chunks: int) -> dict[str, Any]:
     index = await conn.fetchval("SELECT pg_get_indexdef('ix_chunks_bm25'::regclass)")
     await conn.execute("DROP INDEX ix_chunks_bm25")
     normal = await load(conn, "library", chunks // BOOK, BOOK, real, rng)
-    users = {u: await load(conn, u, n, 5, real, rng) for u, n in SMALL.items()}
-    start = time.perf_counter()
-    await conn.execute(index)
-    build = time.perf_counter() - start
+    users = {u: await load(conn, u, n, size, real, rng) for u, (n, size) in USERS.items()}
+    builds = []
+    for i in range(3):
+        if i:
+            await conn.execute("DROP INDEX ix_chunks_bm25")
+        start = time.perf_counter()
+        await conn.execute(index)
+        builds.append(round(time.perf_counter() - start, 1))
     await conn.execute("ALTER INDEX ix_chunks_bm25 ALTER COLUMN 1 SET STATISTICS 0")
     await conn.execute("VACUUM ANALYZE chunks")
     # Autovacuum would do this in a running app; without it the planner picks a plan that
@@ -99,7 +111,7 @@ async def run(url: str, chunks: int) -> dict[str, Any]:
     await conn.execute("ANALYZE chunks")
     report: dict[str, Any] = {
         "chunks": await conn.fetchval("SELECT count(*) FROM chunks"),
-        "index_build_s": round(build, 1),
+        "index_build_s": builds,
         "index_mb": round(await conn.fetchval("SELECT pg_relation_size('ix_chunks_bm25')") / 1e6),
         "cases": {},
     }
@@ -107,6 +119,7 @@ async def run(url: str, chunks: int) -> dict[str, Any]:
     engine = create_async_engine(url)
     searcher = SqlChunkSearcher(async_sessionmaker(engine))
     cases = {u: (u, b) for u, b in users.items()}
+    cases |= {f"{u}, one book": (u, b[:1]) for u, b in users.items() if u.startswith("mid")}
     cases |= {"normal-1": ("library", normal[:1]), "normal-10": ("library", normal[:10])}
     for case, (owner, books) in cases.items():
         for q in queries[:20]:  # warm-up
@@ -135,7 +148,9 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--chunks", type=int, default=20_000)
     a = p.parse_args()
-    with postgres().with_name("pgts461-small-user") as pg:
+    container = postgres().with_name("pgts461-small-user")
+    container.ports[5432] = ("127.0.0.1", None)  # a free port, this machine only
+    with container as pg:
         url = pg.get_connection_url()
         cfg = Config(str(ROOT / "apps" / "api" / "alembic.ini"))
         cfg.set_main_option("sqlalchemy.url", url)
