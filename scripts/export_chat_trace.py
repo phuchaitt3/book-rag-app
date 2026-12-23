@@ -88,7 +88,7 @@ async def chat_trace(database_url: str) -> list[dict[str, object]]:
         ) as client,
     ):
         response = await client.post(
-            f"/books/{book.id}/chat", json={"question": "sông Hồng ở đâu", "top_k": 2}
+            f"/books/{book.id}/chat", json={"question": "sông Hồng chảy qua đâu", "top_k": 2}
         )
         response.raise_for_status()
     spans = sorted(exporter.get_finished_spans(), key=lambda s: s.start_time or 0)
