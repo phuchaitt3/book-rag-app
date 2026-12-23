@@ -21,10 +21,14 @@ the character error rate; lower is better.
 
 | Setting | CER (case ignored) | Seconds per page, median / max | GPU memory | Against the [screen gate](#small-vlm-through-ollama-366-criteria-fixed-before-any-run) |
 |---|---|---|---|---|
-| `PAGE_READER=tesseract` | 0.104 (0.102) | 3.8 median, see below | none | not a candidate; the baseline |
+| `PAGE_READER=tesseract`, `vie+eng` (the default until #342) | 0.104 (0.102) | 3.8 median, see below | none | not a candidate; the baseline |
 | `ollama`, `qwen3.5:0.8b` (default model) | 0.118 (0.073) | 15.2 / 20.9 | 2,036 MiB | **did not pass** (CER above 0.07) |
 | `ollama`, `qwen3.5:2b` | 0.045 (0.043) | 31.5 / 41.4 | 3,410 MiB | **did not pass** (median over 30 s) |
 
+- **Tesseract now reads with `vie` alone** (#342, 2026-12-22): on the 40 held-out pages its CER is
+  0.098 against 0.113 with `vie+eng`, and its accent errors fall by 40%
+  ([result](#result-342-2026-12-22-provisional)). `TESSERACT_LANGUAGES=vie+eng` restores the old
+  setting. The dev row above is the old setting, measured on the laptop.
 - **No vision model has passed.** The held-out pages were not run for them. `qwen3.5:0.8b` is the
   default model to keep development fast, not a recommendation.
 - **`qwen3.5:0.8b` errors:** it wrote one of the 10 pages entirely in capitals (CER 0.739) and often
@@ -479,3 +483,161 @@ CER agreed with the laptop to about 0.002 in every row. The whole notebook took 
 about 2 minutes was images, install, download and load: no faster than the laptop, and it needed
 manual clicks.
 
+
+## Accent errors of Tesseract (#342): fixed before any run
+
+Written and committed 2026-12-22, before any configuration below was run. A rule changed after a
+result is seen is labelled so, and what it produces is exploratory. Every figure is provisional:
+ground truth spot-checked on 3 of 50 pages.
+
+**Why now.** Tesseract is the default reader, and its errors cost some retrieval (#340). About 40%
+of its character errors seem to be Vietnamese marks only.
+
+**Measures,** from the texts normalised as for the CER above:
+
+- *Accent error rate* (the one to reduce): (edit distance of the texts minus edit distance after
+  removing every Vietnamese mark from both, `đ` counting as `d`) / characters in the reference. It
+  is the part of the CER that disappears when marks are ignored.
+- *Words wrong in their marks only:* reference words aligned with a word that has the same letters
+  and different marks, as a share of reference words. This is what keyword search feels.
+- CER, and seconds per page.
+
+**Engine:** the one the app ships, Tesseract 5.5.0 from Debian in a container, on the PC, reading the
+set's JPEGs. The baseline is `vie+eng` with `tessdata_fast` 4.1.0, no image step.
+
+**Step 1, model:** `tessdata_fast` or `tessdata_best` (4.1.0), each with `vie+eng` and with `vie`
+alone. The language arm is added to the issue's list because the output holds letters Vietnamese
+does not use (`ö`, `ü`), which can only come from the English model.
+
+**Step 2, image,** on the step 1 choice: first width, enlarging pages narrower than 1920, 2560 or
+3200 px to that width (Lanczos, never shrinking); then, at the chosen width, one clean-up at a time:
+contrast stretch, background flattening, 3 px median filter, sharpening, and Tesseract's own adaptive
+Otsu and Sauvola binarisation.
+
+**Choice, on the 10 dev pages only:** at each step the lowest accent error rate among configurations
+whose CER is not above the baseline's. A step must lower it by at least 0.001 to be kept; otherwise
+the simpler setting stays.
+
+**Step 3, dictionary correction,** only if steps 1 and 2 leave the dev accent error rate above half
+the baseline's. It also reports invented words: words the pass changed into something that is not the
+word on the page.
+
+**Held-out:** one run of the chosen configuration and of the baseline on the 40 held-out pages. The
+default changes only if all hold:
+
+1. the accent error rate falls by at least 20% of the baseline's, and the 95% interval of the paired
+   difference (resampling the 10 books, seed 273) is below zero;
+2. the CER is not higher;
+3. the median time per page is at most 3 times the baseline's in the same container.
+
+A choice that drops `eng` also needs a check that English text is not read worse, because the setting
+applies to every scanned page. The 20% and the factor 3 are judgement, not findings.
+
+**Changed 2026-12-22, after dev results were seen, before any held-out run.** The script turned a page
+grey before enlarging or cleaning it. Tesseract then returned no text for dev pages b07p042 and
+b08p081 at 2560 px and wider, with contrast stretch and with the median filter: they are brown paper
+on a white scanner bed, and one threshold on the grey image separates the paper from the bed, not the
+ink from the paper. In colour Tesseract reads both. The image steps now keep the colour and were run
+again; the grey runs are in `experiments/pages/results/accents/dev-grey/` and choose nothing.
+
+**Time limit applied on the dev pages (2026-12-22, before any held-out run).** A configuration that
+cannot meet held-out condition 3 is not a candidate. This removes background flattening: it had the
+lowest accent error rate in colour, but takes 5 to 18 s a page by itself, against 2.3 s for the whole
+baseline, and it would need an image library in the app.
+
+**Step 3 rules (2026-12-22, before the pass was run).** Steps 1 and 2 leave the dev accent error rate
+at 0.029, above half the baseline's (0.024), so the pass is tried on the chosen configuration's text.
+The word list is the Vietnamese spelling dictionary of Debian's `hunspell-vi` 1:25.2.3-1 (6,631
+entries). A word that is not in the list, but has the letters of a listed one once marks are ignored,
+is replaced:
+
+- *unique:* only when exactly one listed word has those letters;
+- *frequent:* by the most frequent of them (`wordfreq` 3, Vietnamese list).
+
+A word already in the list is never touched, so an error that makes another real word (`cỏ` for `cô`)
+stays. The pass is kept only if it lowers the dev accent error rate by at least 0.001, the CER is not
+higher, and it repairs more words than it invents. *Invented* counts every replacement that is not
+the word on the page, whether the word was right before or wrong.
+
+**English check, fixed 2026-12-22 before it was run.** The choice on the dev pages is `tessdata_fast`
+with `vie` alone, which drops `eng`. Ten pages of English prose (*On the Origin of Species*, Project
+Gutenberg 2009) are drawn at 300 dpi, once clean and once degraded like a poor scan (tinted paper,
+slight turn, blur, noise, 1280 px wide, strong JPEG compression). Pass: on each of the two sets the
+CER with `vie` is at most 0.01 above the CER with `vie+eng`. The 0.01 is judgement. If it fails, the
+default keeps both languages, whatever the held-out pages say.
+
+### Result (#342, 2026-12-22): PROVISIONAL
+
+*Every figure is provisional: ground truth spot-checked on 3 of 50 pages.*
+
+**The default changes to `vie` alone.** On the held-out pages accent errors fall by 40%, the CER is
+lower and reading is not slower. No other option was worth keeping.
+
+**The figure for the texts committed for #273** (Tesseract 5.4.0 on the laptop, `vie+eng`, n = 50): CER
+0.111, of which 0.044 is accents only; 16.6% of the words are wrong in their marks only
+(`results/accents/committed-baseline.json`).
+
+**Dev pages, n = 10.** Tesseract 5.5.0 in the container; lower is better. Seconds are the median with 4
+pages read at once, one thread each, so compare them only with each other.
+
+| Step | Configuration | CER | Accent error rate | Words wrong in marks only | Seconds |
+|---|---|---|---|---|---|
+| baseline | fast, `vie+eng` | 0.106 | 0.048 | 18.0% | 2.8 |
+| 1 | best, `vie+eng` | 0.098 | 0.042 | 15.7% | 8.4 |
+| 1 | **fast, `vie`** (chosen) | 0.086 | 0.029 | 11.4% | 1.6 |
+| 1 | best, `vie` | 0.086 | 0.030 | 11.7% | 4.4 |
+| 2 | at least 1920 px wide | 0.092 | 0.030 | 11.6% | 2.6 |
+| 2 | at least 2560 px wide | 0.113 | 0.030 | 11.6% | 3.7 |
+| 2 | at least 3200 px wide | 0.133 | 0.031 | 11.8% | 5.7 |
+| 2 | contrast stretch | 0.090 | 0.029 | 11.2% | 2.2 |
+| 2 | background flattening | 0.099 | 0.028 | 10.6% | 17.1 |
+| 2 | median filter | 0.100 | 0.030 | 11.8% | 3.1 |
+| 2 | sharpening | 0.128 | 0.035 | 12.9% | 2.3 |
+| 2 | adaptive Otsu | 0.639 | 0.033 | 8.8% | 3.1 |
+| 2 | Sauvola | 0.278 | 0.024 | 9.2% | 1.4 |
+
+*(steps 2 and 3 use fast, `vie`)*
+
+- `tessdata_best` helps only while `eng` is loaded; with `vie` alone it gains nothing and is slower.
+- Adaptive Otsu and Sauvola look good on accents because they lose text: a missing word has no wrong
+  accent. Their CER rules them out.
+- One page at a time, the baseline takes 2.3 s and the choice 2.2 s.
+
+**Dictionary pass, dev pages:** not kept. It cannot see most of the errors: 282 of the 365 words wrong in
+their marks only are themselves listed words.
+
+| Variant | Words changed | Repaired | Invented (of which were right before) | Accent error rate |
+|---|---|---|---|---|
+| no pass | | | | 0.0293 |
+| unique | 5 | 1 | 4 (1) | 0.0294 |
+| frequent | 137 | 49 | 88 (28) | 0.0299 |
+
+**English check:** passed. CER goes from 0.0002 to 0.0050 on the clean pages and from 0.0002 to 0.0026
+on the degraded ones (n = 10 each), inside the 0.01 limit. English is read slightly worse.
+
+**Held-out pages, n = 40 in 10 books,** one run; 95% intervals resample the books (seed 273).
+
+| Measure | `vie+eng` | `vie` | Difference |
+|---|---|---|---|
+| Accent error rate | 0.043 (0.035 to 0.051) | 0.026 (0.020 to 0.032) | -0.017 (-0.020 to -0.014) |
+| CER | 0.113 (0.085 to 0.150) | 0.098 (0.069 to 0.135) | -0.015 (-0.018 to -0.012) |
+| Words wrong in marks only | 16.4% (13.9 to 18.7) | 10.1% (8.0 to 12.2) | -6.3 (-7.6 to -5.0) |
+| All wrong words | 25.3% (20.8 to 30.1) | 18.2% (13.9 to 22.9) | -7.1 (-8.0 to -6.1) |
+| Median seconds, 4 pages at once | 3.7 | 2.1 | |
+
+Conditions: accent errors fall by 39.7% (at least 20% needed) with the interval below zero; the CER
+is lower; the time is lower. Accent errors fall on all 40 pages; the CER rises on 1.
+
+**What this does not show**
+
+- One word in ten still has a wrong accent, and the CER of 0.098 stays above the brief's 0.05. The
+  vision model of #273 had 0.044 on the same pages.
+- Retrieval was not run again, so the effect on the right page being found is not known.
+- The pages are Vietnamese prints of 1910 to 1925. Modern Vietnamese, and Vietnamese pages with
+  English passages, are not measured; the English pages are drawn, not scanned.
+- Images were the set's JPEGs, not pages rendered by the app at 300 dpi.
+- The first choice of clean-up on the dev pages would have been background flattening; the time limit
+  removed it. A faster version might gain a little.
+
+Rerun: the commands are at the top of the scripts in `experiments/pages/ocr_accents/`; raw texts and
+scores are in `experiments/pages/results/accents/`.

@@ -11,7 +11,10 @@ def _settings(**values: object) -> WorkerSettings:
 
 def test_tesseract_reads_pages_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("PAGE_READER", raising=False)
-    assert isinstance(create_page_reader(_settings()), TesseractReader)
+    monkeypatch.delenv("TESSERACT_LANGUAGES", raising=False)
+    reader = create_page_reader(_settings())
+    assert isinstance(reader, TesseractReader)
+    assert reader.languages == "vie"
 
 
 def test_none_switches_page_reading_off() -> None:
