@@ -1,1 +1,1 @@
-{"lag_p95_ms":1.0999270000638661,"lag_max_ms":21.419655999943636,"pool_wait_p50_ms":1.7925020000575387,"pool_wait_p95_ms":10.50451300000077,"pool_wait_max_ms":70.75458799999979,"pool_checkouts":1264.0,"pool_checked_out_max":5.0}
+{"lag_p95_ms":1.1429000000134637,"lag_max_ms":12.75230000046576,"pool_wait_p50_ms":1.360000000204309,"pool_wait_p95_ms":3.778599999350263,"pool_wait_max_ms":10.144599999875936,"pool_checkouts":1255.0,"pool_checked_out_max":2.0}

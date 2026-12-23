@@ -15,9 +15,11 @@ const timedOut = new Counter('ingest_timeout');
 
 export const options = {
   scenarios: { up: { executor: 'constant-arrival-rate', rate: Math.round(RATE * 100), timeUnit: '100s',
-    duration: '60s', preAllocatedVUs: 50, maxVUs: 400 } },
+    duration: '60s', preAllocatedVUs: 500, maxVUs: 500,
+    // Wait for the queue to drain (section 2); the default 30 s would drop the slow jobs.
+    gracefulStop: '180s' } },
   thresholds: { upload_dur: ['p(95)<=3000'], ingest_s: ['p(95)<=90'],
-    ingest_failed: ['count==0'], ingest_timeout: ['count==0'], 'checks{kind:upload}': ['rate>=0.99'] },
+    ingest_failed: ['count==0'], ingest_timeout: ['count==0'], dropped_iterations: ['count==0'], 'checks{kind:upload}': ['rate>=0.99'] },
   summaryTrendStats: ['avg', 'min', 'med', 'p(90)', 'p(95)', 'p(99)', 'max', 'count'],
 };
 

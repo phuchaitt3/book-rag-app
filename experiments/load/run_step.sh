@@ -6,7 +6,9 @@ KIND=$1; LEVEL=$2; NAME="${3:-$KIND-$LEVEL}"
 HERE="$(cd "$(dirname "$0")" && pwd)"; OUT="$HERE/results"; mkdir -p "$OUT"
 NET=bookrag-load_default
 curl -s "localhost:18000/load-stats?reset=true" >/dev/null
+rm -f "$OUT/$NAME.stats.csv"
 ( while true; do docker stats --no-stream --format '{{.Name}},{{.CPUPerc}},{{.MemUsage}},{{.MemPerc}}' \
+    | grep -E '^(bookrag-load-|k6-)' \
     | sed "s/^/$(date +%s),/" >> "$OUT/$NAME.stats.csv"; sleep 5; done ) &
 SAMP=$!
 if [ "$KIND" = chat ]; then SCRIPT=chat_reads.js; ENVV="VUS=$LEVEL"; else SCRIPT=upload.js; ENVV="RATE=$LEVEL"; fi

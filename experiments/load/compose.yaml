@@ -4,7 +4,8 @@
 name: bookrag-load
 services:
   db:
-    image: pgvector/pgvector:pg17
+    # The repo's own database image: pgvector plus pg_textsearch, which the migrations need (ADR 0012).
+    build: ../../infra/db
     shm_size: 256m
     environment: {POSTGRES_USER: bookrag, POSTGRES_PASSWORD: bookrag, POSTGRES_DB: bookrag}
     volumes:
@@ -29,22 +30,31 @@ services:
   api:
     build: {context: ../.., dockerfile: apps/api/Dockerfile}
     # Same app as production, built with fake providers that have latency (loadapp.py).
-    command: ["sh", "-c", "exec uvicorn loadapp:app --host 0.0.0.0 --port 8080"]
+    # The LOAD_* variables are for contrast runs; unset, it is one process on one CPU.
+    command: ["sh", "-c", "exec uvicorn loadapp:app --host 0.0.0.0 --port 8080 --workers $${LOAD_API_WORKERS:-1}"]
     environment:
+      LOAD_API_WORKERS: ${LOAD_API_WORKERS:-1}
+      LOAD_POOL_SIZE: ${LOAD_POOL_SIZE:-}
+      LOAD_MAX_OVERFLOW: ${LOAD_MAX_OVERFLOW:-0}
       PYTHONPATH: /load
       DATABASE_URL: "postgresql+asyncpg://bookrag:bookrag@db:5432/bookrag"
       S3_ENDPOINT_URL: http://s3:8333
       CHAT_RATE_LIMIT: "0"
+      # k6 names its user in the X-Dev-User header; only this environment accepts it.
+      ENVIRONMENT: development
+      # No abstaining (amendment 2026-12-23): hashed fake embeddings score at random, and a
+      # "not found" reply would skip the fake model and make chat look faster than it is.
+      ABSTAIN_BELOW_FUSED: "0"
       FAKE_FIRST_TOKEN_DELAY: ${FAKE_FIRST_TOKEN_DELAY:-0.8}
       FAKE_TOKEN_DELAY: ${FAKE_TOKEN_DELAY:-0.03}
       FAKE_QUESTION_EMBED_DELAY: ${FAKE_QUESTION_EMBED_DELAY:-0.05}
     volumes: ["./:/load:ro"]
-    ports: ["18000:8080"]
+    ports: ["127.0.0.1:18000:8080"]
     depends_on:
       db: {condition: service_healthy}
       s3: {condition: service_started}
       migrate: {condition: service_completed_successfully}
-    cpus: 1
+    cpus: ${LOAD_API_CPUS:-1}
     mem_limit: 768m
   worker:
     build: {context: ../.., dockerfile: apps/worker/Dockerfile}

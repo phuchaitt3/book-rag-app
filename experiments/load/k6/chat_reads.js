@@ -3,6 +3,7 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Trend } from 'k6/metrics';
+import exec from 'k6/execution';
 
 const API = __ENV.API || 'http://api:8080';
 const N = parseInt(__ENV.VUS || '5');
@@ -31,8 +32,8 @@ export const options = {
   },
   summaryTrendStats: ['avg', 'min', 'med', 'p(90)', 'p(95)', 'p(99)', 'max', 'count'],
 };
-const t0 = Date.now();
-const phase = () => (Date.now() - t0 > 15000 ? 'hold' : 'ramp');
+// Time since the test started (not since this VU was set up).
+const phase = () => (exec.instance.currentTestRunDuration > 15000 ? 'hold' : 'ramp');
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 export function chat() {
@@ -41,8 +42,9 @@ export function chat() {
     JSON.stringify({ question: pick(QUESTIONS), top_k: 6 }), { ...H, tags: { phase: ph } });
   chatStart.add(r.timings.waiting, { phase: ph });
   chatTotal.add(r.timings.duration, { phase: ph });
-  check(r, { 'chat ok': (x) => x.status === 200 && String(x.body).includes('event: done') },
-    { kind: 'chat', phase: ph });
+  // An abstained reply skips the model, so it would not be the path under test.
+  check(r, { 'chat ok': (x) => x.status === 200 && String(x.body).includes('event: done') &&
+    !String(x.body).includes('"abstained": true') }, { kind: 'chat', phase: ph });
   sleep(10);
 }
 

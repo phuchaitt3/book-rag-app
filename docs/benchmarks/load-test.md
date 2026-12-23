@@ -32,3 +32,78 @@ Where does the API bend first when virtual users are added, on one machine, with
 **Recorded per step:** requests per second, p50/p95/p99, error rate, database pool wait (time inside `pool.connect`) and pool use, event-loop lag, and CPU and memory per container (`docker stats`, every 5 s).
 
 **Not tested:** real model latency or quality, provider errors (429, 5xx, timeouts), the chat rate limit, more than one API process or machine, a managed database, real PDFs, a real network, long runs (each step is 60 s, so p99 rests on few samples at low steps).
+
+### Amendment, 2026-12-23 (before the final run)
+
+The partial runs on the task branch were on older code and were interrupted; they are discarded, and the whole ramp is run again. SLOs, steps, hold times and the stop rule are unchanged. What changed, because `main` changed or the scripts did not do what section 2 says:
+
+- **Database image:** `infra/db` (pgvector plus pg_textsearch); keyword search is now BM25 ([ADR 0012](../adr/0012-bm25-design-comparison.md)).
+- **`ENVIRONMENT=development`:** the API now refuses the test's `X-Dev-User` header otherwise. Token verification is therefore not in the measured path.
+- **Abstaining off (`ABSTAIN_BELOW_FUSED=0`):** fake hashed embeddings score at random, and a "not found" reply skips the fake model. An abstained reply now counts as an error.
+- **Script fixes:** the upload step waits up to 180 s for running ingestions (k6's default cut them after 30 s) and fails on a dropped arrival; the 15 s ramp is excluded by test time, not by each virtual user's setup time; the warm-up and the 90% memory stop are now in `ramp_chat.sh`; each upload step starts with an empty queue; the API's port is published on 127.0.0.1 only.
+
+## Results (2026-12-23)
+
+**In short.** Chat plus reads holds its SLOs up to **160 + 160 virtual users** and breaks at 320 + 320; the first bottleneck is the **one API process on one CPU** (confirmed by a contrast run; a larger connection pool did not help). Ingestion holds the pre-registered ramp up to its top step, 2 uploads/s; beyond the ramp it tops out at about **2 jobs/s**, because **one worker runs one job at a time** (confirmed: two workers gave twice the throughput). Every figure rests on the placeholder fake latencies of section 2.
+
+**Machine.** One Windows 11 laptop (16 GB), "middle" power mode: processor limited to 3.0 GHz (read with `powercfg`), GPU clock capped (GPU not used). Docker 29.10.1, WSL 2 VM with 12 logical CPUs and 3.8 GiB. k6 v2.4.0 ran in a container on the same machine. Code: `main` at `f4d7399`, plus the files in [`experiments/load/`](../../experiments/load/). Raw output: [`experiments/load/results/`](../../experiments/load/results/).
+
+**Rerun.** Start the stack with the command at the top of [`compose.yaml`](../../experiments/load/compose.yaml), then in `experiments/load/`: `uv run --frozen python setup_data.py`, `./ramp_chat.sh`, `./ramp_upload.sh`; one extra step is `./run_step.sh upload 8`. Contrast runs start a fresh stack with `LOAD_POOL_SIZE=15 LOAD_MAX_OVERFLOW=30`, with `LOAD_API_WORKERS=2 LOAD_API_CPUS=2`, or with `up --scale worker=2` (see the race below), then run `./run_step.sh chat 320 <name>` or `upload 8 <name>`.
+
+### Chat plus reads (pre-registered ramp)
+
+Times over the 60 s hold. "Start" is the time to response start, "total" the whole streamed answer, "reads" the list and get of a book. No request failed at any step (0 errors, no abstained reply).
+
+| Users (chat + readers) | All req/s | Start p50 / p95 / p99 (s) | Total p50 / p95 / p99 (s) | Reads p50 / p95 / p99 (ms) | Pool wait p95 (ms) | Pool in use, max of 15 | Loop lag p95 (ms) | API CPU median / max (%) | DB CPU median / max (%) | k6 CPU max (%) | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 5 | 2.9 | 0.07 / 0.10 / 0.10 | 2.70 / 2.72 / 2.72 | 8 / 21 / 27 | 5 | 3 | 1 | 2 / 10 | 1 / 13 | 4 | pass |
+| 10 | 5.9 | 0.07 / 0.09 / 0.10 | 2.69 / 2.72 / 2.72 | 7 / 17 / 26 | 4 | 3 | 1 | 7 / 10 | 1 / 14 | 6 | pass |
+| 20 | 11.7 | 0.07 / 0.08 / 0.09 | 2.68 / 2.70 / 2.71 | 6 / 13 / 23 | 4 | 2 | 1 | 8 / 17 | 2 / 13 | 6 | pass |
+| 40 | 23.5 | 0.08 / 0.09 / 0.10 | 2.69 / 2.72 / 2.76 | 7 / 21 / 28 | 6 | 6 | 1 | 19 / 28 | 8 / 17 | 9 | pass |
+| 80 | 46.9 | 0.07 / 0.09 / 0.13 | 2.69 / 2.74 / 2.75 | 6 / 20 / 33 | 6 | 6 | 1 | 35 / 51 | 15 / 19 | 17 | pass |
+| **160** | 92.7 | 0.10 / 0.37 / 0.42 | 2.79 / 3.25 / 3.33 | 13 / 119 / 168 | 47 | 15 | 9 | 57 / 97 | 18 / 74 | 23 | **pass (saturation point)** |
+| 320 | 129.0 | 2.36 / 5.85 / 8.14 | 5.69 / 8.95 / 11.48 | 140 / 3112 / 5093 | 3221 | 15 | 22 | 95 / 97 | 17 / 43 | 45 | **break** (start, total, reads) |
+
+"All req/s" counts the whole 75 s step, ramp included, as do the pool and loop-lag figures. CPU is `docker stats`, one sample about every 6 s; 100% is one CPU. No container passed 90% of its memory limit: the API peaked at 19% of 768 MB, the database at 21% of 1 GB, k6 at 43% of 512 MB.
+
+**First bottleneck: the API process (confirmed).** At 320 it sits at its one-CPU limit while the database uses well under its two. The pool is also full (15 of 15 in use, waits of seconds), so two contrast runs changed one limit each, on a fresh stack, at 320 users:
+
+| Run at 320 users | All req/s | Start p95 (s) | Total p95 (s) | Reads p95 (s) | Pool wait p95 (ms) |
+|---|---|---|---|---|---|
+| Ramp step | 129.0 | 5.85 | 8.95 | 3.11 | 3221 |
+| Same settings, repeated | 124.6 | 7.24 | 10.53 | 3.67 | 3697 |
+| Pool 45 connections instead of 15 | 119.5 | 9.58 | 14.23 | 3.91 | 4013 |
+| 2 API processes on 2 CPUs | 170.1 | 2.12 | 5.05 | 1.04 | 516 |
+
+A pool three times larger did not help (all 45 connections were in use and the times were worse), so the full pool is a result of the slow process, not the cause. A second process and CPU cut start p95 to about a third and brought total back inside its SLO. Start and reads still miss theirs at 320, with both CPUs full (197%); that run also had twice the pool (15 per process), and its pool and loop-lag figures come from one of the two processes. The two runs with the same settings differ by about 25% in start p95, so read smaller differences as noise. Whether more CPU alone (still one process) would help was not tested.
+
+### Upload and ingestion
+
+One 10-page PDF (20 chunks, one embedding batch) per upload, 60 s of arrivals, then drain. "Ingest" is upload to `succeeded`, seen by polling every 2 s, so it cannot read below about 2 s. No upload or job failed.
+
+| Uploads/s | Uploads | Jobs done per s | POST p50 / p95 / p99 (ms) | Ingest p50 / p95 / p99 (s) | API CPU max (%) | Worker CPU max (%) | Verdict |
+|---|---|---|---|---|---|---|---|
+| 0.1 | 7 | 0.11 | 50 / 117 / 130 | 2.1 / 2.2 / 2.2 | 5 | 4 | pass |
+| 0.25 | 15 | 0.25 | 49 / 71 / 79 | 2.1 / 2.1 / 2.1 | 3 | 7 | pass |
+| 0.5 | 31 | 0.50 | 50 / 74 / 79 | 2.1 / 2.1 / 2.1 | 4 | 7 | pass |
+| 1 | 61 | 0.98 | 48 / 67 / 88 | 2.1 / 2.1 / 2.1 | 5 | 10 | pass |
+| 2 | 120 | 1.95 | 33 / 63 / 98 | 2.0 / 2.1 / 2.1 | 5 | 15 | pass (top of the pre-registered ramp) |
+| 4 (extra) | 240 | 2.03 | 35 / 71 / 81 | 30.1 / 54.3 / 56.3 | 30 | 15 | pass, but the queue grows |
+| 8 (extra) | 481 | 2.04 | 37 / 357 / 1480 | 89.7 / 166.1 / 172.8 | 97 | 19 | **break** (ingest p95 over 90 s) |
+| 8, two workers (contrast) | 481 | 4.07 | 34 / 59 / 74 | 28.2 / 54.3 / 56.3 | 60 | 16 each | pass |
+
+The pre-registered ramp did not reach the limit, so 4 and 8 uploads/s were added **after** seeing that; they are exploratory, not part of the plan. For them k6 starts all its virtual users up front: with the ramp's setting it could not create them fast enough and dropped arrivals, and those first two runs are discarded.
+
+**First bottleneck: the worker's one job at a time (confirmed).** Completion stays at 2.04 jobs/s while offered load doubles, with the worker's CPU near idle: a job takes 0.47 s at the median (Procrastinate's event times), of which 0.3 s is the fake embedding wait. Two workers gave 4.07 jobs/s. The capacity number therefore follows directly from the placeholder latency; the shape (one job at a time, waiting on the embedder) does not.
+
+At 8/s the API also reached its CPU limit: about 500 clients were polling job status every 2 s. So the POST tail and pool figures of that row include the test's own polling.
+
+**Found on the way:** two workers started together on an empty database race in `python -m book_rag_worker init`; one exits with `UniqueViolation` on `procrastinate_job_status`. The two-worker run started it again before the load.
+
+### Limits
+
+- k6, the services and the database share one laptop. k6 stayed below half a CPU at the break step (55% with two API processes) and the VM had spare CPUs, so neither looks like the limit, but they are not isolated, and a 3.0 GHz cap applied.
+- Fake latencies are placeholders; no provider errors, no rate limit, no real network, no sign-in token checks, synthetic PDFs and hashed embeddings, 10 books of 30 pages (600 chunks).
+- Steps are 60 s and were run once, apart from the repeat above; p99 rests on few samples at the low steps. Nothing about long runs, memory growth or a managed database.
+- Pool waits are those of the API's SQLAlchemy pool; the queue library's own connections were not sampled.
+

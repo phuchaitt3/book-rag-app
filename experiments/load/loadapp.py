@@ -8,12 +8,22 @@ import asyncio
 import os
 import time
 from contextlib import asynccontextmanager
+from functools import partial
 
 from book_rag.providers import FakeEmbedder, FakeLLM
+from book_rag_api import db
 from book_rag_api.main import create_app
 from book_rag_api.models import EMBEDDING_DIM
 
 REPLY = " ".join(f"từ{i}" for i in range(60))  # 60 words: the nominal stream is 0.8 + 59 * 0.03 s
+
+# Contrast run only: change the connection pool's limit (unset keeps the product's 5 + 10).
+if os.environ.get("LOAD_POOL_SIZE"):
+    db.create_async_engine = partial(  # type: ignore[assignment]
+        db.create_async_engine,
+        pool_size=int(os.environ["LOAD_POOL_SIZE"]),
+        max_overflow=int(os.environ["LOAD_MAX_OVERFLOW"]),
+    )
 
 app = create_app(
     llm=FakeLLM(
