@@ -8,7 +8,7 @@ unset), otherwise an abstaining reply has no citations to read.
 
   BOOK_ID=<uuid> LABEL=rerank uv run python experiments/e2e/abstain_scores.py
 
-Environment: API_URL (http://localhost:8000), QUESTIONS (the committed set; comma-separated
+Environment: API_URL (http://127.0.0.1:8000), QUESTIONS (the committed set; comma-separated
 paths are read in order), TOP_K (6),
 OUT_DIR (experiments/e2e/results), LIMIT (0 = all). Writes abstain-scores-<LABEL>.json.
 Rows: seen and blind questions (answerable) and the unanswerable ones, each with its `split`
@@ -25,7 +25,7 @@ import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).parent
-API_URL = os.environ.get("API_URL", "http://localhost:8000")
+API_URL = os.environ.get("API_URL", "http://127.0.0.1:8000")
 # One path, or several separated by commas (#291: the 456 book questions plus the new sets).
 QUESTIONS = [
     Path(x)

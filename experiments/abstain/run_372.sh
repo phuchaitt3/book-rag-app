@@ -35,7 +35,7 @@ sleep 8
 docker info >/dev/null 2>&1 || { echo NO DOCKER; exit 5; }
 git rev-parse HEAD
 docker compose $F up -d --build --scale web=0 2>&1 | tail -12
-for i in $(seq 1 120); do curl -sf localhost:8000/readyz >/dev/null 2>&1 && break; sleep 5; done
+for i in $(seq 1 120); do curl -sf 127.0.0.1:8000/readyz >/dev/null 2>&1 && break; sleep 5; done
 if [ -n "$REUSE" ]; then
   # The book stays in the Compose volume after teardown: skip the upload and the wait.
   BOOK_ID=$(docker compose $F exec -T db psql -U bookrag -tAc "select id from books order by created_at desc limit 1" | tr -d '\r')
@@ -48,7 +48,7 @@ pdf = open("$PDF", "rb").read()
 body = (f"--{b}\r\nContent-Disposition: form-data; name=\"title\"\r\n\r\nViet Nam su luoc 372\r\n"
         f"--{b}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"vsl.pdf\"\r\n"
         f"Content-Type: application/pdf\r\n\r\n").encode() + pdf + f"\r\n--{b}--\r\n".encode()
-r = urllib.request.Request("http://localhost:8000/books", data=body, headers={"X-Dev-User": "dev-user", "Content-Type": f"multipart/form-data; boundary={b}"})
+r = urllib.request.Request("http://127.0.0.1:8000/books", data=body, headers={"X-Dev-User": "dev-user", "Content-Type": f"multipart/form-data; boundary={b}"})
 print(urllib.request.urlopen(r, timeout=120).read().decode())
 P
 )

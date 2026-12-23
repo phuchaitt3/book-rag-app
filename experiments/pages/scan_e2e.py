@@ -119,7 +119,7 @@ def main() -> None:
     args.add_argument("--pages-dir", type=Path, required=True)
     args.add_argument("--work", type=Path, required=True, help="where the PDF is written")
     args.add_argument("--out", type=Path, default=HERE / "results" / "scan-e2e" / "result.json")
-    args.add_argument("--api", default="http://localhost:8000")
+    args.add_argument("--api", default="http://127.0.0.1:8000")
     args.add_argument("--project", default="ocr341")
     opts = args.parse_args()
     compose = ["docker", "compose", "-p", opts.project]
