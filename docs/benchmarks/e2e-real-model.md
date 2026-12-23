@@ -186,3 +186,18 @@ Paired difference against the #241 files, same questions, new minus old, in poin
 **The answer-model run (#285) was not repeated.** Its Hit@5 of 91.8% mixes two things: whether search found the passage, and whether the app chose to answer. Six questions whose passage ranked first were refused and counted as misses. The scoring script now reports no Hit@k or MRR for a run that refused any question with evidence, so search is measured with refusal off, as here. The 3B run was not repeated, and the 0.5B model has no run yet (#287).
 
 **Limits.** One book, one machine, one run per arm; questions written by a model from the HTML chunks of the same book.
+
+## Re-measurement with the pg_textsearch keyword search (#461)
+
+**Why.** [ADR 0012](../adr/0012-bm25-design-comparison.md) replaces the keyword search. Its ranking uses word statistics of the whole library instead of one book's, and the refusal score is computed on the fused list, which contains keyword results. So both figures of #436 have to be measured again.
+
+### Fixed before the run (written 2026-12-23, before any result was seen)
+
+- **Stack:** branch `feat/461-pg-textsearch` with refusal off ([refusal_off.yaml](../../experiments/e2e/refusal_off.yaml)), the PDF of #436 (SHA-256 `e343ad1e…`, 392 chunks expected), laptop with the GPU clock capped at 1500 MHz. The database is new and holds only this book, because other books would change the word statistics. Script: [run_461.sh](../../experiments/e2e/run_461.sh).
+- **Index state:** an upload writes each chunk twice (text, then vector), so the index may count old copies until Postgres cleans up. Automatic cleanup is off for the table during the upload; [index_state.py](../../experiments/e2e/index_state.py) saves the keyword top 30 of the 208 reworded questions before and after a `VACUUM`. Reported: how many questions change their top 5 and top 30. All other runs use the cleaned state.
+- **Search:** [retrieval_check.py](../../experiments/e2e/retrieval_check.py) on the 208 reworded questions, reranker off and on. Reported: Hit@1, Hit@5, MRR@6, and the paired difference from the #436 files. The baselines are Hit@5 89.9% (off) and 94.7% (on).
+- **Stop line:** if Hit@5 without the reranker is below 88.9% (more than 1 point under the baseline), the work stops and the owner decides.
+- **Refusals:** [abstain_scores.py](../../experiments/e2e/abstain_scores.py) with the reranker on, on the 632 questions of #436; [fixed_cut_436.py](../../experiments/abstain/fixed_cut_436.py) applies the unchanged cut-off 0.6929 to the same test half. No pass or fail line, and the cut-off is not re-tuned. Baselines: 55 of 68 refused, 5 of 104 wrongly refused, 17 of 104 when reworded.
+- **HTML version of the book:** `quality.py --app` runs the old search and the app's own searcher on the same chunks, each fused with the same vector ranking. The baseline is Hit@5 89.9%. This route does not go through the running app.
+- **Speed:** at 20,000 synthetic chunks, the index build time, and the keyword search time for a user with few chunks. If the 95th percentile is over 150 ms for several books, the app searches each book separately and merges the results.
+- **Valid only if** all questions are scored and the API log shows no reranker fallback.
