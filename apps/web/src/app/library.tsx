@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { API_URL, type Book, MAX_CHAT_BOOKS, apiHeaders, routes } from "@/api/client";
+import { type Book, MAX_CHAT_BOOKS, apiFetch, routes } from "@/api/client";
 
 import { Chat } from "./chat";
 import { UploadForm } from "./upload-form";
@@ -14,7 +14,7 @@ export function Library() {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`${API_URL}${routes.books}`, { headers: apiHeaders() });
+      const res = await apiFetch(routes.books);
       if (!res.ok) throw new Error(`could not list books (${res.status})`);
       const list: Book[] = await res.json();
       setBooks(list);

@@ -13,7 +13,8 @@
     "dev:web": "pnpm --filter web dev",
     "build:web": "pnpm --filter web build",
     "lint:web": "pnpm --filter web lint",
-    "typecheck:web": "pnpm --filter web exec next typegen && pnpm --filter web exec tsc --noEmit"
+    "typecheck:web": "pnpm --filter web exec next typegen && pnpm --filter web exec tsc --noEmit",
+    "test:web": "pnpm --filter web test"
   },
   "devDependencies": {
     "@neon/config": "^1.9.5"

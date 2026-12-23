@@ -2,7 +2,7 @@
 
 import { type FormEvent, useRef, useState } from "react";
 
-import { API_URL, type Book, type Citation, apiHeaders, routes } from "@/api/client";
+import { type Book, type Citation, apiFetch, routes } from "@/api/client";
 import { readEvents } from "@/api/stream";
 
 // Mirrors the API's caps (`chat_history_max_turns`, `chat_history_max_chars` in config.py): the API
@@ -50,9 +50,9 @@ export function Chat({ books }: { books: Book[] }) {
     setBusy(true);
     abort.current = new AbortController();
     try {
-      const res = await fetch(`${API_URL}${routes.chat}`, {
+      const res = await apiFetch(routes.chat, {
         method: "POST",
-        headers: apiHeaders({ "Content-Type": "application/json" }),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question, book_ids: books.map((b) => b.id), history }),
         signal: abort.current.signal,
       });

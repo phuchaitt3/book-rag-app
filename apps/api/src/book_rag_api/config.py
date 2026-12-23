@@ -28,6 +28,12 @@ class Settings(BaseSettings):
     # Whose library the MCP server (a local stdio process, no login) reads: its fixed owner id.
     # The default is the dev owner, which owns the books uploaded before owners existed.
     mcp_owner_id: str = "dev-user"
+    # Sign-in (ADR 0006). The issuer is the web app's public address (its BETTER_AUTH_URL); unset,
+    # no token is accepted. The keys are read from <issuer>/api/auth/jwks unless the API reaches
+    # the web app at another address (in Compose: http://web:3000/api/auth/jwks).
+    auth_issuer: str | None = None
+    auth_jwks_url: str | None = None
+    auth_audience: str = "book-rag-api"
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
     # S3-compatible object storage: SeaweedFS locally, Cloudflare R2 in production.
     s3_endpoint_url: str = "http://localhost:8333"

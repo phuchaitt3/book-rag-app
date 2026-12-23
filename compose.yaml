@@ -60,6 +60,10 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:8081}
       # Off here; compose.reranker.yaml adds the reranker service and turns it on (ADR 0009).
       RERANKER_PROVIDER: ${RERANKER_PROVIDER:-none}
+      # Who signs the login tokens: the web app, under the address the browser uses. Its public
+      # keys are fetched over the Compose network, where that address does not work.
+      AUTH_ISSUER: http://localhost:3000
+      AUTH_JWKS_URL: http://web:3000/api/auth/jwks
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
@@ -96,16 +100,36 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # One-shot: creates or updates the sign-in tables (schema `auth`), then exits. The web app waits
+  # for it.
+  auth-migrate:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    command: ["pnpm", "auth:migrate"]
+    environment: &auth-env
+      DATABASE_URL: postgresql://bookrag:bookrag@db:5432/bookrag
+      BETTER_AUTH_URL: http://localhost:3000
+      # Signs the login cookies. This value is public, so it is for this local stack only.
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-local-only-secret-never-use-when-hosted}
+    depends_on:
+      db:
+        condition: service_healthy
+
   web:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
     environment:
+      <<: *auth-env
       NEXT_PUBLIC_API_URL: http://localhost:8000
     ports:
       - "3000:3000"
     depends_on:
-      - api
+      api:
+        condition: service_started
+      auth-migrate:
+        condition: service_completed_successfully
     develop:
       watch:
         - action: sync

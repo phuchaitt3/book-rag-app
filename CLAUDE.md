@@ -8,7 +8,7 @@ Goals: this is a portfolio project, and **scalability and operability come befor
 
 Little real traffic is not a reason to rank scale work low or treat it as learning only. The aim is measured evidence of scalability: load tests, the limit found, the first bottleneck fixed. Add or swap a service only after a measurement, or as a planned comparison with pass criteria set first.
 
-Monorepo: `apps/api` (Python, FastAPI), `apps/web` (Next.js), `packages/rag`, `infra/`. Python tooling is uv (`uv sync --frozen`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy`, `uv run pytest`); web tooling is pnpm (`pnpm lint:web`, `pnpm typecheck:web`, `pnpm build:web`). CI (`.github/workflows/ci.yml`) runs exactly these.
+Monorepo: `apps/api` (Python, FastAPI), `apps/web` (Next.js), `packages/rag`, `infra/`. Python tooling is uv (`uv sync --frozen`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy`, `uv run pytest`); web tooling is pnpm (`pnpm lint:web`, `pnpm typecheck:web`, `pnpm test:web` with a throwaway Postgres in `AUTH_TEST_DATABASE_URL`, `pnpm build:web`). CI (`.github/workflows/ci.yml`) runs exactly these.
 
 This repository is **public**: everything committed or pushed is published.
 

@@ -25,6 +25,7 @@ from book_rag.providers import (
 )
 from book_rag.retrieval import HybridRetriever, RetrievalObserver
 from book_rag.tracing import NoopTracer, Tracer
+from book_rag_api.auth import build_verifier
 from book_rag_api.books import router as books_router
 from book_rag_api.config import Settings, get_settings
 from book_rag_api.db import create_engine, ping
@@ -122,6 +123,7 @@ def create_app(
     app = FastAPI(title="book-rag-app API", version="0.1.0", lifespan=lifespan)
     app.state.streams = StreamTracker()
     app.state.settings = settings  # also set before startup: the identity dependency reads it
+    app.state.token_verifier = build_verifier(settings)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
