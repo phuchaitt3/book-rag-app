@@ -1,0 +1,6 @@
+outs:
+- md5: 9a3d7d80584723e582548e50529bd0c9.dir
+  size: 40047048
+  nfiles: 15
+  hash: md5
+  path: multi-book
