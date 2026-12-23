@@ -1,0 +1,11 @@
+# The three small vision models of #366 read the dev pages; `--prompts` takes the page manifest.
+template = "experiments/pages/kaggle_small_vlm.py.tmpl"
+prompts_as = "manifest.jsonl"
+
+# path in the repository = path in the bundle
+[files]
+"experiments/pages/reader_config.json" = "reader_config.json"
+"experiments/pages/ollama_run.py" = "ollama_run.py"
+
+[kernels.small-vlm]
+slug = "book-rag-small-vlm"

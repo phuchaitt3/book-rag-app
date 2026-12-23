@@ -1,5 +1,7 @@
 # Options for the app's full-text search leg (#204)
 
+> **Later change (2026-12-23, #461):** the app's keyword search is now pg_textsearch ([ADR 0012](../adr/0012-bm25-design-comparison.md)). "The app's leg" below means the search of the time; current figures are in [e2e-real-model.md](e2e-real-model.md#re-measurement-with-the-pg_textsearch-keyword-search-461).
+
 [#199](retrieval-gap.md) found that the app's full-text leg (`ts_rank_cd` over an OR `to_tsquery`) is why its retrieval is below the benchmark. This note measures ways to fix it, one at a time, on the same 208 blind questions, corpora, scoring and RRF as #199 ([fts_options.py](../../experiments/e2e/fts_options.py); numbers in [fts-options-204.json](../../experiments/e2e/results/fts-options-204.json)). Only the lexical leg changes; the dense leg is the app's own (pgvector over Ollama bge-m3).
 
 **Result.** BM25 computed inside Postgres from the existing `tsvector` gives the same retrieval as the benchmark's in-memory BM25: fused Hit@5 **86.5%** on the PDF (today 75.5%) and **89.4%** on the HTML chunks (today 76.9%), with identical 95% intervals. It needs no new table and no extension. It costs more time per query than today's leg: about 80 ms against 14 ms (median, 392 chunks, local, warm). Dropping common words or changing `ts_rank_cd`'s length normalisation does not close the gap.
@@ -46,6 +48,8 @@ Storing the document frequencies and chunk lengths in tables ([fts_stats_latency
 | A Postgres BM25 extension | not measured | the Compose image (pgvector) has none; a new image or a managed Postgres that ships one | not measured; belongs in the ADR 0002 research ([#90](https://github.com/phuchaitt3/book-rag-app/issues/90)) |
 
 ## Bounding the cost (#208)
+
+<!-- numcheck: ok: same 208 questions as the first section -->
 
 [fts_bounded.py](../../experiments/e2e/fts_bounded.py) stores the statistics and takes as candidates only the chunks the GIN index finds for the query's rare words (in at most SHARE of the chunks), then scores them with BM25 over every query word ([fts-bounded-208.json](../../experiments/e2e/results/fts-bounded-208.json)). Median per question, PDF, with fused Hit@5 on PDF / HTML:
 
@@ -150,7 +154,7 @@ The trustworthy comparison is the HTML column: about 2 times the median (25 to 4
 
 - Adopting any of these changes the search design, so it needs an ADR, and the choice is a latency-against-quality trade that is the user's to weigh: BM25 in Postgres restores the 11 points but multiplies the leg's time by about 5 on this book. Follow-up issue: bound the candidate set (for example, take the GIN matches on only the query's rarest words) and re-time.
 - The reranker (ADR 0009) still hides the gap when it works; the fix matters when it is off or fails, and for Hit@1 before reranking.
-- The end-to-end re-measurement with the reranker off and on, listed in #204, was made on 2026-11-14 at `e0bb10a` (#241): through the app, Hit@5 is 86.5% without the reranker and 94.2% with it (was 75.5% and 88.9%); Hit@1 is 64.9% and 84.1% (was 47.6% and 80.8%). See [e2e-real-model.md](e2e-real-model.md).
+- The end-to-end re-measurement with the reranker off and on, listed in #204, was made on 2026-11-14 at `e0bb10a` (#241): through the app, Hit@5 is 86.5% without the reranker and 94.2% with it (was 75.5% and 88.9%); Hit@1 is 64.9% and 84.1% (was 47.6% and 80.8%). That run predates commit `65030e0` (BM25 parameters read as 1 and 0, #430); on the fixed app Hit@5 is 89.9% and 94.7%, Hit@1 62.5% and 84.1% (#436). See [e2e-real-model.md](e2e-real-model.md#re-measurement-after-the-bm25-parameter-fix-436).
 
 ## Limits
 

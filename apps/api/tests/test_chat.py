@@ -12,7 +12,7 @@ from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
 from procrastinate import testing
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from testcontainers.community.postgres import PostgresContainer
+from throwaway_db import postgres
 
 from book_rag.providers import FakeEmbedder, FakeLLM, Message
 from book_rag.retrieval import RetrievedChunk
@@ -75,7 +75,7 @@ def event_loop_policy() -> asyncio.AbstractEventLoopPolicy:
 
 @pytest.fixture(scope="module")
 def database_url() -> Iterator[str]:
-    with PostgresContainer("pgvector/pgvector:pg17", driver="asyncpg") as pg:
+    with postgres() as pg:
         config = Config(str(ALEMBIC_INI))
         url = pg.get_connection_url()
         config.set_main_option("sqlalchemy.url", url)
@@ -108,7 +108,7 @@ async def make_client(
     **settings: float,
 ) -> AsyncIterator[AsyncClient]:
     app = create_app(
-        Settings(database_url=database_url, **settings),  # type: ignore[arg-type]
+        Settings(environment="test", database_url=database_url, **settings),  # type: ignore[arg-type]
         storage=object(),  # type: ignore[arg-type]
         queue=procrastinate.App(connector=testing.InMemoryConnector()),
         llm=llm,  # type: ignore[arg-type]

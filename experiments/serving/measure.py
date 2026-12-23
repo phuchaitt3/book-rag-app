@@ -246,7 +246,7 @@ def collect_conditions(label: str) -> dict[str, Any]:
 
 
 def main() -> int:
-    api_url = os.environ.get("API_URL", "http://localhost:8000")
+    api_url = os.environ.get("API_URL", "http://127.0.0.1:8000")
     book_id = os.environ.get("BOOK_ID")
     if not book_id:
         print("BOOK_ID is required", file=sys.stderr)

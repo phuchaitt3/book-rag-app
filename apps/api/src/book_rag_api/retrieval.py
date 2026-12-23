@@ -3,11 +3,11 @@ import re
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import Select, func, select, text
+from sqlalchemy import Select, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from book_rag.retrieval import RetrievedChunk
-from book_rag_api.lexical import BM25_SEARCH, K1, RARE_SHARE, B, has_stats
+from book_rag_api.lexical import SEARCH_SETTINGS, search_statement
 from book_rag_api.models import Book, Chunk
 
 log = logging.getLogger(__name__)
@@ -24,16 +24,8 @@ def supports_iterative_scan(version: str | None) -> bool:
     return parts >= _ITERATIVE_SCAN_MIN_VERSION
 
 
-def or_query(query: str) -> str:
-    """A `to_tsquery` string matching any word of `query`; empty if it has no words.
-
-    Words are cut to letters and digits, so user input cannot inject tsquery syntax.
-    """
-    return " | ".join(_WORD.findall(query))
-
-
 class SqlChunkSearcher:
-    """Searches the `chunks` table: pgvector cosine distance and Postgres full-text rank."""
+    """Searches the `chunks` table: pgvector cosine distance and BM25 keyword rank."""
 
     def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
         self._sessions = sessions
@@ -41,13 +33,15 @@ class SqlChunkSearcher:
         self._warned_missing = False
 
     async def vector_search(
-        self, book_id: UUID, embedding: Sequence[float], limit: int, *, owner_id: str
+        self, book_ids: Sequence[UUID], embedding: Sequence[float], limit: int, *, owner_id: str
     ) -> list[RetrievedChunk]:
         stmt = (
             select(Chunk)
             .join(Book, Book.id == Chunk.book_id)
             .where(
-                Chunk.book_id == book_id, Book.owner_id == owner_id, Chunk.embedding.is_not(None)
+                Chunk.book_id.in_(book_ids),
+                Book.owner_id == owner_id,
+                Chunk.embedding.is_not(None),
             )
             .order_by(Chunk.embedding.cosine_distance(list(embedding)))
             .limit(limit)
@@ -62,47 +56,36 @@ class SqlChunkSearcher:
         return await self._fetch(stmt, setup)
 
     async def text_search(
-        self, book_id: UUID, query: str, limit: int, *, owner_id: str
+        self, book_ids: Sequence[UUID], query: str, limit: int, *, owner_id: str
     ) -> list[RetrievedChunk]:
-        """BM25 over the book's stored statistics (ADR 0011).
+        """BM25 over the index that all chunks share (ADR 0012).
 
-        A book with no statistics (ingested before they existed and not backfilled) falls back
-        to `ts_rank_cd`, which ranks worse but never returns nothing for that reason.
+        Scores of different books are comparable, so several books give one list, best match
+        first, whichever book it is in.
         """
-        if not or_query(query):
+        if not _WORD.search(query):
             return []
         async with self._sessions() as session:
-            if await has_stats(session, book_id, owner_id):
-                rows = await session.execute(
-                    BM25_SEARCH,
-                    {
-                        "book_id": book_id,
-                        "owner_id": owner_id,
-                        "query": query,
-                        "share": RARE_SHARE,
-                        "k1": K1,
-                        "b": B,
-                        "limit": limit,
-                    },
+            await session.execute(SEARCH_SETTINGS)
+            rows = await session.execute(
+                search_statement(len(book_ids)),
+                {
+                    "book_ids": list(book_ids),
+                    "owner_id": owner_id,
+                    "query": query,
+                    "limit": limit,
+                },
+            )
+            return [
+                RetrievedChunk(
+                    id=r.id,
+                    text=r.text,
+                    page=r.page,
+                    section_path=r.section_path,
+                    book_id=r.book_id,
                 )
-                return [
-                    RetrievedChunk(id=r.id, text=r.text, page=r.page, section_path=r.section_path)
-                    for r in rows
-                ]
-        return await self._ts_rank_search(book_id, query, limit, owner_id)
-
-    async def _ts_rank_search(
-        self, book_id: UUID, query: str, limit: int, owner_id: str
-    ) -> list[RetrievedChunk]:
-        tsquery = func.to_tsquery("simple", or_query(query))
-        stmt = (
-            select(Chunk)
-            .join(Book, Book.id == Chunk.book_id)
-            .where(Chunk.book_id == book_id, Book.owner_id == owner_id, Chunk.tsv.op("@@")(tsquery))
-            .order_by(func.ts_rank_cd(Chunk.tsv, tsquery).desc())
-            .limit(limit)
-        )
-        return await self._fetch(stmt)
+                for r in rows
+            ]
 
     async def _fetch(self, stmt: Select[Chunk], setup: Sequence[str] = ()) -> list[RetrievedChunk]:
         async with self._sessions() as session:
@@ -111,7 +94,13 @@ class SqlChunkSearcher:
                 await session.execute(text(statement))
             rows = await session.scalars(stmt)
             return [
-                RetrievedChunk(id=c.id, text=c.text, page=c.page, section_path=c.section_path)
+                RetrievedChunk(
+                    id=c.id,
+                    text=c.text,
+                    page=c.page,
+                    section_path=c.section_path,
+                    book_id=c.book_id,
+                )
                 for c in rows
             ]
 

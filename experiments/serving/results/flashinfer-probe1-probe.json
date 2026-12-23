@@ -1,0 +1,84 @@
+{
+  "control": {
+    "versions": {
+      "torch": "2.8.0",
+      "vllm": "0.10.2",
+      "flashinfer-python": "0.3.0"
+    },
+    "gpu": "Tesla T4",
+    "compute_capability": [
+      7,
+      5
+    ],
+    "calls": [
+      {
+        "case": "top-k and top-p",
+        "batch": 1,
+        "ok": false,
+        "error": "RuntimeError: TopPSamplingFromProbs failed with error code too many resources requested for launch"
+      },
+      {
+        "case": "top-k and top-p",
+        "batch": 4,
+        "ok": false,
+        "error": "RuntimeError: TopPSamplingFromProbs failed with error code too many resources requested for launch"
+      },
+      {
+        "case": "top-k and top-p",
+        "batch": 16,
+        "ok": false,
+        "error": "RuntimeError: TopPSamplingFromProbs failed with error code too many resources requested for launch"
+      }
+    ],
+    "timing": [],
+    "sampler_forward": "forward_cuda",
+    "exit_code": 0,
+    "log_lines": [
+      "Error in sitecustomize; set PYTHONVERBOSE for traceback:",
+      "ModuleNotFoundError: No module named 'wrapt'",
+      "INFO 12-13 05:58:37 [topk_topp_sampler.py:58] Using FlashInfer for top-p & top-k sampling.",
+      "Traceback (most recent call last):",
+      "    return flashinfer_sample(logits.contiguous(), k, p, generators), None",
+      "  File \"/tmp/v/lib/python3.13/site-packages/vllm/v1/sample/ops/topk_topp_sampler.py\", line 251, in flashinfer_sample",
+      "    next_token_ids = flashinfer.sampling.top_k_top_p_sampling_from_logits(",
+      "  File \"/tmp/v/lib/python3.13/site-packages/flashinfer/sampling.py\", line 982, in top_k_top_p_sampling_from_logits",
+      "  File \"/tmp/v/lib/python3.13/site-packages/flashinfer/sampling.py\", line 722, in top_p_sampling_from_probs",
+      "RuntimeError: TopPSamplingFromProbs failed with error code too many resources requested for launch",
+      "{'case': 'top-k and top-p', 'batch': 1, 'ok': False, 'error': 'RuntimeError: TopPSamplingFromProbs failed with error code too many resources requested for launch'}"
+    ]
+  },
+  "seconds": {
+    "control": 224,
+    "fix": 3,
+    "serve-awq": 8,
+    "serve-fp16": 8
+  },
+  "fix": {
+    "error": "Traceback (most recent call last):\n  File \"/tmp/ipykernel_50/4163155385.py\", line 157, in part\n    report[name] = fn()\n                   ~~^^\n  File \"/tmp/ipykernel_50/4163155385.py\", line 190, in fix\n    install(FIX, f\"vllm=={VLLM_VERSION}\", f\"flashinfer-python=={FLASHINFER_FIX}\", TRANSFORMERS)\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/ipykernel_50/4163155385.py\", line 167, in install\n    sh(f\"uv venv --clear {venv} && uv pip install -q --python {venv}/bin/python {wanted}\", check=True)\n    ~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/ipykernel_50/4163155385.py\", line 127, in sh\n    return subprocess.run(cmd, shell=True, env=ENV, **kw)\n           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.13/subprocess.py\", line 578, in run\n    raise CalledProcessError(retcode, process.args,\n                             output=stdout, stderr=stderr)\nsubprocess.CalledProcessError: Command 'uv venv --clear /tmp/vf && uv pip install -q --python /tmp/vf/bin/python 'vllm==0.10.2' 'flashinfer-python==0.4.0' 'transformers>=4.55.2,<5'' returned non-zero exit status 1.\n"
+  },
+  "serve-awq": {
+    "model": "Qwen/Qwen2.5-0.5B-Instruct-AWQ",
+    "flags": "--quantization awq --dtype half --max-model-len 8192 --gpu-memory-utilization 0.85 --max-num-seqs 16 --enable-prompt-tokens-details",
+    "started": false,
+    "uses_flashinfer": false,
+    "pass": false,
+    "log_lines": [],
+    "log_tail": "/bin/sh: 1: /tmp/vf/bin/vllm: not found\n"
+  },
+  "serve-fp16": {
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "flags": "--dtype half --max-model-len 8192 --gpu-memory-utilization 0.85 --max-num-seqs 16 --enable-prompt-tokens-details",
+    "started": false,
+    "uses_flashinfer": false,
+    "pass": false,
+    "log_lines": [],
+    "log_tail": "/bin/sh: 1: /tmp/vf/bin/vllm: not found\n"
+  },
+  "verdict": {
+    "control_fails_with_launch_error": true,
+    "control_calls_all_ok": false,
+    "fix_calls_all_ok": false,
+    "serve_awq_pass": false,
+    "serve_fp16_pass": false
+  }
+}

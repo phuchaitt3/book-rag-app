@@ -8,7 +8,6 @@ from fastapi import Depends, FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
-from qdrant_client import AsyncQdrantClient
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
@@ -24,11 +23,13 @@ from book_rag.providers import (
     Reranker,
     TeiReranker,
 )
-from book_rag.retrieval import ChunkSearcher, HybridRetriever, RetrievalObserver
+from book_rag.retrieval import HybridRetriever, RetrievalObserver
 from book_rag.tracing import NoopTracer, Tracer
+from book_rag_api.auth import build_verifier
 from book_rag_api.books import router as books_router
 from book_rag_api.config import Settings, get_settings
 from book_rag_api.db import create_engine, ping
+from book_rag_api.draining import StreamTracker
 from book_rag_api.jobs import create_queue
 from book_rag_api.jobs import router as jobs_router
 from book_rag_api.metrics import Metrics, MetricsMiddleware, read_job_rows
@@ -39,13 +40,9 @@ from book_rag_api.observability import (
     install_problem_handlers,
 )
 from book_rag_api.openapi import add_stream_events
-from book_rag_api.qdrant_index import (
-    QdrantChunkSearcher,
-    QdrantVectorIndex,
-    ShadowChunkSearcher,
-)
 from book_rag_api.rate_limit import RateLimiter
 from book_rag_api.retrieval import SqlChunkSearcher
+from book_rag_api.routers.chat import multi_router as multi_chat_router
 from book_rag_api.routers.chat import router as chat_router
 from book_rag_api.storage import ObjectStorage, S3Storage
 from book_rag_api.tracing import (
@@ -98,7 +95,7 @@ def create_app(
         app.state.queue = queue or create_queue(settings.database_url)
         app.state.llm = llm or _llm(settings)
         app.state.chat_limiter = RateLimiter(settings.chat_rate_limit, window=60.0)
-        app.state.retriever, index = build_retriever(
+        app.state.retriever = build_retriever(
             settings,
             async_sessionmaker(app.state.engine),
             embedder=embedder,
@@ -110,14 +107,23 @@ def create_app(
             async with app.state.queue.open_async():
                 yield
         finally:
-            if index is not None:
-                await index.close()
+            # The server has stopped taking connections. Let answers still streaming finish
+            # (up to the drain timeout) before the pools they use are closed.
+            left = await app.state.streams.drain(settings.shutdown_drain_timeout)
+            if left:
+                logging.getLogger(__name__).warning(
+                    "shutdown: %d answer(s) still streaming after %ss; cutting them off",
+                    left,
+                    settings.shutdown_drain_timeout,
+                )
             await app.state.engine.dispose()
             if provider is not None:
                 provider.shutdown()  # flushes spans still queued for the collector
 
     app = FastAPI(title="book-rag-app API", version="0.1.0", lifespan=lifespan)
+    app.state.streams = StreamTracker()
     app.state.settings = settings  # also set before startup: the identity dependency reads it
+    app.state.token_verifier = build_verifier(settings)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -132,6 +138,7 @@ def create_app(
     app.include_router(jobs_router)
     app.include_router(books_router)
     app.include_router(chat_router)
+    app.include_router(multi_chat_router)
     add_stream_events(app)
     if provider is not None:
         instrument_app(app, provider)  # last: its middleware wraps all the others
@@ -155,6 +162,12 @@ def create_app(
     )
     async def readyz(engine: Annotated[AsyncEngine, Depends(get_engine)]) -> JSONResponse:
         """Readiness: the database answers."""
+        # While draining at shutdown (#228) it answers 503, so a balancer stops sending work.
+        if app.state.streams.draining:
+            return JSONResponse(
+                {"status": "draining", "database": "up"},
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
         try:
             await ping(engine)
         except (OSError, TimeoutError, SQLAlchemyError):
@@ -175,34 +188,17 @@ def build_retriever(
     reranker: Reranker | None = None,
     observer: RetrievalObserver | None = None,
     tracer: Tracer | None = None,
-) -> tuple[HybridRetriever, QdrantVectorIndex | None]:
-    """The retriever the chat endpoint uses, and the Qdrant index to close at shutdown when
-    there is one. The MCP server (`book_rag_api.mcp_server`) builds the same one."""
-    searcher, index = _searcher(settings, sessions)
-    retriever = HybridRetriever(
-        searcher,
+) -> HybridRetriever:
+    """The retriever the chat endpoint uses. The MCP server (`book_rag_api.mcp_server`) builds
+    the same one."""
+    return HybridRetriever(
+        SqlChunkSearcher(sessions),
         embedder or _embedder(settings),
         reranker or _reranker(settings),
         rerank_depth=settings.rerank_depth,
         observer=observer,
         tracer=tracer,
     )
-    return retriever, index
-
-
-def _searcher(
-    settings: Settings, sessions: async_sessionmaker[AsyncSession]
-) -> tuple[ChunkSearcher, QdrantVectorIndex | None]:
-    """The searcher, and the Qdrant index to close at shutdown when there is one."""
-    sql = SqlChunkSearcher(sessions)
-    if settings.vector_store == "pgvector":
-        return sql, None
-    index = QdrantVectorIndex(
-        AsyncQdrantClient(url=settings.qdrant_url), settings.qdrant_collection
-    )
-    qdrant = QdrantChunkSearcher(index, sessions, sql)
-    searcher = qdrant if settings.vector_store == "qdrant" else ShadowChunkSearcher(sql, qdrant)
-    return searcher, index
 
 
 def _llm(settings: Settings) -> LLM:

@@ -5,7 +5,10 @@ The reply is parsed as the server-sent events the API documents (`citations`, `t
 `done` or `error`) and scored:
 
 - citation hit: a returned citation's chunk contains the question's evidence sentence (the
-  matching rule of `experiments/e2e/retrieval_check.py`, imported, not copied);
+  matching rule of `experiments/e2e/retrieval_check.py`, imported, not copied). It is a
+  retrieval metric, so a refusal must not change it (#436): a refused reply carries no
+  citations, and if any question with evidence was refused the hit rate is not reported (n/a).
+  Run with `ABSTAIN_BELOW_RERANKED=-1 ABSTAIN_BELOW_FUSED=-1`, or use `retrieval_check.py`;
 - cited-answer hit: the same, but only for chunks the answer cites with a `[n]` marker;
 - citation validity: every `[n]` marker in the answer names a returned citation;
 - answer overlap: token F1 and reference recall between the answer and the test set's
@@ -23,7 +26,7 @@ and a live run points it at the running API. Live run:
   BOOK_ID=<uuid> LABEL=ollama uv run python evals/answer_eval.py
 
 Environment: API_URL (http://localhost:8000), DATABASE_URL
-(postgresql://bookrag:bookrag@localhost:5432/bookrag), QUESTIONS (the committed set), KINDS
+(postgresql://bookrag:bookrag@127.0.0.1:5432/bookrag), QUESTIONS (the committed set), KINDS
 (blind,unanswerable), TOP_K (6), LIMIT (0 = all), LABEL (run), OUT_DIR (evals/results).
 """
 
@@ -43,7 +46,7 @@ from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, TextIO
 
 import httpx
 
@@ -152,10 +155,11 @@ def score_stream(
     result["format_error"] = _stream_problem(names, answer)
     result["citations"] = len(cites)
     if result["abstained"]:
-        # The fixed reply has no citations or markers, so the citation checks do not apply; for
-        # an answerable question it counts as a miss.
+        # The fixed reply has no citations or markers, so the citation checks do not apply. The
+        # user got no cited answer, so that counts as a miss; what retrieval ranked is unknown,
+        # so there is no citation_rank (#436).
         if row.get("evidence"):
-            result.update(citation_rank=None, cited_answer_hit=False)
+            result["cited_answer_hit"] = False
         if row.get("answer"):
             result.update(token_f1=0.0, reference_recall=0.0)
         return result
@@ -198,7 +202,10 @@ def summarise(results: list[dict[str, Any]], **meta: Any) -> dict[str, Any]:
     unanswerable = [r["abstained"] for r in results if not r["answerable"]]
     answerable = [r["abstained"] for r in results if r["answerable"]]
     streamed = [r for r in results if "citation_valid" in r]
-    with_evidence = [r for r in results if "citation_rank" in r]
+    with_evidence = [r for r in results if "cited_answer_hit" in r]
+    ranked = [r for r in with_evidence if "citation_rank" in r]
+    # Dropping only the refused rows would score the easier questions, so report nothing.
+    refused = len(with_evidence) - len(ranked)
     with_ref = [r for r in results if "token_f1" in r]
     return {
         **meta,
@@ -212,7 +219,10 @@ def summarise(results: list[dict[str, Any]], **meta: Any) -> dict[str, Any]:
         "false_abstain_rate_answerable_ci95": rate_interval(answerable),
         "answerable_questions": len(answerable),
         "scored_for_hit": len(with_evidence),
-        "citation_hit_pct": _pct([r["citation_rank"] is not None for r in with_evidence]),
+        "refused_with_evidence": refused,
+        "citation_hit_pct": None
+        if refused
+        else _pct([r["citation_rank"] is not None for r in ranked]),
         "cited_answer_hit_pct": _pct([r["cited_answer_hit"] for r in with_evidence]),
         "citation_valid_pct": _pct([r["citation_valid"] for r in streamed]),
         "answers_without_marker_pct": _pct([r["markers"] == 0 for r in streamed]),
@@ -271,8 +281,12 @@ async def run_eval(
     *,
     top_k: int = 6,
     concurrency: int = 1,
+    on_result: Callable[[dict[str, Any]], None] | None = None,
 ) -> list[dict[str, Any]]:
-    """Ask every question once. A transport failure counts as a format error, not a crash."""
+    """Ask every question once. A transport failure counts as a format error, not a crash.
+
+    `on_result` gets each scored row as soon as it exists, so a killed run keeps what it measured.
+    """
     gate = asyncio.Semaphore(concurrency)
 
     async def one(row: Mapping[str, Any]) -> dict[str, Any]:
@@ -287,6 +301,8 @@ async def run_eval(
                 result = score_stream(0, "", row, texts)
                 result["format_error"] = f"transport: {type(exc).__name__}"
             result["total_s"] = round(time.perf_counter() - start, 3)
+            if on_result is not None:
+                on_result(result)
             return result
 
     return list(await asyncio.gather(*(one(r) for r in rows)))
@@ -301,6 +317,12 @@ def write_report(
         json.dumps(payload, indent=1, ensure_ascii=False), encoding="utf-8"
     )
     (out_dir / f"answer-eval-{label}.md").write_text(markdown(summary), encoding="utf-8")
+
+
+def open_partial(out_dir: Path, label: str) -> TextIO:
+    """The file that gets one JSON line per scored question while the run is going."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    return (out_dir / f"answer-eval-{label}.partial.jsonl").open("w", encoding="utf-8")
 
 
 async def chunk_texts(database_url: str, book_id: str) -> dict[str, str]:
@@ -324,14 +346,27 @@ async def main() -> None:
         env.get("KINDS", "blind,unanswerable").split(","),
         int(env.get("LIMIT", "0")),
     )
-    database_url = env.get("DATABASE_URL", "postgresql://bookrag:bookrag@localhost:5432/bookrag")
+    out_dir = Path(env.get("OUT_DIR", HERE / "results"))
+    database_url = env.get("DATABASE_URL", "postgresql://bookrag:bookrag@127.0.0.1:5432/bookrag")
     texts = await chunk_texts(database_url, book_id)
     top_k = int(env.get("TOP_K", "6"))
     base_url = env.get("API_URL", "http://localhost:8000")
-    async with httpx.AsyncClient(base_url=base_url, timeout=300) as client:
-        results = await run_eval(client, book_id, rows, texts, top_k=top_k)
+    async with httpx.AsyncClient(
+        base_url=base_url, timeout=300, headers={"X-Dev-User": env.get("DEV_USER", "dev-user")}
+    ) as client:
+        with open_partial(out_dir, label) as partial:
+            done = 0
+
+            def keep(result: dict[str, Any]) -> None:
+                nonlocal done
+                done += 1
+                partial.write(json.dumps(result, ensure_ascii=False) + chr(10))
+                partial.flush()
+                print(f"asked {done}/{len(rows)}", flush=True)
+
+            results = await run_eval(client, book_id, rows, texts, top_k=top_k, on_result=keep)
     summary = summarise(results, label=label, book_id=book_id, top_k=top_k)
-    write_report(Path(env.get("OUT_DIR", HERE / "results")), label, summary, results)
+    write_report(out_dir, label, summary, results)
     print(markdown(summary))
 
 

@@ -1,0 +1,29 @@
+Lines kept from the server logs of smoke run 3; the full logs were not kept.
+
+== ollama-fp16-r1-server.log
+  20 requests: repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+  20 requests: temp = 0.000
+  20 requests: top_k = 40, top_p = 1.000
+== ollama-q4km-r1-server.log
+  20 requests: repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+  20 requests: temp = 0.000
+  20 requests: top_k = 40, top_p = 1.000
+== ollama-q4km-r2-server.log
+  13 requests: repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+  13 requests: temp = 0.000
+  13 requests: top_k = 40, top_p = 1.000
+== vllm-awq-r1-server.log
+(APIServer pid=250) INFO 12-12 18:22:07 [utils.py:328] non-default args: {'model_tag': 'Qwen/Qwen2.5-0.5B-Instruct-AWQ', 'enable_prompt_tokens_details': True, 'model': 'Qwen/Qwen2.5-0.5B-Instruct-AWQ', 'dtype': 'half', 'max_model_len': 8192, 'quantization': 'awq', 'served_model_name': ['qwen'], 'generation_config': 'vllm', 'gpu_memory_utilization': 0.85, 'max_num_seqs': 16}
+(EngineCore_DP0 pid=278) INFO 12-12 18:22:28 [core.py:76] Initializing a V1 LLM engine (v0.10.2) with config: model='Qwen/Qwen2.5-0.5B-Instruct-AWQ', speculative_config=None, tokenizer='Qwen/Qwen2.5-0.5B-Instruct-AWQ', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.float16, max_seq_len=8192, download_dir=None, load_forma
+(EngineCore_DP0 pid=278) INFO 12-12 18:22:30 [cuda.py:319] Using Triton backend on V1 engine.
+(EngineCore_DP0 pid=278) INFO 12-12 18:22:30 [triton_attn.py:266] Using vllm unified attention for TritonAttentionImpl
+== vllm-awq-r2-server.log
+(APIServer pid=1521) INFO 12-12 18:28:40 [utils.py:328] non-default args: {'model_tag': 'Qwen/Qwen2.5-0.5B-Instruct-AWQ', 'enable_prompt_tokens_details': True, 'model': 'Qwen/Qwen2.5-0.5B-Instruct-AWQ', 'dtype': 'half', 'max_model_len': 8192, 'quantization': 'awq', 'served_model_name': ['qwen'], 'generation_config': 'vllm', 'gpu_memory_utilization': 0.85, 'max_num_seqs': 16}
+(EngineCore_DP0 pid=1548) INFO 12-12 18:28:56 [core.py:76] Initializing a V1 LLM engine (v0.10.2) with config: model='Qwen/Qwen2.5-0.5B-Instruct-AWQ', speculative_config=None, tokenizer='Qwen/Qwen2.5-0.5B-Instruct-AWQ', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.float16, max_seq_len=8192, download_dir=None, load_form
+(EngineCore_DP0 pid=1548) INFO 12-12 18:28:58 [cuda.py:319] Using Triton backend on V1 engine.
+(EngineCore_DP0 pid=1548) INFO 12-12 18:28:58 [triton_attn.py:266] Using vllm unified attention for TritonAttentionImpl
+== vllm-fp16-r1-server.log
+(APIServer pid=921) INFO 12-12 18:26:11 [utils.py:328] non-default args: {'model_tag': 'Qwen/Qwen2.5-0.5B-Instruct', 'enable_prompt_tokens_details': True, 'model': 'Qwen/Qwen2.5-0.5B-Instruct', 'dtype': 'half', 'max_model_len': 8192, 'served_model_name': ['qwen'], 'generation_config': 'vllm', 'gpu_memory_utilization': 0.85, 'max_num_seqs': 16}
+(EngineCore_DP0 pid=946) INFO 12-12 18:26:28 [core.py:76] Initializing a V1 LLM engine (v0.10.2) with config: model='Qwen/Qwen2.5-0.5B-Instruct', speculative_config=None, tokenizer='Qwen/Qwen2.5-0.5B-Instruct', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.float16, max_seq_len=8192, download_dir=None, load_format=auto, 
+(EngineCore_DP0 pid=946) INFO 12-12 18:26:30 [cuda.py:319] Using Triton backend on V1 engine.
+(EngineCore_DP0 pid=946) INFO 12-12 18:26:30 [triton_attn.py:266] Using vllm unified attention for TritonAttentionImpl

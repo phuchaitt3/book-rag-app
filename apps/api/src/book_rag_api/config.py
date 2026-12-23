@@ -4,8 +4,9 @@ from typing import Literal
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# Measured defaults, docs/benchmarks/abstain.md.
-ABSTAIN_RERANKED: float | None = 0.2557
+# Measured defaults, docs/benchmarks/abstain.md ("Current default"). The reranked cut-off is the
+# F1-chosen 0.6929 of #428; before it the default was 0.2557 (#222).
+ABSTAIN_RERANKED: float | None = 0.6929
 ABSTAIN_FUSED: float | None = 0.0299
 
 
@@ -20,16 +21,24 @@ class Settings(BaseSettings):
         env_file=(".env", ".env.local"), env_file_encoding="utf-8", extra="ignore"
     )
 
-    environment: str = "development"
-    database_url: str = "postgresql+asyncpg://bookrag:bookrag@localhost:5432/bookrag"
+    # Only "development" and "test" accept the X-Dev-User header in place of a sign-in (auth.py), so
+    # a host that forgets this setting refuses it.
+    environment: str = "production"
+    database_url: str = "postgresql+asyncpg://bookrag:bookrag@127.0.0.1:5432/bookrag"
     # Direct (non-pooler) connection for migrations; falls back to `database_url`.
     database_url_unpooled: str | None = None
     # Whose library the MCP server (a local stdio process, no login) reads: its fixed owner id.
     # The default is the dev owner, which owns the books uploaded before owners existed.
     mcp_owner_id: str = "dev-user"
+    # Sign-in (ADR 0006). The issuer is the web app's public address (its BETTER_AUTH_URL); unset,
+    # no token is accepted. The keys are read from <issuer>/api/auth/jwks unless the API reaches
+    # the web app at another address (in Compose: http://web:3000/api/auth/jwks).
+    auth_issuer: str | None = None
+    auth_jwks_url: str | None = None
+    auth_audience: str = "book-rag-api"
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
     # S3-compatible object storage: SeaweedFS locally, Cloudflare R2 in production.
-    s3_endpoint_url: str = "http://localhost:8333"
+    s3_endpoint_url: str = "http://127.0.0.1:8333"
     s3_bucket: str = "books"
     s3_access_key: str = "local"
     s3_secret_key: str = "local"
@@ -40,7 +49,7 @@ class Settings(BaseSettings):
     # "fake" (no model, for tests and load tests). The embedding model must
     # match the one the worker used to embed the chunks.
     llm_provider: str = "ollama"
-    llm_model: str = "qwen2.5:7b-instruct"
+    llm_model: str = "qwen2.5:0.5b-instruct"
     embedding_provider: str = "ollama"
     embedding_model: str = "bge-m3"
     ollama_url: str = "http://127.0.0.1:11434"
@@ -54,6 +63,17 @@ class Settings(BaseSettings):
     llm_idle_timeout: float = Field(default=30.0, gt=0)
     llm_total_timeout: float = Field(default=180.0, gt=0)
     chat_rate_limit: int = Field(default=30, ge=0)
+    # Chat history (#53, docs/design/brief-chat-history.md): the client sends earlier turns; the
+    # API keeps none. A request with more than `chat_history_max_turns` turns, or a turn longer
+    # than `chat_history_max_chars` characters, is refused with 422. Values are a first guess,
+    # to be tuned by the follow-up measurement in the brief.
+    chat_history_max_turns: int = Field(default=6, ge=0)
+    chat_history_max_chars: int = Field(default=1500, ge=1)
+    # Shutdown (#228): on SIGTERM the API stops taking connections, then waits up to this many
+    # seconds for answers still streaming before it closes the pools. Keep it under the
+    # platform's termination grace period; run uvicorn with `--timeout-graceful-shutdown`
+    # set to the same value so it does not cut the streams first.
+    shutdown_drain_timeout: float = Field(default=20.0, ge=0)
     # Reranker (ADR 0009): "none" (default), "fake" (tests), or "tei" (the Compose service).
     # Only the top `rerank_depth` fused candidates are scored; on an error or after
     # `rerank_timeout` seconds the fused order is used.
@@ -68,11 +88,6 @@ class Settings(BaseSettings):
     # Defaults: see docs/benchmarks/abstain.md.
     abstain_below_reranked: float | None = ABSTAIN_RERANKED
     abstain_below_fused: float | None = ABSTAIN_FUSED
-    # Experiment (ADR 0008): "pgvector" (default), "qdrant", or "shadow" (pgvector answers and
-    # Qdrant is compared in the log). EXPIRES 2026-12-15, see #120.
-    vector_store: Literal["pgvector", "qdrant", "shadow"] = "pgvector"
-    qdrant_url: str = "http://localhost:6333"
-    qdrant_collection: str = "chunks"
     # Tracing (#225): off unless this is set, for example http://localhost:4318 (Jaeger, see
     # docs/operations/tracing.md). Same name as the standard OpenTelemetry variable.
     otel_exporter_otlp_endpoint: str | None = None

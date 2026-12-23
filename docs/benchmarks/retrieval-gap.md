@@ -1,5 +1,7 @@
 # Why the app's retrieval is below the benchmark: the full-text leg (#199)
 
+> **Later change (2026-12-23, #461):** the app's keyword search is now pg_textsearch ([ADR 0012](../adr/0012-bm25-design-comparison.md)). "The app's leg" below means the search of the time; current figures are in [e2e-real-model.md](e2e-real-model.md#re-measurement-with-the-pg_textsearch-keyword-search-461).
+
 On the same 208 blind questions, the in-memory benchmark reaches 89.4% Hit@5 ([book-retrieval.md](book-retrieval.md), arm 4) and the running app on the PDF reaches 75.5% ([e2e-real-model.md](e2e-real-model.md), reranker off). The two runs differed in the text, the search and the scoring. This note changes one at a time.
 
 **Result.** The gap is the app's full-text search. Swapping only that leg for the benchmark's BM25 lifts the app's fused Hit@5 from 75.5% to 86.5% on the PDF (+11.1 points, 95% CI 5.8–16.3) and from 76.9% to 89.4% on the HTML chunks (+12.5, 7.7–17.3). The text (PDF against HTML chunks) costs 1.4 to 2.9 points, with intervals that include zero. The scoring costs nothing. The embedding side costs nothing: pgvector over Ollama's bge-m3 and the benchmark's in-memory bge-m3 give the same fused result. In the app, fusion makes things worse than the dense leg alone (75.5% against 79.3% on the PDF; the difference's interval reaches zero), because the full-text leg ranks badly.
@@ -52,11 +54,15 @@ The whole gap (89.4 to 75.5, 13.9 points) is the text step (−2.9) plus the lex
 
 ## Why the full-text leg is weak
 
+<!-- numcheck: ok: same 208 questions as "Results" -->
+
 The app's leg ORs every word of the question and ranks with `ts_rank_cd`, which does not weight rare words more than common ones. Common words of a question probably match nearly every chunk, so a chunk that repeats them can outrank the one holding the rare name (the probe below is the evidence; no individual question was traced). Alone it finds the evidence in the top 5 for 57–58% of questions, against 84–86% for BM25.
 
 A probe supports this and shows it is not the whole story: with the question's words that occur in more than 20% of the chunks left out of the full-text query, the fused arm reaches 82.2% on P and 82.7% on H; at 5% it reaches 81.2% and 85.6%. That recovers between half and 70% of the gap to the benchmark's lexical leg (+6.7 and +5.7 points on P, +5.8 and +8.7 on H, of 11.1 and 12.5). The remainder is the ranking itself (no document-frequency weighting, no length normalisation). These two cut-offs are a diagnosis, not a tuned fix, and both are reported.
 
 ## What follows
+
+<!-- numcheck: ok: same 208 questions as "Results" -->
 
 - A fix belongs in the app's lexical leg, not in the text or the embedder. The options are to rank in the application (fetch candidate rows and score with BM25 over the book's token statistics), to filter common words from the query, or to use a Postgres BM25 extension; each changes the search design and needs its own measurement on this test set. They are follow-up work, not part of this note.
 - The reranker hides most of this: with it the app reaches 88.9% Hit@5 on the PDF (#189). The gap matters when the reranker is off or fails and the fused order is returned (ADR 0009), and for Hit@1 before reranking.

@@ -1,6 +1,6 @@
 # Brief: reading scanned and image-only PDF pages
 
-**Needed for:** [#268](https://github.com/phuchaitt3/book-rag-app/issues/268)   **Status:** draft
+**Needed for:** [#268](https://github.com/phuchaitt3/book-rag-app/issues/268)   **Status:** draft; the detector and the Tesseract reader are built (#278, #281); the reader measurement and choice are not done. **Open until:** [#273](https://github.com/phuchaitt3/book-rag-app/issues/273)
 
 Nothing here is measured yet. Every number below is either a count taken from the code or a target fixed in advance; each is labelled. The measurement plan says how the real figures will be produced.
 
@@ -29,7 +29,7 @@ The worker ([`ingest.py`](../../apps/worker/src/book_rag_worker/ingest.py)) runs
 
 - Detect, per page, whether the text layer is missing or too thin to trust, and record it. Cheap: no model runs on a page that has text. (Functional.)
 - Read the flagged pages into text, with the page number kept, so citations ("page 212") still work. (Functional.)
-- Vietnamese diacritics must survive: a missing tone mark changes the word, breaks keyword search (BM25, [ADR 0011](../adr/0011-bm25-in-postgres-stored-statistics.md)) and weakens the embedding. (Functional.)
+- Vietnamese diacritics must survive: a missing tone mark changes the word, breaks keyword search (BM25, [ADR 0012](../adr/0012-bm25-design-comparison.md)) and weakens the embedding. (Functional.)
 - Fit one 16 GB laptop. The GPU in [compose.yaml](../../compose.yaml) is a 6 GB card that already holds the embedder and the answer model, and any GPU job runs under the machine-wide lock. A reader must not make chat unusable while a book ingests. (Non-functional; the 6 GB figure is quoted from the comment in `compose.yaml`, not re-measured here.)
 - Slow work stays off the request path and fits the Postgres queue: retries only for transient failures, no duplicate rows on re-run (ADR 0004).
 - Time per page is **to be measured** (see the plan); the budget is set from that measurement, not guessed now.
@@ -103,7 +103,7 @@ None yet. The plan is fixed here, before any result, so a number cannot be picke
 **Metrics and thresholds (targets fixed now; not results).**
 
 - **Detector:** recall at least 0.95 and precision at least 0.90 on the labelled pages.
-- **Reader quality:** CER on the Vietnamese pages at most 0.05. A diacritic-only error rate is reported separately (CER computed after stripping marks from both texts, compared with full CER, shows how much of the error is marks). A reader above 0.05 on the Vietnamese set is rejected for Vietnamese regardless of speed.
+- **Reader quality:** CER on the Vietnamese pages at most 0.05. A diacritic-only error rate is reported separately (CER computed after stripping marks from both texts, compared with full CER, shows how much of the error is marks). A reader above 0.05 on the Vietnamese set is rejected for Vietnamese regardless of speed. (2026-12-08, owner: such a reader may stay in the code as an option shown with its measured figures; it is not the recommended or default reader. See [page-readers.md](../benchmarks/page-readers.md), "#366".)
 - **Retrieval:** Hit@5 on 40 questions written by hand from the held-out pages before any reader runs (one per page, answerable from that page alone), using the existing retrieval benchmark harness ([docs/benchmarks/README.md](../benchmarks/README.md)). The ceiling is the same questions with the hand transcription as the page text. Target: within 0.10 of the ceiling.
 - **Cost:** seconds per page and peak RAM and VRAM for each reader, run under the lock wrapper on this laptop (per `workflow:scaling-test`: same settings for every reader, memory checked first). A time budget is set after the first run from what the product needs; until then each reader reports its figure and none is ranked on speed alone.
 - **Hallucination check, VLM only:** the owner reads 10 VLM outputs against their images and counts invented lines. Any invented line on a text page disqualifies the VLM as the default reader for text pages.

@@ -110,6 +110,18 @@ async def test_other_environments_ignore_the_header_and_refuse(environment: str)
             assert (await call).status_code == 401
 
 
+async def test_a_host_that_forgets_the_environment_setting_refuses_the_header(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("ENVIRONMENT", raising=False)
+    settings = Settings(_env_file=None, database_url=UNREACHABLE_DB)  # type: ignore[call-arg]
+    assert settings.environment == "production"
+    transport = ASGITransport(app=create_app(settings))
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get("/books", headers={DEV_USER_HEADER: DEV_OWNER})
+    assert response.status_code == 401
+
+
 async def test_health_needs_no_identity() -> None:
     async with _client("production") as client:
         assert (await client.get("/healthz")).status_code == 200

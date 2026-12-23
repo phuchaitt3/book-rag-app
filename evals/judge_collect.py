@@ -18,7 +18,7 @@ for an unanswerable question it says the book has no answer.
 
   BOOK_ID=<uuid> uv run python evals/judge_collect.py
 
-Environment: API_URL (http://localhost:8000), DATABASE_URL (postgresql://bookrag:bookrag@localhost:5432/bookrag),
+Environment: API_URL (http://localhost:8000), DATABASE_URL (postgresql://bookrag:bookrag@127.0.0.1:5432/bookrag),
 ANSWER_MODEL (qwen2.5:3b-instruct, recorded as is; the API's LLM_MODEL decides what answers),
 SEED (244), OUT (experiments/judge/collection.json), MIN_GAP_S (2.1, the
 chat endpoint allows 30 questions a minute per client).
@@ -153,7 +153,7 @@ async def main() -> None:
     )
     chosen = pick_questions(questions, PLAN, int(env.get("SEED", "244")))
     texts = await chunk_texts(
-        env.get("DATABASE_URL", "postgresql://bookrag:bookrag@localhost:5432/bookrag"), book_id
+        env.get("DATABASE_URL", "postgresql://bookrag:bookrag@127.0.0.1:5432/bookrag"), book_id
     )
     gap = float(env.get("MIN_GAP_S", "2.1"))
     collected: list[dict[str, Any]] = []

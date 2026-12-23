@@ -196,7 +196,7 @@ async def main() -> None:
     top_k = int(env.get("TOP_K", "6"))
     control_k = int(env.get("CONTROL_K", "12"))
     arms = env.get("ARMS", "single,agent,control").split(",")
-    database_url = env.get("DATABASE_URL", "postgresql://bookrag:bookrag@localhost:5432/bookrag")
+    database_url = env.get("DATABASE_URL", "postgresql://bookrag:bookrag@127.0.0.1:5432/bookrag")
     ollama_url = env.get("OLLAMA_URL", "http://127.0.0.1:11434")
     out_dir = Path(env.get("OUT_DIR", ROOT / "experiments" / "agent" / "results"))
 
@@ -226,7 +226,7 @@ async def main() -> None:
         args=["-m", "book_rag_api.mcp_server"],
         env={
             "DATABASE_URL": env.get(
-                "MCP_DATABASE_URL", "postgresql+asyncpg://bookrag:bookrag@localhost:5432/bookrag"
+                "MCP_DATABASE_URL", "postgresql+asyncpg://bookrag:bookrag@127.0.0.1:5432/bookrag"
             ),
             "OLLAMA_URL": ollama_url,
         },

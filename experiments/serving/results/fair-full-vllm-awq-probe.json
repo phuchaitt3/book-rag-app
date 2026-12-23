@@ -1,0 +1,53 @@
+[
+  {
+    "kind": "prefix",
+    "prompt_tokens": 203,
+    "cached_tokens": null,
+    "output_tokens": 1,
+    "error": false
+  },
+  {
+    "kind": "repeat-1",
+    "prompt_tokens": 2873,
+    "cached_tokens": 192,
+    "output_tokens": 32,
+    "error": false
+  },
+  {
+    "kind": "repeat-2",
+    "prompt_tokens": 2873,
+    "cached_tokens": 2864,
+    "output_tokens": 32,
+    "error": false
+  },
+  {
+    "kind": "unique-1",
+    "prompt_tokens": 2889,
+    "cached_tokens": 192,
+    "output_tokens": 29,
+    "error": false
+  },
+  {
+    "kind": "unique-2",
+    "prompt_tokens": 2886,
+    "cached_tokens": 192,
+    "output_tokens": 31,
+    "error": false
+  },
+  {
+    "kind": "penalty-1.0",
+    "prompt_tokens": 2873,
+    "cached_tokens": 2864,
+    "output_tokens": 30,
+    "error": false,
+    "text": "L\u1ecbch-s\u1eed Vi\u1ec7t Nam b\u1eaft \u0111\u1ea7u c\u00f3 ghi ch\u00e9p t\u1eeb th\u1eddi Tri\u1ec7u-V\u00f5-V\u01b0\u01a1ng, kho\u1ea3ng th\u1ebf k\u1ef7 th\u1ee9 nh\u1ea5t."
+  },
+  {
+    "kind": "penalty-1.8",
+    "prompt_tokens": 2873,
+    "cached_tokens": 2864,
+    "output_tokens": 64,
+    "error": false,
+    "text": "L\u01b0\u1ee3c s\u0129 vi\u1ebft ng\u1eafn t\u1eadp h\u1ee3p d\u1eef li\u1ec7u h\u00ecnh \u1ea3nh d\u00e0i \u0111o\u1ea1n to\u00e0n c\u1ea3nh cu\u1ed9c s\u1ed1ng l\u00e2u \u0111\u1ed9t nh\u1eadp su\u1ed1t g\u1ea7n hai\u5343\u5e74.\n\nGi\u1ea3i th\u00edch:\n\n\"Tr\u00e1ch sai\": \n\n\"L\u1eadt \u0111\u1ed5\", 'soa' - So\u00e1/Ch\u1ea1m \n\"B\u1eaft t\u1ea5u\"- X\u01b0ng hi\u1ec7u  \n\"T\u00ednh ch\u1ea5t\"."
+  }
+]

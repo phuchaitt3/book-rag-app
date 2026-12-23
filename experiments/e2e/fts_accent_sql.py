@@ -1,10 +1,11 @@
 """The shipped SQL leg with and without syllable bigrams (migration 0007), scored and timed (#95).
 
-fts_accent.py chose arm C in memory. This runs the app's own `BM25_SEARCH` (bounded candidates,
-stored statistics, ADR 0011) on a throwaway Postgres built by the app's migrations: first with
-the statistics of `chunks.tsv` (unigrams: the leg as merged), then with those of `chunks.tsv_bi`
-(unigrams and bigrams: the leg after 0007). It fuses each with the dense leg exactly as
-fts_accent.py does, and reports per-query time and index and statistics sizes.
+fts_accent.py chose arm C in memory. This runs the app's `BM25_SEARCH` of that time (bounded
+candidates, stored statistics, ADR 0011; frozen in ../bm25-options/old_search.py) on a throwaway
+Postgres built by the app's migrations: first with the statistics of `chunks.tsv` (unigrams: the leg
+as merged), then with those of `chunks.tsv_bi` (unigrams and bigrams: the leg after 0007). It fuses
+each with the dense leg exactly as fts_accent.py does, and reports per-query time and index and
+statistics sizes.
 
   BOOK_ID=x DUMP_DIR=<dir> uv run --with scipy python experiments/e2e/fts_accent_sql.py
 Writes experiments/e2e/results/fts-accent-sql-95.json.
@@ -16,21 +17,22 @@ import asyncio
 import json
 import os
 import statistics
+import sys
 import time
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
 os.environ.setdefault("BOOK_ID", "unused")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bm25-options"))
 import gap
 import numpy as np
 from alembic import command
 from alembic.config import Config
+from old_search import BM25_SEARCH, K1, RARE_SHARE, SCHEMA, B
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 from testcontainers.community.postgres import PostgresContainer
-
-from book_rag_api.lexical import BM25_SEARCH, K1, RARE_SHARE, B
 
 DUMP = Path(os.environ["DUMP_DIR"])
 OUT = gap.HERE / "results" / "fts-accent-sql-95.json"
@@ -79,7 +81,7 @@ async def main() -> None:
         url = pg.get_connection_url()
         cfg = Config(str(ALEMBIC_INI))
         cfg.set_main_option("sqlalchemy.url", url)
-        await asyncio.to_thread(command.upgrade, cfg, "head")
+        await asyncio.to_thread(command.upgrade, cfg, SCHEMA)
         engine = create_async_engine(url)
         async with engine.begin() as conn:
             for name, file in (("P", "pdf.jsonl"), ("H", "html.jsonl")):

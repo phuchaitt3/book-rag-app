@@ -1,0 +1,17 @@
+# vLLM against Ollama on one T4 with the known confounds controlled (#339).
+# Build `fair-smoke` with `--limit 8`.
+template = "experiments/serving/kaggle_fair_kernel.py.tmpl"
+prompts_as = "prompts.jsonl"
+
+# path in the repository = path in the bundle
+[files]
+"experiments/serving/measure.py" = "measure.py"
+"experiments/serving/concurrency_bench.py" = "concurrency_bench.py"
+
+[kernels.fair-smoke]
+slug = "book-rag-fair-serving-smoke"
+vars = { __MODE__ = "smoke" }
+
+[kernels.fair]
+slug = "book-rag-fair-serving"
+vars = { __MODE__ = "full" }

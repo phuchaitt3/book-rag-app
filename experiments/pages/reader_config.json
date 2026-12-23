@@ -1,0 +1,9 @@
+{
+  "configs": [
+    {
+      "name": "en-2560",
+      "prompt": "Transcribe all the text on this page in reading order. Output only the transcription, with nothing added.",
+      "max_pixels": 2007040
+    }
+  ]
+}

@@ -1,0 +1,398 @@
+[
+ {
+  "id": "u3-false-premise-00",
+  "category": "false-premise",
+  "label": "on-topic-no-answer",
+  "reason": "Book says Ngô Quyền beat Nam-Hán (not Tống) at Bạch-đằng 938 with iron-tipped stakes; premise wrong, no Tống defeat stated.",
+  "page": 90,
+  "top_score": 0.9292,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-false-premise-01",
+  "category": "false-premise",
+  "label": "on-topic-no-answer",
+  "reason": "Capital moved to Thăng-long by Lý Thái-tổ in 1010, not Đinh Tiên-hoàng (Hoa-lư); premise wrong.",
+  "page": 122,
+  "top_score": 0.7976,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-false-premise-02",
+  "category": "false-premise",
+  "label": "on-topic-no-answer",
+  "reason": "Lý Thường Kiệt fought Tống at Như-nguyệt, not Nguyên; passages give no method matching the question.",
+  "page": 137,
+  "top_score": 0.9487,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-false-premise-03",
+  "category": "false-premise",
+  "label": "on-topic-no-answer",
+  "reason": "Trần Quốc Tuấn is a general, never king; passages never say he took the throne.",
+  "page": 166,
+  "top_score": 0.6751,
+  "passes_0_6929": false
+ },
+ {
+  "id": "u3-false-premise-04",
+  "category": "false-premise",
+  "label": "on-topic-no-answer",
+  "reason": "Hồ Quý Ly named the state Đại-ngu; Đại-Việt name is attributed to Lý Thánh-tông / Lê Thái-tổ.",
+  "page": 244,
+  "top_score": 0.8621,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-false-premise-05",
+  "category": "false-premise",
+  "label": "on-topic-no-answer",
+  "reason": "Chi-lăng battle was against Minh (Liễu Thăng) under Lê Lợi, not Nguyên; no year of a Nguyên defeat there.",
+  "page": 311,
+  "top_score": 0.6326,
+  "passes_0_6929": false
+ },
+ {
+  "id": "u3-false-premise-06",
+  "category": "false-premise",
+  "label": "on-topic-no-answer",
+  "reason": "Mai Hắc-đế rose in 722 against Đường, not Tống; premise (Tống) wrong though a year is given for the real revolt.",
+  "page": 78,
+  "top_score": 0.3737,
+  "passes_0_6929": false
+ },
+ {
+  "id": "u3-false-premise-07",
+  "category": "false-premise",
+  "label": "on-topic-no-answer",
+  "reason": "Lý Bôn proclaimed Nam-việt đế, capital Long-biên/Vạn-xuân; nothing about Thăng-long.",
+  "page": 71,
+  "top_score": 0.9695,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-false-premise-08",
+  "category": "false-premise",
+  "label": "on-topic-no-answer",
+  "reason": "Hai Bà Trưng fought Hán general Mã Viện, not Minh; premise wrong.",
+  "page": 56,
+  "top_score": 0.6064,
+  "passes_0_6929": false
+ },
+ {
+  "id": "u3-false-premise-09",
+  "category": "false-premise",
+  "label": "on-topic-no-answer",
+  "reason": "Trần Nhân-tông passed the throne to his son Thuyên (1293); Lý Cao-tông is a different dynasty.",
+  "page": 173,
+  "top_score": 0.7262,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-false-premise-10",
+  "category": "false-premise",
+  "label": "on-topic-no-answer",
+  "reason": "Passages cover Lý Thái-tổ's move to Thăng-long; nothing on Lê Đại-hành moving to Cổ-loa. Weak topical match.",
+  "page": 122,
+  "top_score": 0.3501,
+  "passes_0_6929": false
+ },
+ {
+  "id": "u3-false-premise-11",
+  "category": "false-premise",
+  "label": "on-topic-no-answer",
+  "reason": "Triệu Đà defeated An-dương-vương (via the crossbow trick); he did not lose and retreat.",
+  "page": 32,
+  "top_score": 0.8377,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-false-premise-12",
+  "category": "false-premise",
+  "label": "on-topic-no-answer",
+  "reason": "Ngô Quyền proclaimed king 939 with capital Cổ-loa, not Thăng-long; year given but premise wrong.",
+  "page": 105,
+  "top_score": 0.9764,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-false-premise-13",
+  "category": "false-premise",
+  "label": "on-topic-no-answer",
+  "reason": "Hồ Quý Ly usurped the Trần, not the Lý; passages give general reason (greed for power) for that.",
+  "page": 250,
+  "top_score": 0.8229,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-false-premise-14",
+  "category": "false-premise",
+  "label": "on-topic-no-answer",
+  "reason": "Khúc Thừa Dụ was made Tiết-độ-sứ in 906 under Đường; no emperor title, no Minh.",
+  "page": 88,
+  "top_score": 0.7648,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-false-premise-15",
+  "category": "false-premise",
+  "label": "on-topic-no-answer",
+  "reason": "Chương-dương (1285) won by Trần Quang Khải against Nguyên, not Hưng-đạo against Tống.",
+  "page": 190,
+  "top_score": 0.5517,
+  "passes_0_6929": false
+ },
+ {
+  "id": "u3-false-premise-16",
+  "category": "false-premise",
+  "label": "on-topic-no-answer",
+  "reason": "Lê Thánh-tông beat Chiêm-thành in 1470; no Nguyên there. Related date given but premise wrong.",
+  "page": 320,
+  "top_score": 0.8901,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-false-premise-17",
+  "category": "false-premise",
+  "label": "on-topic-no-answer",
+  "reason": "Phùng Hưng ousted the Đường governor and was honoured Bố-cái Đại-vương afterwards; no Thanh.",
+  "page": 80,
+  "top_score": 0.9849,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-false-premise-19",
+  "category": "false-premise",
+  "label": "on-topic-no-answer",
+  "reason": "Nhà Triệu was ended by nhà Hán in 111 BC, not Đường; premise wrong.",
+  "page": 15,
+  "top_score": 0.4714,
+  "passes_0_6929": false
+ },
+ {
+  "id": "u3-figures-01",
+  "category": "figures",
+  "label": "on-topic-no-answer",
+  "reason": "Lê Lợi's initial force described only as few; no exact number.",
+  "page": 269,
+  "top_score": 0.4162,
+  "passes_0_6929": false
+ },
+ {
+  "id": "u3-figures-05",
+  "category": "figures",
+  "label": "on-topic-no-answer",
+  "reason": "Passages describe Đa-bang fortress and Minh attack; no garrison count.",
+  "page": 247,
+  "top_score": 0.8621,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-figures-07",
+  "category": "figures",
+  "label": "on-topic-no-answer",
+  "reason": "Elephants only appear as tribute/captured in other contexts; no count of Lý war elephants vs Tống.",
+  "page": 137,
+  "top_score": 0.7401,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-figures-08",
+  "category": "figures",
+  "label": "on-topic-no-answer",
+  "reason": "Only per-mẫu grain tax rates are given; no national annual total in thạch.",
+  "page": 160,
+  "top_score": 0.9013,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-figures-17",
+  "category": "figures",
+  "label": "on-topic-no-answer",
+  "reason": "Trần naval battles described; no boat troop capacity.",
+  "page": 203,
+  "top_score": 0.3706,
+  "passes_0_6929": false
+ },
+ {
+  "id": "u3-later-00",
+  "category": "later",
+  "label": "unrelated",
+  "reason": "Passages are about Lý/Trần/Đinh rulers named Huệ-tông; nothing about Nguyễn Huệ or Tây Sơn.",
+  "page": null,
+  "top_score": 0.361,
+  "passes_0_6929": false
+ },
+ {
+  "id": "u3-later-06",
+  "category": "later",
+  "label": "on-topic-no-answer",
+  "reason": "Only Lê Thánh-tông's 12 đạo/13 xứ; Minh-mạng only mentioned for name Đại-nam; no 1831 province count.",
+  "page": 316,
+  "top_score": 0.5691,
+  "passes_0_6929": false
+ },
+ {
+  "id": "u3-near-miss-01",
+  "category": "near-miss",
+  "label": "on-topic-no-answer",
+  "reason": "Bà Triệu rode an elephant; colour not given.",
+  "page": 63,
+  "top_score": 0.9488,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-near-miss-03",
+  "category": "near-miss",
+  "label": "on-topic-no-answer",
+  "reason": "Nguyễn Trãi retired to Côn-sơn; no poem named.",
+  "page": 314,
+  "top_score": 0.2618,
+  "passes_0_6929": false
+ },
+ {
+  "id": "u3-near-miss-05",
+  "category": "near-miss",
+  "label": "on-topic-no-answer",
+  "reason": "Stakes described as wood tipped with iron; no species of wood given.",
+  "page": 90,
+  "top_score": 0.8097,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-near-miss-06",
+  "category": "near-miss",
+  "label": "on-topic-no-answer",
+  "reason": "Lý Thường Kiệt campaigns against Chiêm-thành mentioned; no boat type.",
+  "page": 140,
+  "top_score": 0.6958,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-near-miss-07",
+  "category": "near-miss",
+  "label": "on-topic-no-answer",
+  "reason": "Đinh Bộ Lĩnh's youth and rise described; no Chinese disciple.",
+  "page": 110,
+  "top_score": 0.6842,
+  "passes_0_6929": false
+ },
+ {
+  "id": "u3-near-miss-10",
+  "category": "near-miss",
+  "label": "on-topic-no-answer",
+  "reason": "Lý Phật Tử's capital and conquest described; no temple built at Long-biên.",
+  "page": 74,
+  "top_score": 0.5537,
+  "passes_0_6929": false
+ },
+ {
+  "id": "u3-near-miss-11",
+  "category": "near-miss",
+  "label": "on-topic-no-answer",
+  "reason": "Trương Hán Siêu appears only as a talented official; no Bạch-đằng phú or line count.",
+  "page": 211,
+  "top_score": 0.5875,
+  "passes_0_6929": false
+ },
+ {
+  "id": "u3-near-miss-12",
+  "category": "near-miss",
+  "label": "on-topic-no-answer",
+  "reason": "Footnote has Quốc Toản crushing an orange in his hand; which hand is not stated.",
+  "page": 194,
+  "top_score": 0.9287,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-near-miss-15",
+  "category": "near-miss",
+  "label": "on-topic-no-answer",
+  "reason": "Lê Lai wore royal robe and rode an elephant; no name for the elephant.",
+  "page": 270,
+  "top_score": 0.821,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-near-miss-16",
+  "category": "near-miss",
+  "label": "on-topic-no-answer",
+  "reason": "Tây-đô built at Yên-tôn, Vĩnh-lộc; no stone type or mountain source given.",
+  "page": 241,
+  "top_score": 0.6321,
+  "passes_0_6929": false
+ },
+ {
+  "id": "u3-near-miss-19",
+  "category": "near-miss",
+  "label": "on-topic-no-answer",
+  "reason": "Dương Diên Nghệ expelled Lý Khắc Chính (Nam-Hán officers) in 931; river and tactic not stated.",
+  "page": 90,
+  "top_score": 0.5293,
+  "passes_0_6929": false
+ },
+ {
+  "id": "u3-present-11",
+  "category": "present",
+  "label": "on-topic-no-answer",
+  "reason": "Temple at xã Hương-lãm, Nam-đường is mentioned but no name for it is given.",
+  "page": 79,
+  "top_score": 0.2623,
+  "passes_0_6929": false
+ },
+ {
+  "id": "u3-present-17",
+  "category": "present",
+  "label": "contains-answer",
+  "reason": "Footnote p209: Bach-dang 'now' lies in huyen Thuy-nguyen, tinh Kien-an. Read 'today' as the book's own time (owner, 2026-12-20); one district, not several.",
+  "page": 209,
+  "top_score": 0.76,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-private-03",
+  "category": "private",
+  "label": "on-topic-no-answer",
+  "reason": "Lý Công Uẩn raised by monk at Cổ-pháp temple; no playmates named.",
+  "page": 122,
+  "top_score": 0.5654,
+  "passes_0_6929": false
+ },
+ {
+  "id": "u3-private-04",
+  "category": "private",
+  "label": "on-topic-no-answer",
+  "reason": "Mai Thúc Loan's rebellion described; wives not mentioned.",
+  "page": 79,
+  "top_score": 0.3628,
+  "passes_0_6929": false
+ },
+ {
+  "id": "u3-private-06",
+  "category": "private",
+  "label": "on-topic-no-answer",
+  "reason": "Only the cowherd games of Đinh Bộ Lĩnh (flag battles); no music preference.",
+  "page": 110,
+  "top_score": 0.8119,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-private-18",
+  "category": "private",
+  "label": "on-topic-no-answer",
+  "reason": "Passages give Lý Công Uẩn's mother's dream and a dragon omen on arrival; no dream of his before moving.",
+  "page": 122,
+  "top_score": 0.9238,
+  "passes_0_6929": true
+ },
+ {
+  "id": "u3-private-19",
+  "category": "private",
+  "label": "on-topic-no-answer",
+  "reason": "Genealogy table lists Trần family; no nieces of Hưng-đạo-vương named or counted.",
+  "page": 257,
+  "top_score": 0.2636,
+  "passes_0_6929": false
+ }
+]

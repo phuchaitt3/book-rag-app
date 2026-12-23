@@ -19,7 +19,6 @@ from test_chat import database_url, event_loop_policy  # noqa: F401
 from book_rag.providers import FakeEmbedder, FakeLLM
 from book_rag_api.auth import DEV_USER_HEADER
 from book_rag_api.config import Settings
-from book_rag_api.lexical import refresh_book_stats
 from book_rag_api.main import create_app
 from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, IngestionJob
 from book_rag_api.retrieval import SqlChunkSearcher
@@ -55,7 +54,6 @@ async def seed(engine_url: str, owner: str) -> tuple[UUID, UUID]:
         )
         session.add(job)
         await session.flush()
-        await refresh_book_stats(session, book.id)
         job_id = job.id
     await engine.dispose()
     return book.id, job_id
@@ -68,7 +66,7 @@ async def world(database_url: str) -> AsyncIterator[World]:  # noqa: F811
     b_book, b_job = await seed(database_url, owner_b)
     storage = FakeStorage()
     app = create_app(
-        Settings(database_url=database_url),
+        Settings(environment="test", database_url=database_url),
         storage=storage,
         queue=procrastinate.App(connector=testing.InMemoryConnector()),
         llm=FakeLLM("ok [1]"),
@@ -159,12 +157,12 @@ async def test_retrieval_sql_returns_nothing_for_another_owners_book(world: Worl
     [vector] = await FakeEmbedder(EMBEDDING_DIM).embed([TEXTS[0]])
     try:
         # The owner finds the passages, by BM25 and by vector.
-        assert await searcher.text_search(world.b_book, "Hà Nội", 5, owner_id=world.owner_b)
-        assert await searcher.vector_search(world.b_book, vector, 5, owner_id=world.owner_b)
+        assert await searcher.text_search([world.b_book], "Hà Nội", 5, owner_id=world.owner_b)
+        assert await searcher.vector_search([world.b_book], vector, 5, owner_id=world.owner_b)
         # Anyone else gets none, through the same SQL.
-        assert await searcher.text_search(world.b_book, "Hà Nội", 5, owner_id=world.owner_a) == []
-        assert await searcher.vector_search(world.b_book, vector, 5, owner_id=world.owner_a) == []
-        assert await searcher.text_search(world.b_book, "Hà Nội", 5, owner_id="nobody") == []
+        assert await searcher.text_search([world.b_book], "Hà Nội", 5, owner_id=world.owner_a) == []
+        assert await searcher.vector_search([world.b_book], vector, 5, owner_id=world.owner_a) == []
+        assert await searcher.text_search([world.b_book], "Hà Nội", 5, owner_id="nobody") == []
     finally:
         await engine.dispose()
 

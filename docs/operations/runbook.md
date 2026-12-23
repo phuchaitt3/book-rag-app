@@ -42,7 +42,7 @@ One entry per alert in [alerts.yml](alerts.yml). Targets: [slo.md](slo.md). The 
 **Symptom.** Ticket. Over 30% of questions need more than 5 s before the citations (benchmark p90: 2.97 s with the reranker, 0.16 s without).
 **Likely causes.** The reranker is slow (depth 20 on CPU took about 58 s per question); the vector store or Postgres is slow or large; the embedder is swapping.
 **Checks.** Dashboard panel "Retrieval latency by stage" shows which of `embed`, `search`, `rerank` grew.
-**Fix.** Reranker on GPU or off; check database load and indexes; reload the embedding model.
+**Fix.** Reranker on GPU or off; check database load and indexes; reload the embedding model. For a slow `search` stage, run `ANALYZE books; ANALYZE chunks;` (autovacuum does this in a running database, but not right after a restore or bulk load) and check that `EXPLAIN` of the keyword search shows `Index Scan using ix_chunks_bm25` ([lexical.py](../../apps/api/src/book_rag_api/lexical.py)); any other scan of `chunks` scores it row by row (#461).
 
 ## RerankerFallbackRateHigh
 
@@ -78,3 +78,8 @@ One entry per alert in [alerts.yml](alerts.yml). Targets: [slo.md](slo.md). The 
 **Likely causes.** The procrastinate worker is not running or cannot reach the database; it crashed mid-job and left the row `running`; the embedding model is down so every job stalls; a very large book.
 **Checks.** `docker compose ps` and the worker logs; select the non-final rows of `ingestion_jobs` (status names in `apps/api/src/book_rag_api/models.py`) oldest first, or call `GET /ingestion-jobs/{job_id}`. If the gauges are missing from `/metrics`, the API could not read the table (see `ReadinessFailing`).
 **Fix.** Start the worker; restore the embedder. A job left `running` by a crash needs re-queuing by hand. A large book that is still progressing is not stuck: check its `stage` before acting.
+
+## Upgrading a database to migration 0009 (keyword search on pg_textsearch)
+
+Not an alert. The database needs the image in [infra/db](../../infra/db/Dockerfile) (`pg_textsearch` preloaded): `docker compose up -d --build` builds it and runs the migration on the existing data; no book is uploaded again. Uploads wait while the index builds (about 30 s at 20,000 chunks on the laptop); searches by the old API fail once its tables are dropped, so restart the API with the new code at the same time. `alembic downgrade 0008` restores the old layout from the stored text.
+

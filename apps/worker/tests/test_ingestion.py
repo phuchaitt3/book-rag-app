@@ -5,20 +5,23 @@ from pathlib import Path
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from qdrant_client import AsyncQdrantClient
 from sqlalchemy import select, text
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+)
 
 from book_rag.providers import FakeEmbedder
 from book_rag_api.auth import DEV_OWNER, DEV_USER_HEADER
 from book_rag_api.config import Settings
 from book_rag_api.jobs import enqueue_ingestion
 from book_rag_api.main import create_app
-from book_rag_api.models import EMBEDDING_DIM, Book, BookTerm, Chunk, IngestionJob, Section
-from book_rag_api.qdrant_index import QdrantVectorIndex, vector_counts
+from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, IngestionJob, Section
+from book_rag_api.retrieval import SqlChunkSearcher
 from book_rag_worker.__main__ import init_schema
 from book_rag_worker.config import WorkerSettings
-from book_rag_worker.ingest import MAX_RETRIES, fail_stuck_jobs, run_ingestion
+from book_rag_worker.ingest import MAX_RETRIES, fail_stuck_jobs
 from book_rag_worker.storage import LocalStorage
 from book_rag_worker.worker import Worker, build_worker
 
@@ -54,7 +57,7 @@ async def test_job_runs_and_progress_is_readable_through_the_api(
     book_id = await add_book(worker.engine, "book.pdf")
     job_id = await enqueue_ingestion(worker.engine, worker.app, book_id)
 
-    app = create_app(Settings(database_url=database_url))
+    app = create_app(Settings(environment="test", database_url=database_url))
     transport = ASGITransport(app=app)
     async with (
         app.router.lifespan_context(app),
@@ -94,14 +97,13 @@ async def test_job_runs_and_progress_is_readable_through_the_api(
     assert by_title["Chương 2"].parent_id is None
     assert sorted(c.ordinal for c in chunks) == list(range(len(chunks)))
     assert all(c.embedding is not None and c.section_id is not None for c in chunks)
-    assert all(c.token_count > 0 for c in chunks)  # BM25 statistics were written (ADR 0011)
+    # The keyword index holds the new chunks at once: no step after the upload fills it.
+    searcher = SqlChunkSearcher(async_sessionmaker(worker.engine))
     async with AsyncSession(worker.engine) as session:
-        terms = (
-            (await session.execute(select(BookTerm).where(BookTerm.book_id == book_id)))
-            .scalars()
-            .all()
-        )
-    assert terms and max(t.df for t in terms) <= len(chunks)
+        owner = await session.scalar(select(Book.owner_id).where(Book.id == book_id))
+    assert owner is not None
+    found = await searcher.text_search([book_id], chunks[0].text, 30, owner_id=owner)
+    assert chunks[0].id in {c.id for c in found}
     assert {c.section_path for c in chunks} == {
         "Chương 1",
         "Chương 1 > 1.1 Mở đầu",
@@ -122,27 +124,6 @@ async def test_rerun_replaces_chunks_instead_of_duplicating(worker: Worker) -> N
             .all()
         )
     assert sorted(ordinals) == list(range(len(ordinals)))
-
-
-async def test_vectors_are_copied_to_qdrant_and_a_rerun_keeps_the_counts_equal(
-    worker: Worker, storage: Path
-) -> None:
-    index = QdrantVectorIndex(AsyncQdrantClient(location=":memory:"), "chunks")
-    sessions = async_sessionmaker(worker.engine)
-    book_id = await add_book(worker.engine, "book.pdf")
-    for _ in range(2):  # the second run replaces the chunk ids, so Qdrant must drop the old points
-        job_id = await enqueue_ingestion(worker.engine, worker.app, book_id)
-        await run_ingestion(
-            worker.engine,
-            job_id,
-            lambda key: (storage / key).read_bytes(),
-            FakeEmbedder(EMBEDDING_DIM),
-            batch_size=4,
-            index=index,
-        )
-        in_postgres, in_qdrant = await vector_counts(sessions, index, book_id)
-        assert in_postgres >= 3
-        assert in_qdrant == in_postgres
 
 
 async def test_a_bad_file_marks_the_job_failed(worker: Worker) -> None:
@@ -326,3 +307,27 @@ async def test_the_sweep_fails_old_unfinished_jobs_only(worker: Worker) -> None:
         error = (await session.get(IngestionJob, ids[0])).error  # type: ignore[union-attr]
     assert statuses == ["failed", "failed", "queued", "running", "succeeded"]
     assert error and "stuck" in error
+
+
+async def test_the_sweep_follows_page_progress_of_running_jobs(worker: Worker) -> None:
+    book_id = await add_book(worker.engine, "book.pdf")
+    now = datetime.now(UTC)
+    old = now - timedelta(hours=3)
+    async with AsyncSession(worker.engine) as session:
+        reading = IngestionJob(book_id=book_id, status="running", started_at=old, progress_at=now)
+        stalled = IngestionJob(
+            book_id=book_id,
+            status="running",
+            started_at=old,
+            progress_at=now - timedelta(hours=2),
+        )
+        session.add_all([reading, stalled])
+        await session.flush()
+        reading_id, stalled_id = reading.id, stalled.id
+        await session.commit()
+
+    assert await fail_stuck_jobs(worker.engine, timedelta(hours=1)) == 1
+
+    async with AsyncSession(worker.engine) as session:
+        assert (await session.get(IngestionJob, reading_id)).status == "running"  # type: ignore[union-attr]
+        assert (await session.get(IngestionJob, stalled_id)).status == "failed"  # type: ignore[union-attr]

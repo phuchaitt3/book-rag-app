@@ -6,10 +6,12 @@ means a cited chunk's text contains the question's evidence sentence (the test s
 chunks are for the HTML chunking, not for this PDF's, so the evidence sentence is the match).
 Chunk text is read from Postgres by chunk id. Run it once per reranker setting; RERANKER
 decides only the label written to the results (set RERANKER_PROVIDER on the api container).
+Start the api with refusal off (ABSTAIN_BELOW_RERANKED=-1 ABSTAIN_BELOW_FUSED=-1): a refused
+question has no citations and is not a retrieval miss, so the run stops at the first one (#436).
 
   BOOK_ID=<uuid> LABEL=rerank uv run python experiments/e2e/retrieval_check.py
 
-Environment: API_URL (http://localhost:8000), DATABASE_URL (postgresql://bookrag:bookrag@localhost:5432/bookrag),
+Environment: API_URL (http://127.0.0.1:8000), DATABASE_URL (postgresql://bookrag:bookrag@127.0.0.1:5432/bookrag),
 QUESTIONS (the committed set), KIND (blind), TOP_K (6), OUT_DIR (experiments/e2e/results).
 """
 
@@ -30,8 +32,8 @@ from pathlib import Path
 import asyncpg  # type: ignore[import-untyped]
 
 HERE = Path(__file__).parent
-API_URL = os.environ.get("API_URL", "http://localhost:8000")
-DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://bookrag:bookrag@localhost:5432/bookrag")
+API_URL = os.environ.get("API_URL", "http://127.0.0.1:8000")
+DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://bookrag:bookrag@127.0.0.1:5432/bookrag")
 QUESTIONS = Path(os.environ.get("QUESTIONS", HERE.parent / "book-testset" / "questions.jsonl"))
 KIND = os.environ.get("KIND", "blind")
 TOP_K = int(os.environ.get("TOP_K", "6"))
@@ -39,6 +41,7 @@ BOOK_ID = os.environ["BOOK_ID"]
 LABEL = os.environ.get("LABEL", "run")
 OUT_DIR = Path(os.environ.get("OUT_DIR", HERE / "results"))
 LIMIT = int(os.environ.get("LIMIT", "0"))
+DEV_USER = os.environ.get("DEV_USER", "dev-user")  # the book's owner (development header)
 # Not matched: punctuation and spacing, digits (the PDF puts page numbers and footnote markers
 # inside sentences) and CJK (it inlines the Han spelling of names after the Vietnamese one).
 _NOISE = re.compile(r"[\W_\d㐀-鿿豈-﫿]+", re.UNICODE)
@@ -63,12 +66,22 @@ def first_citations_event(lines: Iterable[str]) -> list[str]:
     return [c["chunk_id"] for c in json.loads(data or "[]")]
 
 
+def require_citations(ids: list[str], question_id: object) -> list[str]:
+    """Stop the run rather than score a refusal as a retrieval miss (#436)."""
+    if not ids:
+        raise SystemExit(
+            f"question {question_id}: no citations (refused, or nothing retrieved). Start the api "
+            "with ABSTAIN_BELOW_RERANKED=-1 and ABSTAIN_BELOW_FUSED=-1."
+        )
+    return ids
+
+
 def citations(question: str) -> tuple[list[str], float]:
     body = json.dumps({"question": question, "top_k": TOP_K}).encode()
     request = urllib.request.Request(
         f"{API_URL}/books/{BOOK_ID}/chat",
         data=body,
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", "X-Dev-User": DEV_USER},
     )
     start = time.perf_counter()
     with urllib.request.urlopen(request, timeout=120) as response:
@@ -115,6 +128,7 @@ async def main() -> None:
             skipped.append(row["id"])
             continue
         ids, elapsed = await asyncio.to_thread(citations, row["question"])
+        require_citations(ids, row["id"])
         rank = next((i + 1 for i, cid in enumerate(ids) if evidence in texts.get(cid, "")), None)
         results.append({"id": row["id"], "rank": rank, "retrieval_s": round(elapsed, 3)})
     summary: dict[str, object] = {

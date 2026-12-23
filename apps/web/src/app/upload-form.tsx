@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 
 import {
-  API_URL,
-  apiHeaders,
+  apiFetch,
   type IngestionProgress,
   type UploadedBook,
   ingestionJobPath,
@@ -29,9 +28,8 @@ export function UploadForm({ onUploaded }: { onUploaded: () => void }) {
     setProgress(null);
     setSending(true);
     try {
-      const res = await fetch(`${API_URL}${routes.books}`, {
+      const res = await apiFetch(routes.books, {
         method: "POST",
-        headers: apiHeaders(),
         body: form,
       });
       if (!res.ok) throw new Error(await errorText(res));
@@ -51,9 +49,7 @@ export function UploadForm({ onUploaded }: { onUploaded: () => void }) {
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
       try {
-        const res = await fetch(`${API_URL}${ingestionJobPath(jobId)}`, {
-          headers: apiHeaders(),
-        });
+        const res = await apiFetch(ingestionJobPath(jobId));
         if (!res.ok) throw new Error(await errorText(res));
         const job: IngestionProgress = await res.json();
         if (stopped) return;
@@ -105,21 +101,80 @@ export function UploadForm({ onUploaded }: { onUploaded: () => void }) {
   );
 }
 
+// The worker's stages in order. A job starts in "parse", which has no row of its own.
+const STAGES = ["parse", "read", "chunk", "embed"];
+
+type Phase = {
+  stage: string;
+  name: string;
+  // Only for phases whose progress the API counts; chunking reports no count.
+  count?: { done: number; total: number; unit: string };
+};
+
 function JobProgress({ job }: { job: IngestionProgress }) {
-  const percent =
-    job.chunks_total > 0 ? Math.round((100 * job.chunks_embedded) / job.chunks_total) : 0;
-  const label =
-    job.status === "running" && job.stage === "read"
-      ? `read: ${job.pages_read}/${job.pages_flagged} image pages read`
-      : job.status === "running"
-        ? `${job.stage ?? "working"}: ${job.chunks_embedded}/${job.chunks_total} chunks embedded`
-        : job.status === "failed"
-          ? `failed: ${job.error ?? "unknown error"}`
-          : job.status;
+  const phases: Phase[] = [
+    ...(job.pages_flagged > 0
+      ? [
+          {
+            stage: "read",
+            name: "Read",
+            count: { done: job.pages_read, total: job.pages_flagged, unit: "image pages read" },
+          },
+        ]
+      : []),
+    { stage: "chunk", name: "Chunk" },
+    {
+      stage: "embed",
+      name: "Embed",
+      count: { done: job.chunks_embedded, total: job.chunks_total, unit: "chunks embedded" },
+    },
+  ];
+  // A failed job keeps the stage it failed in; a queued job has none.
+  const current = job.status === "succeeded" ? STAGES.length : STAGES.indexOf(job.stage ?? "");
+  const header =
+    job.status === "failed"
+      ? `failed: ${job.error ?? "unknown error"}`
+      : job.status === "running" && job.stage === "parse"
+        ? "running: parsing the PDF"
+        : job.status;
   return (
-    <div className="flex flex-col gap-1 text-sm" role="status">
-      <span>Ingestion {label}</span>
-      <progress value={job.status === "succeeded" ? 100 : percent} max={100} className="w-full" />
+    <div className="flex flex-col gap-2 text-sm" role="status">
+      <span>Ingestion {header}</span>
+      <ol className="flex flex-col gap-2">
+        {phases.map(({ stage, name, count }) => {
+          const index = STAGES.indexOf(stage);
+          const isCurrent = index === current;
+          const state =
+            index < current
+              ? "done"
+              : !isCurrent
+                ? "waiting"
+                : job.status === "failed"
+                  ? "failed"
+                  : "in progress";
+          return (
+            <li
+              key={stage}
+              aria-current={isCurrent ? "step" : undefined}
+              className={`flex flex-col gap-1 ${state === "waiting" ? "text-zinc-500" : ""}`}
+            >
+              <span className={isCurrent ? "font-medium" : ""}>
+                {name}: {state}
+                {/* No counts before a phase starts: a re-run still has the last attempt's. */}
+                {count && state !== "waiting" && `, ${count.done}/${count.total} ${count.unit}`}
+              </span>
+              {count && state !== "waiting" && (
+                <progress
+                  aria-label={`${name} progress`}
+                  value={count.done}
+                  max={count.total || 1}
+                  className="w-full"
+                />
+              )}
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }

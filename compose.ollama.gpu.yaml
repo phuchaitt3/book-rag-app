@@ -1,0 +1,13 @@
+# Gives the Ollama container of compose.ollama.yaml the NVIDIA GPU (#393):
+#   pnpm stack:up:ollama:gpu
+# Needs Docker with the NVIDIA runtime (Docker Desktop with WSL 2 on Windows). On a shared
+# machine start it through the GPU lock (gpu_run.py hold) as the owner's rules say.
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

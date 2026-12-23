@@ -18,7 +18,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from opentelemetry.trace import SpanKind
 from procrastinate import testing
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from testcontainers.community.postgres import PostgresContainer
+from throwaway_db import postgres
 
 from book_rag.providers import FakeEmbedder, FakeLLM
 from book_rag_api import tracing
@@ -94,7 +94,7 @@ def event_loop_policy() -> asyncio.AbstractEventLoopPolicy:
 
 @pytest.fixture(scope="module")
 def database_url() -> Iterator[str]:
-    with PostgresContainer("pgvector/pgvector:pg17", driver="asyncpg") as pg:
+    with postgres() as pg:
         config = Config(str(ALEMBIC_INI))
         url = pg.get_connection_url()
         config.set_main_option("sqlalchemy.url", url)
@@ -124,7 +124,14 @@ async def traced_client(
 ) -> AsyncIterator[tuple[AsyncClient, InMemorySpanExporter]]:
     exporter = InMemorySpanExporter()
     app = create_app(
-        Settings(database_url=database_url, reranker_provider="fake"),
+        Settings(
+            environment="test",
+            database_url=database_url,
+            reranker_provider="fake",
+            # This test is about the spans of an answered request, so abstaining is off.
+            abstain_below_reranked=None,
+            abstain_below_fused=None,
+        ),
         storage=object(),  # type: ignore[arg-type]
         queue=procrastinate.App(connector=testing.InMemoryConnector()),
         llm=FakeLLM("Sông Hồng chảy qua Hà Nội [1]"),

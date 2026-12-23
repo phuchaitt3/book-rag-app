@@ -13,7 +13,7 @@ from procrastinate import testing
 from reportlab.pdfgen import canvas
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from testcontainers.community.postgres import PostgresContainer
+from throwaway_db import postgres
 
 from book_rag_api.auth import DEV_OWNER, DEV_USER_HEADER
 from book_rag_api.config import Settings
@@ -57,7 +57,7 @@ def event_loop_policy() -> asyncio.AbstractEventLoopPolicy:
 
 @pytest.fixture(scope="module")
 def database_url() -> Iterator[str]:
-    with PostgresContainer("pgvector/pgvector:pg17", driver="asyncpg") as pg:
+    with postgres() as pg:
         config = Config(str(ALEMBIC_INI))
         url = pg.get_connection_url()
         config.set_main_option("sqlalchemy.url", url)
@@ -72,7 +72,12 @@ def storage() -> FakeStorage:
 
 @pytest.fixture
 async def client(database_url: str, storage: FakeStorage) -> AsyncIterator[AsyncClient]:
-    settings = Settings(database_url=database_url, max_upload_bytes=100_000, max_upload_pages=3)
+    settings = Settings(
+        environment="test",
+        database_url=database_url,
+        max_upload_bytes=100_000,
+        max_upload_pages=3,
+    )
     queue = procrastinate.App(connector=testing.InMemoryConnector())
     app = create_app(settings, storage=storage, queue=queue)
     async with app.router.lifespan_context(app):
