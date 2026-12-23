@@ -1,6 +1,6 @@
 # Study note: Better Auth, users in our own Postgres
 
-**For:** [ADR 0006](../adr/0006-better-auth.md)   **Status:** decided in ADR 0006 (not built yet)
+**For:** [ADR 0006](../adr/0006-better-auth.md)   **Status:** decided in ADR 0006 and built ([#410](https://github.com/phuchaitt3/book-rag-app/issues/410))
 
 This note holds the teaching material behind ADR 0006. The ADR states the decision; this note explains the terms, compares the options in depth and works through what breaks at 1000x the load. It was moved out of the ADR on 2026-11-01 (#128); the text is the ADR's earlier wording, lightly trimmed.
 
@@ -61,6 +61,8 @@ What is built today: nothing. The API has no user concept, and the `books` table
 - **Tokens cannot be taken back.** A JWT stays valid until it expires. The lifetime is kept short (the [JWT plugin](https://www.better-auth.com/docs/plugins/jwt) defaults to 15 minutes and signs with EdDSA on the Ed25519 curve; docs read 2026-10-31).
 
 ## Two programs, one database: Alembic and Better Auth
+
+> **Changed 2026-12-22:** the auth tables now have their own `auth` schema, set through Better Auth's `database.schemaName`, which needs no `search_path`; ADR 0006's change log has the reason. The text below is the earlier reasoning.
 
 Better Auth creates and migrates its own tables: the four [core tables](https://www.better-auth.com/docs/concepts/database) (`user`, `session`, `account`, `verification`) and the `jwks` table added by the JWT plugin. The API migrates everything else with Alembic, whose schema comparison (*autogenerate*) will want to drop tables it does not know.
 

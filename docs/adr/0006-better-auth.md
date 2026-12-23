@@ -1,6 +1,6 @@
 # 0006: Better Auth, with users in our own Postgres
 
-**Status:** Planned   **Date:** 2026-10-30
+**Status:** Accepted   **Date:** 2026-10-30
 **Decided by:** agents   **Confidence:** medium
 **Review:** [#39](https://github.com/phuchaitt3/book-rag-app/issues/39)   **Study note:** [docs/design/0006-better-auth.md](../design/0006-better-auth.md)
 
@@ -8,7 +8,7 @@
 
 Uploading books and keeping a personal library need accounts: the app must know who a request comes from and show a user only their own books. The system is two programs, a Next.js web app and a FastAPI API, and both must agree on who the user is.
 
-Nothing is built: the API has no user concept, the `books` table has no owner column and the web app has no sign-in (checked in `apps/api/src/book_rag_api/models.py`, 2026-10-31). That is why the status is Planned.
+When this was decided the app had no user concept. Since then each book has an owner id and every query filters by it ([#230](https://github.com/phuchaitt3/book-rag-app/issues/230)), with a development header standing in for sign-in. [#410](https://github.com/phuchaitt3/book-rag-app/issues/410) builds the sign-in and replaces that header.
 
 Requirements: email and password sign-in, with Google sign-in welcome, and two-factor and passkeys later; no fixed monthly fee, and no cost that grows per user on a hobby project; the API stays stateless, running as copies that can restart any time; a user never sees another user's books or chats; the web app is on Next.js 16.4, where `middleware.ts` became `proxy.ts`. Users: the owner and a few testers now (estimate).
 
@@ -23,7 +23,7 @@ The full comparison is in the study note.
 
 ## Decision
 
-Use Better Auth in the Next.js app. It stores users in our own PostgreSQL and issues JWTs through its JWT plugin. FastAPI verifies each token's signature against the JWKS endpoint and reads the user ID from it. Better Auth's tables stay in the `public` schema and Alembic skips them through an `include_object` filter with a hard-coded table list (decided 2026-10-31, [#86](https://github.com/phuchaitt3/book-rag-app/issues/86)).
+Use Better Auth in the Next.js app. It stores users in our own PostgreSQL and issues JWTs through its JWT plugin. FastAPI verifies each token's signature against the JWKS endpoint, checks its issuer, audience and expiry with a fixed algorithm, and reads the user ID from it; the token carries nothing else about the user. Better Auth's tables live in their own `auth` schema (changed 2026-12-22, see the change log).
 
 ## Why
 
@@ -37,14 +37,17 @@ The decision rests on these assumptions: Better Auth stays maintained and keeps 
 
 - No per-user fees and no extra vendor; the API stays stateless; we own the user table and its migrations.
 - Auth code is security-sensitive and involves secrets, so changes to it are merged by the owner (`CLAUDE.md`, "Pull requests").
-- Two programs write to one database. Better Auth migrates its own tables (`user`, `session`, `account`, `verification`, `jwks`, later `rateLimit` and the two-factor and passkey tables); Alembic migrates the rest. The `include_object` list is one named constant in the migration environment, changed in the same pull request that enables a plugin, so a missing entry fails loudly. The own-schema alternative rests on `search_path`, which is unchecked for Better Auth's runtime and which a transaction-mode pooler does not carry over. Revisit if isolation is wanted. `books` will need an owner column pointing at the user ID.
+- Two programs write to one database. Better Auth migrates its own tables (`user`, `session`, `account`, `verification`, `jwks`, later `rateLimit` and the two-factor and passkey tables); Alembic migrates the rest. Alembic compares only `public`, so it never sees the `auth` schema and needs no table list. `books.owner_id` holds the user ID as text, without a foreign key, because the two programs migrate separately and in any order; deleting an account therefore does not delete its books.
+- Books from before accounts belong to `dev-user`, which nobody can sign in as. One command moves them to a real account (README, "Books from before accounts").
+- Sign-in attempts are counted in Postgres, so copies of the web app share the limit. No visitor-address header is trusted unless `AUTH_CLIENT_IP_HEADER` names the one our own proxy sets, because a visitor could forge it to get a fresh limit. Until it is set, all visitors share one limit, so one person guessing passwords can block sign-in for everyone: set it when hosting.
 - Tokens cannot be taken back: a JWT stays valid until it expires. Lifetime is short (the plugin defaults to 15 minutes, docs read 2026-10-31) and sign-out and ban rely on the session behind the web app; a deny-list is the next step if that is not enough.
 - A new API dependency to verify tokens means a lockfile change, its own task.
 - Data isolation is a separate decision: verifying the caller does not stop one user reading another's books. Checks in the application, enforced in one place, come first; Postgres row-level security needs its own ADR before the hosted demo.
-- Next steps as load grows, in order: the web app connects through the pooler while migrations use the direct URL; rate-limit counters move to shared storage (`storage: "database"`); a transactional email provider; a cleanup job for expired sessions; token verification needs no change, but the API must refetch the JWKS on an unknown key ID. Beyond that, a hosted vendor (A). The analysis is in the study note.
+- Next steps as load grows, in order: the web app connects through the pooler while migrations use the direct URL; a transactional email provider ([#443](https://github.com/phuchaitt3/book-rag-app/issues/443)); a cleanup job for expired sessions; token verification needs no change (the API already refetches the JWKS on an unknown key ID). Beyond that, a hosted vendor (A). The analysis is in the study note.
 
 ## Change log
 
 - 2026-10-31: rewritten to the full template; the Auth.js, rate-limit and Alembic claims were checked against the docs and linked, and a wrong reason against option B (the `proxy.ts` rename) was removed ([#71](https://github.com/phuchaitt3/book-rag-app/issues/71), [#75](https://github.com/phuchaitt3/book-rag-app/issues/75), [#79](https://github.com/phuchaitt3/book-rag-app/issues/79)). Decision unchanged.
 - 2026-10-31: auth tables stay in the `public` schema with an `include_object` filter, not their own schema ([#86](https://github.com/phuchaitt3/book-rag-app/issues/86)).
 - 2026-11-01: rewritten to the short template; terms, options in depth, the Alembic reasoning and the 1000x analysis moved to the study note, the decision unchanged ([#128](https://github.com/phuchaitt3/book-rag-app/issues/128)).
+- 2026-12-22: built, status Accepted ([#410](https://github.com/phuchaitt3/book-rag-app/issues/410)). Changed while building: (1) the auth tables get their own `auth` schema through Better Auth's `database.schemaName`, not `public` with an `include_object` list; the docs now say the setting covers runtime queries and migrations, which was the open doubt in [#86](https://github.com/phuchaitt3/book-rag-app/issues/86), and a test confirms it; (2) the token carries only the user ID, where the library's default is the whole user record; (3) the API also checks issuer, audience and expiry; (4) sign-in limits are counted in Postgres from the start, and no visitor-address header is trusted by default; (5) `dev-user` books need a one-time move. Password reset, email verification ([#443](https://github.com/phuchaitt3/book-rag-app/issues/443)) and Google sign-in ([#444](https://github.com/phuchaitt3/book-rag-app/issues/444)) are not built.

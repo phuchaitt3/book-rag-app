@@ -86,7 +86,8 @@ An answer is built from hybrid retrieval (vector search plus Postgres full-text 
 | LLM-as-judge for answer quality (local model, rubric, repeat consistency) | built; **unvalidated** until the 40-row human labelling sheet is filled in and compared ([note](docs/benchmarks/judge.md)) |
 | Web: upload with progress, streaming chat with citation chips | done; checked once by hand against the running Compose stack on 2026-12-09 (commit `7c031e3`, a laptop, bge-m3 and the default `qwen2.5:0.5b-instruct`, #370): a 10-page text PDF cut from a book (the cut file has no bookmarks) uploaded, the progress bar ran through ingestion, one question streamed a full answer, and six citation chips appeared, the first pointing to the page that holds the fact asked. One manual local run on a short PDF, not an automated test (#231); answer quality, speed and section names are not checked |
 | Evaluation set and CI eval job | CI job done (`.github/workflows/eval.yml`); **eval in CI:** deterministic harness with fake providers, no model, no paid API; plumbing/regression scores, not model quality; baseline (n=6 answerable, 7 questions): citation hit 100.0%, cited-answer hit 50.0%, citation validity 85.7% (n=7), token F1 0.8333 (n=6); the job fails when a score drops below `evals/baseline.json` ([note](docs/benchmarks/answer-eval.md)) |
-| Authentication, per-user libraries, hosted demo | planned |
+| Sign-in with email and password, per-user libraries | built (Better Auth, [ADR 0006](docs/adr/0006-better-auth.md)); automated tests cover the tokens and that one user cannot reach another's books, the check with two users in the running app is open ([#410](https://github.com/phuchaitt3/book-rag-app/issues/410)); no password reset or email verification yet ([#443](https://github.com/phuchaitt3/book-rag-app/issues/443)) |
+| Hosted demo | planned |
 
 The milestone plan and open work are tracked in this repository's pull requests and issues.
 
@@ -172,8 +173,13 @@ Settings are read from environment variables. Copy [.env.example](.env.example) 
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `ENVIRONMENT` | `development` | Runtime environment name. It also decides identity (#230): in `development` and `test` the API reads the caller's id from the `X-Dev-User` request header (a request without it is 401); in any other value the header is ignored and every data route answers 401, because no login is wired in yet (ADR 0006). Each book has one owner and a caller sees only their own books: another user's book is 404, not 403 |
-| `MCP_OWNER_ID` | `dev-user` | Whose books the MCP server reads (it has no login; every query is filtered by this id) |
+| `ENVIRONMENT` | `development` | Runtime environment name. In `development` and `test` the API also accepts a request without a token that names its user in the `X-Dev-User` header (scripts use it); in any other value that header is ignored and a request without a valid token is 401. Each book has one owner and a caller sees only their own books: another user's book is 404, not 403 |
+| `AUTH_ISSUER` | unset (no token is accepted) | API only: the web app's public address, the same value as `BETTER_AUTH_URL`. The API accepts only tokens issued by it |
+| `AUTH_JWKS_URL` | `<AUTH_ISSUER>/api/auth/jwks` | API only: where it reads the public keys that check a token, when it reaches the web app at another address (as in Compose) |
+| `BETTER_AUTH_URL` | none, required by the web app | Web app only: the address the browser uses |
+| `BETTER_AUTH_SECRET` | none, required by the web app (Compose sets a local-only value) | Web app only: at least 32 random characters, for example from `openssl rand -base64 32` |
+| `AUTH_CLIENT_IP_HEADER` | unset | Web app only: the header your own proxy sets with the visitor's address. Unset, no such header is trusted and all visitors share one sign-in limit |
+| `MCP_OWNER_ID` | `dev-user` | Whose books the MCP server reads: a user id (it has no login; every query is filtered by this id) |
 | `LOG_FORMAT` | `text` | Log format of the API and the worker: `text` (plain, for local work) or `json` (one JSON object per line with `timestamp`, `level`, `logger`, `message` and, where known, `request_id`, `book_id`, `job_id`). Every API response carries `X-Request-ID` (the caller's, or a generated one); errors the API raises are `application/problem+json` (RFC 9457) with the same `request_id`. With tracing on, JSON log lines also carry `trace_id` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset (tracing off) | OTLP/HTTP collector for traces, for example `http://127.0.0.1:4318` (Jaeger from `compose.observability.yaml`). Unset: no tracer provider or exporter is created. API and worker; see [docs/operations/tracing.md](docs/operations/tracing.md) |
 | `DATABASE_URL` | local Compose Postgres (`postgresql+asyncpg://...`) | Async SQLAlchemy connection URL |
@@ -181,9 +187,19 @@ Settings are read from environment variables. Copy [.env.example](.env.example) 
 | `SHUTDOWN_TIMEOUT` | `20` | Worker only: seconds the running ingestion job may take to finish after SIGTERM before it is returned to the queue |
 | `CORS_ORIGINS` | `["http://localhost:3000"]` | Origins allowed to call the API (JSON list) |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | API address the web app calls (set in `apps/web/.env.local`) |
-| `NEXT_PUBLIC_DEV_USER` | `dev-user` | User id the web app sends as `X-Dev-User` (honoured only when the API runs in `development` or `test`; `dev-user` owns the books uploaded before owners existed) |
 
 Never commit `.env` files or keys.
+
+### Books from before accounts
+
+Books uploaded before accounts existed belong to `dev-user`, so a signed-in user does not see them. Create an account in the web app, then move them once:
+
+```bash
+docker compose exec db psql -U bookrag -c 'SELECT id, email FROM auth."user"'
+docker compose run --rm api python -m book_rag_api.move_books --to <id>
+```
+
+If you use the MCP server, set `MCP_OWNER_ID` to the same id.
 
 ## Contributing and documentation
 
