@@ -125,6 +125,7 @@ async def traced_client(
     exporter = InMemorySpanExporter()
     app = create_app(
         Settings(
+            environment="test",
             database_url=database_url,
             reranker_provider="fake",
             # This test is about the spans of an answered request, so abstaining is off.

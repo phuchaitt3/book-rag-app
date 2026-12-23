@@ -8,6 +8,18 @@ const MIN_PASSWORD = 12; // the server enforces it (lib/auth.ts)
 const inputClass =
   "rounded border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700";
 
+function messageFor(error: { status: number; code?: string; message?: string }): string {
+  if (error.code === "EMAIL_PASSWORD_SIGN_UP_DISABLED") {
+    return "This site does not take new accounts right now.";
+  }
+  // Two limits answer 429: the short one per visitor, and the one per account
+  // (TOO_MANY_FAILED_SIGN_INS, lib/account-limit.ts), whose message names the longer wait.
+  if (error.status === 429 && error.code !== "TOO_MANY_FAILED_SIGN_INS") {
+    return "Too many tries. Wait a few seconds and try again.";
+  }
+  return error.message ?? "Sign-in failed.";
+}
+
 export function SignInForm() {
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -25,11 +37,7 @@ export function SignInForm() {
         ? await authClient.signUp.email({ email, password, name: email.split("@")[0] })
         : await authClient.signIn.email({ email, password });
       if (result.error) {
-        setError(
-          result.error.status === 429
-            ? "Too many tries. Wait a few seconds and try again."
-            : (result.error.message ?? "Sign-in failed."),
-        );
+        setError(messageFor(result.error));
       }
     } catch {
       setError("Sign-in is not reachable right now.");

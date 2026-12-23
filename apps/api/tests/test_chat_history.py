@@ -84,7 +84,7 @@ def test_system_prompt_marks_history_untrusted_and_uncitable() -> None:
 def make_app(**settings: int) -> FastAPI:
     app = FastAPI()
     app.include_router(router)
-    app.state.settings = Settings(**settings)  # type: ignore[arg-type]
+    app.state.settings = Settings(environment="test", **settings)  # type: ignore[arg-type]
     # Over-cap requests are refused before the limiter, the database or the model are touched.
     app.state.chat_limiter = SimpleNamespace(check=lambda _host: None)
     app.state.engine = app.state.retriever = app.state.llm = None

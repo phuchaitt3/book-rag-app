@@ -72,7 +72,12 @@ def storage() -> FakeStorage:
 
 @pytest.fixture
 async def client(database_url: str, storage: FakeStorage) -> AsyncIterator[AsyncClient]:
-    settings = Settings(database_url=database_url, max_upload_bytes=100_000, max_upload_pages=3)
+    settings = Settings(
+        environment="test",
+        database_url=database_url,
+        max_upload_bytes=100_000,
+        max_upload_pages=3,
+    )
     queue = procrastinate.App(connector=testing.InMemoryConnector())
     app = create_app(settings, storage=storage, queue=queue)
     async with app.router.lifespan_context(app):

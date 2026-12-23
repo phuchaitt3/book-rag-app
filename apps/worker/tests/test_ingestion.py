@@ -52,7 +52,7 @@ async def test_job_runs_and_progress_is_readable_through_the_api(
     book_id = await add_book(worker.engine, "book.pdf")
     job_id = await enqueue_ingestion(worker.engine, worker.app, book_id)
 
-    app = create_app(Settings(database_url=database_url))
+    app = create_app(Settings(environment="test", database_url=database_url))
     transport = ASGITransport(app=app)
     async with (
         app.router.lifespan_context(app),

@@ -173,12 +173,13 @@ Settings are read from environment variables. Copy [.env.example](.env.example) 
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `ENVIRONMENT` | `development` | Runtime environment name. In `development` and `test` the API also accepts a request without a token that names its user in the `X-Dev-User` header (scripts use it); in any other value that header is ignored and a request without a valid token is 401. Each book has one owner and a caller sees only their own books: another user's book is 404, not 403 |
+| `ENVIRONMENT` | `production` (Compose sets `development`) | Runtime environment name. In `development` and `test` the API also accepts a request without a token that names its user in the `X-Dev-User` header (scripts use it); in any other value that header is ignored and a request without a valid token is 401. Each book has one owner and a caller sees only their own books: another user's book is 404, not 403 |
 | `AUTH_ISSUER` | unset (no token is accepted) | API only: the web app's public address, the same value as `BETTER_AUTH_URL`. The API accepts only tokens issued by it |
 | `AUTH_JWKS_URL` | `<AUTH_ISSUER>/api/auth/jwks` | API only: where it reads the public keys that check a token, when it reaches the web app at another address (as in Compose) |
-| `BETTER_AUTH_URL` | none, required by the web app | Web app only: the address the browser uses |
-| `BETTER_AUTH_SECRET` | none, required by the web app (Compose sets a local-only value) | Web app only: at least 32 random characters, for example from `openssl rand -base64 32` |
-| `AUTH_CLIENT_IP_HEADER` | unset | Web app only: the header your own proxy sets with the visitor's address. Unset, no such header is trusted and all visitors share one sign-in limit |
+| `BETTER_AUTH_URL` | none, required by the web app | Web app only: the address the browser uses. Any host other than `localhost`, `127.0.0.1` or `[::1]` counts as hosted, and the web app then refuses unsafe sign-in settings; see [Hosting the sign-in](#hosting-the-sign-in) |
+| `BETTER_AUTH_SECRET` | none, required by the web app (Compose sets a local-only value) | Web app only: at least 32 random characters, for example from `openssl rand -base64 32`. Hosted, a shorter value and the Compose value are refused |
+| `AUTH_CLIENT_IP_HEADER` | unset; required when hosted | Web app only: the header your own proxy sets with the visitor's address. Unset, no such header is trusted and all visitors share one sign-in limit |
+| `AUTH_SIGN_UP` | `open` locally, `closed` when hosted | Web app only: whether visitors can create an account. Existing accounts can always sign in |
 | `MCP_OWNER_ID` | `dev-user` | Whose books the MCP server reads: a user id (it has no login; every query is filtered by this id) |
 | `LOG_FORMAT` | `text` | Log format of the API and the worker: `text` (plain, for local work) or `json` (one JSON object per line with `timestamp`, `level`, `logger`, `message` and, where known, `request_id`, `book_id`, `job_id`). Every API response carries `X-Request-ID` (the caller's, or a generated one); errors the API raises are `application/problem+json` (RFC 9457) with the same `request_id`. With tracing on, JSON log lines also carry `trace_id` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset (tracing off) | OTLP/HTTP collector for traces, for example `http://127.0.0.1:4318` (Jaeger from `compose.observability.yaml`). Unset: no tracer provider or exporter is created. API and worker; see [docs/operations/tracing.md](docs/operations/tracing.md) |
@@ -189,6 +190,17 @@ Settings are read from environment variables. Copy [.env.example](.env.example) 
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | API address the web app calls (set in `apps/web/.env.local`) |
 
 Never commit `.env` files or keys.
+
+### Hosting the sign-in
+
+When `BETTER_AUTH_URL` is not a local address, the web app and its `auth:migrate` step stop with an error until these are set:
+
+1. `BETTER_AUTH_SECRET`: your own random value of at least 32 characters.
+2. `AUTH_CLIENT_IP_HEADER`: a header that holds exactly one address and that your proxy always overwrites. If the proxy passes on a value the visitor sent, a password guesser can look like a new visitor on every try.
+
+Leave `ENVIRONMENT` unset for the API, or set it to `production`. New accounts are closed by default: to make the first one, set `AUTH_SIGN_UP=open`, create it, then remove the setting and restart.
+
+Sign-in is limited per visitor (3 tries in 10 seconds) and per account (10 failed tries, then a wait of 10 minutes). A browser that has signed in to the account before is counted apart, so someone guessing the password does not lock its owner out there. `compose.yaml` is for local use only: its passwords are public.
 
 ### Books from before accounts
 

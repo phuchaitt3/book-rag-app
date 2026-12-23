@@ -108,7 +108,7 @@ async def make_client(
     **settings: float,
 ) -> AsyncIterator[AsyncClient]:
     app = create_app(
-        Settings(database_url=database_url, **settings),  # type: ignore[arg-type]
+        Settings(environment="test", database_url=database_url, **settings),  # type: ignore[arg-type]
         storage=object(),  # type: ignore[arg-type]
         queue=procrastinate.App(connector=testing.InMemoryConnector()),
         llm=llm,  # type: ignore[arg-type]
