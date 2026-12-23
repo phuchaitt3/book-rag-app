@@ -1,9 +1,11 @@
 """Four designs for the BM25 keyword leg, compared in #423 (ADR 0012).
 
-All four read the app's schema (`books`, `chunks.tsv_bi`, `chunks.token_count`, `book_terms`) and
+All four read the schema of migration 0008 (`books`, `chunks.tsv_bi`, `chunks.token_count`,
+`book_terms`), the one before #461 moved the app to design 4, and
 keep the book-owner check and the rare-word rule (`RARE_SHARE`) of today's query. The SQL of
-designs 2 to 4 lives here, not in `apps/`; design 1 is the app's own `BM25_SEARCH`, so the baseline
-cannot drift from what ships.
+designs 2 to 4 lives here; design 1 is the app's `BM25_SEARCH` of that time, frozen in
+`old_search.py`. "Today" below and in the results means that search. The app's own design 4 is in
+`book_rag_api/lexical.py` and migration 0009.
 
 | # | name       | extra tables                    | scores equal today's? |
 |---|------------|---------------------------------|-----------------------|
@@ -19,9 +21,8 @@ ranks all selected books together, because its scores are comparable across book
 
 from __future__ import annotations
 
+from old_search import BM25_SEARCH, K1, RARE_SHARE, B
 from sqlalchemy import TextClause, text
-
-from book_rag_api.lexical import BM25_SEARCH, K1, RARE_SHARE, B
 
 __all__ = [
     "BIGRAM_JOIN",

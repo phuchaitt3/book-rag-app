@@ -40,6 +40,7 @@ import designs
 import fts_accent_sql
 import gap
 import numpy as np
+from old_search import SCHEMA
 from quality_corpus import SEARCHED
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_engine
@@ -246,7 +247,7 @@ def main() -> None:
         url = pg.get_connection_url()
         cfg = Config(str(fts_accent_sql.ALEMBIC_INI))
         cfg.set_main_option("sqlalchemy.url", url)
-        command.upgrade(cfg, "head")
+        command.upgrade(cfg, SCHEMA)
         report = asyncio.run(run(url, a.limit, a.before_430))
     out = DATA / (
         "quality-smoke.json" if a.limit else f"quality{'-before-430' * a.before_430}.json"

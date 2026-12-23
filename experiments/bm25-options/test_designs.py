@@ -33,8 +33,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).parent))
 
 import designs  # noqa: E402
+from old_search import REFRESH, SCHEMA  # noqa: E402
 
-from book_rag_api.lexical import _REFRESH  # noqa: E402
 from book_rag_api.models import EMBEDDING_DIM  # noqa: E402
 
 OWNER = "dev-user"
@@ -108,7 +108,7 @@ async def _seed(url: str) -> dict[str, Any]:
 
 async def refresh_book_stats_raw(conn: Any, book_id: UUID) -> None:
     """`refresh_book_stats` takes a session; these are its statements, run on a connection."""
-    for statement in _REFRESH:
+    for statement in REFRESH:
         await conn.execute(text(statement), {"book_id": book_id})
 
 
@@ -134,7 +134,7 @@ def db() -> Iterator[dict[str, Any]]:
         url = container.get_connection_url()
         config = Config(str(ROOT / "apps" / "api" / "alembic.ini"))
         config.set_main_option("sqlalchemy.url", url)
-        command.upgrade(config, "head")
+        command.upgrade(config, SCHEMA)
         ids = asyncio.run(_seed(url))
         yield {"url": url, **ids}
     finally:
