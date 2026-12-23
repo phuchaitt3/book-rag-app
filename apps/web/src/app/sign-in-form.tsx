@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
 
@@ -20,8 +20,29 @@ function messageFor(error: { status: number; code?: string; message?: string }):
   return error.message ?? "Sign-in failed.";
 }
 
+function EyeIcon({ crossed }: { crossed: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="size-5"
+    >
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+      {crossed && <path d="M4 4l16 16" />}
+    </svg>
+  );
+}
+
 export function SignInForm() {
+  const passwordId = useId();
   const [creating, setCreating] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,18 +74,40 @@ export function SignInForm() {
         Email
         <input name="email" type="email" autoComplete="email" required className={inputClass} />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
-        Password
-        <input
-          name="password"
-          type="password"
-          autoComplete={creating ? "new-password" : "current-password"}
-          minLength={creating ? MIN_PASSWORD : undefined}
-          required
-          className={inputClass}
-        />
-        {creating && <span className="text-zinc-500">At least {MIN_PASSWORD} characters.</span>}
-      </label>
+      {/* Not one <label> around everything: the button's name would join the field's. */}
+      <div className="flex flex-col gap-1 text-sm">
+        <label htmlFor={passwordId}>Password</label>
+        <div className="relative">
+          {/* As plain text the browser would spell-check it, which can send it to a server.
+              Edge draws its own eye (::-ms-reveal), so that one is hidden. */}
+          <input
+            id={passwordId}
+            name="password"
+            type={showPassword ? "text" : "password"}
+            autoComplete={creating ? "new-password" : "current-password"}
+            autoCapitalize="none"
+            spellCheck={false}
+            minLength={creating ? MIN_PASSWORD : undefined}
+            aria-describedby={creating ? `${passwordId}-hint` : undefined}
+            required
+            className={`${inputClass} w-full pr-11 [&::-ms-reveal]:hidden`}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword(!showPassword)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            title={showPassword ? "Hide password" : "Show password"}
+            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded text-zinc-500 hover:text-foreground"
+          >
+            <EyeIcon crossed={showPassword} />
+          </button>
+        </div>
+        {creating && (
+          <span id={`${passwordId}-hint`} className="text-zinc-500">
+            At least {MIN_PASSWORD} characters.
+          </span>
+        )}
+      </div>
       {error && (
         <p role="alert" className="text-sm text-red-600">
           {error}
@@ -81,6 +124,7 @@ export function SignInForm() {
         type="button"
         onClick={() => {
           setCreating(!creating);
+          setShowPassword(false);
           setError(null);
         }}
         className="self-start text-sm underline"
