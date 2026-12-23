@@ -31,6 +31,7 @@ from bench_lib import (
     MID_BOOKS,
     Book,
     K,
+    cpu_info,
     kth_scores,
     layout,
     recall_from_kth,
@@ -825,7 +826,7 @@ def main() -> None:
     }
     st.results["python"] = sys.version
     m = meminfo()
-    st.results["machine"] = {"cores": os.cpu_count(), "mem_total": m["MemTotal"]}
+    st.results["machine"] = {"cores": os.cpu_count(), **cpu_info(), "mem_total": m["MemTotal"]}
     Path(args.out).mkdir(parents=True, exist_ok=True)
     try:
         if not args.no_setup:

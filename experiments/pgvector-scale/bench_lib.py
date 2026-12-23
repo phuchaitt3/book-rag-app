@@ -8,6 +8,7 @@ functions that need it (it is not a dependency of the repository, only of the Ka
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -20,6 +21,28 @@ MID_FACTOR = 2.5  # the ten mid books
 MID_BOOKS = 10
 HELD_MID = 20  # held-back rows per mid book
 HELD_BIG = 200  # held-back rows of the big book (case D draws its queries from them)
+
+
+def cpu_info(text: str | None = None) -> dict[str, str | int | None]:
+    """Processor model and physical core count, from /proc/cpuinfo (or `text` in the tests).
+
+    Kaggle's 4 CPUs are 2 physical cores, and the processor model differs between runs, so times
+    from two runs compare only when both fields match. A field that cannot be read is None.
+    """
+    if text is None:
+        path = Path("/proc/cpuinfo")
+        text = path.read_text() if path.exists() else ""
+    cpus = []
+    for block in text.strip().split("\n\n"):
+        pairs = (line.split(":", 1) for line in block.splitlines() if ":" in line)
+        cpus.append({k.strip(): v.strip() for k, v in pairs})
+    models = sorted({c["model name"] for c in cpus if c.get("model name")})
+    cores = {(c.get("physical id"), c.get("core id")) for c in cpus}
+    known = all(p is not None and i is not None for p, i in cores)
+    return {
+        "cpu_model": ", ".join(models) or None,
+        "physical_cores": len(cores) if known else None,
+    }
 
 
 @dataclass(frozen=True)

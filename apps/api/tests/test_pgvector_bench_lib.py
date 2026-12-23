@@ -60,6 +60,35 @@ def test_percentile_and_summarize() -> None:
     assert out["p95_ms"] == 96.0
 
 
+def _cpuinfo(threads: list[tuple[int, int]], model: str = "Intel(R) Xeon(R) CPU @ 2.20GHz") -> str:
+    return "\n".join(
+        f"processor\t: {i}\nmodel name\t: {model}\n"
+        f"physical id\t: {p}\ncore id\t\t: {c}\npower management:\n"
+        for i, (p, c) in enumerate(threads)
+    )
+
+
+def test_cpu_info_counts_physical_cores_not_threads() -> None:
+    assert lib.cpu_info(_cpuinfo([(0, 0), (0, 1), (0, 0), (0, 1)])) == {
+        "cpu_model": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+        "physical_cores": 2,
+    }
+
+
+def test_cpu_info_counts_the_same_core_id_on_two_sockets_twice() -> None:
+    assert lib.cpu_info(_cpuinfo([(0, 0), (1, 0)]))["physical_cores"] == 2
+
+
+def test_cpu_info_is_none_where_a_field_is_missing() -> None:
+    assert lib.cpu_info("") == {"cpu_model": None, "physical_cores": None}
+    assert lib.cpu_info("processor : 0\nmodel name : X\n\nprocessor : 1\nmodel name : X\n") == {
+        "cpu_model": "X",
+        "physical_cores": None,
+    }
+    one_without_core_id = _cpuinfo([(0, 0)]) + "\nprocessor : 1\nphysical id : 0\n"
+    assert lib.cpu_info(one_without_core_id)["physical_cores"] is None
+
+
 def test_every_migration_is_in_the_kernel_bundle() -> None:
     files = tomllib.loads(
         (ROOT / "scripts" / "kaggle_kernels" / "pgvector_scale.toml").read_text(encoding="utf-8")

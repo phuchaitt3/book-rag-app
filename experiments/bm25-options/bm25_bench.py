@@ -37,7 +37,7 @@ from typing import Any
 
 import bm25_lib as lib
 import designs
-from bm25_lib import Book, K, layout, rows_needed, summarize
+from bm25_lib import Book, K, cpu_info, layout, rows_needed, summarize
 
 MID_BOOKS = 10  # as in the pgvector kernel's layout
 # Smaller than the pgvector kernel's 100x and 2.5x, so that with 375-chunk normal books the smaller
@@ -819,7 +819,11 @@ def main() -> None:
     st = State(args, time.time(), {"args": vars(args), "timings": {}, "steps": {}})
     st.results["versions"] = {k: version(k) for k in ("sqlalchemy", "asyncpg", "alembic")}
     st.results["python"] = sys.version
-    st.results["machine"] = {"cores": os.cpu_count(), "mem_total": meminfo().get("MemTotal")}
+    st.results["machine"] = {
+        "cores": os.cpu_count(),
+        **cpu_info(),
+        "mem_total": meminfo().get("MemTotal"),
+    }
     Path(args.out).mkdir(parents=True, exist_ok=True)
     try:
         if not args.no_setup:

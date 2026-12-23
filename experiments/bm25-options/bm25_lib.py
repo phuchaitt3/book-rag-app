@@ -27,7 +27,7 @@ _SIBLING = Path(__file__).resolve().parent.parent / "pgvector-scale"
 if _SIBLING.is_dir() and str(_SIBLING) not in sys.path:
     sys.path.append(str(_SIBLING))
 
-from bench_lib import Book, layout, rows_needed, summarize  # noqa: E402, F401  (re-exported)
+from bench_lib import Book, cpu_info, layout, rows_needed, summarize  # noqa: E402, F401  (re-exported)
 
 K = 30  # the app's candidate count per search leg
 TIE_REL = 1e-6  # scores this close (relative) are equal: float sums in another order
