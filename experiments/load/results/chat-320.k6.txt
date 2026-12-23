@@ -1,0 +1,53 @@
+  █ THRESHOLDS
+
+    chat_start{phase:hold}
+    ✗ 'p(95)<=1000' p(95)=5.84s
+
+    chat_total{phase:hold}
+    ✗ 'p(95)<=6000' p(95)=8.94s
+
+    checks{kind:chat,phase:hold}
+    ✓ 'rate>=0.99' rate=100.00%
+
+    checks{kind:read,phase:hold}
+    ✓ 'rate>=0.99' rate=100.00%
+
+    read_dur{phase:hold}
+    ✗ 'p(95)<=300' p(95)=3.11s
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 11612   128.959597/s
+    checks_succeeded...: 100.00% 11612 out of 11612
+    checks_failed......: 0.00%   0 out of 11612
+
+    ✓ list ok
+    ✓ get ok
+    ✓ chat ok
+
+    CUSTOM
+    chat_start.....................: avg=2.37s    min=67.51ms  med=2.04s    p(90)=4.67s  p(95)=5.64s  p(99)=8.18s  max=13.97s count=1550
+      { phase:hold }...............: avg=2.73s    min=654.05ms med=2.36s    p(90)=4.84s  p(95)=5.84s  p(99)=8.14s  max=10.77s count=1183
+    chat_total.....................: avg=5.64s    min=2.7s     med=5.29s    p(90)=7.97s  p(95)=8.85s  p(99)=11.51s max=17.26s count=1550
+      { phase:hold }...............: avg=6.03s    min=3.88s    med=5.69s    p(90)=8.11s  p(95)=8.94s  p(99)=11.48s max=14.48s count=1183
+    read_dur.......................: avg=740.65ms min=3.99ms   med=134.14ms p(90)=2.08s  p(95)=2.98s  p(99)=5.03s  max=13.19s count=10062
+      { phase:hold }...............: avg=818.14ms min=33.81ms  med=140.43ms p(90)=2.28s  p(95)=3.11s  p(99)=5.09s  max=13.19s count=8262
+
+    HTTP
+    http_req_duration..............: avg=1.39s    min=3.99ms   med=155.18ms p(90)=4.66s  p(95)=6.1s   p(99)=8.39s  max=17.26s count=11612
+      { expected_response:true }...: avg=1.39s    min=3.99ms   med=155.18ms p(90)=4.66s  p(95)=6.1s   p(99)=8.39s  max=17.26s count=11612
+    http_req_failed................: 0.00%  0 out of 11612
+    http_reqs......................: 11612  128.959597/s
+
+    EXECUTION
+    iteration_duration.............: avg=7.11s    min=3.01s    med=4.74s    p(90)=15.77s p(95)=16.91s p(99)=19.18s max=27.26s count=6581
+    iterations.....................: 6581   73.08673/s
+    vus............................: 9      min=9          max=640
+    vus_max........................: 640    min=640        max=640
+
+    NETWORK
+    data_received..................: 18 MB  194 kB/s
+    data_sent......................: 1.8 MB 20 kB/s
+
+time="2026-12-23T16:01:24Z" level=error msg="thresholds on metrics 'chat_start{phase:hold}, chat_total{phase:hold}, read_dur{phase:hold}' have been crossed"
+k6 exit=99

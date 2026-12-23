@@ -1,0 +1,53 @@
+  █ THRESHOLDS
+
+    checks{kind:upload}
+    ✓ 'rate>=0.99' rate=100.00%
+
+    dropped_iterations
+    ✓ 'count==0' count=0
+
+    ingest_failed
+    ✓ 'count==0' count=0
+
+    ingest_s
+    ✗ 'p(95)<=90' p(95)=166.147
+
+    ingest_timeout
+    ✓ 'count==0' count=0
+
+    upload_dur
+    ✓ 'p(95)<=3000' p(95)=357.49ms
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 481     2.044925/s
+    checks_succeeded...: 100.00% 481 out of 481
+    checks_failed......: 0.00%   0 out of 481
+
+    ✓ upload 201
+
+    CUSTOM
+    ingest_failed..................: 0     0/s
+    ingest_s.......................: avg=88.575936 min=2.037   med=89.741  p(90)=157.113  p(95)=166.147  p(99)=172.814  max=176.211 count=481
+    ingest_timeout.................: 0     0/s
+    upload_dur.....................: avg=95.15ms   min=28.09ms med=36.62ms p(90)=77.05ms  p(95)=357.49ms p(99)=1.48s    max=2.38s   count=481
+
+    HTTP
+    http_req_duration..............: avg=50.86ms   min=4.26ms  med=7.47ms  p(90)=109.05ms p(95)=197.6ms  p(99)=931.25ms max=2.38s   count=21235
+      { expected_response:true }...: avg=50.86ms   min=4.26ms  med=7.47ms  p(90)=109.05ms p(95)=197.6ms  p(99)=931.25ms max=2.38s   count=21235
+    http_req_failed................: 0.00% 0 out of 21235
+    http_reqs......................: 21235 90.278543/s
+
+    EXECUTION
+    dropped_iterations.............: 0     0/s
+    iteration_duration.............: avg=1m28s     min=2.03s   med=1m29s   p(90)=2m37s    p(95)=2m46s    p(99)=2m52s    max=2m56s   count=481
+    iterations.....................: 481   2.044925/s
+    vus............................: 1     min=1          max=363
+    vus_max........................: 500   min=500        max=500
+
+    NETWORK
+    data_received..................: 10 MB 43 kB/s
+    data_sent......................: 13 MB 55 kB/s
+
+time="2026-12-23T16:25:46Z" level=error msg="thresholds on metrics 'ingest_s' have been crossed"
+k6 exit=99

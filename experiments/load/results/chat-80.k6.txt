@@ -1,0 +1,52 @@
+  █ THRESHOLDS
+
+    chat_start{phase:hold}
+    ✓ 'p(95)<=1000' p(95)=88.59ms
+
+    chat_total{phase:hold}
+    ✓ 'p(95)<=6000' p(95)=2.73s
+
+    checks{kind:chat,phase:hold}
+    ✓ 'rate>=0.99' rate=100.00%
+
+    checks{kind:read,phase:hold}
+    ✓ 'rate>=0.99' rate=100.00%
+
+    read_dur{phase:hold}
+    ✓ 'p(95)<=300' p(95)=20.37ms
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 4111    46.918153/s
+    checks_succeeded...: 100.00% 4111 out of 4111
+    checks_failed......: 0.00%   0 out of 4111
+
+    ✓ list ok
+    ✓ get ok
+    ✓ chat ok
+
+    CUSTOM
+    chat_start.....................: avg=75.39ms  min=66.64ms med=72.72ms p(90)=84.62ms p(95)=88.61ms p(99)=124.27ms max=157.14ms count=461
+      { phase:hold }...............: avg=75.13ms  min=66.64ms med=72.19ms p(90)=84.57ms p(95)=88.59ms p(99)=126.87ms max=157.14ms count=370
+    chat_total.....................: avg=2.69s    min=2.66s   med=2.68s   p(90)=2.72s   p(95)=2.74s   p(99)=2.75s    max=2.78s    count=461
+      { phase:hold }...............: avg=2.69s    min=2.66s   med=2.68s   p(90)=2.72s   p(95)=2.73s   p(99)=2.75s    max=2.78s    count=370
+    read_dur.......................: avg=8.59ms   min=3.82ms  med=6.31ms  p(90)=15.58ms p(95)=20.24ms p(99)=32.99ms  max=95.57ms  count=3650
+      { phase:hold }...............: avg=8.63ms   min=3.82ms  med=6.32ms  p(90)=15.58ms p(95)=20.37ms p(99)=33.24ms  max=95.57ms  count=3180
+
+    HTTP
+    http_req_duration..............: avg=309.69ms min=3.82ms  med=6.79ms  p(90)=2.67s   p(95)=2.69s   p(99)=2.72s    max=2.78s    count=4111
+      { expected_response:true }...: avg=309.69ms min=3.82ms  med=6.79ms  p(90)=2.67s   p(95)=2.69s   p(99)=2.72s    max=2.78s    count=4111
+    http_req_failed................: 0.00%  0 out of 4111
+    http_reqs......................: 4111   46.918153/s
+
+    EXECUTION
+    iteration_duration.............: avg=4.96s    min=3s      med=3.01s   p(90)=12.69s  p(95)=12.7s   p(99)=12.74s   max=12.78s   count=2286
+    iterations.....................: 2286   26.089734/s
+    vus............................: 4      min=4         max=160
+    vus_max........................: 160    min=160       max=160
+
+    NETWORK
+    data_received..................: 5.9 MB 67 kB/s
+    data_sent......................: 634 kB 7.2 kB/s
+
+k6 exit=0
