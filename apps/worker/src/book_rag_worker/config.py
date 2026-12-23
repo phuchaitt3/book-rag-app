@@ -15,7 +15,7 @@ class WorkerSettings(BaseSettings):
         env_file=(".env", ".env.local"), env_file_encoding="utf-8", extra="ignore"
     )
 
-    database_url: str = "postgresql+asyncpg://bookrag:bookrag@localhost:5432/bookrag"
+    database_url: str = "postgresql+asyncpg://bookrag:bookrag@127.0.0.1:5432/bookrag"
     # Where uploaded PDFs live (Book.storage_key is a path below it).
     storage_dir: Path = Path("storage")
     # When set, uploads are read from this S3-compatible store instead of `storage_dir`.

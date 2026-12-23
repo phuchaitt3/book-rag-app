@@ -1,3 +1,5 @@
+# Every published port binds to 127.0.0.1: this stack has a public database password, a store with
+# no login and an API that trusts X-Dev-User, so only this machine may reach it (#448).
 services:
   db:
     image: pgvector/pgvector:pg17
@@ -9,7 +11,7 @@ services:
       POSTGRES_PASSWORD: bookrag
       POSTGRES_DB: bookrag
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
       - ./infra/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -25,7 +27,7 @@ services:
     image: chrislusf/seaweedfs:latest
     command: server -s3 -dir=/data
     ports:
-      - "8333:8333"
+      - "127.0.0.1:8333:8333"
     volumes:
       - s3-data:/data
 
@@ -69,7 +71,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      - "8000:8080"
+      - "127.0.0.1:8000:8080"
     depends_on:
       db:
         condition: service_healthy
@@ -126,7 +128,7 @@ services:
       <<: *auth-env
       NEXT_PUBLIC_API_URL: http://localhost:8000
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       api:
         condition: service_started

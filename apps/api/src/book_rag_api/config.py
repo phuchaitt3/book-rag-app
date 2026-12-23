@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     # Only "development" and "test" accept the X-Dev-User header in place of a sign-in (auth.py), so
     # a host that forgets this setting refuses it.
     environment: str = "production"
-    database_url: str = "postgresql+asyncpg://bookrag:bookrag@localhost:5432/bookrag"
+    database_url: str = "postgresql+asyncpg://bookrag:bookrag@127.0.0.1:5432/bookrag"
     # Direct (non-pooler) connection for migrations; falls back to `database_url`.
     database_url_unpooled: str | None = None
     # Whose library the MCP server (a local stdio process, no login) reads: its fixed owner id.
@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     auth_audience: str = "book-rag-api"
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
     # S3-compatible object storage: SeaweedFS locally, Cloudflare R2 in production.
-    s3_endpoint_url: str = "http://localhost:8333"
+    s3_endpoint_url: str = "http://127.0.0.1:8333"
     s3_bucket: str = "books"
     s3_access_key: str = "local"
     s3_secret_key: str = "local"
