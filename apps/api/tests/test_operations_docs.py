@@ -128,9 +128,11 @@ def test_slo_doc_has_a_first_token_slo_and_no_proxy_note() -> None:
     assert "closest server-side view" not in slo
 
 
-def test_observability_compose_binds_ports_to_loopback() -> None:
-    text = (ROOT / "compose.observability.yaml").read_text(encoding="utf-8")
-    ports = re.findall(r'^\s*- "([^"]+:\d+:\d+)"', text, re.MULTILINE)
+@pytest.mark.parametrize("name", ["compose.yaml", "compose.observability.yaml"])
+def test_compose_binds_ports_to_loopback(name: str) -> None:
+    text = (ROOT / name).read_text(encoding="utf-8")
+    # The address is optional in the pattern, so a bare "5432:5432" is found and fails.
+    ports = re.findall(r'^\s*- "((?:[^"\s]+:)?\d+:\d+)"', text, re.MULTILINE)
     assert ports, "no published ports found"
     assert all(p.startswith("127.0.0.1:") for p in ports), ports
 

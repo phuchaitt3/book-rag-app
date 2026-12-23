@@ -127,7 +127,9 @@ pnpm stack:down    # stop and remove everything (data is kept in the db-data vol
 pnpm stack:dev     # same as up, in the foreground with hot reload (docker compose watch)
 ```
 
-A one-shot `migrate` service creates the database tables before the API and worker start; run `docker compose run --rm migrate` to apply new migrations to an existing volume.
+A one-shot `migrate` service creates the database tables before the API and worker start; run `docker compose run --rm migrate` to apply new migrations to an existing volume. A second one, `auth-migrate`, creates and updates the sign-in tables. `pnpm stack:up` runs both by itself. If you start only the web app against an existing database, run `docker compose run --rm auth-migrate` first; without its tables, sign-in fails.
+
+The ports answer on this machine only (`127.0.0.1`), not on your network: the stack has a public database password, a file store with no login, and an API that accepts a user name without a sign-in.
 
 For a large HNSW index build (100k+ chunks), raise `maintenance_work_mem` in the session that runs `CREATE INDEX` (for example `SET maintenance_work_mem = '2GB'`); the db service has `shm_size: 3g` in `compose.yaml` so the parallel workers get enough shared memory (Docker's default `/dev/shm` is 64 MB).
 

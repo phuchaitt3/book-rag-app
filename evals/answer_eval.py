@@ -26,7 +26,7 @@ and a live run points it at the running API. Live run:
   BOOK_ID=<uuid> LABEL=ollama uv run python evals/answer_eval.py
 
 Environment: API_URL (http://localhost:8000), DATABASE_URL
-(postgresql://bookrag:bookrag@localhost:5432/bookrag), QUESTIONS (the committed set), KINDS
+(postgresql://bookrag:bookrag@127.0.0.1:5432/bookrag), QUESTIONS (the committed set), KINDS
 (blind,unanswerable), TOP_K (6), LIMIT (0 = all), LABEL (run), OUT_DIR (evals/results).
 """
 
@@ -347,7 +347,7 @@ async def main() -> None:
         int(env.get("LIMIT", "0")),
     )
     out_dir = Path(env.get("OUT_DIR", HERE / "results"))
-    database_url = env.get("DATABASE_URL", "postgresql://bookrag:bookrag@localhost:5432/bookrag")
+    database_url = env.get("DATABASE_URL", "postgresql://bookrag:bookrag@127.0.0.1:5432/bookrag")
     texts = await chunk_texts(database_url, book_id)
     top_k = int(env.get("TOP_K", "6"))
     base_url = env.get("API_URL", "http://localhost:8000")
