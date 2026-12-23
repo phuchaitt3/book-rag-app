@@ -107,8 +107,8 @@ Correction: the first version of this record said that no managed Postgres host 
 
 - **Size** (estimate): 200,000 chunks need about 3 GB, mostly vectors and their index, so 4 GB of memory; about 10,000 chunks need about 0.2 GB.
 - **Not listed by:** AWS RDS and Aurora, Azure, Aiven, DigitalOcean's managed service, Render, Neon, Supabase.
-- **Proposed route, for the owner to decide:** an own server running the image the tests use, with Tiger Cloud as the managed fallback once it carries 1.6. Reason: it is the only route confirmed to run the measured version, and the same database runs on a laptop, in CI and in production. This is an agent's judgement; a firm limit of no monthly cost would change it, and then Neon's search is worth a test.
-- **Conflict:** the plan in #23 is Neon, and the project rule is free hosting with no card. No free route for design 4 is confirmed.
+- **For now the app runs on the owner's laptop (owner's decision, restated 2026-12-23, to avoid renting a server).** Design 4 already runs there with the image the tests use, so hosting does not block accepting it and nothing is rented.
+- **If the app goes online later:** compare the routes above again, because versions and prices change. The plan in #23 is Neon, which does not offer pg_textsearch, and no free route for design 4 is confirmed.
 
 ## Consequences
 
@@ -126,3 +126,4 @@ Correction: the first version of this record said that no managed Postgres host 
 - 2026-12-22: criterion 5 measured for design 4 with other books in the index: passes. Criterion 2 still fails (#423). Criteria unchanged.
 - 2026-12-22: ten one-book searches in one statement checked locally as the one fix attempt for design 4's ten-book growth; criteria unchanged (#423).
 - 2026-12-23: hosting checked; the statement that no managed host offers pg_textsearch is corrected (#423). Status unchanged: the owner decides.
+- 2026-12-23: the proposal to rent a server is withdrawn; the app runs locally for now (owner, #423). Status unchanged.
