@@ -8,9 +8,11 @@ Goals: this is a portfolio project, and **scalability and operability come befor
 
 Little real traffic is not a reason to rank scale work low or treat it as learning only. The aim is measured evidence of scalability: load tests, the limit found, the first bottleneck fixed. Add or swap a service only after a measurement, or as a planned comparison with pass criteria set first.
 
-Monorepo: `apps/api` (Python, FastAPI), `apps/web` (Next.js), `packages/rag`, `infra/`. Python tooling is uv (`uv sync --frozen`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy`, `uv run pytest`); web tooling is pnpm (`pnpm lint:web`, `pnpm typecheck:web`, `pnpm build:web`). CI (`.github/workflows/ci.yml`) runs exactly these.
+Monorepo: `apps/api` (Python, FastAPI), `apps/web` (Next.js), `packages/rag`, `infra/`. Python tooling is uv (`uv sync --frozen`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy`, `uv run pytest`); web tooling is pnpm (`pnpm lint:web`, `pnpm typecheck:web`, `pnpm test:web` with a throwaway Postgres in `AUTH_TEST_DATABASE_URL`, `pnpm build:web`). CI (`.github/workflows/ci.yml`) runs exactly these.
 
 This repository is **public**: everything committed or pushed is published.
+
+Abstain cut-off (user's decision, 2026-12-20, #428): the default reranker cut-off is 0.6929 (80.9% of 68 unanswerable test questions refused, 4.8% of 104 answerable ones wrongly refused; intervals in the doc); `docs/benchmarks/abstain.md`, "Current default", is the newest and best-supported abstain result, so read it before older sections that quote 0.2557, and quote its numbers.
 
 Answer model (user's decision, 2026-11-28): the app's default is `qwen2.5:0.5b-instruct`; `LLM_MODEL` overrides it. Report a number, or call a task done, only after a run on the model that ships (until a hosted vendor is chosen, that default). The answer quality of 0.5B is not measured yet (#287, parked). (inference: findings/model-size-during-development)
 

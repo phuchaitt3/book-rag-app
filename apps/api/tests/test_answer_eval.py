@@ -203,6 +203,17 @@ def test_abstain_rates_split_by_answerability(ae: ModuleType) -> None:
     assert summary["abstain_rate_unanswerable_pct"] == 50.0
     assert summary["false_abstain_rate_answerable_pct"] == 25.0
     assert summary["format_errors"] == 0
-    # The false abstention counts as a miss, not as a missing score.
-    assert summary["scored_for_hit"] == 4 and summary["citation_hit_pct"] == 75.0
+    # A refusal is not a retrieval miss (#436): the hit rate is not reported when one happened.
+    assert summary["refused_with_evidence"] == 1 and summary["citation_hit_pct"] is None
+    # The user got no cited answer, so end to end it is still a miss.
+    assert summary["scored_for_hit"] == 4 and summary["cited_answer_hit_pct"] == 75.0
     assert "Abstain rate" in ae.markdown(summary)
+    ranked = ae.summarise(results[3:])
+    assert ranked["refused_with_evidence"] == 0 and ranked["citation_hit_pct"] == 100.0
+
+
+def test_retrieval_check_refuses_to_score_a_refusal(ae: ModuleType) -> None:
+    check = ae._load_retrieval_check()
+    assert check.require_citations(["a"], "q1") == ["a"]
+    with pytest.raises(SystemExit, match="q1"):
+        check.require_citations([], "q1")

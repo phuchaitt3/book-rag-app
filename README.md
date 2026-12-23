@@ -1,6 +1,6 @@
 # Book RAG
 
-Ask questions about Vietnamese books and get answers with citations to the section and page.
+Ask questions about PDFs and get answers with citations to the section and page. Tested first on Vietnamese books.
 
 > Work in progress. This is the rebuild of a [university project](https://github.com/phuchaitt3/book-rag) (v1).
 
@@ -81,12 +81,13 @@ An answer is built from hybrid retrieval (vector search plus Postgres full-text 
 | Provider interfaces (LLM, embedder, reranker) with fake, Ollama and TEI providers | done |
 | Database schema and migrations | done |
 | Upload, PDF parsing and chunking, ingestion worker | done; one real run with bge-m3 on a 338-page Vietnamese PDF ([results](docs/benchmarks/e2e-real-model.md)) |
-| Hybrid retrieval and streamed, cited answers (API) | done; the reranker runs locally (TEI in Compose), not yet in a hosted setup; on that PDF it lifts Hit@1 from 47.6% to 80.8% ([results](docs/benchmarks/e2e-real-model.md)) |
-| Abstain on questions the book does not answer (fixed reply, no model call, `abstained` flag, metric) | done; with the reranker, a 0.2557 score threshold abstains on 100% of 19 blind unanswerable questions at a 5.3% false-abstain rate ([results](docs/benchmarks/abstain.md)) |
+| Hybrid retrieval and streamed, cited answers (API) | done; the reranker runs locally (TEI in Compose), not yet in a hosted setup; on that PDF, over 208 questions, it lifts Hit@1 from 62.5% (95% CI 55.8–68.8) to 84.1% (78.8–88.9) ([results](docs/benchmarks/e2e-real-model.md#re-measurement-after-the-bm25-parameter-fix-436)) |
+| Abstain on questions the book does not answer (fixed reply, no model call, `abstained` flag, metric) | done; with the reranker, the default 0.6929 score threshold (F1-chosen on a dev half, #428) refuses 80.9% of 68 unanswerable questions (95% interval 70.0 to 88.5) and wrongly refuses 4.8% of 104 answerable ones (2.1 to 10.8) on a held-out test half ([results](docs/benchmarks/abstain.md)) |
 | LLM-as-judge for answer quality (local model, rubric, repeat consistency) | built; **unvalidated** until the 40-row human labelling sheet is filled in and compared ([note](docs/benchmarks/judge.md)) |
 | Web: upload with progress, streaming chat with citation chips | done; checked once by hand against the running Compose stack on 2026-12-09 (commit `7c031e3`, a laptop, bge-m3 and the default `qwen2.5:0.5b-instruct`, #370): a 10-page text PDF cut from a book (the cut file has no bookmarks) uploaded, the progress bar ran through ingestion, one question streamed a full answer, and six citation chips appeared, the first pointing to the page that holds the fact asked. One manual local run on a short PDF, not an automated test (#231); answer quality, speed and section names are not checked |
 | Evaluation set and CI eval job | CI job done (`.github/workflows/eval.yml`); **eval in CI:** deterministic harness with fake providers, no model, no paid API; plumbing/regression scores, not model quality; baseline (n=6 answerable, 7 questions): citation hit 100.0%, cited-answer hit 50.0%, citation validity 85.7% (n=7), token F1 0.8333 (n=6); the job fails when a score drops below `evals/baseline.json` ([note](docs/benchmarks/answer-eval.md)) |
-| Authentication, per-user libraries, hosted demo | planned |
+| Sign-in with email and password, per-user libraries | built (Better Auth, [ADR 0006](docs/adr/0006-better-auth.md)); automated tests cover the tokens and that one user cannot reach another's books; checked with two users and real uploads in the running app on 2026-12-23 ([#410](https://github.com/phuchaitt3/book-rag-app/issues/410)); no password reset or email verification yet ([#443](https://github.com/phuchaitt3/book-rag-app/issues/443)) |
+| Hosted demo | planned |
 
 The milestone plan and open work are tracked in this repository's pull requests and issues.
 
@@ -126,13 +127,15 @@ pnpm stack:down    # stop and remove everything (data is kept in the db-data vol
 pnpm stack:dev     # same as up, in the foreground with hot reload (docker compose watch)
 ```
 
-A one-shot `migrate` service creates the database tables before the API and worker start; run `docker compose run --rm migrate` to apply new migrations to an existing volume.
+A one-shot `migrate` service creates the database tables before the API and worker start; run `docker compose run --rm migrate` to apply new migrations to an existing volume. A second one, `auth-migrate`, creates and updates the sign-in tables. `pnpm stack:up` runs both by itself. If you start only the web app against an existing database, run `docker compose run --rm auth-migrate` first; without its tables, sign-in fails.
+
+The ports answer on this machine only (`127.0.0.1`), not on your network: the stack has a public database password, a file store with no login, and an API that accepts a user name without a sign-in.
 
 For a large HNSW index build (100k+ chunks), raise `maintenance_work_mem` in the session that runs `CREATE INDEX` (for example `SET maintenance_work_mem = '2GB'`); the db service has `shm_size: 3g` in `compose.yaml` so the parallel workers get enough shared memory (Docker's default `/dev/shm` is 64 MB).
 
 The home page shows whether the API is reachable. `GET /healthz` is liveness; `GET /readyz` also checks the database.
 
-**Scanned pages.** Image-only pages are read with Tesseract by default. It is in the worker image; a worker run outside Docker needs the `tesseract` binary with the `vie` and `eng` packs, or a PDF with an image-only page fails. Set `PAGE_READER=none` to skip those pages, or `ollama` to read them with a vision model on the host's Ollama; [what each reader measured](docs/benchmarks/page-readers.md#choosing-a-reader).
+**Scanned pages.** Image-only pages are read with Tesseract by default. It is in the worker image; a worker run outside Docker needs the `tesseract` binary with the `vie` pack, or a PDF with an image-only page fails. Set `PAGE_READER=none` to skip those pages, or `ollama` to read them with a vision model on the host's Ollama; [what each reader measured](docs/benchmarks/page-readers.md#choosing-a-reader).
 
 **Tracing.** To see where one slow answer spent its time, start Jaeger (`docker compose -f compose.observability.yaml up -d jaeger`), run the API with `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318`, ask a question, and open http://127.0.0.1:16686. The span tree and an exported example trace are in [docs/operations/tracing.md](docs/operations/tracing.md).
 
@@ -172,8 +175,14 @@ Settings are read from environment variables. Copy [.env.example](.env.example) 
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `ENVIRONMENT` | `development` | Runtime environment name. It also decides identity (#230): in `development` and `test` the API reads the caller's id from the `X-Dev-User` request header (a request without it is 401); in any other value the header is ignored and every data route answers 401, because no login is wired in yet (ADR 0006). Each book has one owner and a caller sees only their own books: another user's book is 404, not 403 |
-| `MCP_OWNER_ID` | `dev-user` | Whose books the MCP server reads (it has no login; every query is filtered by this id) |
+| `ENVIRONMENT` | `production` (Compose sets `development`) | Runtime environment name. In `development` and `test` the API also accepts a request without a token that names its user in the `X-Dev-User` header (scripts use it); in any other value that header is ignored and a request without a valid token is 401. Each book has one owner and a caller sees only their own books: another user's book is 404, not 403 |
+| `AUTH_ISSUER` | unset (no token is accepted) | API only: the web app's public address, the same value as `BETTER_AUTH_URL`. The API accepts only tokens issued by it |
+| `AUTH_JWKS_URL` | `<AUTH_ISSUER>/api/auth/jwks` | API only: where it reads the public keys that check a token, when it reaches the web app at another address (as in Compose) |
+| `BETTER_AUTH_URL` | none, required by the web app | Web app only: the address the browser uses. Any host other than `localhost`, `127.0.0.1` or `[::1]` counts as hosted, and the web app then refuses unsafe sign-in settings; see [Hosting the sign-in](#hosting-the-sign-in) |
+| `BETTER_AUTH_SECRET` | none, required by the web app (Compose sets a local-only value) | Web app only: at least 32 random characters, for example from `openssl rand -base64 32`. Hosted, a shorter value and the Compose value are refused |
+| `AUTH_CLIENT_IP_HEADER` | unset; required when hosted | Web app only: the header your own proxy sets with the visitor's address. Unset, no such header is trusted and all visitors share one sign-in limit |
+| `AUTH_SIGN_UP` | `open` locally, `closed` when hosted | Web app only: whether visitors can create an account. Existing accounts can always sign in |
+| `MCP_OWNER_ID` | `dev-user` | Whose books the MCP server reads: a user id (it has no login; every query is filtered by this id) |
 | `LOG_FORMAT` | `text` | Log format of the API and the worker: `text` (plain, for local work) or `json` (one JSON object per line with `timestamp`, `level`, `logger`, `message` and, where known, `request_id`, `book_id`, `job_id`). Every API response carries `X-Request-ID` (the caller's, or a generated one); errors the API raises are `application/problem+json` (RFC 9457) with the same `request_id`. With tracing on, JSON log lines also carry `trace_id` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset (tracing off) | OTLP/HTTP collector for traces, for example `http://127.0.0.1:4318` (Jaeger from `compose.observability.yaml`). Unset: no tracer provider or exporter is created. API and worker; see [docs/operations/tracing.md](docs/operations/tracing.md) |
 | `DATABASE_URL` | local Compose Postgres (`postgresql+asyncpg://...`) | Async SQLAlchemy connection URL |
@@ -181,9 +190,30 @@ Settings are read from environment variables. Copy [.env.example](.env.example) 
 | `SHUTDOWN_TIMEOUT` | `20` | Worker only: seconds the running ingestion job may take to finish after SIGTERM before it is returned to the queue |
 | `CORS_ORIGINS` | `["http://localhost:3000"]` | Origins allowed to call the API (JSON list) |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | API address the web app calls (set in `apps/web/.env.local`) |
-| `NEXT_PUBLIC_DEV_USER` | `dev-user` | User id the web app sends as `X-Dev-User` (honoured only when the API runs in `development` or `test`; `dev-user` owns the books uploaded before owners existed) |
 
 Never commit `.env` files or keys.
+
+### Hosting the sign-in
+
+When `BETTER_AUTH_URL` is not a local address, the web app and its `auth:migrate` step stop with an error until these are set:
+
+1. `BETTER_AUTH_SECRET`: your own random value of at least 32 characters.
+2. `AUTH_CLIENT_IP_HEADER`: a header that holds exactly one address and that your proxy always overwrites. If the proxy passes on a value the visitor sent, a password guesser can look like a new visitor on every try.
+
+Leave `ENVIRONMENT` unset for the API, or set it to `production`. New accounts are closed by default: to make the first one, set `AUTH_SIGN_UP=open`, create it, then remove the setting and restart.
+
+Sign-in is limited per visitor (3 tries in 10 seconds) and per account (10 failed tries, then a wait of 10 minutes). A browser that has signed in to the account before is counted apart, so someone guessing the password does not lock its owner out there. `compose.yaml` is for local use only: its passwords are public.
+
+### Books from before accounts
+
+Books uploaded before accounts existed belong to `dev-user`, so a signed-in user does not see them. Create an account in the web app, then move them once:
+
+```bash
+docker compose exec db psql -U bookrag -c 'SELECT id, email FROM auth."user"'
+docker compose run --rm api python -m book_rag_api.move_books --to <id>
+```
+
+If you use the MCP server, set `MCP_OWNER_ID` to the same id.
 
 ## Contributing and documentation
 

@@ -34,6 +34,15 @@ jobs:
 
   web:
     runs-on: ubuntu-latest
+    services:
+      db: # for the sign-in tests
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 15
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -51,6 +60,9 @@ jobs:
           }
       - run: pnpm lint:web
       - run: pnpm typecheck:web
+      - run: pnpm test:web
+        env:
+          AUTH_TEST_DATABASE_URL: postgresql://postgres:test@localhost:5432/postgres
       - run: pnpm build:web
 
   pre-commit:

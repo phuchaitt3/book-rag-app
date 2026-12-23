@@ -299,7 +299,7 @@ async def test_a_permanent_embedder_error_fails_once_and_the_api_shows_why(
         job = await job_of(w.engine, job_id)
         assert job.status == "failed" and job.finished_at is not None
 
-        app = create_app(Settings(database_url=database_url))
+        app = create_app(Settings(environment="test", database_url=database_url))
         async with (
             app.router.lifespan_context(app),
             AsyncClient(

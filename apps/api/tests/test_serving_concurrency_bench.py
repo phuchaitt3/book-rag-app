@@ -100,6 +100,8 @@ def test_send_against_stub_server_end_to_end(tmp_path: Path) -> None:
 
 class _Silent(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
+        # Closing with the body unread can reset the connection before the client reads the 500.
+        self.rfile.read(int(self.headers["Content-Length"]))
         self.send_response(500)
         self.end_headers()
 

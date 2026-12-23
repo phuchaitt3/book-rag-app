@@ -1,3 +1,5 @@
+# Every published port binds to 127.0.0.1: this stack has a public database password, a store with
+# no login and an API that trusts X-Dev-User, so only this machine may reach it (#448).
 services:
   db:
     image: pgvector/pgvector:pg17
@@ -9,7 +11,7 @@ services:
       POSTGRES_PASSWORD: bookrag
       POSTGRES_DB: bookrag
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
       - ./infra/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -25,7 +27,7 @@ services:
     image: chrislusf/seaweedfs:latest
     command: server -s3 -dir=/data
     ports:
-      - "8333:8333"
+      - "127.0.0.1:8333:8333"
     volumes:
       - s3-data:/data
 
@@ -47,6 +49,8 @@ services:
       context: .
       dockerfile: apps/api/Dockerfile
     environment:
+      # This stack is local: scripts may name their user in the X-Dev-User header, with no sign-in.
+      ENVIRONMENT: development
       DATABASE_URL: postgresql+asyncpg://bookrag:bookrag@db:5432/bookrag
       CORS_ORIGINS: '["http://localhost:3000"]'
       S3_ENDPOINT_URL: http://s3:8333
@@ -60,10 +64,14 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:8081}
       # Off here; compose.reranker.yaml adds the reranker service and turns it on (ADR 0009).
       RERANKER_PROVIDER: ${RERANKER_PROVIDER:-none}
+      # Who signs the login tokens: the web app, under the address the browser uses. Its public
+      # keys are fetched over the Compose network, where that address does not work.
+      AUTH_ISSUER: http://localhost:3000
+      AUTH_JWKS_URL: http://web:3000/api/auth/jwks
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      - "8000:8080"
+      - "127.0.0.1:8000:8080"
     depends_on:
       db:
         condition: service_healthy
@@ -96,16 +104,36 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # One-shot: creates or updates the sign-in tables (schema `auth`), then exits. The web app waits
+  # for it.
+  auth-migrate:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    command: ["pnpm", "auth:migrate"]
+    environment: &auth-env
+      DATABASE_URL: postgresql://bookrag:bookrag@db:5432/bookrag
+      BETTER_AUTH_URL: http://localhost:3000
+      # Signs the login cookies. This value is public, so it is for this local stack only.
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-local-only-secret-never-use-when-hosted}
+    depends_on:
+      db:
+        condition: service_healthy
+
   web:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
     environment:
+      <<: *auth-env
       NEXT_PUBLIC_API_URL: http://localhost:8000
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
-      - api
+      api:
+        condition: service_started
+      auth-migrate:
+        condition: service_completed_successfully
     develop:
       watch:
         - action: sync

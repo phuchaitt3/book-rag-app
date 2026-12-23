@@ -47,7 +47,7 @@ Or the generic `mcpServers` form (Claude Desktop, Cursor, ...):
     "book-rag": {
       "command": "uv",
       "args": ["run", "--directory", "/path/to/book-rag-app", "python", "-m", "book_rag_api.mcp_server"],
-      "env": { "DATABASE_URL": "postgresql+asyncpg://bookrag:bookrag@localhost:5432/bookrag" }
+      "env": { "DATABASE_URL": "postgresql+asyncpg://bookrag:bookrag@127.0.0.1:5432/bookrag" }
     }
   }
 }

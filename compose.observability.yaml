@@ -15,8 +15,6 @@ services:
       - ./docs/operations/alerts.yml:/etc/prometheus/alerts.yml:ro
     ports:
       - "127.0.0.1:9090:9090"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
   grafana:
     image: grafana/grafana:11.3.0
     environment:

@@ -1,0 +1,530 @@
+{
+ "status": "PROVISIONAL (owner checked 3 of 50 pages, #288)",
+ "source": "tesseract-vie-eng-UNCHECKED.json",
+ "all": {
+  "pages": 50,
+  "cer": 0.11113046002031636,
+  "cer_no_marks": 0.0674793208532869,
+  "accent_error_rate": 0.04365113916702946,
+  "word_error_rate": 0.2519023878247179,
+  "mark_only_word_rate": 0.1660325373917607
+ },
+ "heldout": {
+  "pages": 40,
+  "cer": 0.11302030690067078,
+  "cer_no_marks": 0.07018285399246531,
+  "accent_error_rate": 0.04283745290820546,
+  "word_error_rate": 0.25201361786930165,
+  "mark_only_word_rate": 0.16349746740845306
+ },
+ "dev": {
+  "pages": 10,
+  "cer": 0.10403587443946188,
+  "cer_no_marks": 0.057330113832355985,
+  "accent_error_rate": 0.0467057606071059,
+  "word_error_rate": 0.25148391127772574,
+  "mark_only_word_rate": 0.17557013433302093
+ },
+ "pages": [
+  {
+   "id": "b00p061",
+   "set": "dev",
+   "chars": 1965,
+   "distance": 338,
+   "distance_no_marks": 212,
+   "words": 429,
+   "words_wrong": 168,
+   "words_wrong_marks_only": 91
+  },
+  {
+   "id": "b00p026",
+   "set": "heldout",
+   "chars": 1920,
+   "distance": 388,
+   "distance_no_marks": 259,
+   "words": 438,
+   "words_wrong": 174,
+   "words_wrong_marks_only": 82
+  },
+  {
+   "id": "b00p054",
+   "set": "heldout",
+   "chars": 1722,
+   "distance": 366,
+   "distance_no_marks": 250,
+   "words": 380,
+   "words_wrong": 155,
+   "words_wrong_marks_only": 88
+  },
+  {
+   "id": "b00p017",
+   "set": "heldout",
+   "chars": 1713,
+   "distance": 283,
+   "distance_no_marks": 177,
+   "words": 381,
+   "words_wrong": 141,
+   "words_wrong_marks_only": 84
+  },
+  {
+   "id": "b00p042",
+   "set": "heldout",
+   "chars": 1714,
+   "distance": 198,
+   "distance_no_marks": 96,
+   "words": 392,
+   "words_wrong": 115,
+   "words_wrong_marks_only": 82
+  },
+  {
+   "id": "b01p076",
+   "set": "dev",
+   "chars": 1079,
+   "distance": 111,
+   "distance_no_marks": 70,
+   "words": 240,
+   "words_wrong": 59,
+   "words_wrong_marks_only": 34
+  },
+  {
+   "id": "b01p040",
+   "set": "heldout",
+   "chars": 1269,
+   "distance": 124,
+   "distance_no_marks": 92,
+   "words": 285,
+   "words_wrong": 54,
+   "words_wrong_marks_only": 23
+  },
+  {
+   "id": "b01p012",
+   "set": "heldout",
+   "chars": 1169,
+   "distance": 147,
+   "distance_no_marks": 112,
+   "words": 239,
+   "words_wrong": 56,
+   "words_wrong_marks_only": 25
+  },
+  {
+   "id": "b01p049",
+   "set": "heldout",
+   "chars": 1290,
+   "distance": 124,
+   "distance_no_marks": 83,
+   "words": 298,
+   "words_wrong": 63,
+   "words_wrong_marks_only": 35
+  },
+  {
+   "id": "b01p062",
+   "set": "heldout",
+   "chars": 1228,
+   "distance": 163,
+   "distance_no_marks": 118,
+   "words": 290,
+   "words_wrong": 65,
+   "words_wrong_marks_only": 35
+  },
+  {
+   "id": "b02p056",
+   "set": "dev",
+   "chars": 1271,
+   "distance": 244,
+   "distance_no_marks": 206,
+   "words": 279,
+   "words_wrong": 74,
+   "words_wrong_marks_only": 33
+  },
+  {
+   "id": "b02p054",
+   "set": "heldout",
+   "chars": 944,
+   "distance": 259,
+   "distance_no_marks": 214,
+   "words": 205,
+   "words_wrong": 88,
+   "words_wrong_marks_only": 36
+  },
+  {
+   "id": "b02p096",
+   "set": "heldout",
+   "chars": 1339,
+   "distance": 400,
+   "distance_no_marks": 337,
+   "words": 285,
+   "words_wrong": 116,
+   "words_wrong_marks_only": 47
+  },
+  {
+   "id": "b02p070",
+   "set": "heldout",
+   "chars": 1095,
+   "distance": 158,
+   "distance_no_marks": 110,
+   "words": 245,
+   "words_wrong": 68,
+   "words_wrong_marks_only": 40
+  },
+  {
+   "id": "b02p043",
+   "set": "heldout",
+   "chars": 1014,
+   "distance": 278,
+   "distance_no_marks": 230,
+   "words": 223,
+   "words_wrong": 88,
+   "words_wrong_marks_only": 40
+  },
+  {
+   "id": "b03p041",
+   "set": "dev",
+   "chars": 1390,
+   "distance": 56,
+   "distance_no_marks": 24,
+   "words": 304,
+   "words_wrong": 30,
+   "words_wrong_marks_only": 26
+  },
+  {
+   "id": "b03p050",
+   "set": "heldout",
+   "chars": 1050,
+   "distance": 230,
+   "distance_no_marks": 198,
+   "words": 221,
+   "words_wrong": 57,
+   "words_wrong_marks_only": 28
+  },
+  {
+   "id": "b03p018",
+   "set": "heldout",
+   "chars": 1098,
+   "distance": 72,
+   "distance_no_marks": 32,
+   "words": 254,
+   "words_wrong": 46,
+   "words_wrong_marks_only": 40
+  },
+  {
+   "id": "b03p045",
+   "set": "heldout",
+   "chars": 1241,
+   "distance": 59,
+   "distance_no_marks": 23,
+   "words": 275,
+   "words_wrong": 38,
+   "words_wrong_marks_only": 35
+  },
+  {
+   "id": "b03p011",
+   "set": "heldout",
+   "chars": 884,
+   "distance": 85,
+   "distance_no_marks": 39,
+   "words": 193,
+   "words_wrong": 51,
+   "words_wrong_marks_only": 39
+  },
+  {
+   "id": "b04p030",
+   "set": "dev",
+   "chars": 1631,
+   "distance": 144,
+   "distance_no_marks": 44,
+   "words": 378,
+   "words_wrong": 100,
+   "words_wrong_marks_only": 81
+  },
+  {
+   "id": "b04p009",
+   "set": "heldout",
+   "chars": 1512,
+   "distance": 163,
+   "distance_no_marks": 93,
+   "words": 330,
+   "words_wrong": 96,
+   "words_wrong_marks_only": 59
+  },
+  {
+   "id": "b04p027",
+   "set": "heldout",
+   "chars": 1405,
+   "distance": 123,
+   "distance_no_marks": 55,
+   "words": 315,
+   "words_wrong": 77,
+   "words_wrong_marks_only": 58
+  },
+  {
+   "id": "b04p032",
+   "set": "heldout",
+   "chars": 1532,
+   "distance": 147,
+   "distance_no_marks": 63,
+   "words": 356,
+   "words_wrong": 107,
+   "words_wrong_marks_only": 74
+  },
+  {
+   "id": "b04p016",
+   "set": "heldout",
+   "chars": 1548,
+   "distance": 148,
+   "distance_no_marks": 76,
+   "words": 347,
+   "words_wrong": 95,
+   "words_wrong_marks_only": 62
+  },
+  {
+   "id": "b05p101",
+   "set": "dev",
+   "chars": 1964,
+   "distance": 144,
+   "distance_no_marks": 69,
+   "words": 424,
+   "words_wrong": 89,
+   "words_wrong_marks_only": 65
+  },
+  {
+   "id": "b05p093",
+   "set": "heldout",
+   "chars": 2013,
+   "distance": 137,
+   "distance_no_marks": 73,
+   "words": 441,
+   "words_wrong": 82,
+   "words_wrong_marks_only": 54
+  },
+  {
+   "id": "b05p047",
+   "set": "heldout",
+   "chars": 2187,
+   "distance": 113,
+   "distance_no_marks": 51,
+   "words": 478,
+   "words_wrong": 77,
+   "words_wrong_marks_only": 59
+  },
+  {
+   "id": "b05p034",
+   "set": "heldout",
+   "chars": 2147,
+   "distance": 197,
+   "distance_no_marks": 130,
+   "words": 465,
+   "words_wrong": 112,
+   "words_wrong_marks_only": 62
+  },
+  {
+   "id": "b05p059",
+   "set": "heldout",
+   "chars": 1835,
+   "distance": 169,
+   "distance_no_marks": 117,
+   "words": 398,
+   "words_wrong": 77,
+   "words_wrong_marks_only": 46
+  },
+  {
+   "id": "b06p180",
+   "set": "dev",
+   "chars": 1865,
+   "distance": 190,
+   "distance_no_marks": 39,
+   "words": 400,
+   "words_wrong": 146,
+   "words_wrong_marks_only": 127
+  },
+  {
+   "id": "b06p039",
+   "set": "heldout",
+   "chars": 1445,
+   "distance": 75,
+   "distance_no_marks": 29,
+   "words": 327,
+   "words_wrong": 49,
+   "words_wrong_marks_only": 44
+  },
+  {
+   "id": "b06p022",
+   "set": "heldout",
+   "chars": 1690,
+   "distance": 100,
+   "distance_no_marks": 52,
+   "words": 372,
+   "words_wrong": 55,
+   "words_wrong_marks_only": 44
+  },
+  {
+   "id": "b06p084",
+   "set": "heldout",
+   "chars": 1793,
+   "distance": 220,
+   "distance_no_marks": 110,
+   "words": 401,
+   "words_wrong": 113,
+   "words_wrong_marks_only": 99
+  },
+  {
+   "id": "b06p176",
+   "set": "heldout",
+   "chars": 2032,
+   "distance": 157,
+   "distance_no_marks": 50,
+   "words": 450,
+   "words_wrong": 112,
+   "words_wrong_marks_only": 93
+  },
+  {
+   "id": "b07p042",
+   "set": "dev",
+   "chars": 978,
+   "distance": 119,
+   "distance_no_marks": 82,
+   "words": 221,
+   "words_wrong": 51,
+   "words_wrong_marks_only": 35
+  },
+  {
+   "id": "b07p128",
+   "set": "heldout",
+   "chars": 959,
+   "distance": 130,
+   "distance_no_marks": 73,
+   "words": 212,
+   "words_wrong": 79,
+   "words_wrong_marks_only": 50
+  },
+  {
+   "id": "b07p134",
+   "set": "heldout",
+   "chars": 877,
+   "distance": 131,
+   "distance_no_marks": 76,
+   "words": 191,
+   "words_wrong": 78,
+   "words_wrong_marks_only": 48
+  },
+  {
+   "id": "b07p024",
+   "set": "heldout",
+   "chars": 954,
+   "distance": 89,
+   "distance_no_marks": 51,
+   "words": 212,
+   "words_wrong": 48,
+   "words_wrong_marks_only": 31
+  },
+  {
+   "id": "b07p046",
+   "set": "heldout",
+   "chars": 868,
+   "distance": 83,
+   "distance_no_marks": 43,
+   "words": 188,
+   "words_wrong": 51,
+   "words_wrong_marks_only": 38
+  },
+  {
+   "id": "b08p081",
+   "set": "dev",
+   "chars": 961,
+   "distance": 73,
+   "distance_no_marks": 41,
+   "words": 209,
+   "words_wrong": 33,
+   "words_wrong_marks_only": 27
+  },
+  {
+   "id": "b08p037",
+   "set": "heldout",
+   "chars": 1058,
+   "distance": 90,
+   "distance_no_marks": 47,
+   "words": 233,
+   "words_wrong": 43,
+   "words_wrong_marks_only": 39
+  },
+  {
+   "id": "b08p041",
+   "set": "heldout",
+   "chars": 776,
+   "distance": 40,
+   "distance_no_marks": 19,
+   "words": 170,
+   "words_wrong": 21,
+   "words_wrong_marks_only": 21
+  },
+  {
+   "id": "b08p084",
+   "set": "heldout",
+   "chars": 869,
+   "distance": 51,
+   "distance_no_marks": 21,
+   "words": 185,
+   "words_wrong": 33,
+   "words_wrong_marks_only": 25
+  },
+  {
+   "id": "b08p025",
+   "set": "heldout",
+   "chars": 1167,
+   "distance": 104,
+   "distance_no_marks": 53,
+   "words": 257,
+   "words_wrong": 55,
+   "words_wrong_marks_only": 44
+  },
+  {
+   "id": "b09p056",
+   "set": "dev",
+   "chars": 1391,
+   "distance": 89,
+   "distance_no_marks": 44,
+   "words": 317,
+   "words_wrong": 55,
+   "words_wrong_marks_only": 43
+  },
+  {
+   "id": "b09p041",
+   "set": "heldout",
+   "chars": 1376,
+   "distance": 98,
+   "distance_no_marks": 39,
+   "words": 297,
+   "words_wrong": 60,
+   "words_wrong_marks_only": 49
+  },
+  {
+   "id": "b09p017",
+   "set": "heldout",
+   "chars": 1172,
+   "distance": 95,
+   "distance_no_marks": 53,
+   "words": 265,
+   "words_wrong": 48,
+   "words_wrong_marks_only": 37
+  },
+  {
+   "id": "b09p023",
+   "set": "heldout",
+   "chars": 1438,
+   "distance": 108,
+   "distance_no_marks": 57,
+   "words": 308,
+   "words_wrong": 60,
+   "words_wrong_marks_only": 49
+  },
+  {
+   "id": "b09p045",
+   "set": "heldout",
+   "chars": 1072,
+   "distance": 48,
+   "distance_no_marks": 18,
+   "words": 241,
+   "words_wrong": 32,
+   "words_wrong_marks_only": 25
+  }
+ ]
+}

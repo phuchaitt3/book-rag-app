@@ -12,6 +12,8 @@ export OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318      # OTLP over HTTP
 uv run uvicorn book_rag_api.main:app                          # and, for ingestion: uv run python -m book_rag_worker run
 ```
 
+Without a `.env` file, set `ENVIRONMENT=development` for the API if a script calls it with the `X-Dev-User` header; to use the web app's sign-in, set `AUTH_ISSUER=http://localhost:3000`.
+
 Ask a question in the web app, then pick service `book-rag-api` (or `book-rag-worker`) in Jaeger and find the trace. Jaeger keeps traces in memory and binds only to 127.0.0.1; there are no secrets in the compose file. The same two lines go in `.env` for the Compose stack (`OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318` from inside a container). A real collector needs its own auth and a trusted network; that is a deploy decision and is not part of this change. The compose file has not been started by the agent that wrote it (no running Docker daemon assumed); the first `up` is the test.
 
 ## Span tree of one chat request

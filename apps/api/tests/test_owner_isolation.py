@@ -68,7 +68,7 @@ async def world(database_url: str) -> AsyncIterator[World]:  # noqa: F811
     b_book, b_job = await seed(database_url, owner_b)
     storage = FakeStorage()
     app = create_app(
-        Settings(database_url=database_url),
+        Settings(environment="test", database_url=database_url),
         storage=storage,
         queue=procrastinate.App(connector=testing.InMemoryConnector()),
         llm=FakeLLM("ok [1]"),
