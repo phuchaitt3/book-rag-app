@@ -51,7 +51,7 @@ def ask(api: str, book_id: str, question: str) -> float | None:
 
 def main() -> None:
     captured, out = Path(sys.argv[1]), Path(sys.argv[2])
-    api = os.environ.get("API_URL", "http://localhost:8000")
+    api = os.environ.get("API_URL", "http://127.0.0.1:8000")
     book_id = os.environ["BOOK_ID"]
     questions = json.loads((HERE / "questions-208.json").read_text(encoding="utf-8"))
     rows = []

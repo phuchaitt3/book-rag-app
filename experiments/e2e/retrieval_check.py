@@ -11,7 +11,7 @@ question has no citations and is not a retrieval miss, so the run stops at the f
 
   BOOK_ID=<uuid> LABEL=rerank uv run python experiments/e2e/retrieval_check.py
 
-Environment: API_URL (http://localhost:8000), DATABASE_URL (postgresql://bookrag:bookrag@localhost:5432/bookrag),
+Environment: API_URL (http://127.0.0.1:8000), DATABASE_URL (postgresql://bookrag:bookrag@127.0.0.1:5432/bookrag),
 QUESTIONS (the committed set), KIND (blind), TOP_K (6), OUT_DIR (experiments/e2e/results).
 """
 
@@ -32,8 +32,8 @@ from pathlib import Path
 import asyncpg  # type: ignore[import-untyped]
 
 HERE = Path(__file__).parent
-API_URL = os.environ.get("API_URL", "http://localhost:8000")
-DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://bookrag:bookrag@localhost:5432/bookrag")
+API_URL = os.environ.get("API_URL", "http://127.0.0.1:8000")
+DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://bookrag:bookrag@127.0.0.1:5432/bookrag")
 QUESTIONS = Path(os.environ.get("QUESTIONS", HERE.parent / "book-testset" / "questions.jsonl"))
 KIND = os.environ.get("KIND", "blind")
 TOP_K = int(os.environ.get("TOP_K", "6"))
