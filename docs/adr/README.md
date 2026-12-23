@@ -17,7 +17,7 @@ Agents decide the architecture and record it here, following the `workflow:adr` 
 | [0009](0009-reranker-local-tei-service.md) | The reranker runs locally as a TEI service; production hosting is decided at deployment | Accepted | owner (local only), agents (details) |
 | [0010](0010-metrics-endpoint-prometheus.md) | The API serves Prometheus metrics at /metrics; retrieval reports through an observer | Accepted | agents |
 | [0011](0011-bm25-in-postgres-stored-statistics.md) | The full-text leg ranks with BM25 computed in Postgres from stored per-book statistics | Accepted | agents |
-| [0012](0012-bm25-design-comparison.md) | Four BM25 designs for the keyword leg are compared, with pass criteria fixed before any run | Proposed (open until #423) | owner, agents |
+| [0012](0012-bm25-design-comparison.md) | The keyword leg ranks with pg_textsearch, in one shared index over all books (not yet built, #461) | Accepted | owner, agents |
 
 ## Template for new records
 

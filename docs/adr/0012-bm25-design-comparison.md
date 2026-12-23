@@ -1,8 +1,7 @@
-# 0012: Four BM25 designs for the keyword leg are compared, with pass criteria fixed before any run
+# 0012: The keyword leg ranks with pg_textsearch, in one shared index over all books
 
-**Status:** Proposed   **Date:** 2026-12-20
-**Open until:** #423
-**Decided by:** owner (designs and criteria), agents (details)   **Confidence:** low (nothing is measured at the sizes that matter)
+**Status:** Accepted (not yet built: [#461](https://github.com/phuchaitt3/book-rag-app/issues/461))   **Date:** 2026-12-23
+**Decided by:** owner (the choice, designs and criteria), agents (details)   **Confidence:** medium
 **Review:** [#423](https://github.com/phuchaitt3/book-rag-app/issues/423)
 
 ## Context
@@ -21,7 +20,29 @@ The saved query plan for one 20,000-chunk search shows why. The query unpacks th
 
 ## Decision
 
-Compare designs 1 to 4 on keyword search alone, at about 20,000 and 200,000 chunks, with the same data and queries, against the criteria below. Nothing in the app changes until the result is in.
+Adopt design 4: the keyword leg ranks with `pg_textsearch` over one index shared by all books, one book filtered inside the index and several books filtered after ranking. The app keeps the current search until [#461](https://github.com/phuchaitt3/book-rag-app/issues/461) lands; from then this record supersedes [ADR 0011](0011-bm25-in-postgres-stored-statistics.md).
+
+**Accepted with one criterion failed** (owner, 2026-12-23). Full run on a Kaggle CPU (4 cores, fsync off, data in memory; not laptop or production times; [result](https://github.com/phuchaitt3/book-rag-app/issues/423#issuecomment-7938483275)), at 199,875 chunks:
+
+| Criterion | Today's query | Design 4 | Verdict |
+|---|---|---|---|
+| 1. Median, one / ten normal books | 207 / 1,950 ms | 10 / 41 ms | passes |
+| 2. Growth 20k to 200k: one / ten normal / ten mid-size books (limit 1.5) | 1.56 / 2.2 / 5.64 | 1.09 / 4.56 / 2.56 | **fails** on ten books |
+| 3. p95 at 5 searches/s: one / ten normal / ten mid-size books | 35 / 59 / 46 s, errors | 44 / 82 / 55 ms, no errors | passes |
+| 5. Hit@5 (measured locally, below) | 89.9 PDF, 89.9 HTML | 89.9, 90.4 | passes |
+| 6. and 7. Disk, time to add a book (against today) | 1.0 | 0.33, 0.9 | pass |
+
+Criterion 4 applies to designs 2 and 3 only.
+
+Reasons:
+- It was the only design that kept up with 5 searches per second at 200,000 chunks. The fixed query and the word list failed that and the median limits, and both changed two top-30 lists there.
+- It passes the quality bar, needs the least disk and replaces our own scoring code.
+- The failed growth limit and the 50 ms limit had no recorded basis, so the owner set them aside as deciding (2026-12-22). The ten-book median and p95 are inside their limits at 200,000 chunks; above that size nothing is measured.
+- The ten one-book searches that passed the growth limit locally are not used: they were 6 to 7 times slower at 20,000 chunks.
+
+## The comparison
+
+Designs 1 to 4 were compared on keyword search alone, at about 20,000 and 200,000 chunks, with the same data and queries.
 
 Pass criteria (set 2026-12-20, before any run):
 1. Median at 200k with nothing else running: one book at most 20 ms; ten books at most 50 ms; and at least 3 times faster than today's query at the same size.
@@ -38,7 +59,7 @@ Book sizes (set before any real run): a normal book has 375 chunks, the ten mid-
 
 Winner: the fixed query if it passes everything. Otherwise the word list if it passes. pg_textsearch replaces either only if it passes everything and is at least 2 times faster in the ten-book cases at 200k. If none passes, the result goes to the owner.
 
-## Why
+## Why these designs and criteria
 
 The simplest change goes first because it keeps scores identical and the tables as they are. The word list is the fallback because it removes the cross-book scan, at the cost of a new table. pg_textsearch is included because it could remove our own scoring code, but it changes the statistics, so it must also earn a quality bar.
 
@@ -112,10 +133,11 @@ Correction: the first version of this record said that no managed Postgres host 
 
 ## Consequences
 
-- Good: the 1M run in #418 measures one chosen design, and the criteria cannot move after the results.
-- Bad: the comparison costs several runs before #418's full run can start; the app change (migration, backfill, removal of the old path) must land before that run.
-- Follow-up: a separate issue for the app change opens when #423 closes; this record then becomes Accepted or Rejected, and a new ADR supersedes 0011 if the chosen design changes its decision.
-- Follow-up: if the winning design goes into the app, the tests in `experiments/bm25-options` move to `apps/api/tests` in the same change (owner's decision, 2026-12-20).
+- Good: the 1M run in #418 measures one chosen design; one statement serves a search over many books.
+- Bad: a chunk's score depends on every book in the index, including other users' books, so one user's upload can change another's ranking.
+- Bad: ten-book search time grows with the whole library (criterion 2); the first thing to look at when the library passes 200,000 chunks.
+- Bad: the database needs an image with `pg_textsearch` 1.6 or later, preloaded, and no free managed host is confirmed ("Where design 4 can run"). This matters at deployment, not for the laptop.
+- Neutral: the app change (#461: image, migration, index for existing books, removal of the old search, tests moved from `experiments/bm25-options` to `apps/api/tests`) lands before #418's full run.
 - Known gap: whether a pg_textsearch partial index keeps its own statistics is not documented; it is out of scope here.
 
 ## Change log
@@ -127,3 +149,4 @@ Correction: the first version of this record said that no managed Postgres host 
 - 2026-12-22: ten one-book searches in one statement checked locally as the one fix attempt for design 4's ten-book growth; criteria unchanged (#423).
 - 2026-12-23: hosting checked; the statement that no managed host offers pg_textsearch is corrected (#423). Status unchanged: the owner decides.
 - 2026-12-23: the proposal to rent a server is withdrawn; the app runs locally for now (owner, #423). Status unchanged.
+- 2026-12-23: the owner accepts design 4; status Accepted, title and Decision now state the choice, full-run results added (#423, #461). Criteria unchanged.
