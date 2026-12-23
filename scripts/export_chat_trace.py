@@ -69,7 +69,7 @@ async def chat_trace(database_url: str) -> list[dict[str, object]]:
 
     exporter = InMemorySpanExporter()
     app = create_app(
-        Settings(database_url=database_url, reranker_provider="fake"),
+        Settings(environment="test", database_url=database_url, reranker_provider="fake"),
         storage=object(),  # type: ignore[arg-type]
         queue=procrastinate.App(connector=testing.InMemoryConnector()),
         llm=FakeLLM("Sông Hồng chảy qua Hà Nội [1]"),

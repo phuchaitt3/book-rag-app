@@ -4,6 +4,9 @@ import { jwt } from "better-auth/plugins";
 import { PostgresDialect } from "kysely";
 import { Pool } from "pg";
 
+import { accountLimit } from "./account-limit.ts";
+import { type Env, readAuthSettings, required } from "./auth-settings.ts";
+
 // Sign-in (ADR 0006). Server only: never import this file from a client component.
 
 // Who the API's tokens are for. The API refuses a token made for anyone else.
@@ -12,38 +15,31 @@ export const API_AUDIENCE = "book-rag-api";
 // `public`) never sees them and cannot drop them.
 export const AUTH_SCHEMA = "auth";
 
-type Env = Record<string, string | undefined>;
-
-function required(env: Env, name: string): string {
-  const value = env[name];
-  if (!value) throw new Error(`${name} is not set (see .env.example)`);
-  return value;
-}
-
 /** The API's URL names a Python driver (`postgresql+asyncpg://`), which `pg` does not know. */
 export const toPgUrl = (url: string) => url.replace(/^postgresql\+\w+:/, "postgresql:");
 
 export function createAuth(env: Env = process.env, databaseUrl = required(env, "DATABASE_URL")) {
+  const settings = readAuthSettings(env); // first: a refused setting must not leave a pool open
   const pool = new Pool({ connectionString: toPgUrl(databaseUrl), max: 5 });
-  // The header our own proxy sets with the visitor's address. Unset, no header is trusted and
-  // all visitors share one sign-in limit: a header a visitor can write would let a password
-  // guesser look like a new visitor on each try.
-  const ipHeader = env.AUTH_CLIENT_IP_HEADER;
   const auth = betterAuth({
-    baseURL: required(env, "BETTER_AUTH_URL"),
-    secret: required(env, "BETTER_AUTH_SECRET"),
+    baseURL: settings.baseURL,
+    secret: settings.secret,
     database: {
       dialect: new PostgresDialect({ pool }),
       type: "postgres",
       schemaName: AUTH_SCHEMA,
     },
-    emailAndPassword: { enabled: true, minPasswordLength: 12 },
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 12,
+      disableSignUp: !settings.signUpOpen,
+    },
     // In the database, not in memory: several copies of the web app must share the counters.
     rateLimit: {
       storage: "database",
-      ...(env.AUTH_RATE_LIMIT === "on" ? { enabled: true } : {}),
+      ...(settings.forceRateLimit ? { enabled: true } : {}),
     },
-    advanced: { ipAddress: { ipAddressHeaders: ipHeader ? [ipHeader] : [] } },
+    advanced: { ipAddress: { ipAddressHeaders: settings.ipHeader ? [settings.ipHeader] : [] } },
     plugins: [
       jwt({
         jwt: {
@@ -53,6 +49,7 @@ export function createAuth(env: Env = process.env, databaseUrl = required(env, "
           definePayload: () => ({}),
         },
       }),
+      accountLimit(pool),
       nextCookies(), // must stay last
     ],
   });

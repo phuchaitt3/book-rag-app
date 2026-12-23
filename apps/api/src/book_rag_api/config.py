@@ -21,7 +21,9 @@ class Settings(BaseSettings):
         env_file=(".env", ".env.local"), env_file_encoding="utf-8", extra="ignore"
     )
 
-    environment: str = "development"
+    # Only "development" and "test" accept the X-Dev-User header in place of a sign-in (auth.py), so
+    # a host that forgets this setting refuses it.
+    environment: str = "production"
     database_url: str = "postgresql+asyncpg://bookrag:bookrag@localhost:5432/bookrag"
     # Direct (non-pooler) connection for migrations; falls back to `database_url`.
     database_url_unpooled: str | None = None

@@ -47,6 +47,8 @@ services:
       context: .
       dockerfile: apps/api/Dockerfile
     environment:
+      # This stack is local: scripts may name their user in the X-Dev-User header, with no sign-in.
+      ENVIRONMENT: development
       DATABASE_URL: postgresql+asyncpg://bookrag:bookrag@db:5432/bookrag
       CORS_ORIGINS: '["http://localhost:3000"]'
       S3_ENDPOINT_URL: http://s3:8333
