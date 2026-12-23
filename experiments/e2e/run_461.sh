@@ -61,6 +61,9 @@ if [ "$MODE" = upload ]; then
   done
   echo "ingest $S after $(( $(date +%s) - START )) s"
 fi
+# A cold embedder takes longer to load than the app waits (20 s), so load it before any question.
+curl -sf --max-time 300 127.0.0.1:11437/api/embed -d '{"model":"bge-m3","input":"a"}' >/dev/null \
+  || { echo NO EMBEDDER; exit 16; }
 BOOK_ID=$(sql "select id from books"); export BOOK_ID
 echo "book $BOOK_ID, chunks $(sql 'select count(*) from chunks'), books $(sql 'select count(*) from books')"
 [ "$(sql 'select count(*) from chunks where embedding is not null')" = 392 ] || { echo "NOT 392 CHUNKS"; exit 9; }
