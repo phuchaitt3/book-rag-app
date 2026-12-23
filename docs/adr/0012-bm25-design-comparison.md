@@ -150,3 +150,4 @@ Correction: the first version of this record said that no managed Postgres host 
 - 2026-12-23: hosting checked; the statement that no managed host offers pg_textsearch is corrected (#423). Status unchanged: the owner decides.
 - 2026-12-23: the proposal to rent a server is withdrawn; the app runs locally for now (owner, #423). Status unchanged.
 - 2026-12-23: the owner accepts design 4; status Accepted, title and Decision now state the choice, full-run results added (#423, #461). Criteria unchanged.
+- 2026-12-23, built (#461): the owner check is an array of the owned books, not a join, because the join made the planner score a small user's chunks outside the index; speed for small and mid-size users at 20,000 chunks in [e2e-real-model.md](../benchmarks/e2e-real-model.md#re-measurement-with-the-pg_textsearch-keyword-search-461). The decision is unchanged.

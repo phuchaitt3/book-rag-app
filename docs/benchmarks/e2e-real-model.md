@@ -205,3 +205,33 @@ Paired difference against the #241 files, same questions, new minus old, in poin
 ### Result
 
 **Index state after an upload (2026-12-23):** the ranking does not depend on the cleanup in any way that matters. Before the `VACUUM` the table held 392 old copies of its 392 chunks. No question changed its top 5; 4 of 208 changed the order of their top 30, and 1 changed a member of it.
+
+**Search and refusals (2026-12-23).** Hit@5 is 89.4% without the reranker and 94.7% with it: within 1 point of the baseline, so the stop line was not reached. Same 208 reworded questions, bootstrap 95%.
+
+| Arm | Hit@1 | Hit@5 | MRR@6 | Median retrieval time | Hit@5 against #436 |
+|---|---|---|---|---|---|
+| Reranker off | 63.0% (56.2–69.7) | **89.4%** (85.1–93.3) | 74.0% | 0.167 s | -0.5 points (-2.4 to +1.0) |
+| Reranker on | 84.1% (78.8–88.9) | **94.7%** (91.3–97.6) | 88.5% | 2.979 s | 0.0 points (0.0 to 0.0) |
+
+Refusals at 0.6929 are the same three counts as before: 55 of 68 unanswerable refused (80.9%, Wilson 70.0 to 88.5), 5 of 104 answerable wrongly refused (4.8%, 2.1 to 10.8), 17 of 104 when reworded (16.3%). All questions were scored and the API log shows no reranker fallback. Files: [reranker off](../../experiments/e2e/results/retrieval-461-no-rerank.json), [reranker on](../../experiments/e2e/results/retrieval-461-rerank.json), [refusal scores](../../experiments/e2e/results/abstain-scores-461-rerank.json). Refusals without the reranker were not measured again ([abstain.md](abstain.md), "Current default").
+
+**HTML version of the book.** Old search 89.9%, new 90.4% (+0.5 points, 0.0 to +1.4; one question gained, none lost). On the PDF chunks this route gives the same 89.9% and 89.4% as above. With 24 other books in the library the new search gives 89.9% (PDF) and 90.4% (HTML). File: [quality-app.json](../../experiments/bm25-options/quality-app.json). It was run again after the fix below, with identical numbers.
+
+**Speed, and a fault it found.** The first form of the search checked the book's owner with a join to `books`. Where one owner has few of many books, Postgres then read that owner's chunks and scored them one by one outside the ranking index, about 1 ms a chunk: a median of 782 ms for a user with 750 chunks among 2,470 (and 1,026 ms for one such search at 20,845 chunks, against 19 ms with the fix). The owned books are now passed as an array, so every chunk is scored inside the index; `test_repeated_searches_keep_using_the_index` fails on the old statement. The search results above were measured with the old statement; on one book both statements gave identical quality figures.
+
+After the fix, [small_user.py](../../experiments/bm25-options/small_user.py) at 20,845 chunks (laptop, CPU up to 100%, Postgres default settings, Docker Desktop with 4 GB; 208 questions, one search at a time):
+
+| Searching | Chunks searched | p50 | p95 | Chunks returned (median) |
+|---|---|---|---|---|
+| 1 book | 5 | 7 ms | 8 ms | 5 |
+| 3 books | 15 | 67 ms | 91 ms | 15 |
+| 10 books | 50 | 61 ms | 79 ms | 30 |
+| 2 books | 150 | 34 ms | 68 ms | 30 |
+| 2 books | 750 | 17 ms | 25 ms | 30 |
+| 1 book | 75 | 8 ms | 10 ms | 30 |
+| 1 book | 375 | 13 ms | 17 ms | 30 |
+| 1 book of 375 (library user) | 375 | 13 ms | 17 ms | 30 |
+| 10 books of 375 (library user) | 3,750 | 13 ms | 17 ms | 30 |
+
+In no search did a matching chunk go missing: whenever at least 30 chunks of the books matched, 30 came back. Every several-book p95 is under the 150 ms line, so books are not searched one by one. Several books that hold very few chunks are the slowest case, because the index is read past other chunks until 30 of theirs are found or no match is left; this will grow with the library. Building the index took 38, 31 and 30 s (122 MB); uploads wait while migration 0009 builds it. Not measured: concurrent searches, and libraries over 21,000 chunks on this code.
+

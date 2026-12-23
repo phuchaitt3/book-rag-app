@@ -1,46 +1,20 @@
 {
   "spans": [
     {
-      "name": "POST /books/{book_id}/chat http receive",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "99b1183d903476fd",
-      "parent_span_id": "8446f53d8053e0fb",
-      "kind": "INTERNAL",
-      "start_unix_nano": 1798018245487847800,
-      "duration_ms": 0.0,
-      "status": "UNSET",
-      "attributes": {
-        "asgi.event.type": "http.request"
-      }
-    },
-    {
-      "name": "POST /books/{book_id}/chat http receive",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "68ff3b95e47eb79f",
-      "parent_span_id": "8446f53d8053e0fb",
-      "kind": "INTERNAL",
-      "start_unix_nano": 1798018245487847800,
-      "duration_ms": 0.0,
-      "status": "UNSET",
-      "attributes": {
-        "asgi.event.type": "http.request"
-      }
-    },
-    {
       "name": "POST /books/{book_id}/chat",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "8446f53d8053e0fb",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "32f532db6997eaac",
       "parent_span_id": null,
       "kind": "SERVER",
-      "start_unix_nano": 1798018245487847800,
-      "duration_ms": 462.255,
+      "start_unix_nano": 1798039890564126800,
+      "duration_ms": 186.616,
       "status": "UNSET",
       "attributes": {
         "http.scheme": "http",
         "http.host": "test:None",
         "http.flavor": "1.1",
-        "http.target": "/books/239318c1-8043-40a9-bda2-74483f2fcfa6/chat",
-        "http.url": "http://test/books/239318c1-8043-40a9-bda2-74483f2fcfa6/chat",
+        "http.target": "/books/e591e7f3-64d3-45ae-923f-faf3eb4d705a/chat",
+        "http.url": "http://test/books/e591e7f3-64d3-45ae-923f-faf3eb4d705a/chat",
         "http.method": "POST",
         "http.server_name": "test",
         "http.user_agent": "python-httpx/0.28.1",
@@ -51,17 +25,43 @@
       }
     },
     {
-      "name": "SELECT",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "5b87b82fed357ab2",
-      "parent_span_id": "8446f53d8053e0fb",
-      "kind": "CLIENT",
-      "start_unix_nano": 1798018245519186100,
+      "name": "POST /books/{book_id}/chat http receive",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "b7fcb1dd76e8eda1",
+      "parent_span_id": "32f532db6997eaac",
+      "kind": "INTERNAL",
+      "start_unix_nano": 1798039890571235400,
       "duration_ms": 0.0,
       "status": "UNSET",
       "attributes": {
-        "net.peer.name": "localhost",
-        "net.peer.port": 61189,
+        "asgi.event.type": "http.request"
+      }
+    },
+    {
+      "name": "POST /books/{book_id}/chat http receive",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "87b16089a038d393",
+      "parent_span_id": "32f532db6997eaac",
+      "kind": "INTERNAL",
+      "start_unix_nano": 1798039890571235400,
+      "duration_ms": 0.0,
+      "status": "UNSET",
+      "attributes": {
+        "asgi.event.type": "http.request"
+      }
+    },
+    {
+      "name": "SELECT",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "ded3e707a06c2ee4",
+      "parent_span_id": "32f532db6997eaac",
+      "kind": "CLIENT",
+      "start_unix_nano": 1798039890603493600,
+      "duration_ms": 4.358,
+      "status": "UNSET",
+      "attributes": {
+        "net.peer.name": "127.0.0.1",
+        "net.peer.port": 56508,
         "db.name": "test",
         "db.user": "test",
         "db.statement": "SELECT books.id, books.owner_id, books.title, books.author, books.language, books.storage_key, books.page_count, books.created_at \nFROM books \nWHERE books.id IN ($2::UUID) AND books.owner_id = $1::VARCHAR",
@@ -71,16 +71,16 @@
     },
     {
       "name": "SELECT",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "36ae978078fe85fb",
-      "parent_span_id": "8446f53d8053e0fb",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "5604e030cb397c0b",
+      "parent_span_id": "32f532db6997eaac",
       "kind": "CLIENT",
-      "start_unix_nano": 1798018245529745000,
-      "duration_ms": 3.172,
+      "start_unix_nano": 1798039890609985700,
+      "duration_ms": 3.176,
       "status": "UNSET",
       "attributes": {
-        "net.peer.name": "localhost",
-        "net.peer.port": 61189,
+        "net.peer.name": "127.0.0.1",
+        "net.peer.port": 56508,
         "db.name": "test",
         "db.user": "test",
         "db.statement": "SELECT DISTINCT ON (ingestion_jobs.book_id) ingestion_jobs.book_id, ingestion_jobs.status \nFROM ingestion_jobs \nWHERE ingestion_jobs.book_id IN ($1::UUID) ORDER BY ingestion_jobs.book_id, ingestion_jobs.created_at DESC",
@@ -90,59 +90,78 @@
     },
     {
       "name": "embed_query",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "00acb564c29fbc14",
-      "parent_span_id": "8446f53d8053e0fb",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "9b2e9f4a0ce126a9",
+      "parent_span_id": "32f532db6997eaac",
       "kind": "INTERNAL",
-      "start_unix_nano": 1798018245534471500,
-      "duration_ms": 0.0,
+      "start_unix_nano": 1798039890614344400,
+      "duration_ms": 0.677,
       "status": "UNSET",
       "attributes": {
-        "book_id": "239318c1-8043-40a9-bda2-74483f2fcfa6"
-      }
-    },
-    {
-      "name": "lexical_search",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "4c3738b773bd607a",
-      "parent_span_id": "8446f53d8053e0fb",
-      "kind": "INTERNAL",
-      "start_unix_nano": 1798018245534471500,
-      "duration_ms": 174.181,
-      "status": "UNSET",
-      "attributes": {
-        "book_id": "239318c1-8043-40a9-bda2-74483f2fcfa6",
-        "k": 30,
-        "candidates": 1
+        "book_id": "e591e7f3-64d3-45ae-923f-faf3eb4d705a"
       }
     },
     {
       "name": "vector_search",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "62433c7b5ded6758",
-      "parent_span_id": "8446f53d8053e0fb",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "51a76f2ff5533fd5",
+      "parent_span_id": "32f532db6997eaac",
       "kind": "INTERNAL",
-      "start_unix_nano": 1798018245534471500,
-      "duration_ms": 253.631,
+      "start_unix_nano": 1798039890615021300,
+      "duration_ms": 48.403,
       "status": "UNSET",
       "attributes": {
-        "book_id": "239318c1-8043-40a9-bda2-74483f2fcfa6",
+        "book_id": "e591e7f3-64d3-45ae-923f-faf3eb4d705a",
         "k": 30,
         "candidates": 2
       }
     },
     {
-      "name": "SELECT",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "dc6a6bcfe740593a",
-      "parent_span_id": "4c3738b773bd607a",
-      "kind": "CLIENT",
-      "start_unix_nano": 1798018245562301400,
-      "duration_ms": 3.78,
+      "name": "lexical_search",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "65fffd73fa042916",
+      "parent_span_id": "32f532db6997eaac",
+      "kind": "INTERNAL",
+      "start_unix_nano": 1798039890616085500,
+      "duration_ms": 46.227,
       "status": "UNSET",
       "attributes": {
-        "net.peer.name": "localhost",
-        "net.peer.port": 61189,
+        "book_id": "e591e7f3-64d3-45ae-923f-faf3eb4d705a",
+        "k": 30,
+        "candidates": 1
+      }
+    },
+    {
+      "name": "SELECT",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "d8054274f52696cb",
+      "parent_span_id": "51a76f2ff5533fd5",
+      "kind": "CLIENT",
+      "start_unix_nano": 1798039890622574500,
+      "duration_ms": 6.631,
+      "status": "UNSET",
+      "attributes": {
+        "net.peer.name": "127.0.0.1",
+        "net.peer.port": 56508,
+        "db.name": "test",
+        "db.user": "test",
+        "db.statement": "SELECT extversion FROM pg_extension WHERE extname = 'vector'",
+        "db.system": "postgresql",
+        "db.operation": "SELECT"
+      }
+    },
+    {
+      "name": "SELECT",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "7c9a4e73089e3a21",
+      "parent_span_id": "65fffd73fa042916",
+      "kind": "CLIENT",
+      "start_unix_nano": 1798039890630298200,
+      "duration_ms": 4.591,
+      "status": "UNSET",
+      "attributes": {
+        "net.peer.name": "127.0.0.1",
+        "net.peer.port": 56508,
         "db.name": "test",
         "db.user": "test",
         "db.statement": "SELECT set_config('default_text_search_config', 'pg_catalog.simple', true), set_config('plan_cache_mode', 'force_custom_plan', true)",
@@ -152,54 +171,35 @@
     },
     {
       "name": "SELECT",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "af31fe86cd71ff06",
-      "parent_span_id": "4c3738b773bd607a",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "952cee41037e9e24",
+      "parent_span_id": "65fffd73fa042916",
       "kind": "CLIENT",
-      "start_unix_nano": 1798018245566081900,
-      "duration_ms": 142.57,
+      "start_unix_nano": 1798039890635429000,
+      "duration_ms": 25.113,
       "status": "UNSET",
       "attributes": {
-        "net.peer.name": "localhost",
-        "net.peer.port": 61189,
+        "net.peer.name": "127.0.0.1",
+        "net.peer.port": 56508,
         "db.name": "test",
         "db.user": "test",
-        "db.statement": "\nSELECT r.id, r.book_id, r.text, r.page, r.section_path\nFROM (\n  SELECT c.id, c.book_id, c.text, c.page, c.section_path, bm25_doc(c.tsv_bi, c.book_id) <@> to_bm25query(bm25_words($1), 'ix_chunks_bm25') AS distance\n  FROM chunks c\n  WHERE bm25_doc(c.tsv_bi, c.book_id) @@ bm25_filter($1, (CAST($2 AS uuid[]))[1])\n    AND EXISTS (SELECT 1 FROM books b WHERE b.id = c.book_id AND b.owner_id = $3)\n  ORDER BY bm25_doc(c.tsv_bi, c.book_id) <@> to_bm25query(bm25_words($1), 'ix_chunks_bm25')\n  LIMIT $4\n) r\nWHERE r.distance < 0\nORDER BY r.distance\n",
-        "db.system": "postgresql",
-        "db.operation": "SELECT"
-      }
-    },
-    {
-      "name": "SELECT",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "595bb5c94cc0647a",
-      "parent_span_id": "62433c7b5ded6758",
-      "kind": "CLIENT",
-      "start_unix_nano": 1798018245581772100,
-      "duration_ms": 5.011,
-      "status": "UNSET",
-      "attributes": {
-        "net.peer.name": "localhost",
-        "net.peer.port": 61189,
-        "db.name": "test",
-        "db.user": "test",
-        "db.statement": "SELECT extversion FROM pg_extension WHERE extname = 'vector'",
+        "db.statement": "\nSELECT r.id, r.book_id, r.text, r.page, r.section_path\nFROM (\n  SELECT c.id, c.book_id, c.text, c.page, c.section_path, bm25_doc(c.tsv_bi, c.book_id) <@> to_bm25query(bm25_words($1), 'ix_chunks_bm25') AS distance\n  FROM chunks c\n  WHERE bm25_doc(c.tsv_bi, c.book_id) @@ bm25_filter($1, (CAST($2 AS uuid[]))[1]) AND (c.book_id = ANY(ARRAY(SELECT b.id FROM books b WHERE b.id = ANY($2) AND b.owner_id = $3))) IS TRUE\n  ORDER BY bm25_doc(c.tsv_bi, c.book_id) <@> to_bm25query(bm25_words($1), 'ix_chunks_bm25')\n  LIMIT $4\n) r\nWHERE r.distance < 0\nORDER BY r.distance\n",
         "db.system": "postgresql",
         "db.operation": "SELECT"
       }
     },
     {
       "name": "SET",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "9fb8cffd542ac92c",
-      "parent_span_id": "62433c7b5ded6758",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "80a943179a05ab68",
+      "parent_span_id": "51a76f2ff5533fd5",
       "kind": "CLIENT",
-      "start_unix_nano": 1798018245629349400,
-      "duration_ms": 6.601,
+      "start_unix_nano": 1798039890635970100,
+      "duration_ms": 3.302,
       "status": "UNSET",
       "attributes": {
-        "net.peer.name": "localhost",
-        "net.peer.port": 61189,
+        "net.peer.name": "127.0.0.1",
+        "net.peer.port": 56508,
         "db.name": "test",
         "db.user": "test",
         "db.statement": "SET LOCAL hnsw.iterative_scan = strict_order",
@@ -209,16 +209,16 @@
     },
     {
       "name": "SELECT",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "5bebc0b34451f853",
-      "parent_span_id": "62433c7b5ded6758",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "b65582b05aa13779",
+      "parent_span_id": "51a76f2ff5533fd5",
       "kind": "CLIENT",
-      "start_unix_nano": 1798018245637960200,
-      "duration_ms": 146.522,
+      "start_unix_nano": 1798039890642142600,
+      "duration_ms": 19.031,
       "status": "UNSET",
       "attributes": {
-        "net.peer.name": "localhost",
-        "net.peer.port": 61189,
+        "net.peer.name": "127.0.0.1",
+        "net.peer.port": 56508,
         "db.name": "test",
         "db.user": "test",
         "db.statement": "SELECT chunks.id, chunks.book_id, chunks.section_id, chunks.ordinal, chunks.text, chunks.page, chunks.section_path, chunks.embedding, chunks.tsv_bi \nFROM chunks JOIN books ON books.id = chunks.book_id \nWHERE chunks.book_id IN ($4::UUID) AND books.owner_id = $1::VARCHAR AND chunks.embedding IS NOT NULL ORDER BY chunks.embedding <=> $2 \n LIMIT $3::INTEGER",
@@ -228,15 +228,15 @@
     },
     {
       "name": "fuse",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "b92676efdf9e3d24",
-      "parent_span_id": "8446f53d8053e0fb",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "5dad9cce0a86547e",
+      "parent_span_id": "32f532db6997eaac",
       "kind": "INTERNAL",
-      "start_unix_nano": 1798018245788102700,
+      "start_unix_nano": 1798039890663932100,
       "duration_ms": 0.0,
       "status": "UNSET",
       "attributes": {
-        "book_id": "239318c1-8043-40a9-bda2-74483f2fcfa6",
+        "book_id": "e591e7f3-64d3-45ae-923f-faf3eb4d705a",
         "vector_candidates": 2,
         "top_k": 2,
         "lexical_candidates": 1,
@@ -245,26 +245,26 @@
     },
     {
       "name": "rerank",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "c3584aeb6d503372",
-      "parent_span_id": "8446f53d8053e0fb",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "18b4d582e6b3cd8f",
+      "parent_span_id": "32f532db6997eaac",
       "kind": "INTERNAL",
-      "start_unix_nano": 1798018245788102700,
+      "start_unix_nano": 1798039890663932100,
       "duration_ms": 0.0,
       "status": "UNSET",
       "attributes": {
-        "book_id": "239318c1-8043-40a9-bda2-74483f2fcfa6",
+        "book_id": "e591e7f3-64d3-45ae-923f-faf3eb4d705a",
         "candidates": 2,
         "fallback": false
       }
     },
     {
       "name": "POST /books/{book_id}/chat http send",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "b2cc6b7f839346c9",
-      "parent_span_id": "8446f53d8053e0fb",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "ad850493a6f03583",
+      "parent_span_id": "32f532db6997eaac",
       "kind": "INTERNAL",
-      "start_unix_nano": 1798018245803427100,
+      "start_unix_nano": 1798039890750742900,
       "duration_ms": 0.0,
       "status": "UNSET",
       "attributes": {
@@ -273,25 +273,12 @@
       }
     },
     {
-      "name": "POST /books/{book_id}/chat http receive",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "b9cc3cbfa2fd434b",
-      "parent_span_id": "8446f53d8053e0fb",
-      "kind": "INTERNAL",
-      "start_unix_nano": 1798018245803427100,
-      "duration_ms": 155.213,
-      "status": "UNSET",
-      "attributes": {
-        "asgi.event.type": "http.disconnect"
-      }
-    },
-    {
       "name": "POST /books/{book_id}/chat http send",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "feb6dc43f609edeb",
-      "parent_span_id": "8446f53d8053e0fb",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "131a1a2cabfe16e0",
+      "parent_span_id": "32f532db6997eaac",
       "kind": "INTERNAL",
-      "start_unix_nano": 1798018245950102700,
+      "start_unix_nano": 1798039890750742900,
       "duration_ms": 0.0,
       "status": "UNSET",
       "attributes": {
@@ -300,37 +287,24 @@
     },
     {
       "name": "llm.first_token",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "0292a7e107e0c5bf",
-      "parent_span_id": "76033c0b0328ad69",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "0179785341ea103d",
+      "parent_span_id": "006139219434fcc1",
       "kind": "INTERNAL",
-      "start_unix_nano": 1798018245950102700,
+      "start_unix_nano": 1798039890750742900,
       "duration_ms": 0.0,
       "status": "UNSET",
       "attributes": {
-        "book_id": "239318c1-8043-40a9-bda2-74483f2fcfa6"
+        "book_id": "e591e7f3-64d3-45ae-923f-faf3eb4d705a"
       }
     },
     {
       "name": "POST /books/{book_id}/chat http send",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "7d19dd65ec2db68f",
-      "parent_span_id": "76033c0b0328ad69",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "438cb9ec3ee2cc88",
+      "parent_span_id": "006139219434fcc1",
       "kind": "INTERNAL",
-      "start_unix_nano": 1798018245950102700,
-      "duration_ms": 0.0,
-      "status": "UNSET",
-      "attributes": {
-        "asgi.event.type": "http.response.body"
-      }
-    },
-    {
-      "name": "POST /books/{book_id}/chat http send",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "76dddeb3bab13cf6",
-      "parent_span_id": "76033c0b0328ad69",
-      "kind": "INTERNAL",
-      "start_unix_nano": 1798018245950102700,
+      "start_unix_nano": 1798039890750742900,
       "duration_ms": 0.0,
       "status": "UNSET",
       "attributes": {
@@ -339,11 +313,11 @@
     },
     {
       "name": "POST /books/{book_id}/chat http send",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "c32b4a6a7891a9f5",
-      "parent_span_id": "76033c0b0328ad69",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "a56d037c8884e86b",
+      "parent_span_id": "006139219434fcc1",
       "kind": "INTERNAL",
-      "start_unix_nano": 1798018245950102700,
+      "start_unix_nano": 1798039890750742900,
       "duration_ms": 0.0,
       "status": "UNSET",
       "attributes": {
@@ -352,11 +326,11 @@
     },
     {
       "name": "POST /books/{book_id}/chat http send",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "364ea5422dca85ae",
-      "parent_span_id": "76033c0b0328ad69",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "6ae58d6ca9c1e6b8",
+      "parent_span_id": "006139219434fcc1",
       "kind": "INTERNAL",
-      "start_unix_nano": 1798018245950102700,
+      "start_unix_nano": 1798039890750742900,
       "duration_ms": 0.0,
       "status": "UNSET",
       "attributes": {
@@ -365,11 +339,11 @@
     },
     {
       "name": "POST /books/{book_id}/chat http send",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "0cbd41c87d22371f",
-      "parent_span_id": "76033c0b0328ad69",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "197dfb98130a87c3",
+      "parent_span_id": "006139219434fcc1",
       "kind": "INTERNAL",
-      "start_unix_nano": 1798018245950102700,
+      "start_unix_nano": 1798039890750742900,
       "duration_ms": 0.0,
       "status": "UNSET",
       "attributes": {
@@ -378,11 +352,11 @@
     },
     {
       "name": "POST /books/{book_id}/chat http send",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "40945340b0054693",
-      "parent_span_id": "76033c0b0328ad69",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "0f355ddf5b32aa2a",
+      "parent_span_id": "006139219434fcc1",
       "kind": "INTERNAL",
-      "start_unix_nano": 1798018245950102700,
+      "start_unix_nano": 1798039890750742900,
       "duration_ms": 0.0,
       "status": "UNSET",
       "attributes": {
@@ -391,11 +365,24 @@
     },
     {
       "name": "POST /books/{book_id}/chat http send",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "3756ea3ba489f6f4",
-      "parent_span_id": "76033c0b0328ad69",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "12f3e2c1059cb2cf",
+      "parent_span_id": "006139219434fcc1",
       "kind": "INTERNAL",
-      "start_unix_nano": 1798018245950102700,
+      "start_unix_nano": 1798039890750742900,
+      "duration_ms": 0.0,
+      "status": "UNSET",
+      "attributes": {
+        "asgi.event.type": "http.response.body"
+      }
+    },
+    {
+      "name": "POST /books/{book_id}/chat http send",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "61f9e2baff9dd13a",
+      "parent_span_id": "006139219434fcc1",
+      "kind": "INTERNAL",
+      "start_unix_nano": 1798039890750742900,
       "duration_ms": 0.0,
       "status": "UNSET",
       "attributes": {
@@ -404,26 +391,26 @@
     },
     {
       "name": "llm.stream",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "76033c0b0328ad69",
-      "parent_span_id": "8446f53d8053e0fb",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "006139219434fcc1",
+      "parent_span_id": "32f532db6997eaac",
       "kind": "INTERNAL",
-      "start_unix_nano": 1798018245950102700,
+      "start_unix_nano": 1798039890750742900,
       "duration_ms": 0.0,
       "status": "UNSET",
       "attributes": {
-        "book_id": "239318c1-8043-40a9-bda2-74483f2fcfa6",
+        "book_id": "e591e7f3-64d3-45ae-923f-faf3eb4d705a",
         "citations": 2,
         "pieces": 7
       }
     },
     {
       "name": "POST /books/{book_id}/chat http send",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "23ba16b3fa657bed",
-      "parent_span_id": "8446f53d8053e0fb",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "e0bea18c26dc4d9a",
+      "parent_span_id": "32f532db6997eaac",
       "kind": "INTERNAL",
-      "start_unix_nano": 1798018245950102700,
+      "start_unix_nano": 1798039890750742900,
       "duration_ms": 0.0,
       "status": "UNSET",
       "attributes": {
@@ -432,15 +419,28 @@
     },
     {
       "name": "POST /books/{book_id}/chat http send",
-      "trace_id": "61471d6c59e490d4eb32d4179e0a8362",
-      "span_id": "2e10a1d1a1ac8781",
-      "parent_span_id": "8446f53d8053e0fb",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "225fdc6d2a32321b",
+      "parent_span_id": "32f532db6997eaac",
       "kind": "INTERNAL",
-      "start_unix_nano": 1798018245950102700,
+      "start_unix_nano": 1798039890750742900,
       "duration_ms": 0.0,
       "status": "UNSET",
       "attributes": {
         "asgi.event.type": "http.response.body"
+      }
+    },
+    {
+      "name": "POST /books/{book_id}/chat http receive",
+      "trace_id": "839ebce1c072e8976991451ad500f502",
+      "span_id": "2bdb36e4d53a03aa",
+      "parent_span_id": "32f532db6997eaac",
+      "kind": "INTERNAL",
+      "start_unix_nano": 1798039890750742900,
+      "duration_ms": 0.0,
+      "status": "UNSET",
+      "attributes": {
+        "asgi.event.type": "http.disconnect"
       }
     }
   ]
