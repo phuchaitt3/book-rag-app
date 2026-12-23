@@ -2,7 +2,8 @@
 # no login and an API that trusts X-Dev-User, so only this machine may reach it (#448).
 services:
   db:
-    image: pgvector/pgvector:pg17
+    # Postgres with pgvector and pg_textsearch, the keyword search's index (ADR 0012).
+    build: infra/db
     # Docker's default /dev/shm is 64 MB; a parallel HNSW build with a large maintenance_work_mem
     # (2GB) asks Postgres for a shared-memory segment that size and fails without this.
     shm_size: 3g

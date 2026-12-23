@@ -13,7 +13,7 @@ from reportlab.lib.utils import simpleSplit
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
-from testcontainers.community.postgres import PostgresContainer
+from throwaway_db import postgres
 
 
 @pytest.fixture(scope="session")
@@ -58,7 +58,7 @@ def make_pdf() -> bytes:
 
 @pytest.fixture(scope="module")
 def database_url() -> Iterator[str]:
-    with PostgresContainer("pgvector/pgvector:pg17", driver="asyncpg") as pg:
+    with postgres() as pg:
         url = pg.get_connection_url()
         config = Config(str(ALEMBIC_INI))
         config.set_main_option("sqlalchemy.url", url)

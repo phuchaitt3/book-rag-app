@@ -19,7 +19,6 @@ from test_chat import database_url, event_loop_policy  # noqa: F401
 from book_rag.providers import FakeEmbedder, FakeLLM
 from book_rag_api.auth import DEV_USER_HEADER
 from book_rag_api.config import Settings
-from book_rag_api.lexical import refresh_book_stats
 from book_rag_api.main import create_app
 from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, IngestionJob
 from book_rag_api.retrieval import SqlChunkSearcher
@@ -55,7 +54,6 @@ async def seed(engine_url: str, owner: str) -> tuple[UUID, UUID]:
         )
         session.add(job)
         await session.flush()
-        await refresh_book_stats(session, book.id)
         job_id = job.id
     await engine.dispose()
     return book.id, job_id
