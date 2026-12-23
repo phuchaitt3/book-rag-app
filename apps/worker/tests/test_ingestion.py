@@ -6,14 +6,19 @@ from pathlib import Path
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select, text
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+)
 
 from book_rag.providers import FakeEmbedder
 from book_rag_api.auth import DEV_OWNER, DEV_USER_HEADER
 from book_rag_api.config import Settings
 from book_rag_api.jobs import enqueue_ingestion
 from book_rag_api.main import create_app
-from book_rag_api.models import EMBEDDING_DIM, Book, BookTerm, Chunk, IngestionJob, Section
+from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, IngestionJob, Section
+from book_rag_api.retrieval import SqlChunkSearcher
 from book_rag_worker.__main__ import init_schema
 from book_rag_worker.config import WorkerSettings
 from book_rag_worker.ingest import MAX_RETRIES, fail_stuck_jobs
@@ -92,14 +97,13 @@ async def test_job_runs_and_progress_is_readable_through_the_api(
     assert by_title["Chương 2"].parent_id is None
     assert sorted(c.ordinal for c in chunks) == list(range(len(chunks)))
     assert all(c.embedding is not None and c.section_id is not None for c in chunks)
-    assert all(c.token_count > 0 for c in chunks)  # BM25 statistics were written (ADR 0011)
+    # The keyword index holds the new chunks at once: no step after the upload fills it.
+    searcher = SqlChunkSearcher(async_sessionmaker(worker.engine))
     async with AsyncSession(worker.engine) as session:
-        terms = (
-            (await session.execute(select(BookTerm).where(BookTerm.book_id == book_id)))
-            .scalars()
-            .all()
-        )
-    assert terms and max(t.df for t in terms) <= len(chunks)
+        owner = await session.scalar(select(Book.owner_id).where(Book.id == book_id))
+    assert owner is not None
+    found = await searcher.text_search([book_id], chunks[0].text, 30, owner_id=owner)
+    assert chunks[0].id in {c.id for c in found}
     assert {c.section_path for c in chunks} == {
         "Chương 1",
         "Chương 1 > 1.1 Mở đầu",

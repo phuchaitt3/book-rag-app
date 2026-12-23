@@ -17,7 +17,6 @@ from book_rag.parsing import NoTextError, ParsedBook, parse_pdf
 from book_rag.providers import Embedder
 from book_rag.reading import PageReader, PageReadError, render_pages
 from book_rag.tracing import NoopTracer, Tracer
-from book_rag_api.lexical import refresh_book_stats
 from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, IngestionJob, PageRead, Section
 from book_rag_api.observability import bind_log_context, book_id_var
 
@@ -299,7 +298,6 @@ async def _run(
             await session.flush()  # sections first: chunks reference them
             session.add_all(chunk_rows)
             await session.flush()
-            await refresh_book_stats(session, book_id)  # BM25 statistics (ADR 0011)
             await session.commit()
 
     await _set_stage(engine, job_id, "embed")

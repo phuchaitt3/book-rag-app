@@ -17,6 +17,11 @@ DATA_DIR holds `pdf.jsonl` (ordinal, text, emb: the PDF's 392 chunks with their 
 
   uv run --with scipy python experiments/bm25-options/quality.py embed   (needs Ollama, bge-m3)
   uv run --with scipy python experiments/bm25-options/quality.py run [--limit N] [--before-430]
+  uv run --with scipy python experiments/bm25-options/quality.py app [--limit N]
+
+`app` (#461) compares the old search (schema 0008) with the app's own searcher (newest schema) on
+the same rows of the app's database image, once with only the right book in the library and once
+with the 24 others too.
 """
 
 # ruff: noqa: E402
@@ -35,14 +40,22 @@ from uuid import UUID, uuid4
 os.environ.setdefault("BOOK_ID", "unused")
 os.environ.setdefault("DUMP_DIR", "unused")
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parent / "e2e")]
+sys.path[:0] = [str(HERE), str(HERE.parent / "e2e"), str(HERE.parents[1] / "infra" / "db")]
 import designs
 import fts_accent_sql
 import gap
 import numpy as np
+from old_search import SCHEMA
 from quality_corpus import SEARCHED
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncConnection,
+    AsyncEngine,
+    async_sessionmaker,
+    create_async_engine,
+)
+
+from book_rag_api.retrieval import SqlChunkSearcher
 
 DATA = Path(os.environ["DATA_DIR"])
 IMAGE = (
@@ -220,9 +233,106 @@ async def run(url: str, limit: int | None, before_430: bool) -> dict[str, Any]:
     return report
 
 
+async def app_leg(url: str, books: list[UUID], queries: list[str]) -> list[list[UUID]]:
+    engine = create_async_engine(url)
+    searcher = SqlChunkSearcher(async_sessionmaker(engine))
+    gate = asyncio.Semaphore(WORKERS)
+
+    async def one(query: str) -> list[UUID]:
+        async with gate:
+            return [c.id for c in await searcher.text_search(books, query, N, owner_id="o")]
+
+    out = await asyncio.gather(*(one(q) for q in queries))
+    await engine.dispose()
+    return out
+
+
+async def run_app(url: str, cfg: Any, limit: int | None) -> dict[str, Any]:
+    from alembic import command
+
+    rows = [r for r in read(gap.QUESTIONS) if r["kind"] == "blind"]
+    qv = unit(np.load(os.environ["QUESTION_VECTORS"]))
+    assert len(rows) == len(qv) == 208
+    rows, qv = rows[:limit], qv[:limit]
+    queries = [r["question"] for r in rows]
+    pdf = read(DATA / "pdf.jsonl")
+    right = {
+        "P": ([r["text"] for r in pdf], unit([json.loads(r["emb"]) for r in pdf])),
+        "H": ([r["text"] for r in read(gap.HTML_CHUNKS)], unit(np.load(DATA / "html.npy"))),
+    }
+    others_v = unit(np.load(DATA / "others.npy"))
+    report: dict[str, Any] = {"questions": len(rows)}
+    added: list[list[UUID]] = []
+    for library in ("alone", "with 24 others"):
+        if library != "alone":
+            engine = create_async_engine(url)
+            async with engine.begin() as conn:
+                others = read(DATA / "other_books.jsonl")
+                added = [await add_book(conn, b["title"], b["chunks"]) for b in others]
+            await engine.dispose()
+        for name, (texts, vectors) in right.items():
+            # A new engine per schema: a pooled connection keeps statements of the old columns.
+            engine = create_async_engine(url)
+            async with engine.begin() as conn:
+                book, *ids = await add_book(conn, name, texts)
+                for s in [*fts_accent_sql.STATS["tsv_bi"], "ANALYZE"]:
+                    await conn.execute(text(s))
+            gold = [
+                {ids[i] for i, t in enumerate(map(gap.norm, texts)) if gap.norm(r["evidence"]) in t}
+                for r in rows
+            ]
+            assert all(gold), "a question has no passage with its evidence"
+            scopes = {"one": ([book], ids, vectors)}
+            if added:
+                searched = added[:SEARCHED]
+                scopes["ten"] = (
+                    [book, *(a[0] for a in searched)],
+                    [*ids, *(i for a in searched for i in a[1:])],
+                    np.concatenate([vectors, others_v]),
+                )
+            old = {k: await leg(engine, today, v[0], queries) for k, v in scopes.items()}
+            await engine.dispose()
+            await asyncio.to_thread(command.upgrade, cfg, "head")
+            new = {k: await app_leg(url, v[0], queries) for k, v in scopes.items()}
+            await asyncio.to_thread(command.downgrade, cfg, SCHEMA)
+            for scope, (_, all_ids, v) in scopes.items():
+                assert len(all_ids) == len(v)
+                dense = [[all_ids[i] for i in r] for r in gap.top_n(qv @ v.T + 1.0, N)]
+                res: dict[str, Any] = {}
+                hits: dict[str, np.ndarray] = {}
+                for label, keyword in (("old", old[scope]), ("app", new[scope])):
+                    res[f"{label} alone"], _ = score(gold, keyword)
+                    fused = [gap.rrf([d, k]) for d, k in zip(dense, keyword, strict=True)]
+                    res[label], hits[label] = score(gold, fused)
+                res["app - old"] = compare(hits["old"], hits["app"])
+                report[f"{name}, library {library}, {scope}"] = res
+                print(f"{name}, library {library}, {scope}", json.dumps(res), flush=True)
+            engine = create_async_engine(url)
+            async with engine.begin() as conn:
+                await conn.execute(text("DELETE FROM books WHERE id = :b"), {"b": book})
+            await engine.dispose()
+    return report
+
+
+def app_main(limit: int | None) -> None:
+    from alembic import command
+    from alembic.config import Config
+    from throwaway_db import postgres
+
+    with postgres().with_name("pgts461-quality") as pg:
+        url = pg.get_connection_url()
+        cfg = Config(str(fts_accent_sql.ALEMBIC_INI))
+        cfg.set_main_option("sqlalchemy.url", url)
+        command.upgrade(cfg, SCHEMA)
+        report = asyncio.run(run_app(url, cfg, limit))
+    out = DATA / ("quality-app-smoke.json" if limit else "quality-app.json")
+    out.write_text(json.dumps(report, indent=1), encoding="utf-8")
+    print("wrote", out)
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("step", choices=["embed", "run"])
+    p.add_argument("step", choices=["embed", "run", "app"])
     p.add_argument("--limit", type=int)
     p.add_argument(
         "--before-430",
@@ -235,6 +345,9 @@ def main() -> None:
     if a.step == "embed":
         embed()
         return
+    if a.step == "app":
+        app_main(a.limit)
+        return
     from alembic import command
     from alembic.config import Config
     from testcontainers.community.postgres import PostgresContainer
@@ -246,7 +359,7 @@ def main() -> None:
         url = pg.get_connection_url()
         cfg = Config(str(fts_accent_sql.ALEMBIC_INI))
         cfg.set_main_option("sqlalchemy.url", url)
-        command.upgrade(cfg, "head")
+        command.upgrade(cfg, SCHEMA)
         report = asyncio.run(run(url, a.limit, a.before_430))
     out = DATA / (
         "quality-smoke.json" if a.limit else f"quality{'-before-430' * a.before_430}.json"

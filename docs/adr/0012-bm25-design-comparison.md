@@ -1,6 +1,6 @@
 # 0012: The keyword leg ranks with pg_textsearch, in one shared index over all books
 
-**Status:** Accepted (not yet built: [#461](https://github.com/phuchaitt3/book-rag-app/issues/461))   **Date:** 2026-12-23
+**Status:** Accepted, built in [#461](https://github.com/phuchaitt3/book-rag-app/issues/461)   **Date:** 2026-12-23
 **Decided by:** owner (the choice, designs and criteria), agents (details)   **Confidence:** medium
 **Review:** [#423](https://github.com/phuchaitt3/book-rag-app/issues/423)
 
@@ -20,7 +20,7 @@ The saved query plan for one 20,000-chunk search shows why. The query unpacks th
 
 ## Decision
 
-Adopt design 4: the keyword leg ranks with `pg_textsearch` over one index shared by all books, one book filtered inside the index and several books filtered after ranking. The app keeps the current search until [#461](https://github.com/phuchaitt3/book-rag-app/issues/461) lands; from then this record supersedes [ADR 0011](0011-bm25-in-postgres-stored-statistics.md).
+Adopt design 4: the keyword leg ranks with `pg_textsearch` over one index shared by all books, one book filtered inside the index and several books filtered after ranking. The app uses it since [#461](https://github.com/phuchaitt3/book-rag-app/issues/461) (`lexical.py`, migration 0009); this record supersedes [ADR 0011](0011-bm25-in-postgres-stored-statistics.md).
 
 **Accepted with one criterion failed** (owner, 2026-12-23). Full run on a Kaggle CPU (4 cores, fsync off, data in memory; not laptop or production times; [result](https://github.com/phuchaitt3/book-rag-app/issues/423#issuecomment-7938483275)), at 199,875 chunks:
 
@@ -150,3 +150,4 @@ Correction: the first version of this record said that no managed Postgres host 
 - 2026-12-23: hosting checked; the statement that no managed host offers pg_textsearch is corrected (#423). Status unchanged: the owner decides.
 - 2026-12-23: the proposal to rent a server is withdrawn; the app runs locally for now (owner, #423). Status unchanged.
 - 2026-12-23: the owner accepts design 4; status Accepted, title and Decision now state the choice, full-run results added (#423, #461). Criteria unchanged.
+- 2026-12-23, built (#461): the owner check is an array of the owned books, not a join, because the join made the planner score a small user's chunks outside the index; speed for small and mid-size users at 20,000 chunks in [e2e-real-model.md](../benchmarks/e2e-real-model.md#re-measurement-with-the-pg_textsearch-keyword-search-461). The decision is unchanged.

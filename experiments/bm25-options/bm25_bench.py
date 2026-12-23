@@ -324,8 +324,7 @@ async def add_book(
 ) -> dict:
     """Add one 250-chunk book as the app would, time each part, then delete it again."""
     import asyncpg
-
-    from book_rag_api.lexical import refresh_book_stats
+    from old_search import refresh_book_stats
 
     idx = EXTRA_BASE + trial
     texts = corpus.extra[trial * ADD_BOOK_CHUNKS : (trial + 1) * ADD_BOOK_CHUNKS]
@@ -409,10 +408,10 @@ class Searches:
     """The four designs behind one call each: `search(design, book_ids, query, limit)`."""
 
     def __init__(self, sessions: Any) -> None:
-        from book_rag_api.retrieval import SqlChunkSearcher
+        from old_search import OldSearcher
 
         self.sessions = sessions
-        self.app = SqlChunkSearcher(sessions)
+        self.app = OldSearcher(sessions)
 
     async def _rows(self, stmt: Any, params: dict) -> list[Any]:
         async with self.sessions() as s:
@@ -442,11 +441,11 @@ class Searches:
         self, design: str, books: list[uuid.UUID], query: str, limit: int
     ) -> list[Hit]:
         """What the app would return for these books: one list of at most `limit` hits."""
-        from book_rag_api.retrieval import or_query
+        from old_search import or_query
 
         if design == "d1":  # the app's own path, with its statistics check
             got = await self.app.text_search(books, query, limit, owner_id=OWNER)
-            return [Hit(c.id, c.book_id) for c in got]
+            return [Hit(chunk, book) for chunk, book in got]
         if design == "d4":
             return await self.d4_all(books, query, limit) if or_query(query) else []
         if not or_query(query):
@@ -626,9 +625,8 @@ async def explain_all(st: State, sessions: Any, c: Corpus, n_books: int, step: s
 
 async def run(st: State) -> None:
     import asyncpg
+    from old_search import refresh_book_stats
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
-    from book_rag_api.lexical import refresh_book_stats
 
     a = st.args
     steps = [int(x) for x in a.steps.split(",")]
@@ -830,10 +828,11 @@ def main() -> None:
             st.results["postgres_settings"] = setup_postgres(args)
         from alembic import command
         from alembic.config import Config
+        from old_search import SCHEMA
 
         cfg = Config(str(ALEMBIC_INI))
         cfg.set_main_option("sqlalchemy.url", ASYNC_DSN)
-        command.upgrade(cfg, "head")  # env.py runs its own event loop, so not inside ours
+        command.upgrade(cfg, SCHEMA)  # env.py runs its own event loop, so not inside ours
         asyncio.run(run(st))
         st.results["finished"] = True
     except Stop as exc:

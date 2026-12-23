@@ -15,6 +15,7 @@ and checks how many of the book's chunks each returns. Run (RAM-heavy container,
 
 import asyncio
 import statistics
+import sys
 import time
 from pathlib import Path
 from uuid import uuid4
@@ -23,10 +24,12 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from testcontainers.community.postgres import PostgresContainer
 
 from book_rag.providers import FakeEmbedder
 from book_rag_api.models import EMBEDDING_DIM, Book, Chunk
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "infra" / "db"))
+from throwaway_db import postgres
 
 ALEMBIC_INI = Path(__file__).parents[2] / "apps" / "api" / "alembic.ini"
 REPS = 300
@@ -34,7 +37,7 @@ LIMIT = 5
 
 
 async def main() -> None:
-    with PostgresContainer("pgvector/pgvector:pg17", driver="asyncpg") as pg:
+    with postgres() as pg:
         url = pg.get_connection_url()
         config = Config(str(ALEMBIC_INI))
         config.set_main_option("sqlalchemy.url", url)

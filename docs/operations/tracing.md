@@ -40,7 +40,7 @@ Ingestion (worker, one trace per job, service `book-rag-worker`):
 ingest.job                               job_id, attempts
 ├─ ingest.parse                          book_id, pages
 ├─ ingest.chunk                          book_id, chunks
-├─ ingest.store                          book_id, chunks    (replace rows, BM25 statistics)
+├─ ingest.store                          book_id, chunks    (replace rows)
 └─ ingest.embed                          book_id, chunks, batches
 ```
 

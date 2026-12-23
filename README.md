@@ -71,7 +71,7 @@ flowchart LR
 
 The diagram groups boxes by where they run. The worker is a separate process (`apps/worker`) that parses, chunks and embeds a book; one runs today and more can run. Each model sits behind a provider interface and is a fake, Ollama or a hosted service.
 
-An answer is built from hybrid retrieval (vector search plus Postgres full-text search), a cross-encoder rerank step (bge-reranker-v2-m3 served by Hugging Face TEI; local runs only so far, [ADR 0009](docs/adr/0009-reranker-local-tei-service.md)), and a streamed LLM reply that cites book, section and page. Every model sits behind an interface, so local, test and production runs differ only in configuration.
+An answer is built from hybrid retrieval (vector search plus BM25 keyword search, both in Postgres: [ADR 0012](docs/adr/0012-bm25-design-comparison.md)), a cross-encoder rerank step (bge-reranker-v2-m3 served by Hugging Face TEI; local runs only so far, [ADR 0009](docs/adr/0009-reranker-local-tei-service.md)), and a streamed LLM reply that cites book, section and page. Every model sits behind an interface, so local, test and production runs differ only in configuration.
 
 ## Status
 
@@ -147,7 +147,7 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pyt
 pnpm lint:web && pnpm typecheck:web && pnpm build:web
 ```
 
-**Database tests use a real Postgres.** Tests that touch SQL (migrations, search, chat, books, worker ingestion) start a throw-away `pgvector/pgvector:pg17` container through testcontainers; they are not mocked. CI runs them in the default `uv run pytest` job on GitHub's runners (which have Docker) with no Postgres service configured, so a new SQL test needs no CI change. Locally, Docker must be running or these tests error. Copy the `PostgresContainer` fixture in `apps/api/tests/test_migrations.py` for a new one. Only embedders, rerankers and LLMs are faked.
+**Database tests use a real Postgres.** Tests that touch SQL (migrations, search, chat, books, worker ingestion) start a throw-away container of the app's own database image ([infra/db](infra/db/Dockerfile): pgvector and pg_textsearch; built on first use) through testcontainers; they are not mocked. CI runs them in the default `uv run pytest` job on GitHub's runners (which have Docker) with no Postgres service configured, so a new SQL test needs no CI change. Locally, Docker must be running or these tests error. Copy the `postgres()` fixture in `apps/api/tests/test_migrations.py` for a new one. Only embedders, rerankers and LLMs are faked.
 
 ### Supply-chain checks
 

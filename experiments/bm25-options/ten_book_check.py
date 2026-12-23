@@ -24,6 +24,7 @@ from typing import Any
 import bm25_bench as bench
 import designs
 from bm25_lib import K, layout, same_top
+from old_search import SCHEMA
 
 BOOKS = layout(375, 503, 20, bench.BIG_FACTOR, bench.MID_FACTOR)
 FORMS = {"now": designs.pgts_search, "union": designs.pgts_union}
@@ -141,7 +142,7 @@ def main() -> None:
     cfg = Config(str(bench.ALEMBIC_INI))
     url = bench.DSN.replace("postgresql://", "postgresql+asyncpg://", 1)
     cfg.set_main_option("sqlalchemy.url", url)
-    command.upgrade(cfg, "head")  # env.py runs its own event loop, so not inside ours
+    command.upgrade(cfg, SCHEMA)  # env.py runs its own event loop, so not inside ours
     asyncio.run(load(args))
 
 

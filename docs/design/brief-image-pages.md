@@ -29,7 +29,7 @@ The worker ([`ingest.py`](../../apps/worker/src/book_rag_worker/ingest.py)) runs
 
 - Detect, per page, whether the text layer is missing or too thin to trust, and record it. Cheap: no model runs on a page that has text. (Functional.)
 - Read the flagged pages into text, with the page number kept, so citations ("page 212") still work. (Functional.)
-- Vietnamese diacritics must survive: a missing tone mark changes the word, breaks keyword search (BM25, [ADR 0011](../adr/0011-bm25-in-postgres-stored-statistics.md)) and weakens the embedding. (Functional.)
+- Vietnamese diacritics must survive: a missing tone mark changes the word, breaks keyword search (BM25, [ADR 0012](../adr/0012-bm25-design-comparison.md)) and weakens the embedding. (Functional.)
 - Fit one 16 GB laptop. The GPU in [compose.yaml](../../compose.yaml) is a 6 GB card that already holds the embedder and the answer model, and any GPU job runs under the machine-wide lock. A reader must not make chat unusable while a book ingests. (Non-functional; the 6 GB figure is quoted from the comment in `compose.yaml`, not re-measured here.)
 - Slow work stays off the request path and fits the Postgres queue: retries only for transient failures, no duplicate rows on re-run (ADR 0004).
 - Time per page is **to be measured** (see the plan); the budget is set from that measurement, not guessed now.

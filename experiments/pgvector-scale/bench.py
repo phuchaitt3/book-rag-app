@@ -50,6 +50,8 @@ BOOK_BASE = 2 << 100
 CHUNK_BASE = 1 << 100
 HERE = Path(__file__).resolve().parent
 ALEMBIC_INI = HERE / "api" / "alembic.ini"
+# What the app's keyword search sets first (`SEARCH_SETTINGS`); without it the index is not used.
+KW_SETTINGS = ["SET LOCAL default_text_search_config = 'pg_catalog.simple'"]
 
 
 def book_uuid(i: int) -> uuid.UUID:
@@ -124,6 +126,7 @@ def setup_postgres(args: argparse.Namespace) -> dict:
     sh(f"pg_createcluster 17 main -d {args.pgdata} -- --auth-local=trust --auth-host=trust")
     conf = {
         "shared_buffers": "10GB",
+        "shared_preload_libraries": "pg_textsearch",
         "maintenance_work_mem": "10GB",
         "max_parallel_maintenance_workers": workers,
         "max_connections": 300,
@@ -281,26 +284,29 @@ async def timed(conn, sql: str) -> float:
     return round(time.perf_counter() - t, 1)
 
 
-async def build_indexes(conn) -> dict:
+async def bm25_index_sql(conn) -> str:
+    """The keyword index as migration 0009 made it; read it before the first drop."""
+    return await conn.fetchval("SELECT pg_get_indexdef('ix_chunks_bm25'::regclass)")
+
+
+async def build_indexes(conn, bm25_sql: str) -> dict:
     out = {}
     out["hnsw_s"] = await timed(
         conn,
         "CREATE INDEX ix_chunks_embedding_hnsw ON chunks USING hnsw "
         "(embedding vector_cosine_ops) WITH (m = 16, ef_construction = 64)",
     )
-    out["gin_tsv_s"] = await timed(conn, "CREATE INDEX ix_chunks_tsv ON chunks USING gin (tsv)")
-    out["gin_tsv_bi_s"] = await timed(
-        conn, "CREATE INDEX ix_chunks_tsv_bi ON chunks USING gin (tsv_bi)"
-    )
+    out["bm25_s"] = await timed(conn, bm25_sql)
+    # A new index starts without this setting of migration 0009, which keeps planning short.
+    await conn.execute("ALTER INDEX ix_chunks_bm25 ALTER COLUMN 1 SET STATISTICS 0")
     return out
 
 
 async def sizes(conn) -> dict:
     out = {}
-    for name in ("ix_chunks_embedding_hnsw", "ix_chunks_tsv", "ix_chunks_tsv_bi"):
+    for name in ("ix_chunks_embedding_hnsw", "ix_chunks_bm25"):
         out[name + "_mb"] = round(await conn.fetchval(f"SELECT pg_relation_size('{name}')") / 1e6)
     out["table_mb"] = round(await conn.fetchval("SELECT pg_table_size('chunks')") / 1e6)
-    out["book_terms_mb"] = round(await conn.fetchval("SELECT pg_table_size('book_terms')") / 1e6)
     return out
 
 
@@ -451,8 +457,7 @@ class Capture:
         event.listen(engine.sync_engine, "before_cursor_execute", self._hook)
 
     def _hook(self, conn, cursor, statement, parameters, context, executemany) -> None:
-        head = statement.lstrip()
-        if head.startswith("WITH q AS"):
+        if "to_bm25query" in statement:
             self.last["kw"] = (statement, tuple(parameters))
         elif "<=>" in statement and "FROM chunks" in statement:
             self.last["vec"] = (statement, tuple(parameters))
@@ -485,7 +490,7 @@ def plan_facts(plan: str) -> dict:
     ):
         m = re.search(pattern, plan, re.S)
         facts[key] = float(m.group(1)) if m else None
-    facts["uses_tsv_bi_index"] = "ix_chunks_tsv_bi" in plan
+    facts["uses_bm25_index"] = "ix_chunks_bm25" in plan
     return facts
 
 
@@ -502,7 +507,7 @@ async def explain_case(
         else:
             await tuned.searcher.text_search(ids, spec.qtext, K, owner_id=OWNER)
         statement, params = cap.last[leg]
-        plan = await explain(statement, params, [] if leg == "kw" else settings)
+        plan = await explain(statement, params, KW_SETTINGS if leg == "kw" else settings)
         plans.append(plan)
         facts.append(plan_facts(plan))
     out = Path(st.args.out)
@@ -657,7 +662,7 @@ async def many_users(st, c, searcher, n_books, step) -> dict:
 
 async def kw_diag(st, c, searcher, cap, n_books, step) -> dict:
     """One-off check of the keyword leg (#418): its cost with nobody else running (so it shows the
-    price of one call, not queueing), and whether the nested-loop plan is the cause."""
+    price of one call, not queueing), and the database's own time for it."""
     out: dict = {}
     for case in ("A", "B", "C"):
         specs = make_specs(case, 12, random.Random(f"diag-{case}"), c, n_books)[2:]  # 2 warm-up
@@ -675,31 +680,21 @@ async def kw_diag(st, c, searcher, cap, n_books, step) -> dict:
             "kw_alone": summarize(kw_ms, 0),
             "vec_alone": summarize(vec_ms, 0),
         }
-    # One book (case A queries): the app's statement as it is, then with the nested loop off.
+    # One book (case A queries): the app's statement, timed by the database.
     specs = make_specs("A", 10, random.Random("diag-plan"), c, n_books)
-    variants = {
-        "as_is": [],
-        "no_nestloop": ["SET LOCAL enable_nestloop = off"],
-        "no_nestloop_no_bitmap": [
-            "SET LOCAL enable_nestloop = off",
-            "SET LOCAL enable_bitmapscan = off",
-        ],
-    }
-    plans: dict[str, list[str]] = {k: [] for k in variants}
-    times: dict[str, list[float]] = {k: [] for k in variants}
+    plans: list[str] = []
+    times: list[float] = []
     for spec in specs:
         await searcher.text_search([book_uuid(spec.books[0])], spec.qtext, K, owner_id=OWNER)
         statement, params = cap.last["kw"]
-        for name, settings in variants.items():
-            plan = await explain(statement, params, settings)
-            plans[name].append(plan)
-            m = re.search(r"Execution Time: ([\d.]+) ms", plan)
-            times[name].append(float(m.group(1)) if m else float("nan"))
-    for name in variants:
-        out[f"plan_{name}"] = summarize(times[name], 0)
-        (Path(st.args.out) / f"diag-{step}-{name}.txt").write_text(
-            ("\n\n" + "=" * 70 + "\n\n").join(plans[name][:3])
-        )
+        plan = await explain(statement, params, KW_SETTINGS)
+        plans.append(plan)
+        m = re.search(r"Execution Time: ([\d.]+) ms", plan)
+        times.append(float(m.group(1)) if m else float("nan"))
+    out["plan"] = summarize(times, 0)
+    (Path(st.args.out) / f"diag-{step}.txt").write_text(
+        ("\n\n" + "=" * 70 + "\n\n").join(plans[:3])
+    )
     return out
 
 
@@ -707,7 +702,6 @@ async def run(st: State) -> None:
     import asyncpg
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-    from book_rag_api.lexical import refresh_book_stats
     from book_rag_api.retrieval import SqlChunkSearcher
 
     a = st.args
@@ -741,6 +735,10 @@ async def run(st: State) -> None:
     st.results["pgvector_extversion"] = await admin.fetchval(
         "SELECT extversion FROM pg_extension WHERE extname = 'vector'"
     )
+    st.results["pg_textsearch_extversion"] = await admin.fetchval(
+        "SELECT extversion FROM pg_extension WHERE extname = 'pg_textsearch'"
+    )
+    bm25_sql = await bm25_index_sql(admin)
     done = 0
     for si, n_small in enumerate(steps):
         guard(st)
@@ -751,26 +749,14 @@ async def run(st: State) -> None:
         res: dict = {"books": nb, "chunks": total}
         st.results["steps"][step] = res
         say(f"=== step {step}: {nb} books ===")
-        for name in ("ix_chunks_embedding_hnsw", "ix_chunks_tsv", "ix_chunks_tsv_bi"):
+        for name in ("ix_chunks_embedding_hnsw", "ix_chunks_bm25"):
             await admin.execute(f"DROP INDEX IF EXISTS {name}")
         res["copy_s"] = round(await copy_step(c, new), 1)
         res["copy_rows_per_s"] = round(sum(b.size for b in new) / res["copy_s"])
         save(st)
         guard(st)
-        # Statistics first, while no index exists: an UPDATE of a row would otherwise add an entry
-        # to every index. VACUUM FULL then drops the dead row versions, so table sizes are true.
-        t = time.perf_counter()
-        sem = asyncio.Semaphore(4)
-
-        async def stats(b: Book, sem: asyncio.Semaphore = sem) -> None:
-            async with sem, sessions() as s:
-                await refresh_book_stats(s, book_uuid(b.index))
-                await s.commit()
-
-        await asyncio.gather(*(stats(b) for b in new))
-        res["stats_s"] = round(time.perf_counter() - t, 1)
         res["vacuum_full_s"] = await timed(admin, "VACUUM FULL chunks")
-        res["index_build"] = await build_indexes(admin)
+        res["index_build"] = await build_indexes(admin, bm25_sql)
         res["sizes"] = await sizes(admin)
         save(st)
         res["analyze_s"] = await timed(admin, "ANALYZE")

@@ -9,6 +9,7 @@ gpu = false
 "experiments/bm25-options/bm25_bench.py" = "bm25_bench.py"
 "experiments/bm25-options/bm25_lib.py" = "bm25_lib.py"
 "experiments/bm25-options/designs.py" = "designs.py"
+"experiments/bm25-options/old_search.py" = "old_search.py"
 "experiments/pgvector-scale/bench_lib.py" = "bench_lib.py"
 "apps/api/alembic.ini" = "api/alembic.ini"
 "apps/api/migrations/env.py" = "api/migrations/env.py"
