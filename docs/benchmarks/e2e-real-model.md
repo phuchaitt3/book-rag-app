@@ -201,3 +201,7 @@ Paired difference against the #241 files, same questions, new minus old, in poin
 - **HTML version of the book:** `quality.py --app` runs the old search and the app's own searcher on the same chunks, each fused with the same vector ranking. The baseline is Hit@5 89.9%. This route does not go through the running app.
 - **Speed:** at 20,000 synthetic chunks, the index build time, and the keyword search time for a user with few chunks. If the 95th percentile is over 150 ms for several books, the app searches each book separately and merges the results.
 - **Valid only if** all questions are scored and the API log shows no reranker fallback.
+
+### Result
+
+**Index state after an upload (2026-12-23):** the ranking does not depend on the cleanup in any way that matters. Before the `VACUUM` the table held 392 old copies of its 392 chunks. No question changed its top 5; 4 of 208 changed the order of their top 30, and 1 changed a member of it.
