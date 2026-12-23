@@ -42,7 +42,7 @@ Winner: the fixed query if it passes everything. Otherwise the word list if it p
 
 The simplest change goes first because it keeps scores identical and the tables as they are. The word list is the fallback because it removes the cross-book scan, at the cost of a new table. pg_textsearch is included because it could remove our own scoring code, but it changes the statistics, so it must also earn a quality bar.
 
-Assumptions that would change the answer: the 20,000-chunk figures are smoke runs on a free CPU, not final; the cost growing with the library is a hypothesis (inference from one plan); pg_textsearch may not install on Kaggle, and no managed Postgres host was found that offers it.
+Assumptions that would change the answer: the 20,000-chunk figures are smoke runs on a free CPU, not final; the cost growing with the library is a hypothesis (inference from one plan); pg_textsearch may not install on Kaggle, and it may have no suitable host in production (checked 2026-12-23, see "Where design 4 can run").
 
 **How design 4 selects books (set before any real run).** A local check at 199,875 chunks (laptop, CPU turbo off, 1 GB of shared buffers, 40 searches per case unless noted; not a result of the comparison) found that the first version missed criterion 1 for one 375-chunk book: the planner scored all 375 chunks one by one (209 ms, 6 searches), and forcing the ranking index did not help (128 ms, 40 searches), because it read past about 9,700 chunks of other books. Design 4 now has two statements:
 
@@ -92,6 +92,24 @@ Median, ms, 100 searches per case, both sizes and both forms in turn; two runs. 
 - **Criterion 1 (ten books at most 50 ms) is open.** Scaled to Kaggle, the estimate for 200k is about 35 to 70 ms (inference: Kaggle took about 1.3 times the laptop's time for the current ten-book search and about 1.9 times for one book).
 - The current form stays the default of design 4 until a Kaggle run is approved and read.
 
+## Where design 4 can run (vendor pages, checked 2026-12-23)
+
+Correction: the first version of this record said that no managed Postgres host offering pg_textsearch was found. Four do. None was confirmed on version 1.6, which design 4's one-book search needs: 1.6.0 (2026-11-23) is the first release that applies the word filter inside the ranked index scan. Everything above was measured on 1.6.1.
+
+| Route | Monthly price | Extension version | Main limit |
+|---|---|---|---|
+| Own server, 4 GB | EUR 5.99 before VAT (Hetzner, Germany or Finland; shown as unavailable when read) or $24 (DigitalOcean, Singapore), plus 20 to 30% for backups | 1.6.1, our choice | Updates, backups and security are ours |
+| Tiger Cloud (the maker) | from $30; two free 750 MiB services (beta, US East) | 1.5.1 is the newest found | Extension on the free services not confirmed |
+| Crunchy Bridge | $35 for 2 GB, plus $0.10 per GB | not stated | Hobby sizes are "not intended for production usage" |
+| Google Cloud SQL | about $26 (1.7 GB shared) or $49 (1 vCPU, 3.75 GB), plus storage | not stated; added before 1.6 existed | Preview |
+| AlloyDB | not checked | 1.3 | Too old for design 4 |
+| Neon with its own `lakebase_text` | $0 up to 1 GB, then by use | another extension | Not measured; no way found to run it locally or in CI |
+
+- **Size** (estimate): 200,000 chunks need about 3 GB, mostly vectors and their index, so 4 GB of memory; about 10,000 chunks need about 0.2 GB.
+- **Not listed by:** AWS RDS and Aurora, Azure, Aiven, DigitalOcean's managed service, Render, Neon, Supabase.
+- **Proposed route, for the owner to decide:** an own server running the image the tests use, with Tiger Cloud as the managed fallback once it carries 1.6. Reason: it is the only route confirmed to run the measured version, and the same database runs on a laptop, in CI and in production. This is an agent's judgement; a firm limit of no monthly cost would change it, and then Neon's search is worth a test.
+- **Conflict:** the plan in #23 is Neon, and the project rule is free hosting with no card. No free route for design 4 is confirmed.
+
 ## Consequences
 
 - Good: the 1M run in #418 measures one chosen design, and the criteria cannot move after the results.
@@ -107,3 +125,4 @@ Median, ms, 100 searches per case, both sizes and both forms in turn; two runs. 
 - 2026-12-22, before any real run: design 4 selects one book inside the index and several books after ranking, and drops chunks that match no query word (decided by an agent from a local check; #423). Criteria unchanged.
 - 2026-12-22: criterion 5 measured for design 4 with other books in the index: passes. Criterion 2 still fails (#423). Criteria unchanged.
 - 2026-12-22: ten one-book searches in one statement checked locally as the one fix attempt for design 4's ten-book growth; criteria unchanged (#423).
+- 2026-12-23: hosting checked; the statement that no managed host offers pg_textsearch is corrected (#423). Status unchanged: the owner decides.
