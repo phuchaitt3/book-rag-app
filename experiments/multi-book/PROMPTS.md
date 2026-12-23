@@ -9,7 +9,7 @@ sentence numbers, never copied text. No agent uses the app's search.
 | 2. Write without the passage | Sonnet, medium | 100 section titles, style examples | the reader's situation, question |
 | 3. Reword (only stage 1) | Sonnet, medium | the question alone, style examples | three wordings |
 | 4. Read for answers | Sonnet, medium, three agents | the whole book in parts, all questions | sentence numbers per question |
-| 5. Read again | Sonnet, medium | the whole book, only the passage-free questions with no answer yet | sentence numbers |
+| 5. Read again | dropped | not run | (see below) |
 | 6. Check | Opus, medium | each question's wordings and its marked sentences, nothing else | keep or drop, the wording, the good passages |
 
 ## Fixed before writing
@@ -31,6 +31,15 @@ sentence numbers, never copied text. No agent uses the app's search.
 - **A passage answers a question** when someone who reads only that passage gets a correct answer to
   what was asked. The same topic, or a hint, is not enough.
   A question with two parts counts as answered when its first or main part is.
+
+## Stage 5 dropped
+
+Owner's decision, 2026-12-23, before the checker ran. In the parts they read, the first readers
+marked the source passage of 39 of 39 passage questions without being told it, so they miss little
+(0 of 39: at most about 8% at 95% confidence). A second full reading was estimated at 0.7 million
+weighted tokens and could only have rescued passage-free questions with no answer. Limit: questions
+written from a passage are probably easier to spot than passage-free ones, so a few of those
+counted as "no answer found" may have one. `reread` stays in the script.
 
 ## Prompts
 
@@ -59,7 +68,7 @@ sentence numbers, never copied text. No agent uses the app's search.
 > answer. Keep names. Replace old or bookish words by everyday ones. Add nothing. Stay in the length
 > class.
 
-### 4 and 5. Read for answers
+### 4. Read for answers
 
 > Read every part in full. For each question, mark every passage that answers it, wherever it is and
 > however it is phrased; old words often name the thing the question asks for in modern ones. Mark a
