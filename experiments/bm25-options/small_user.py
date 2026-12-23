@@ -93,6 +93,10 @@ async def run(url: str, chunks: int) -> dict[str, Any]:
     build = time.perf_counter() - start
     await conn.execute("ALTER INDEX ix_chunks_bm25 ALTER COLUMN 1 SET STATISTICS 0")
     await conn.execute("VACUUM ANALYZE chunks")
+    # Autovacuum would do this in a running app; without it the planner picks a plan that
+    # scores every chunk outside the index (1.7 s instead of 1 ms at 1,500 chunks).
+    await conn.execute("ANALYZE books")
+    await conn.execute("ANALYZE chunks")
     report: dict[str, Any] = {
         "chunks": await conn.fetchval("SELECT count(*) FROM chunks"),
         "index_build_s": round(build, 1),
