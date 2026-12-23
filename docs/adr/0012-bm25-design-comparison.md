@@ -1,6 +1,6 @@
 # 0012: The keyword leg ranks with pg_textsearch, in one shared index over all books
 
-**Status:** Accepted (not yet built: [#461](https://github.com/phuchaitt3/book-rag-app/issues/461))   **Date:** 2026-12-23
+**Status:** Accepted, built in [#461](https://github.com/phuchaitt3/book-rag-app/issues/461)   **Date:** 2026-12-23
 **Decided by:** owner (the choice, designs and criteria), agents (details)   **Confidence:** medium
 **Review:** [#423](https://github.com/phuchaitt3/book-rag-app/issues/423)
 
@@ -20,7 +20,7 @@ The saved query plan for one 20,000-chunk search shows why. The query unpacks th
 
 ## Decision
 
-Adopt design 4: the keyword leg ranks with `pg_textsearch` over one index shared by all books, one book filtered inside the index and several books filtered after ranking. The app keeps the current search until [#461](https://github.com/phuchaitt3/book-rag-app/issues/461) lands; from then this record supersedes [ADR 0011](0011-bm25-in-postgres-stored-statistics.md).
+Adopt design 4: the keyword leg ranks with `pg_textsearch` over one index shared by all books, one book filtered inside the index and several books filtered after ranking. The app uses it since [#461](https://github.com/phuchaitt3/book-rag-app/issues/461) (`lexical.py`, migration 0009); this record supersedes [ADR 0011](0011-bm25-in-postgres-stored-statistics.md).
 
 **Accepted with one criterion failed** (owner, 2026-12-23). Full run on a Kaggle CPU (4 cores, fsync off, data in memory; not laptop or production times; [result](https://github.com/phuchaitt3/book-rag-app/issues/423#issuecomment-7938483275)), at 199,875 chunks:
 

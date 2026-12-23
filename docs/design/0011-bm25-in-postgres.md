@@ -1,6 +1,6 @@
 # Study note: ranking keyword matches with BM25 inside Postgres
 
-**For:** ADR 0011   **Status:** decided in ADR 0011
+**For:** ADR 0011   **Status:** decided in ADR 0011; the app has since moved to [ADR 0012](../adr/0012-bm25-design-comparison.md) (#461)
 
 ## Problem
 

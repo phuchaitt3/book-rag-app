@@ -1,5 +1,7 @@
 # Retrieval on UIT-ViQuAD2.0: v1 design against v2 design
 
+> **Later change (2026-12-23, #461):** the app's keyword search is now pg_textsearch ([ADR 0012](../adr/0012-bm25-design-comparison.md)). "The app's leg" below means the search of the time; current figures are in [e2e-real-model.md](e2e-real-model.md#re-measurement-with-the-pg_textsearch-keyword-search-461).
+
 Issues #171 and #173, run 2026-11-09. Script and rerun steps: [experiments/viquad-bench/](../../experiments/viquad-bench/README.md).
 
 **Result.** The v2 design (bge-m3 over passages, fused with BM25 by RRF, k=60) puts the right passage in the top 5 for **92.5%** of 1,000 held-out questions (95% CI 90.7–94.1), against **21.0%** (18.6–23.5) for the v1 design (distiluse over a question index). The paired gain is **+71.5 points** (68.6–74.3). Adding the bge-reranker-v2-m3 cross-encoder over the fused top 20 raises Hit@5 to 97.7% and Hit@1 from 75.4% to 89.0%.
