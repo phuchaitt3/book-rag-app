@@ -19,7 +19,7 @@ REPLY = " ".join(f"từ{i}" for i in range(60))  # 60 words: the nominal stream 
 
 # Contrast run only: change the connection pool's limit (unset keeps the product's 5 + 10).
 if os.environ.get("LOAD_POOL_SIZE"):
-    db.create_async_engine = partial(  # type: ignore[assignment]
+    db.create_async_engine = partial(
         db.create_async_engine,
         pool_size=int(os.environ["LOAD_POOL_SIZE"]),
         max_overflow=int(os.environ["LOAD_MAX_OVERFLOW"]),
