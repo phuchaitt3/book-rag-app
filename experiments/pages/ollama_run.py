@@ -11,14 +11,23 @@ loaded by a request of its own first, so a page's `seconds` is that of a loaded 
 
 `peak_vram_mib` is the card's memory in use (`nvidia-smi`), `peak_container_mib` that of the
 container (`docker stats`), both sampled while the request runs. `--mode` records the laptop's
-power mode beside every timing.
+power mode beside every timing. Every row also carries `hardware`, read when the run starts: the
+kind of machine, processor, card, memory, the memory Docker offers, the processor cap, and the
+text of `--power` (the clock cap and vendor mode as the caller read them). `peak_graphics_mhz`,
+sampled with each page, shows the clock the card really reached.
+
+`--max-pixels` shrinks a larger page before it is sent (bicubic, both sides multiples of 28, PNG),
+the image limit of the Kaggle screen (`reader_config.json`); without it the JPEG is sent unchanged.
 """
 
 from __future__ import annotations
 
 import argparse
 import base64
+import io
 import json
+import math
+import re
 import subprocess
 import threading
 import time
@@ -26,6 +35,8 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable
 from pathlib import Path
+
+from PIL import Image
 
 URL = "http://127.0.0.1:11434"
 CONTAINER = "ollama-bench"
@@ -66,6 +77,52 @@ def container_mib() -> float:
         if used.endswith(unit):
             return float(used.removesuffix(unit)) * factor
     return float(used.removesuffix("B")) / 1024**2
+
+
+def fit(image: bytes, max_pixels: int) -> bytes:
+    """The image unchanged, or shrunk to at most `max_pixels` as a PNG."""
+    page = Image.open(io.BytesIO(image))
+    width, height = page.size
+    if width * height <= max_pixels:
+        return image
+    scale = math.sqrt(max_pixels / (width * height))
+    size = (int(width * scale) // 28 * 28, int(height * scale) // 28 * 28)
+    shrunk = io.BytesIO()
+    page.convert("RGB").resize(size, Image.Resampling.BICUBIC).save(shrunk, "PNG")
+    return shrunk.getvalue()
+
+
+def powershell(command: str) -> str:
+    return output("powershell", "-NoProfile", "-Command", command)
+
+
+def hardware(power: str) -> dict:
+    """The machine the run is on (Windows), without its name."""
+    card = output("nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader")
+    throttle = output("powercfg", "/query", "SCHEME_CURRENT", "SUB_PROCESSOR", "PROCTHROTTLEMAX")
+    percents = [int(x, 16) for x in re.findall(r"0x[0-9a-f]{8}", throttle)]
+    battery = powershell("@(Get-CimInstance Win32_Battery).Count")
+    return {
+        "machine": "laptop" if int(battery) else "desktop",
+        "processor": powershell("(Get-CimInstance Win32_Processor).Name"),
+        "card": card,
+        "memory_gib": round(
+            int(powershell("(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory")) / 1024**3,
+            1,
+        ),
+        "docker_memory_gib": round(
+            int(output("docker", "info", "--format", "{{.MemTotal}}")) / 1024**3, 1
+        ),
+        # The last two indices powercfg prints are the current AC and DC values.
+        "processor_max_percent_ac": percents[-2],
+        "power": power,
+    }
+
+
+def graphics_mhz() -> float:
+    return float(
+        output("nvidia-smi", "--query-gpu=clocks.current.graphics", "--format=csv,noheader,nounits")
+    )
 
 
 class Peak:
@@ -119,7 +176,11 @@ def read_page(model: str, prompt: str, image: bytes) -> dict:
     }
     start = time.time()
     try:
-        with Peak(card_mib, 0.5) as card, Peak(container_mib, 1.0) as container:
+        with (
+            Peak(card_mib, 0.5) as card,
+            Peak(container_mib, 1.0) as container,
+            Peak(graphics_mhz, 0.5) as clock,
+        ):
             reply = call("/api/chat", body)
     except urllib.error.HTTPError as error:
         return {"error": f"HTTP {error.code}: {error.read().decode(errors='replace')[:500]}"}
@@ -134,6 +195,7 @@ def read_page(model: str, prompt: str, image: bytes) -> dict:
         "output_tokens": reply.get("eval_count"),
         "peak_vram_mib": card.value,
         "peak_container_mib": round(container.value),
+        "peak_graphics_mhz": round(clock.value),
     }
 
 
@@ -144,6 +206,8 @@ def main() -> None:
     parser.add_argument("--model", required=True)
     parser.add_argument("--prompt", required=True, choices=("en", "alt"))
     parser.add_argument("--mode", required=True, choices=("game", "night"))
+    parser.add_argument("--power", default="not given")
+    parser.add_argument("--max-pixels", type=int)
     parser.add_argument("--set", default="dev", choices=("dev", "heldout"))
     parser.add_argument("--ids", nargs="*")
     args = parser.parse_args()
@@ -162,13 +226,17 @@ def main() -> None:
     version = call("/api/version")["version"]
     print(args.model, args.prompt, args.mode, "ollama", version, json.dumps(loaded), flush=True)
     prompt = prompt_text(args.model, args.prompt)
+    machine = hardware(args.power)
+    print(json.dumps(machine), flush=True)
     for page in ids:
         if page in done:
             continue
         image = (args.pages / "images" / f"{page}.jpg").read_bytes()
+        if args.max_pixels:
+            image = fit(image, args.max_pixels)
         result = read_page(args.model, prompt, image)
         row = {"id": page, "set": args.set, "mode": args.mode, "ollama": version}
-        row |= loaded | result
+        row |= loaded | result | {"max_pixels": args.max_pixels, "hardware": machine}
         with path.open("a", encoding="utf-8") as file:
             file.write(json.dumps(row, ensure_ascii=False) + "\n")
         shown = {k: v for k, v in result.items() if k != "text"}

@@ -114,7 +114,7 @@ reading order with nothing added. Prompt and image size are chosen on the 10 dev
    `reader_cer.py`'s normalisation. Estimate 45 to 60 minutes (not measured): a daytime push asks
    first. A smoke run of one page comes first.
 2. **Only if held-out micro CER is at most 0.05:** the same model as the app would serve it
-   (Ollama `qwen2.5vl:3b`, 4-bit) on this laptop under the GPU lock: CER on the 40 held-out pages,
+   (Ollama `qwen2.5vl:3b`, 4-bit) on one machine, named in the result, under the GPU lock: CER on the 40 held-out pages,
    seconds per page, peak VRAM and RAM. If the full-precision screen fails, stop: the 4-bit model
    is not run.
 3. **Hit@5 on the 40 questions**, local, for the ground-truth text (ceiling), Tesseract's text and
@@ -283,6 +283,26 @@ source, then score:
 uv run --with sentence-transformers --with scipy --with torch   --index https://download.pytorch.org/whl/cu128   python experiments/pages/hit_at_k.py run truth data/pages <work>     # then: run tesseract
 uv run python experiments/pages/hit_at_k.py score <work> experiments/pages/results/hit-at-k-PROVISIONAL.json
 ```
+
+## Ollama 4-bit run of the screened model: setting fixed before the run (#273)
+
+Written and committed on 2026-12-24, before any run of this model for plan step 2. No rule here
+changes after a held-out result is seen.
+
+- **Model:** Ollama `qwen2.5vl:3b` (digest `fb90415cde1e`, Q4_K_M), in the pinned image of
+  [README.md](README.md), "Local Ollama", under the GPU lock, on one machine named in the result.
+- **Prompt:** the English prompt of the chosen screen configuration
+  (`experiments/pages/reader_config.json`, en-2560).
+- **Settings:** temperature 0, at most 3000 output tokens, context 8192, one request at a time.
+- **Image size:** Ollama has no `max_pixels` setting, so `ollama_run.py --max-pixels 2007040`
+  shrinks a larger page before sending it (bicubic, sides multiples of 28, PNG), to the screen's
+  limit. This is not the screen's exact preprocessing (another resize code, and Ollama applies its
+  own limit afterwards). Each row's `prompt_tokens` shows what the model was given; if Ollama shrinks
+  further, the result says so.
+- **Failed pages:** a page that fails or reaches the token limit is kept as it is (a failed page is
+  an empty transcription) and is not rerun with other settings.
+- **Targets, from the plan:** held-out micro CER at most 0.05, and Hit@5 on the 40 questions within
+  0.10 of the ground truth's on the primary arm.
 
 ## Not done
 
