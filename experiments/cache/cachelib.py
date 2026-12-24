@@ -133,8 +133,8 @@ class RedisStore:
         self._redis = redis
 
     async def get(self, key: str) -> bytes | None:
-        value: bytes | None = await self._redis.get(key)
-        return value
+        value = await self._redis.get(key)
+        return value if isinstance(value, bytes) else None
 
     async def set(self, key: str, value: bytes) -> None:
         await self._redis.set(key, value, ex=LIFETIME_S)

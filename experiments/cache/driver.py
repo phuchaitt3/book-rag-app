@@ -16,7 +16,7 @@ import time
 import tracemalloc
 import urllib.request
 from array import array
-from collections.abc import Awaitable, Callable, Iterator, Sequence
+from collections.abc import Awaitable, Callable, Coroutine, Iterator, Sequence
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -29,7 +29,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from book_rag.providers import OllamaEmbedder, OllamaLLM
 from book_rag.providers.ollama import http_post
-from book_rag.providers.tei import TeiReranker
 from book_rag.retrieval import HybridRetriever, RetrievedChunk
 from book_rag_api.config import Settings
 from book_rag_api.db import create_engine
@@ -122,18 +121,17 @@ class Stages:
 class App:
     """The app's chat path without HTTP, sign-in and the rate limiter (the same in every arm)."""
 
-    def __init__(self, reranker: bool) -> None:
-        self.settings = Settings(reranker_provider="tei" if reranker else "none")
+    def __init__(self) -> None:
+        self.settings = Settings()
         s = self.settings
         self.engine = create_engine(s.database_url)
-        self.stages, self.model_stats = Stages(), {}
+        self.stages = Stages()
+        self.model_stats: Row = {}
         self.embedder = OllamaEmbedder(s.embedding_model, DIM, s.ollama_url)
         self.llm = OllamaLLM(s.llm_model, s.ollama_url, post=self._post)
         self.retriever = HybridRetriever(
             SqlChunkSearcher(async_sessionmaker(self.engine)),
             self.embedder,
-            TeiReranker(s.reranker_url, s.rerank_timeout) if reranker else None,
-            rerank_depth=s.rerank_depth,
             observer=self.stages,
         )
         self.key_settings: dict[str, object] = {
@@ -227,23 +225,13 @@ def loaded_models(app: App) -> list[Row]:
     return [{k: m[k] for k in ("name", "size", "size_vram")} for m in models]
 
 
-def wait_for_reranker(url: str) -> None:
-    for _ in range(300):
-        try:
-            with urllib.request.urlopen(f"{url}/health", timeout=2):
-                return
-        except OSError:
-            time.sleep(1)
-    raise SystemExit("the reranker did not start")
-
-
 async def warm(app: App, book: Book) -> None:
     for q in questions("seen")[:5]:
         await app.ask(book, q["question"])
 
 
 async def setup(out: Out) -> None:
-    app = App(reranker=False)
+    app = App()
     async with AsyncSession(app.engine) as session, session.begin():
         await session.execute(text("DELETE FROM books"))
         rows = read_jsonl("/chunks.jsonl")
@@ -280,7 +268,7 @@ def cosine(a: Sequence[float], b: Sequence[float]) -> float:
 
 async def similar(out: Out) -> None:
     """Run 5. Writes the neighbours without their similarity, to be judged from the texts first."""
-    app = App(reranker=False)
+    app = App()
     seen = {q["source_id"]: q["question"] for q in questions("seen")}
     blind = {q["source_id"]: q["question"] for q in questions("blind")}
     hard = {q["source_id"]: q["question"] for q in read_jsonl(HERE / "hard_questions.jsonl")}
@@ -308,11 +296,9 @@ async def similar(out: Out) -> None:
     print(f"{len(blind)} same, {len(blind)} ordinary, {len(hard)} hard pairs")
 
 
-async def steps(out: Out, reranker: bool) -> None:
+async def steps(out: Out) -> None:
     """Run 1: every step of a request, no cache."""
-    app, arm = App(reranker), "reranker" if reranker else "plain"
-    if reranker:
-        wait_for_reranker(app.settings.reranker_url)
+    app = App()
     book = await app.book()
     await warm(app, book)
     asked = questions("blind")[: 6 if out.trial else None]
@@ -327,11 +313,11 @@ async def steps(out: Out, reranker: bool) -> None:
             "search": cachelib.pack_chunks(chunks).decode(),
             "answer": json.dumps(events, ensure_ascii=False),
         }
-        return {"arm": arm, "id": q["id"], **row}
+        return {"id": q["id"], **row}
 
     await in_batches(out, "steps", asked, BATCH, one)
-    out.row("models", arm=arm, loaded=loaded_models(app))
-    (out.private / f"payloads-{arm}.jsonl").write_text(
+    out.row("models", step="steps", loaded=loaded_models(app))
+    (out.private / "payloads.jsonl").write_text(
         "\n".join(json.dumps(p, ensure_ascii=False) for p in payloads.values()), encoding="utf-8"
     )
 
@@ -339,10 +325,10 @@ async def steps(out: Out, reranker: bool) -> None:
 async def stores(out: Out) -> None:
     """Run 2: read, miss and write per store and kind, with values of the real size and content.
     A read includes turning the bytes back into what the app needs."""
-    app = App(reranker=False)
+    app = App()
     redis = Redis.from_url(os.environ["REDIS_URL"])
     entries, ops = (200, 60) if out.trial else (10_000, 1_000)
-    payloads = read_jsonl(out.private / "payloads-plain.jsonl")
+    payloads = read_jsonl(out.private / "payloads.jsonl")
     vectors = await app.embedder.embed([q["question"] for q in questions("blind")[:32]])
     kinds: dict[str, tuple[list[bytes], Callable[[bytes], object]]] = {
         "vector": ([array("f", v).tobytes() for v in vectors], lambda b: array("f", b).tolist()),
@@ -420,15 +406,14 @@ async def stores(out: Out) -> None:
     await redis.aclose()
 
 
-async def replay(out: Out) -> None:
-    """Run 4: real requests with the search-result cache in Redis and the reranker on."""
-    app = App(reranker=True)
-    wait_for_reranker(app.settings.reranker_url)
+async def replay(out: Out, label: str = "replay", cached: bool = True) -> None:
+    """Run 4: real requests with the search-result cache in Redis. Run 4b: the same without it."""
+    app = App()
     book = await app.book()
     await warm(app, book)
     redis = Redis.from_url(os.environ["REDIS_URL"])
     await redis.flushdb()
-    store = cachelib.BoundedStore(cachelib.RedisStore(redis))
+    store = cachelib.BoundedStore(cachelib.RedisStore(redis)) if cached else None
     asked = questions("blind")[: 6 if out.trial else None]
     n = 8 if out.trial else 200
     plan = traffic(n, 0.3, random.Random(513))
@@ -449,18 +434,20 @@ async def replay(out: Out) -> None:
             await redis.delete(*written)
         written.clear()
 
-    await in_batches(out, "replay", plan, BATCH, one, after)
-    out.row("models", arm="replay", loaded=loaded_models(app), store_failures=store.failures)
+    await in_batches(out, label, plan, BATCH, one, after)
+    out.row(
+        "models", step=label, loaded=loaded_models(app), failures=store.failures if store else None
+    )
     await redis.aclose()
 
 
-PARTS: dict[str, Callable[[Out], Awaitable[None]]] = {
+PARTS: dict[str, Callable[[Out], Coroutine[Any, Any, None]]] = {
     "setup": setup,
     "similar": similar,
-    "steps-plain": lambda out: steps(out, False),
-    "steps-reranker": lambda out: steps(out, True),
+    "steps": steps,
     "stores": stores,
     "replay": replay,
+    "replay-plain": lambda out: replay(out, "replay-plain", cached=False),
 }
 
 
@@ -469,7 +456,7 @@ def main() -> None:
     parser.add_argument("part", choices=PARTS)
     parser.add_argument("--trial", action="store_true")
     args = parser.parse_args()
-    asyncio.run(PARTS[args.part](Out(args.trial)))  # type: ignore[arg-type]
+    asyncio.run(PARTS[args.part](Out(args.trial)))
 
 
 if __name__ == "__main__":

@@ -27,6 +27,8 @@ services:
     environment:
       # Warm runs: a model is never unloaded for being idle, only for lack of room.
       OLLAMA_KEEP_ALIVE: "-1"
+      # MiB of finished prompts the model server keeps (its default is 8192); 0 switches it off.
+      LLAMA_ARG_CACHE_RAM: ${CACHE_RAM:-0}
     volumes:
       - ollama-models:/root/.ollama
     healthcheck:
@@ -34,25 +36,13 @@ services:
       interval: 3s
       timeout: 5s
       retries: 30
-    deploy: &gpu
+    deploy:
       resources:
         reservations:
           devices:
             - driver: nvidia
               count: all
               capabilities: [gpu]
-
-  reranker:
-    image: ghcr.io/huggingface/text-embeddings-inference:turing-1.9.4
-    # As in compose.reranker.yaml.
-    command:
-      - --model-id=BAAI/bge-reranker-v2-m3
-      - --dtype=float32
-      - --max-batch-tokens=2048
-      - --max-client-batch-size=64
-    volumes:
-      - tei-models:/data
-    deploy: *gpu
 
   runner:
     build:
@@ -64,7 +54,6 @@ services:
       DATABASE_URL: postgresql+asyncpg://bookrag:bookrag@db:5432/bookrag
       REDIS_URL: redis://redis:6379/0
       OLLAMA_URL: http://ollama:11434
-      RERANKER_URL: http://reranker:80
       PYTHONUTF8: "1"
     volumes:
       - .:/exp
@@ -80,6 +69,3 @@ volumes:
   ollama-models:
     external: true
     name: ollama-bench-models
-  tei-models:
-    external: true
-    name: i291_tei-models

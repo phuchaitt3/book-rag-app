@@ -21,6 +21,7 @@ KINDS, STORES = ("vector", "search", "answer"), ("memory", "postgres", "redis")
 RATES = (0.0, 0.1, 0.3, 0.5)
 MIN_SHARE, MIN_SECONDS, BUILD_RATE = 0.05, 0.1, 0.10
 READ_P95_S = 0.010
+REMEMBERED_S = 0.1
 CUTOFFS = [round(0.80 + i / 100, 2) for i in range(20)]
 WRONG_SEEN, WRONG_UPPER, RECOGNISED = 0.01, 0.05, 0.50
 
@@ -62,37 +63,46 @@ def hit_time(row: Row, kind: str) -> float:
 def model_seconds(row: Row, kind: str) -> float:
     """Model work that a hit saves."""
     saved = float(row["embed"])
-    if kind != "vector":
-        saved += row.get("rerank", 0.0)
     if kind == "answer":
         saved += row.get("model_total", 0.0)
     return saved
 
 
-def saving(rows: Sequence[Row], kind: str, cost: Row, rate: float) -> tuple[float, float]:
-    """(mean seconds saved per request, share of the mean without a cache)."""
-    base = statistics.mean(r["ttft"] for r in rows)
-    hit = statistics.mean(hit_time(r, kind) for r in rows) + cost["read"]
-    miss = base + cost["miss"] + cost["write"]
-    saved = base - (rate * hit + (1 - rate) * miss)
+def saving(
+    rows: Sequence[Row], kind: str, cost: Row, rate: float, remembered: float | None = None
+) -> tuple[float, float]:
+    """(mean seconds saved per request, share of the mean without a cache). `remembered` is the
+    first-token time of a repeat whose prompt the model server still holds."""
+    new = statistics.mean(r["ttft"] for r in rows)
+    repeat, hit = new, statistics.mean(hit_time(r, kind) for r in rows) + cost["read"]
+    if remembered is not None:
+        faster = statistics.mean(r["first"] for r in rows) - remembered
+        repeat -= faster
+        hit -= faster if kind != "answer" else 0.0
+    base = rate * repeat + (1 - rate) * new
+    saved = rate * (repeat - hit) - (1 - rate) * (cost["miss"] + cost["write"])
     return saved, saved / base
 
 
-def pays_from(rows: Sequence[Row], kind: str, cost: Row) -> float | None:
+def pays_from(
+    rows: Sequence[Row], kind: str, cost: Row, remembered: float | None = None
+) -> float | None:
     """The lowest repeat rate (in 0.1% steps) at which the cache pays, or None."""
     for step in range(1001):
-        seconds, share = saving(rows, kind, cost, step / 1000)
+        seconds, share = saving(rows, kind, cost, step / 1000, remembered)
         if seconds >= MIN_SECONDS and share >= MIN_SHARE:
             return step / 1000
     return None
 
 
-def interval(rows: Sequence[Row], kind: str, cost: Row, draws: int = 500) -> tuple[float, float]:
+def interval(
+    rows: Sequence[Row], kind: str, cost: Row, remembered: float | None = None, draws: int = 500
+) -> tuple[float, float]:
     """95% bootstrap interval over the questions; never paying counts as above 100%."""
     rng = random.Random(513)
     found = []
     for _ in range(draws):
-        rate = pays_from(rng.choices(rows, k=len(rows)), kind, cost)
+        rate = pays_from(rng.choices(rows, k=len(rows)), kind, cost, remembered)
         found.append(math.inf if rate is None else rate)
     return quantile(found, 0.025), quantile(found, 0.975)
 
@@ -218,31 +228,40 @@ def main() -> None:
                 f"{c['bytes_per_entry']:.0f}  {c['not_found']}  "
                 f"{'ok' if c['read_p95'] <= READ_P95_S else 'TOO SLOW'}"
             )
-    for arm in ("plain", "reranker"):
-        steps = [r for r in rows if r["part"] == "steps" and r["accepted"] and r["arm"] == arm]
-        if not steps:
-            continue
+    steps = [r for r in rows if r["part"] == "steps" and r["accepted"]]
+    if steps:
         refused = [r for r in steps if r["refused"]]
-        print(f"\nSTEPS, arm {arm}: {len(steps)} questions, {len(refused)} refused, ", end="")
+        print(f"\nSTEPS: {len(steps)} questions, {len(refused)} refused, ", end="")
         print(sum(r["failed"] for r in steps), "failed; ms mean / median / p95")
-        for name in ("jobs", "embed", "search", "rerank", "first", "ttft", "model_total", "load_s"):
+        for name in ("jobs", "embed", "search", "first", "ttft", "model_total", "load_s"):
             values = [r[name] for r in steps if name in r]
             if values:
                 print(
                     f"  {name:12}{ms(statistics.mean(values)):>9}{ms(statistics.median(values)):>9}"
                     f"{ms(quantile(values, 0.95)):>9}  n={len(values)}"
                 )
-        if not costs:
-            continue
-        print("  PAYS FROM a repeat rate of (95% interval over questions); saved at 10%")
-        for (kind, store), c in costs.items():
-            rate, (low, high) = pays_from(steps, kind, c), interval(steps, kind, c)
-            seconds, share = saving(steps, kind, c, BUILD_RATE)
+    if steps and costs:
+        plain = [r for r in rows if r["part"] == "replay-plain" and r["accepted"] and r["repeat"]]
+        held = [r["first"] for r in plain if (r.get("prompt_s") or 1.0) < REMEMBERED_S]
+        cases: dict[str, float | None] = {"forgotten": None}
+        if held:
+            cases["remembered"] = statistics.mean(held)
             print(
-                f"   {kind:7}{store:9} {'never' if rate is None else f'{rate:.1%}'} "
-                f"({low:.1%} to {high:.1%}); {ms(seconds)} ms, {share:.1%}"
-                f"{'  BUILD' if rate is not None and rate <= BUILD_RATE else ''}"
+                f"  prompt remembered in {len(held)} of {len(plain)} repeats without a cache: ",
+                end="",
             )
+            print(f"first token {ms(statistics.mean(held))} ms")
+        for case, first in cases.items():
+            print(f"  PROMPT {case}: pays from a repeat rate of (95% interval); saved at 10%")
+            for (kind, store), c in costs.items():
+                rate = pays_from(steps, kind, c, first)
+                low, high = interval(steps, kind, c, first)
+                seconds, share = saving(steps, kind, c, BUILD_RATE, first)
+                print(
+                    f"   {kind:7}{store:9} {'never' if rate is None else f'{rate:.1%}'} "
+                    f"({low:.1%} to {high:.1%}); {ms(seconds)} ms, {share:.1%}"
+                    f"{'  PAYS' if rate is not None and rate <= BUILD_RATE else ''}"
+                )
         print("  1,000 COMPUTED REQUESTS (Redis): rate, option, mean/median/p95 ms, model s saved")
         for rate_ in RATES:
             for kind_ in (None, *KINDS):
@@ -252,9 +271,8 @@ def main() -> None:
                     f"{ms(t['p95'])}  {t['model_s_saved']:.0f}"
                 )
     again = [r for r in rows if r["part"] == "replay" and r["accepted"]]
-    base = [r for r in rows if r["part"] == "steps" and r["accepted"] and r["arm"] == "reranker"]
-    if again and base and costs:
-        print("\nREPLAY", check_replay(again, base, costs["search", "redis"]))
+    if again and steps and costs:
+        print("\nREPLAY", check_replay(again, steps, costs["search", "redis"]))
     kept = [r for r in rows if "accepted" in r]
     print(f"\nrejected rows: {sum(not r['accepted'] for r in kept)} of {len(kept)}")
     for r in rows:
