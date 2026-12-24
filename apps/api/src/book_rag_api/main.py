@@ -1,5 +1,8 @@
+import asyncio
 import logging
+import os
 from collections.abc import AsyncIterator
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Annotated
 
@@ -25,6 +28,7 @@ from book_rag.providers import (
 )
 from book_rag.retrieval import HybridRetriever, RetrievalObserver
 from book_rag.tracing import NoopTracer, Tracer
+from book_rag_api.answer_slots import build_answer_slots
 from book_rag_api.auth import build_verifier
 from book_rag_api.books import router as books_router
 from book_rag_api.config import Settings, get_settings
@@ -58,6 +62,10 @@ if TYPE_CHECKING:
 
 class HealthStatus(BaseModel):
     status: str
+
+
+# What Python gives a default thread pool.
+USUAL_THREADS = min(32, (os.cpu_count() or 1) + 4)
 
 
 class ReadyStatus(BaseModel):
@@ -97,6 +105,21 @@ def create_app(
         app.state.chat_limiter = build_limiter(
             settings.redis_url, "chat", settings.chat_rate_limit, window=60.0
         )
+        app.state.answer_slots = build_answer_slots(
+            settings.redis_url,
+            settings.answer_limit,
+            settings.answer_wait,
+            settings.answer_max_waiting,
+            metrics,
+        )
+        metrics.answers_in_progress.set_function(lambda: app.state.answer_slots.in_progress)
+        if settings.answer_limit > 0:
+            # Each running answer holds a thread while it waits for the model's next word, and one
+            # copy may run them all. The usual number is added for everything else that uses a
+            # thread, above all embedding the next question.
+            asyncio.get_running_loop().set_default_executor(
+                ThreadPoolExecutor(settings.answer_limit + USUAL_THREADS, "worker")
+            )
         app.state.retriever = build_retriever(
             settings,
             async_sessionmaker(app.state.engine),
@@ -119,6 +142,7 @@ def create_app(
                     settings.shutdown_drain_timeout,
                 )
             await app.state.chat_limiter.aclose()
+            await app.state.answer_slots.aclose()
             await app.state.engine.dispose()
             if provider is not None:
                 provider.shutdown()  # flushes spans still queued for the collector
