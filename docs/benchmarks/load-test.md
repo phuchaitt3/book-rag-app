@@ -242,3 +242,33 @@ Same laptop and mode as above: middle mode, GPU clock capped at 1500 MHz (GPU no
 **The 160-user doubt from #466.** One process failed at 160 users in one of two rounds there and passed four of four here, which supports the guess that the round was disturbed.
 
 **Limits.** One laptop, fake models, 60 s per step, two deciding rounds. Four containers, a rolling update and a platform's own load balancer were not tested.
+
+## Jobs per worker against more workers (#467)
+
+### Fixed before the runs (2026-12-24)
+
+**Question.** One worker finishes about 2 small PDFs per second because it runs one job at a time and mostly waits. Is it better to let one worker run several jobs (`WORKER_CONCURRENCY`) or to run more workers, and where does each stop helping?
+
+**Setup.** The stack of section 2 with the fake ingestion embedder (0.3 s per batch, any number at once). Each worker has 1 CPU and 768 MB. Configurations are written workers x jobs per worker: 1x1, 1x2, 1x4, 1x8, 2x1, 4x1 and 2x4. PDF reading takes turns inside a worker (PDFium is not thread-safe). The books and queue tables are emptied before every run, so no configuration inherits a larger index; the first test had 10 seeded books. Middle mode, nothing else running on the laptop, one run after another.
+
+**Runs.**
+
+- *Drain* (capacity): 300 uploads of the 10-page PDF wait in the queue, then the workers start. The rate is taken between 20% and 80% of the completions. All seven configurations, two rounds, the second in reverse order.
+- *Upload steps 4 and 8* per second, as in the first test, for 1x1, 1x4 and 4x1, two rounds, the second in reverse order.
+- *Big books* (memory): eight 500-page PDFs at once, for 1x1, 1x4 and 1x8, one round.
+- *Real model*: Ollama with bge-m3 on this laptop's GPU, default server settings, 1, 2, 4 and 8 requests of 20 chunks in flight, 12 s each, up and then down.
+- *Stop and kill*: one worker with four running jobs gets SIGTERM, then in a second run SIGKILL followed by the stuck-job sweep.
+
+**Criteria.**
+
+1. *Helps:* doubling the jobs per worker, or the workers, helps when the drain rate rises by at least 25% in both rounds. "Equal" means within 25%.
+2. *Upload steps* pass with ingest p95 at most 90 s, POST p95 at most 3 s, no failed job and no dropped upload, in both rounds.
+3. *Connections:* the measured peak per worker, and the worst case for the whole stack (19 for the API, 5 for the web app, every worker's pools full), stay at or under 97.
+4. *Memory:* no worker is killed for memory, and the peak stays under 90% of 768 MB with big books.
+5. *Stop:* on SIGTERM the worker exits 0 within 30 s, all four jobs return to the queue, and each then succeeds once, without duplicate or missing chunks. *Kill:* the sweep fails exactly the four abandoned jobs and none of the four live ones.
+6. *Next bottleneck:* named only if a container is at 90% or more of its CPU limit.
+7. *Default for `WORKER_CONCURRENCY`:* the largest tested number of jobs up to which every doubling helps **both** in the drain and with the real model, and which passes 4 and 5. If the real model gains nothing from two requests at once, the default stays 1.
+
+More containers stay the way to grow whatever the result (decided beforehand, as for the API); the runs decide what one worker should do before another is added.
+
+**Expected.** 1x4 and 4x1 finish about the same, near 8 per second. 1x8 gains little over 1x4, because the worker's CPU runs out. The real model gains little from requests in parallel.

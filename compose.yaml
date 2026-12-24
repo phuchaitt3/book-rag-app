@@ -96,6 +96,8 @@ services:
       S3_ENDPOINT_URL: http://s3:8333
       # The host's Ollama; set EMBEDDING_PROVIDER=fake to run without a model.
       OLLAMA_URL: http://host.docker.internal:11434
+      # Ingestion jobs at once in this worker: docs/operations/worker-concurrency.md.
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-1}
       # Reading image-only pages: "none" skips them, "tesseract" (in the worker image) or "ollama"
       # (a vision model on the host; pull it first). docs/benchmarks/page-readers.md compares them.
       PAGE_READER: ${PAGE_READER:-tesseract}
