@@ -78,3 +78,19 @@ The first measured run was stopped after its first step of each queue: other pro
 ## Added on 2026-12-24 after a third trial, before any measured run
 
 In a 5-second trial Postgres missed 100 jobs per second, which it had held in the trial before: sending stalled once for about 2 s while the driver was on time, cause unknown. No limit or rule changed, and such a step is not repeated: it counts against Postgres. The database now logs statements over 250 ms, lock waits and automatic vacuums, only to explain a stall if one comes back.
+
+## Added on 2026-12-24 after the measured run was seen
+
+What the run showed: Postgres missed limit 1 in repeat 1 already (100 jobs per second, p95 wait 1.31 s). The database log shows why. Every new job sends a `NOTIFY`, and Postgres lets only one transaction with a `NOTIFY` commit at a time, so each job waits for its own disk flush. All slow statements in the stalls were `COMMIT`, and the lock waited for is the one `NOTIFY` takes.
+
+**Repeat 3 is run again as a whole.** From 13:42:06 to 13:44:17 another chat's stray process wrote about 118 MB to the disk and used about one processor (its own report on #419), and two chats were started on the PC around 13:39. Both fall in repeat 3. The first repeat 3 is kept in `results/disturbed-repeat-3.jsonl` and reported next to the new one. The reason comes from outside the results, but the decision was made after seeing them. It cannot change limit 1, which repeat 1 missed.
+
+**The busy-PC check may reject a step wrongly.** All three rejected steps were Postgres, with the producer on time and only the search probe late, so a slow database may have delayed the probe. The result page gives the outcome with and without them.
+
+**The setting to measure first, as the decision rule asks:** `synchronous_commit = off`, only on the queue's own connections. A commit then does not wait for the disk; after a power cut the last moments of queue changes (under about a second) can be lost, which is close to what the Redis setup here already accepts. Written before its first run:
+
+- Three repeats: 30 s of the search probe alone; Redis at 100 jobs per second; Postgres as the app has it at 100; Postgres with the setting at all rates under the same stop rule; then the 500,000 finished jobs step at 100 with the setting. Repeat 2 takes the queues in the opposite order.
+- It passes if it meets limits 1 to 3 unchanged, with limit 2 against Redis in the same repeats.
+- Pass: keep ADR 0004 and adopt the setting in its own issue. Miss: ADR 0004 is superseded as the decision rule says.
+- Not measured: the library without `NOTIFY` (workers asking every half second), which would keep full safety on disk but changes the library's own tables.
+- **One more sign of a busy PC**, added after the trial of this part and before its measured run: at 100 jobs per second or less, a step in which the driver uses 1.5 or more processors is also taken again. In the measured run no such step used more than 0.97. In the trial, with the PC at 100%, one used 1.80 and even the search probe took 5 s, and the old rule let it pass.

@@ -422,7 +422,7 @@ def step_once(
         "cpu": cpu_share(before, after),
     }
     result["machine_busy"] = stats.machine_busy(result)
-    if queue == "postgres":
+    if queue != "redis":
         result["tables"] = table_size()
     save(out, result)
     return result
@@ -436,6 +436,27 @@ def measure(rates: list[float], seconds: float, repeat: int, history: int, out: 
             if not step(queue, rate, seconds, repeat, 0, out)["keeps_up"]:
                 break
     step("postgres", 100, seconds, repeat, history, out)
+
+
+def measure_setting(
+    rates: list[float], seconds: float, repeat: int, history: int, out: str
+) -> None:
+    """The follow-up: Postgres whose commits do not wait for the disk, with both others at 100."""
+    baseline(seconds, repeat, out)
+
+    def ramp() -> None:
+        for rate in rates:
+            if not step("postgres-nowait", rate, seconds, repeat, 0, out)["keeps_up"]:
+                break
+
+    parts = [
+        lambda: step("redis", 100, seconds, repeat, 0, out),
+        lambda: step("postgres", 100, seconds, repeat, 0, out),
+        ramp,
+    ]
+    for part in parts if repeat % 2 else reversed(parts):
+        part()
+    step("postgres-nowait", 100, seconds, repeat, history, out)
 
 
 # ---------------------------------------------------------------- failure cases
@@ -623,6 +644,7 @@ def main() -> None:
     command("produce", "queue", "rate", "seconds", "start", "out")
     command("probe", "seconds", "start", "out")
     command("measure", "rates", "seconds", "repeat", "history", "out")
+    command("measure_setting", "rates", "seconds", "repeat", "history", "out")
     command("overlap", "queue", "book_lock", "out")
     command("long_job", "queue", "book_lock", "arriving", "out")
     command("worker_kill", "queue", "recover", "arriving", "idle_s", "horizon", "out")
@@ -640,9 +662,10 @@ def main() -> None:
         asyncio.run(produce(a.queue, float(a.rate), float(a.seconds), float(a.start), a.out))
     elif a.cmd == "probe":
         asyncio.run(probe(float(a.seconds), float(a.start), a.out))
-    elif a.cmd == "measure":
+    elif a.cmd in ("measure", "measure_setting"):
         rates = [float(r) for r in a.rates.split(",")]
-        measure(rates, float(a.seconds), int(a.repeat), int(a.history), a.out)
+        run = measure if a.cmd == "measure" else measure_setting
+        run(rates, float(a.seconds), int(a.repeat), int(a.history), a.out)
     elif a.cmd == "overlap":
         overlap(a.queue, a.book_lock == "1", a.out)
     elif a.cmd == "long_job":

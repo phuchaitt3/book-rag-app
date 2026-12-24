@@ -41,17 +41,20 @@ async def work(log: Log, job: int, book: str, planned: float, seconds: float) ->
     log.write("end", job, book, planned)
 
 
-def postgres_app() -> procrastinate.App:
+def postgres_app(options: str = "") -> procrastinate.App:
     return procrastinate.App(
-        connector=procrastinate.PsycopgConnector(conninfo=DATABASE_URL, min_size=2, max_size=20)
+        connector=procrastinate.PsycopgConnector(
+            conninfo=DATABASE_URL, min_size=2, max_size=20, kwargs={"options": options}
+        )
     )
 
 
 class PostgresQueue:
     name = "postgres"
+    options = ""  # settings of the queue's own connections
 
     async def open(self) -> None:
-        self.app = postgres_app()
+        self.app = postgres_app(self.options)
         await self.app.open_async()
 
     async def send(self, job: int, book: str, planned: float, seconds: float) -> None:
@@ -68,9 +71,9 @@ class PostgresQueue:
             "TRUNCATE procrastinate_jobs, procrastinate_events, procrastinate_workers CASCADE"
         )
 
-    @staticmethod
-    async def run_worker(log: Log, options: dict[str, Any]) -> None:
-        app = postgres_app()
+    @classmethod
+    async def run_worker(cls, log: Log, options: dict[str, Any]) -> None:
+        app = postgres_app(cls.options)
 
         @app.task(name="job")
         async def run(job: int, book: str, planned: float, seconds: float) -> None:
@@ -78,6 +81,13 @@ class PostgresQueue:
 
         async with app.open_async():
             await app.run_worker_async(concurrency=CONCURRENCY)
+
+
+class PostgresNoWaitQueue(PostgresQueue):
+    """A commit does not wait for the disk; see the follow-up in PREREG-419.md."""
+
+    name = "postgres-nowait"
+    options = "-c synchronous_commit=off"
 
 
 class RedisQueue:
@@ -134,7 +144,11 @@ async def _never_called(job: int, book: str, planned: float, seconds: float) -> 
     """The producer only needs the task's name and arguments."""
 
 
-QUEUES = {"postgres": PostgresQueue, "redis": RedisQueue}
+QUEUES = {
+    "postgres": PostgresQueue,
+    "postgres-nowait": PostgresNoWaitQueue,
+    "redis": RedisQueue,
+}
 
 
 def worker_main(queue: str, log_path: str, options: dict[str, Any]) -> None:

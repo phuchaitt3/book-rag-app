@@ -98,23 +98,23 @@ def held_rate(steps: list[dict], queue: str, repeats: int) -> float:
     return max((rate for rate, n in good.items() if n >= repeats), default=0)
 
 
-def limits(steps: list[dict], repeats: int) -> dict:
+def limits(steps: list[dict], repeats: int, postgres: str = "postgres") -> dict:
     """Limits 1 to 3 of PREREG-419.md; `steps` are the result lines of the measured run."""
     search = {}
-    for queue in ("postgres", "redis"):
+    for queue in (postgres, "redis"):
         p95 = [
             s["probe"]["search_s"]["p95"]
             for s in steps
             if s["part"] == "ramp" and s["queue"] == queue and s["rate"] == 100
         ]
         search[queue] = median(p95) if len(p95) == repeats else None
-    pg, redis = search["postgres"], search["redis"]
-    history = [s["keeps_up"] for s in steps if s["part"] == "history"]
-    held = {q: held_rate(steps, q, repeats) for q in ("postgres", "redis")}
+    pg, redis = search[postgres], search["redis"]
+    history = [s["keeps_up"] for s in steps if s["part"] == "history" and s["queue"] == postgres]
+    held = {q: held_rate(steps, q, repeats) for q in (postgres, "redis")}
     return {
         "held_rate": held,
         "search_p95_s": search,
-        "limit_1_rate": held["postgres"] >= 100,
+        "limit_1_rate": held[postgres] >= 100,
         "limit_2_search": pg is not None
         and redis is not None
         and pg <= redis + max(0.2 * redis, 0.010),
@@ -128,5 +128,7 @@ def machine_busy(step: dict) -> bool:
     Lateness is taken before a send or a search starts, so no queue or database can cause it. A
     driver near its own limit is late for its own reasons, which is a result and not repeated.
     """
+    if step["rate"] <= 100 and step["cpu"]["driver"] >= DRIVER_BUSY:
+        return True  # never needs that much at this rate: the PC starved it (PREREG-419.md)
     late = [step["producer"]["send_late_s"], step["probe"]["late_s"]]
     return step["cpu"]["driver"] < DRIVER_BUSY and max(x["p95"] for x in late) > MAX_LATE_P95_S

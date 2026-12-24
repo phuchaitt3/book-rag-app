@@ -1,7 +1,8 @@
 """Runs the comparison from the host, against the stack of compose.yaml (#419).
 
-Start the stack first, then `python run.py <part> [--smoke]` with part = setup, measure,
-failures-postgres, failures-redis, worker-kill-redis-quiet, worker-kill-redis-arriving or report.
+Start the stack first, then `python run.py <part> [--smoke]` with part =
+setup, measure, measure-setting, failures-postgres, failures-redis, worker-kill-redis-quiet,
+worker-kill-redis-arriving or report.
 The two failures parts may run at the same time, and so may the two worker-kill parts, but not with
 failures-redis, which kills the server they use. None may run during `measure`. Killing a server has
 to happen from outside its container.
@@ -37,7 +38,7 @@ def driver(*args: object, redis_db: int = 0) -> None:
     subprocess.run(driver_command(*map(str, args), redis_db=redis_db), check=True)
 
 
-def hardware(part: str) -> None:
+def hardware(part: str, out: str) -> None:
     """Read at run time, so the result names the machine it ran on."""
     info = json.loads(output("docker", "info", "--format", "{{json .}}"))
     row = {
@@ -61,8 +62,7 @@ def hardware(part: str) -> None:
         },
         "other_containers": len(output("docker", "ps", "-q").split()) - 3,
     }
-    path = HERE / "results" / f"{OUT}.jsonl"
-    with path.open("a", newline="\n") as f:
+    with (HERE / out).open("a", newline="\n") as f:
         f.write(json.dumps(row) + "\n")
 
 
@@ -102,18 +102,26 @@ def main() -> None:
         rows = [json.loads(x) for x in (HERE / "results" / f"{OUT}.jsonl").open()]
         steps = [r for r in rows if r["part"] in ("ramp", "history") and not r["machine_busy"]]
         print(json.dumps(stats.limits(steps, 1 if SMOKE else 3), indent=2))
+        setting = HERE / "results" / f"{OUT}-setting.jsonl"
+        if setting.exists():
+            rows = [json.loads(x) for x in setting.open()]
+            steps = [r for r in rows if r["part"] in ("ramp", "history") and not r["machine_busy"]]
+            found = stats.limits(steps, 1 if SMOKE else 3, "postgres-nowait")
+            print(json.dumps(found, indent=2))
         return
     if part == "setup":
         driver("setup")
         return
-    hardware(part)
-    if part == "measure":
+    if part == "measure-setting":
+        out = f"results/{OUT}-setting.jsonl"
+    hardware(part, out)
+    if part in ("measure", "measure-setting"):
         rates, seconds, history = (
             ("10,100,1600", 5, 20_000) if SMOKE else ("10,50,100,200,400,800,1600", 30, 500_000)
         )
         only = [int(a) for a in sys.argv[2:] if a.isdigit()]  # e.g. `measure 2 3` to go on
         for repeat in only or range(1, 2 if SMOKE else 4):
-            driver("measure", rates, seconds, repeat, history, out)
+            driver(part.replace("-", "_"), rates, seconds, repeat, history, out)
     elif part == "failures-postgres":
         driver("overlap", "postgres", 0, out)
         driver("long_job", "postgres", 0, 1, out)
