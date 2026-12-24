@@ -39,7 +39,7 @@ The decision rests on these assumptions, all estimates: the corpus sizes above, 
 - Keyword search is accent-sensitive and does not segment Vietnamese words; only vector search covers those cases. Fixes in order of cost: an `unaccent` column, a word segmenter, a BM25 extension.
 - Search load competes with ingestion and the job queue for the same database. The `pgvector` extension must exist on every host.
 - The worker does not yet write a book atomically; the chat endpoint does not check ingestion succeeded ([#81](https://github.com/phuchaitt3/book-rag-app/issues/81)).
-- Next step for scale, by the rule set before the scale test: index settings, because recall is the first limit ([#ISSUE](https://github.com/phuchaitt3/book-rag-app/issues/ISSUE)). Trigger: real chats that together cover 25,000 chunks or more.
+- Next step for scale, by the rule set before the scale test: index settings, because recall is the first limit ([#521](https://github.com/phuchaitt3/book-rag-app/issues/521)). Trigger: real chats that together cover 25,000 chunks or more.
 - Later steps as load grows, cheapest first: pooling and a read replica; partitioning by book; `halfvec`; a dedicated store behind `ChunkSearcher`, which this decision allows and ADR 0008 tests. Searching across several books ([#89](https://github.com/phuchaitt3/book-rag-app/issues/89)) would change the first two.
 
 ## Change log
