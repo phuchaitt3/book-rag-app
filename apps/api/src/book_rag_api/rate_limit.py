@@ -111,14 +111,18 @@ class SharedRateLimiter:
         await self._redis.aclose()
 
 
-def build_limiter(redis_url: str | None, name: str, limit: int, window: float) -> Limiter:
-    """The shared limiter when a Redis is configured, else the one in this process."""
-    if not redis_url:
-        return RateLimiter(limit, window)
-    redis = Redis.from_url(
-        redis_url,
+def short_timeout_redis(url: str) -> Redis:
+    """A client that gives up quickly, so that a Redis that hangs does not hold up the chat."""
+    return Redis.from_url(
+        url,
         socket_timeout=REDIS_TIMEOUT_S,
         socket_connect_timeout=REDIS_TIMEOUT_S,
         retry=Retry(NoBackoff(), 0),
     )
-    return SharedRateLimiter(redis, name, limit, window)
+
+
+def build_limiter(redis_url: str | None, name: str, limit: int, window: float) -> Limiter:
+    """The shared limiter when a Redis is configured, else the one in this process."""
+    if not redis_url:
+        return RateLimiter(limit, window)
+    return SharedRateLimiter(short_timeout_redis(redis_url), name, limit, window)

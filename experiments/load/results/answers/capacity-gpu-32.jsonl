@@ -1,0 +1,71 @@
+{"planned": 0.010575699999662902, "sent": 0.010590699999738717, "group": "steady", "words": 17, "status": 200, "first": 4.317834787000265, "outcome": "done", "total": 4.602733379000256}
+{"planned": 0.012086899999758316, "sent": 0.012095999999928608, "group": "steady", "words": 16, "status": 200, "first": 7.977486703000068, "outcome": "done", "total": 8.11541530300019}
+{"planned": 0.013234900000043126, "sent": 0.01324239999985366, "group": "steady", "words": 16, "status": 200, "first": 9.442343703000006, "outcome": "done", "total": 9.5870941029998}
+{"planned": 0.014361300000018673, "sent": 0.014369999999871652, "group": "steady", "words": 15, "status": 200, "first": 11.03628560299967, "outcome": "done", "total": 11.180838403000052}
+{"planned": 0.01546409999991738, "sent": 0.01547179999988657, "group": "steady", "words": 17, "status": 200, "first": 12.358103402999859, "outcome": "done", "total": 12.507894202999978}
+{"planned": 0.016509799999766983, "sent": 0.016517600000042876, "group": "steady", "words": 27, "status": 200, "first": 14.14677580300031, "outcome": "done", "total": 14.37410260300021}
+{"planned": 0.017590699999800563, "sent": 0.017597999999907188, "group": "steady", "words": 17, "status": 200, "first": 15.651654404000055, "outcome": "done", "total": 15.80397840400019}
+{"planned": 0.01974319999999352, "sent": 0.0197505999999521, "group": "steady", "words": 16, "status": 200, "first": 17.245976205999796, "outcome": "done", "total": 17.383402405999732}
+{"planned": 0.018719299999702343, "sent": 0.018727099999978236, "group": "steady", "words": 15, "status": 200, "first": 18.831767007000053, "outcome": "done", "total": 18.974029508000058}
+{"planned": 0.020786600000064936, "sent": 0.020794000000023516, "group": "steady", "words": 30, "status": 200, "first": 20.27640610899971, "outcome": "done", "total": 20.52250800899992}
+{"planned": 0.021849599999768543, "sent": 0.021856800000023213, "group": "steady", "words": 14, "status": 200, "first": 22.16257701099994, "outcome": "done", "total": 22.283449311999902}
+{"planned": 0.02294660000006843, "sent": 0.02295400000002701, "group": "steady", "words": 15, "status": 200, "first": 23.58083001299974, "outcome": "done", "total": 23.7165570129996}
+{"planned": 0.02394349999985934, "sent": 0.023950499999955355, "group": "steady", "words": 17, "status": 200, "first": 25.086522611999953, "outcome": "done", "total": 25.242948011999943}
+{"planned": 0.025015199999870674, "sent": 0.02502199999980803, "group": "steady", "words": 16, "status": 200, "first": 26.58980521100011, "outcome": "done", "total": 26.73036311099986}
+{"planned": 0.02608860000009372, "sent": 0.02609549999988303, "group": "steady", "words": 16, "status": 200, "first": 28.188996009999755, "outcome": "done", "total": 28.357101809999676}
+{"planned": 0.02724469999975554, "sent": 0.02725239999972473, "group": "steady", "words": 17, "status": 200, "first": 29.82664860900013, "outcome": "done", "total": 29.994025309000335}
+{"planned": 0.028309099999660248, "sent": 0.02831659999992553, "group": "steady", "words": 16, "status": 200, "first": 31.20866310800011, "outcome": "done", "total": 31.358962108000014}
+{"planned": 0.02934000000004744, "sent": 0.029348799999752373, "group": "steady", "words": 15, "status": 200, "first": 32.61813470900006, "outcome": "done", "total": 32.75928590900003}
+{"planned": 0.03244119999999384, "sent": 0.03244889999996303, "group": "steady", "words": 17, "status": 200, "first": 34.194682309999735, "outcome": "done", "total": 34.33981481000001}
+{"planned": 0.031374899999718764, "sent": 0.03138189999981478, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 34.558912610000334}
+{"planned": 0.03454909999982192, "sent": 0.034556699999939156, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 34.68552961000023}
+{"planned": 0.037759499000003416, "sent": 0.03776699899981395, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 34.92111891099967}
+{"planned": 0.030393199999707576, "sent": 0.030400599999666156, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 35.152274410000246}
+{"planned": 0.040094798999689374, "sent": 0.0401021990001027, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 35.39490231200034}
+{"planned": 0.044452298999658524, "sent": 0.044459498999913194, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 35.65019811200045}
+{"planned": 0.03349529999968581, "sent": 0.033502299999781826, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 35.907686711000224}
+{"planned": 0.04339049899999736, "sent": 0.04339819899996655, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 36.12958151199973}
+{"planned": 0.03561589899982209, "sent": 0.03562309900007676, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 36.381755712000086}
+{"planned": 0.03896709899981943, "sent": 0.03897449899977801, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 36.62011481199988}
+{"planned": 0.04114879899998414, "sent": 0.04115579900008015, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 36.871134512000026}
+{"planned": 0.04216619899989382, "sent": 0.04217479899989485, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 37.115076513000076}
+{"planned": 0.04544689899967125, "sent": 0.045454498999788484, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 37.35637101300017}
+{"planned": 4.614325878999807, "sent": 4.6150103790000685, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 33.01799763300005}
+{"planned": 8.128287702999842, "sent": 8.128302402999907, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.24900790899983}
+{"planned": 9.601067003000026, "sent": 9.601080902999911, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.23152730999982}
+{"planned": 11.199991902999955, "sent": 11.200023302999853, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.269608513000094}
+{"planned": 12.524101002999942, "sent": 12.524116202999721, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.260280416000114}
+{"planned": 14.39142190299981, "sent": 14.391441103000034, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.28598521999993}
+{"planned": 15.822432603999914, "sent": 15.822451803999684, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.233777121000003}
+{"planned": 17.403832905999934, "sent": 17.40384660599966, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.250717123999948}
+{"planned": 18.99345930799973, "sent": 18.99347730799991, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.29884984399996}
+{"planned": 20.54402300899983, "sent": 20.544036808999863, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.269660363000185}
+{"planned": 22.30601881199982, "sent": 22.30603191199998, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.299914283999897}
+{"planned": 23.740312912999798, "sent": 23.740330512999662, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.259099102000164}
+{"planned": 25.267497911999726, "sent": 25.267511611999907, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.28158402400004}
+{"planned": 26.756193710999923, "sent": 26.75620761099981, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.30578363099994}
+{"planned": 28.383916109999973, "sent": 28.383930810000038, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.278171136999845}
+{"planned": 30.022114709000107, "sent": 30.022128508999685, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.212528743999883}
+{"planned": 31.38796130799983, "sent": 31.38797730799979, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.25255294999988}
+{"planned": 32.789270008999665, "sent": 32.789288209000006, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.236254254000414}
+{"planned": 34.37296771000001, "sent": 34.372984409999845, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.308129664999797}
+{"planned": 34.59117801000002, "sent": 34.59119170999975, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.337373667000065}
+{"planned": 34.720696710000084, "sent": 34.72071050999966, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 31.411085678999825}
+{"planned": 34.959579909999775, "sent": 34.95959400999982, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 32.580173692000244}
+{"planned": 35.435842111000056, "sent": 35.43585551099977, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 32.35408949399971}
+{"planned": 35.69539411100004, "sent": 35.695407611000064, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 32.3470230959997}
+{"planned": 36.17363771100008, "sent": 36.1736511109998, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 33.09446420799986}
+{"planned": 35.183428009999716, "sent": 35.183441310000035, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 35.55995952300009}
+{"planned": 35.94182831099988, "sent": 35.94184171100005, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 35.08903172500004}
+{"planned": 36.418143010999756, "sent": 36.41815731099996, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 34.849071327000274}
+{"planned": 36.65978691100008, "sent": 36.65980071099966, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 34.87970172999985}
+{"planned": 36.9129329110001, "sent": 36.91294961099993, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 34.895669731}
+{"planned": 37.158036311999695, "sent": 37.15804961200001, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 34.89837353100029}
+{"planned": 37.40259021199972, "sent": 37.40260381200005, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 34.911905132000356}
+{"planned": 37.632992811999884, "sent": 37.63300671199977, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 34.95012043199995}
+{"planned": 39.83337451299985, "sent": 39.83338761300001, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 32.98574473200006}
+{"planned": 38.37798771200005, "sent": 38.378000511999744, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 39.03011294699991}
+{"planned": 41.4704618159999, "sent": 41.47047811599987, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 45.28969355500021}
+{"planned": 44.67809562299999, "sent": 44.678109022999706, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 42.32799914799989}
+{"planned": 42.785043118999965, "sent": 42.785061718999714, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 45.42659125199998}
+{"planned": 46.05694092499971, "sent": 46.05695452500004, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 44.634116243000335}

@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from book_rag.providers import LLM, Message
 from book_rag.retrieval import HybridRetriever, RetrievedChunk
 from book_rag.tracing import NoopTracer, Tracer
+from book_rag_api.answer_slots import RETRY_AFTER_S, AnswerSlots, PlaceResponse
 from book_rag_api.auth import Owner
 from book_rag_api.config import Settings
 from book_rag_api.draining import StreamTracker
@@ -273,12 +274,9 @@ async def stream_answer(
     *,
     multi: bool,
 ) -> StreamingResponse:
-    """The shared chat path: limits, books and readiness, retrieval, then the event stream.
+    """The shared chat path: limits, then `prepare_answer`, then the event stream.
     `multi` is the several-books route; the one-book route keeps its own wording and prompt."""
     started = time.perf_counter()
-    engine: AsyncEngine = request.app.state.engine
-    retriever: HybridRetriever = request.app.state.retriever
-    llm: LLM = request.app.state.llm
     settings: Settings = request.app.state.settings
     limiter: Limiter = request.app.state.chat_limiter
     check_history(body.history, settings)
@@ -290,6 +288,43 @@ async def stream_answer(
             "too many questions; slow down",
             headers={"Retry-After": str(math.ceil(wait))},
         )
+    # Before any other work, so a refused question costs almost nothing (ADR 0015).
+    slots: AnswerSlots = request.app.state.answer_slots
+    place = await slots.take()
+    if place is None:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "too many people are asking right now; try again in a few seconds",
+            headers={"Retry-After": str(RETRY_AFTER_S)},
+        )
+    try:
+        events = await prepare_answer(request, owner, book_ids, body, multi=multi, started=started)
+    except BaseException:
+        slots.give_back(place)
+        raise
+    return PlaceResponse(
+        events,
+        slots,
+        place,
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+async def prepare_answer(
+    request: Request,
+    owner: str,
+    book_ids: list[uuid.UUID],
+    body: ChatRequest,
+    *,
+    multi: bool,
+    started: float,
+) -> AsyncIterator[str]:
+    """Books, readiness and retrieval; returns the event stream, not yet started."""
+    engine: AsyncEngine = request.app.state.engine
+    retriever: HybridRetriever = request.app.state.retriever
+    llm: LLM = request.app.state.llm
+    settings: Settings = request.app.state.settings
     async with AsyncSession(engine, expire_on_commit=False) as session:
         found = {
             b.id: b
@@ -344,11 +379,7 @@ async def stream_answer(
         titles={i: found[i].title for i in book_ids} if multi else None,
     )
     tracker: StreamTracker = request.app.state.streams
-    return StreamingResponse(
-        tracker.wrap(events),
-        media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
-    )
+    return tracker.wrap(events)
 
 
 @router.post("/{book_id}/chat")
