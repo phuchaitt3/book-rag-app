@@ -1,0 +1,64 @@
+# Do uploads slow down questions? (#515)
+
+**Status:** plan fixed, nothing run yet.
+
+## Fixed before the runs (2026-12-24)
+
+Plan: Opus 5.6, 2026-12-24, not checked by anyone else. It replaces the plan in #515, which was re-checked against the code first.
+
+**Question.** How much later do answers start while a large book is being uploaded, what causes the delay, and what is the cheapest change that removes it? Does the app need to be split further for this?
+
+### What the code says before any run
+
+- The API and the upload worker send their texts to the same Ollama server. The worker sends up to 32 chunks in one request (`EMBED_BATCH_SIZE`), waits, stores them and sends the next 32.
+- Ollama 0.40.17 loads an embedding model with one slot, whatever `OLLAMA_NUM_PARALLEL` says (`server/sched.go`, `load`: "Keep the existing serial load for llama.cpp non-completion models"). It embeds each text of a request as its own call (`server/routes.go`, `EmbedHandler`).
+- So a question should wait for the texts sent before it, and a request of 32 texts should be no faster per text than 32 requests of one. If that holds, smaller upload requests cost uploads almost nothing. This is a prediction from reading the code; step 1 tests it.
+- The worker of the answer-limit stack (`compose.answers.yaml`) already runs the product's own worker with the real model. Only the older load tests used the fake one.
+
+### Outside practice
+
+Elastic's documentation recommends separate deployments of the embedding model for search and for ingest, so that "the search speed remains unaffected by ingest workloads, and vice versa" ([Elastic, ELSER](https://www.elastic.co/docs/explore-analyze/machine-learning/nlp/ml-nlp-elser), read 2026-12-24). That is option C below. No source was found on the size of upload batches.
+
+### Options, cheapest first
+
+| | Option | Change |
+|---|---|---|
+| A | Today | uploads send 32 chunks at a time |
+| B | Smaller upload requests | one setting |
+| C | A second copy of the embedding model, for uploads only | one more container and its memory; the worker gets its own address |
+| D | A queue that lets questions pass | new code in front of the embedding server |
+| E | A separate search service | a network call per question, two things to release together |
+
+An option is tried only if the one above it misses a limit, and only if it addresses the measured cause. D and E get their own issue if C fails.
+
+### Limits
+
+1. **Questions.** While a book is uploading, p95 time to the first word is at most **1.0 s** longer than with no upload. Reason: 1 s is about the longest delay that does not interrupt a person's train of thought ([Nielsen](https://www.nngroup.com/articles/website-response-times/)); using it for an *added* delay is our own reading. With no upload, p95 was 1.7 s (#408).
+2. **Uploads.** The upload takes at most **25%** longer than today's under the same questions. Own guess, nothing found: nobody waits in front of an upload, and there is no target for uploads in [slo.md](../operations/slo.md).
+3. **Errors.** No question fails or is given up, and no upload job fails.
+
+The choice is the cheapest option that meets all three. If B is chosen, it takes the largest request size that meets them, because an embedding server that does work on many texts at once would gain from larger requests. If A already meets them, it stays.
+
+### Step 1: the embedding server alone (a few minutes)
+
+An upload is imitated by one request after another of 32, 8, 4, 2 and 1 chunks, about a minute each, while single questions are embedded at random moments. Read: how long a question waits, and chunks per second. Also with four uploads at once, for 32 and for the size chosen for B, because more upload workers multiply the wait.
+
+It picks the sizes for step 2 and gives no final number: the largest size whose p95 wait is at most 0.7 s (leaving 0.3 s for the shared graphics card), and the next smaller one. If chunks per second fall by more than 25% at a size, that size is out.
+
+### Step 2: the whole app
+
+**Setup.** The stack of the answer-limit test (#408): two API containers behind a load balancer, one worker, real `qwen2.5:0.5b-instruct` and `bge-m3` in one Ollama on the graphics card, no reranker. The limit on answers in progress is off, so that a delayed question is measured and not refused; how often more than 4 answers were in progress is reported.
+
+**Load.** Questions arrive at random moments, 0.2 a second (the light load of #408, 30% of what the answer model can do), whatever the answers do. In one round every arm gets the same moments but different questions.
+
+**Arms.** Questions alone; the same with one large upload in today's setup; the same upload with each size chosen in step 1. The book is synthetic, new for every run, and long enough to last at least 70 questions in today's setup. Questions go on until the upload ends. The book is deleted after the run.
+
+**Rounds.** Three, at least 70 questions per arm in each, so at least 210 per arm. The order of the arms changes every round. The trial run comes first and is not reported.
+
+**Where the time goes.** For every question: time to embed it, time to search, time from the passages to the first word. The cause is the part that grows most between "alone" and "today".
+
+**Judging.** Limit 1 is judged on the difference between the two p95 values, each over all questions of its arm; each round is also shown. If that difference is between 0.8 and 1.2 s, three more rounds are run for "alone" and that arm, and all six count. Limit 2 uses the median of the rounds.
+
+**Disturbance.** A run in which p95 of the driver's own delay in sending is over 0.1 s is repeated, at most three times, and stays in the results, marked.
+
+**Known in advance.** Synthetic books, one laptop with its graphics card capped, one upload at a time in step 2. With a hosted answer model (ADR 0013) the graphics card would not be shared with answers, so only the embedding part of the result carries over.
