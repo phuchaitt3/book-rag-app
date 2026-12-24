@@ -253,6 +253,23 @@ Same laptop and mode as above: middle mode, GPU clock capped at 1500 MHz (GPU no
 
 **Criterion.** With the fix, the load balancer takes no container out of service and `/readyz` answers no 503, in both runs. If the runs before the fix show no 503 either, or checks run out of time (5 s) in the runs with the fix, this machine cannot tell and the runs are repeated on the laptop.
 
+### Results (2026-12-24)
+
+**In short.** Criterion met. With its own connection the health check never failed, on a machine where the old one failed 3 and 8 times in a run.
+
+| Run | Code | `/readyz` answers of 503 | Slowest check under load | Taken out of service | OK req/s | Wait for a request connection, p95 (s) | Connections, max |
+|---|---|---|---|---|---|---|---|
+| 1 | before | 3 | 3.1 s | no (one miss in a row, three are needed) | 246.8 | 3.4 | 44 |
+| 2 | after | 0 | 0.05 s | no | 224.1 | 4.6 | 46 |
+| 3 | after | 0 | under 0.01 s | no | 193.9 | 6.0 | 46 |
+| 4 | before | 8 | 3.7 s | no (two misses in a row) | 201.7 | 5.5 | 44 |
+
+- **Cause confirmed.** All 15 request connections of a process were in use in every run. The old check failed after its 3 s limit, the time it waits for a connection. A test with a full pool and a healthy database (`test_health.py`) fails on the old code and passes on the new.
+- **Load itself is unchanged.** All four runs miss the latency limits (chat start p95 7 to 12 s), as on the laptop. Requests per second fell over the first three runs whichever code ran, so they say nothing about the fix.
+- **Limits.** In these runs the old code came within one miss of losing a container but did not lose one; on the laptop it did, once. Not repeated on the laptop.
+
+Machine: desktop PC, Intel i3-8100 (4 cores, all given to Docker), 8.3 GB for Docker, graphics card not used. Rerun one side: `up.sh`, then `STEPS=640 containers_chat.sh <name> 2`. Raw files: `experiments/load/results/*-477-*`.
+
 ## Jobs per worker against more workers (#467)
 
 ### Fixed before the runs (2026-12-24)
