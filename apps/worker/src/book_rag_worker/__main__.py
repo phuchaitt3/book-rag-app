@@ -7,6 +7,8 @@ import sys
 from collections.abc import Callable
 from typing import Any
 
+from sqlalchemy import text
+
 from book_rag_api.observability import configure_logging
 from book_rag_api.tracing import OtelTracer, build_tracing, instrument_engine
 from book_rag_worker import ingest
@@ -16,14 +18,28 @@ from book_rag_worker.worker import Worker, build_worker
 log = logging.getLogger(__name__)
 
 
+# Any fixed number does, as long as nothing else in this database locks on it.
+INIT_LOCK_KEY = 468_001
+
+
 async def init_schema(worker: Worker) -> None:
-    """Create the queue tables unless they exist (Procrastinate's schema is not idempotent)."""
-    async with worker.app.open_async():
-        rows = await worker.app.connector.execute_query_all_async(
-            "SELECT to_regclass('public.procrastinate_jobs') AS t"
-        )
-        if rows[0]["t"] is None:
-            await worker.app.schema_manager.apply_schema_async()
+    """Create the queue tables unless they exist (Procrastinate's schema is not idempotent).
+
+    Workers that start together take turns: without the lock, all of them see no tables, all
+    create them, and all but one fail (#468). The lock belongs to a transaction, so it is
+    released even if this process dies, and it works through a transaction-mode pooler.
+    """
+    try:
+        async with worker.engine.begin() as conn:
+            await conn.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": INIT_LOCK_KEY})
+            async with worker.app.open_async():
+                rows = await worker.app.connector.execute_query_all_async(
+                    "SELECT to_regclass('public.procrastinate_jobs') AS t"
+                )
+                if rows[0]["t"] is None:
+                    await worker.app.schema_manager.apply_schema_async()
+    finally:
+        await worker.engine.dispose()  # `init` exits next; an open pool would outlive its loop
 
 
 def stop_on_signals(stop: asyncio.Event) -> Callable[[], None]:
