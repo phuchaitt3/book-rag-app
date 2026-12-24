@@ -124,3 +124,45 @@ At 8/s the API also reached its CPU limit: about 500 clients were polling job st
 5. The default stays one process per container, whatever the result (decided beforehand, from FastAPI's, Cloud Run's and Kubernetes' documentation: the platform adds copies). The runs decide what the documentation says about raising it.
 
 **Expected.** One process: 160, as before. Two: 320 is missed narrowly. Four: 320 passes; 640 fails, with the database or the connection total as the next limit.
+
+### Results (2026-12-24)
+
+**In short.** More processes keep helping up to four. Two carry 160 + 160 users and four carry 320 + 320, in both rounds; one is on the edge at 160 and two are on the edge at 320. At 640 every count fails, and with four the API's CPU is still the limit, not the database. Four processes are not acceptable with the default pools, because their worst case needs more connections than the database allows. The default stays one process per container.
+
+Same laptop and mode as the first test: processor limited to 3.0 GHz, GPU clock capped at 1500 MHz (GPU not used). Code: this branch at `0155ae8`. Rerun: `up.sh`, then `processes_chat.sh r1 1 2 4` and `processes_chat.sh r2 4 2 1`. Times are p95 over the 60 s hold; CPU is per container, 100% is one CPU; the API's limit is 100% per process, the database's 200%.
+
+| Processes | Users (chat + readers, each) | Round | All req/s | Start p95 (s) | Total p95 (s) | Reads p95 (ms) | Chat errors (%) | API CPU median / max (%) | DB CPU median / max (%) | Connections, max | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 160 | 1 | 87.5 | 1.78 | 4.54 | 723 | 0.0 | 55 / 88 | 17 / 52 | 25 | **break** (start, reads) |
+| 1 | 160 | 2 | 93.3 | 0.31 | 3.07 | 90 | 0.0 | 66 / 93 | 19 / 61 | 25 | pass |
+| 1 | 320 | 1 | 132.9 | 5.33 | 8.55 | 2923 | 0.0 | 95 / 96 | 18 / 41 | 25 | **break** (start, total, reads) |
+| 1 | 320 | 2 | 129.4 | 5.56 | 8.82 | 2988 | 0.0 | 96 / 97 | 17 / 32 | 25 | **break** (start, total, reads) |
+| 1 | 640 | 1 | 102.9 | 22.73 | 25.80 | 18193 | 15.7 | 95 / 98 | 20 / 46 | 25 | **break** (start, total, reads, errors) |
+| 1 | 640 | 2 | 110.8 | 23.16 | 26.14 | 16771 | 12.9 | 95 / 98 | 25 / 43 | 25 | **break** (start, total, reads, errors) |
+| 2 | 160 | 1 | 93.4 | 0.66 | 3.60 | 104 | 0.0 | 66 / 87 | 13 / 38 | 44 | pass |
+| 2 | 160 | 2 | 94.1 | 0.09 | 2.74 | 20 | 0.0 | 71 / 82 | 13 / 36 | 24 | pass |
+| 2 | 320 | 1 | 179.8 | 0.97 | 4.10 | 301 | 0.0 | 123 / 197 | 42 / 105 | 44 | **break** (reads) |
+| 2 | 320 | 2 | 182.1 | 0.70 | 3.69 | 213 | 0.0 | 138 / 192 | 50 / 114 | 44 | pass |
+| 2 | 640 | 1 | 206.4 | 11.50 | 14.85 | 6272 | 0.0 | 192 / 194 | 47 / 63 | 44 | **break** (start, total, reads) |
+| 2 | 640 | 2 | 229.2 | 9.39 | 12.81 | 4673 | 0.1 | 190 / 193 | 36 / 55 | 44 | **break** (start, total, reads) |
+| 4 | 160 | 1 | 94.1 | 0.08 | 2.75 | 17 | 0.0 | 68 / 92 | 14 / 27 | 39 | pass |
+| 4 | 160 | 2 | 94.0 | 0.08 | 2.72 | 15 | 0.0 | 70 / 94 | 15 / 29 | 42 | pass |
+| 4 | 320 | 1 | 185.5 | 0.46 | 3.22 | 162 | 0.0 | 155 / 275 | 37 / 196 | 65 | pass |
+| 4 | 320 | 2 | 185.5 | 0.36 | 3.35 | 133 | 0.0 | 153 / 256 | 42 / 205 | 75 | pass |
+| 4 | 640 | 1 | 270.7 | 6.40 | 10.27 | 3017 | 0.0 | 393 / 402 | 98 / 143 | 82 | **break** (start, total, reads) |
+| 4 | 640 | 2 | 286.6 | 4.43 | 8.37 | 2128 | 0.0 | 389 / 404 | 81 / 165 | 82 | **break** (start, total, reads) |
+
+**Against the criteria.**
+
+1. *Capacity.* One process: none of these steps passed in both rounds; 160 is "on the edge" (failed in round 1, passed in round 2 and in the first test). Two: 160, with 320 on the edge (round 1 missed the reads limit by about 1 ms). Four: 320.
+2. *More processes keep helping:* yes, both times. From one to two at 320 users, requests per second rise by 35% and 41% and start p95 falls by over 80%. From two to four at 640, requests per second rise by 31% and 25%, and start p95 falls by 44% and 53%. The gain is less than proportional: four processes handle about 2.0 to 2.2 times the requests of one at its 320-user step.
+3. *Connections.* The database allows 97 to ordinary users (100, minus 3 reserved). Each API process opened up to 19 (15 + 4), as read in the code. The worst case is 19 per API process, 19 for the worker and 5 for the web app: 43, 62, 81 and 100 for one to four processes. So up to three are acceptable by this sum and **four are not**, although the measured peak was 82 (the web app was not running and the worker was idle) and no request failed for lack of a connection with four. Three were not load-tested.
+4. *Next bottleneck:* the API's CPU, again. At 640 users the four processes sit at 97 to 98% of their four CPUs; the database's median stays at or under half of its two.
+
+**Expected and found.** One process was weaker than expected (160 only on the edge). For four at 640, the expected limit was the database or the connections; it was the API's CPU.
+
+**Limits of these runs.**
+
+- Round 1 may have been disturbed: the laptop was also used for light work (searches in files, a few GitHub commands, one set of code checks at about 10:00, near the end of the one-process 640 step or in the two-process warm-up). The two rounds disagree most at one process with 160 users and two with 160, both in round 1. They are reported as measured.
+- With one process at 640 users, 13 to 16% of chats failed: the search ran out of time waiting for a connection from the full pool.
+- These are processes in one container, without a load balancer. Several containers are #472. The limits of the first test apply too.
