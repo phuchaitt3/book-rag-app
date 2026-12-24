@@ -32,6 +32,7 @@ from bench_lib import (
     Book,
     K,
     cpu_info,
+    drop_overlong_words,
     kth_scores,
     layout,
     pages_of,
@@ -817,9 +818,14 @@ async def run(st: State) -> None:
     t = time.time()
     stream, texts = read_stream(need + ADDED_BOOKS * a.small_size, a.cutoff)
     st.results["timings"]["download_read_s"] = round(time.time() - t, 1)
+    cleaned = [drop_overlong_words(x) for x in texts]
+    st.results["texts_with_overlong_words"] = sum(
+        x != y for x, y in zip(texts, cleaned, strict=True)
+    )
+    texts = cleaned
     c = build_corpus(stream, texts, books)
     added_vec, added_text = stream[need:].copy(), texts[need:]
-    del stream, texts
+    del stream, texts, cleaned
     save(st)
 
     engine = create_async_engine(
