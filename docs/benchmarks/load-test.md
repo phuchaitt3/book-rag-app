@@ -338,3 +338,36 @@ Ollama loaded the model with one slot, so it embeds one text at a time and the o
 What to do with these numbers: [worker-concurrency.md](../operations/worker-concurrency.md).
 
 Raw output: `experiments/load/results/` (`drain-r*`, `upload-*-r*`, `big-r1`, `embed-parallel`).
+
+## Answers in progress: no limit, a limit, a limit with a short wait (#408)
+
+### Fixed before the runs (2026-12-24)
+
+Plan: Opus 5.6, 2026-12-24, not checked by anyone else.
+
+**Question.** When more questions arrive than the answer model can handle, does a limit on answers in progress (ADR 0015) turn long waits that end in an error into quick refusals, without losing answers? Does the short wait before a refusal earn its place? What should the default limit be?
+
+**Setup.** Two API containers (one process and one CPU each, 1536 MB) behind the load balancer above, one Redis, the real models: `qwen2.5:0.5b-instruct` for answers and `bge-m3` for questions, in one Ollama container on the graphics card, with Ollama's own defaults (its log says how many answers it works on at once). Seeded books as above, read by the real worker. Each question names a random topic and number, so Ollama cannot reuse the last prompt. The question limit per user is off, because one test user sends everything; abstaining is off, so every accepted question reaches the model. The driver runs inside the stack and sends questions on a schedule drawn beforehand (random gaps, one seed per round), whatever the answers do. It gives up on a question after 60 s.
+
+**Step 1, capacity.** Limit off; 1, 2, 4, 8, 16 and 32 answers in flight, each for 40 s and at least 40 answers. Capacity is the answers per second at the chosen limit.
+
+- *Rule for the default limit:* the largest of these numbers where p95 time to the first word is at most 10 s, with no error. If none passes, 1. Ten seconds is a third of the 30 s after which the app gives up on a silent model, which leaves room for longer answers and slower machines.
+- The same step with Ollama on the processor (1, 2, 4, 8 in flight), because `compose.ollama.yaml` runs it there unless the graphics card file is added. Its limit goes into that file by the same rule. A limit measured on the graphics card alone could be far too high there.
+
+**Step 2, overload.** 3 times the capacity for 60 s, in three arms: no limit, refuse at once (wait 0), and wait (3 s, at most 8 waiting per process). Two rounds, the second in reverse order.
+
+**Step 3, bursts.** A light load of 0.3 times the capacity, plus three bursts of 1.5 times the limit, all sent at the same moment and far enough apart to clear (30 s, or twice the time the burst takes at capacity if longer). Two arms: refuse at once, and wait. Two rounds, the second in reverse order.
+
+**Criteria.** Each must hold in both rounds.
+
+1. *The test shows the problem:* without a limit, at least 10% of the questions in step 2 end in an error, a 503 from a search that ran out of time, or the driver giving up. Otherwise step 2 proves nothing about the limit.
+2. *No timeouts with a limit:* in steps 2 and 3, no accepted question ends in an error or is given up, and p95 time to the first word is at most 15 s.
+3. *Shared limit:* read together every 0.25 s, the two containers never report more answers in progress than the limit. A single reading of one more is allowed, since two containers cannot be read at exactly the same moment.
+4. *Quick refusals:* every refusal is a 503 with `Retry-After`; p95 time to a refusal is at most 0.5 s when refusing at once and 3.5 s with the wait.
+5. *No lost work:* with a limit, useful answers per second in step 2 (complete, first word within 15 s, counted over the 60 s plus the time to finish) are at least 80% of the capacity.
+6. *The wait stays* only if it at least halves the refused questions in the bursts of step 3, and criterion 2 holds. Otherwise its default becomes 0.
+7. *Disturbance:* a step in which p95 of the driver's own delay in sending is over 0.1 s is repeated, at most three times; the disturbed one stays in the results, marked.
+
+**Expected.** Ollama works on one answer at a time, so answers per second stay about flat from 1 in flight and the first word waits longer with each one added. Without a limit the queue in step 2 grows by about 2 s every second, so errors start after about 15 s, and the model goes on working on answers nobody waits for. The wait should pass criterion 6: in 3 s a few places come free.
+
+**Known in advance.** With one answer at a time in Ollama, most of the limit is itself a queue in front of the model, so the short wait and a higher limit do nearly the same thing here. They differ with a server that works on many answers at once (vLLM, llama.cpp with slots), which this laptop cannot test. Synthetic books, one laptop, the GPU clock capped.
