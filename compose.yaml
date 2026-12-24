@@ -25,7 +25,7 @@ services:
   # S3-compatible store for uploads. SeaweedFS, because MinIO no longer publishes free images.
   # No auth locally; production uses Cloudflare R2.
   s3:
-    image: chrislusf/seaweedfs:latest
+    image: chrislusf/seaweedfs:4.54@sha256:4b42c212543a0acd4c0e675215ecdcaf62a186ef98def76c7e12701871222d15
     command: server -s3 -dir=/data
     ports:
       - "127.0.0.1:8333:8333"
@@ -96,11 +96,15 @@ services:
       S3_ENDPOINT_URL: http://s3:8333
       # The host's Ollama; set EMBEDDING_PROVIDER=fake to run without a model.
       OLLAMA_URL: http://host.docker.internal:11434
+      # Ingestion jobs at once in this worker: docs/operations/worker-concurrency.md.
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-1}
       # Reading image-only pages: "none" skips them, "tesseract" (in the worker image) or "ollama"
       # (a vision model on the host; pull it first). docs/benchmarks/page-readers.md compares them.
       PAGE_READER: ${PAGE_READER:-tesseract}
       PAGE_READER_MODEL: ${PAGE_READER_MODEL:-qwen3.5:0.8b}
       PAGE_READER_TIMEOUT: ${PAGE_READER_TIMEOUT:-300}
+    # Longer than SHUTDOWN_TIMEOUT (20 s), so running jobs return to the queue; Docker's default is 10 s.
+    stop_grace_period: 30s
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:

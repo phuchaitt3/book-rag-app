@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Book RAG",
-  description: "Question answering over Vietnamese books, with citations",
+  description: "Ask questions about PDFs and get answers with citations to the section and page.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

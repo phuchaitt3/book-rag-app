@@ -1,0 +1,166 @@
+{
+ "hardware": {
+  "machine": "laptop",
+  "cpu": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+  "worker_limit": "1 CPU, 768 MB",
+  "docker": "12 CPUs, 4107026432 bytes, 29.10.1",
+  "cpu_max_mhz_hex": "0x00000bb8",
+  "commit": "3135b64"
+ },
+ "runs": [
+  {
+   "config": "1x1",
+   "jobs": 300,
+   "statuses": {
+    "succeeded": 300
+   },
+   "retried": 0,
+   "jobs_per_s": 2.1,
+   "window_s": 85.8,
+   "job_s_median": 0.45,
+   "worker_cpu_median_max": [
+    13.37,
+    98.53
+   ],
+   "worker_mem_mib_max": 105,
+   "db_cpu_median_max": [
+    32.61,
+    48.61
+   ],
+   "connections_per_worker_max": 6,
+   "oom_killed": false
+  },
+  {
+   "config": "1x2",
+   "jobs": 300,
+   "statuses": {
+    "succeeded": 300
+   },
+   "retried": 0,
+   "jobs_per_s": 4.0,
+   "window_s": 45.0,
+   "job_s_median": 0.47,
+   "worker_cpu_median_max": [
+    25.73,
+    98.67
+   ],
+   "worker_mem_mib_max": 110,
+   "db_cpu_median_max": [
+    45.71,
+    62.58
+   ],
+   "connections_per_worker_max": 7,
+   "oom_killed": false
+  },
+  {
+   "config": "1x4",
+   "jobs": 300,
+   "statuses": {
+    "succeeded": 300
+   },
+   "retried": 0,
+   "jobs_per_s": 7.0,
+   "window_s": 25.7,
+   "job_s_median": 0.52,
+   "worker_cpu_median_max": [
+    49.44,
+    94.28
+   ],
+   "worker_mem_mib_max": 118,
+   "db_cpu_median_max": [
+    68.51,
+    89.73
+   ],
+   "connections_per_worker_max": 9,
+   "oom_killed": false
+  },
+  {
+   "config": "1x8",
+   "jobs": 300,
+   "statuses": {
+    "succeeded": 300
+   },
+   "retried": 0,
+   "jobs_per_s": 12.69,
+   "window_s": 14.2,
+   "job_s_median": 0.57,
+   "worker_cpu_median_max": [
+    88.18,
+    99.57
+   ],
+   "worker_mem_mib_max": 121,
+   "db_cpu_median_max": [
+    104.48,
+    135.73
+   ],
+   "connections_per_worker_max": 11,
+   "oom_killed": false
+  },
+  {
+   "config": "2x1",
+   "jobs": 300,
+   "statuses": {
+    "succeeded": 300
+   },
+   "retried": 0,
+   "jobs_per_s": 4.1,
+   "window_s": 43.9,
+   "job_s_median": 0.46,
+   "worker_cpu_median_max": [
+    13.535,
+    98.81
+   ],
+   "worker_mem_mib_max": 105,
+   "db_cpu_median_max": [
+    46.03,
+    62.35
+   ],
+   "connections_per_worker_max": 6,
+   "oom_killed": false
+  },
+  {
+   "config": "4x1",
+   "jobs": 300,
+   "statuses": {
+    "succeeded": 300
+   },
+   "retried": 0,
+   "jobs_per_s": 7.8,
+   "window_s": 23.1,
+   "job_s_median": 0.48,
+   "worker_cpu_median_max": [
+    13.86,
+    98.42
+   ],
+   "worker_mem_mib_max": 108,
+   "db_cpu_median_max": [
+    74.65,
+    95.77
+   ],
+   "connections_per_worker_max": 6,
+   "oom_killed": false
+  },
+  {
+   "config": "2x4",
+   "jobs": 300,
+   "statuses": {
+    "succeeded": 300
+   },
+   "retried": 0,
+   "jobs_per_s": 13.63,
+   "window_s": 13.2,
+   "job_s_median": 0.54,
+   "worker_cpu_median_max": [
+    50.865,
+    97.07
+   ],
+   "worker_mem_mib_max": 112,
+   "db_cpu_median_max": [
+    111.74000000000001,
+    132.87
+   ],
+   "connections_per_worker_max": 9,
+   "oom_killed": false
+  }
+ ]
+}

@@ -1,6 +1,7 @@
 import asyncio
 import io
 import sys
+import threading
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
@@ -15,7 +16,9 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from throwaway_db import postgres
 
+from book_rag.pdfium_lock import PDFIUM_LOCK
 from book_rag_api.auth import DEV_OWNER, DEV_USER_HEADER
+from book_rag_api.books import _count_pages
 from book_rag_api.config import Settings
 from book_rag_api.main import create_app
 from book_rag_api.models import Book, IngestionJob
@@ -161,3 +164,16 @@ async def test_rejects_too_large_file(client: AsyncClient, storage: FakeStorage)
 
     assert response.status_code == 413
     assert storage.objects == {}
+
+
+def test_counting_pages_waits_for_the_pdf_library() -> None:
+    """Uploads count pages in threads, and PDFium allows one thread at a time (#467)."""
+    counted: list[int] = []
+    pdf = make_pdf(2)
+    thread = threading.Thread(target=lambda: counted.append(_count_pages(pdf)))
+    with PDFIUM_LOCK:
+        thread.start()
+        thread.join(0.3)
+        assert thread.is_alive() and not counted
+    thread.join(10)
+    assert counted == [2]

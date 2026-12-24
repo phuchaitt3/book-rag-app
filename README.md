@@ -188,7 +188,8 @@ Settings are read from environment variables. Copy [.env.example](.env.example) 
 | `DATABASE_URL` | local Compose Postgres (`postgresql+asyncpg://...`) | Async SQLAlchemy connection URL |
 | `WEB_CONCURRENCY` | `1` | API processes in one container. Keep 1 where a platform can add containers; before raising it, read [docs/operations/api-processes.md](docs/operations/api-processes.md) |
 | `SHUTDOWN_DRAIN_TIMEOUT` | `20` | Seconds the API waits at shutdown for answers still streaming before it closes its pools; see [docs/operations/shutdown.md](docs/operations/shutdown.md) |
-| `SHUTDOWN_TIMEOUT` | `20` | Worker only: seconds the running ingestion job may take to finish after SIGTERM before it is returned to the queue |
+| `WORKER_CONCURRENCY` | `1` | Worker only: uploaded books one worker processes at once. More helps only when the embedding service answers several requests at once, which Ollama with default settings does not; read [docs/operations/worker-concurrency.md](docs/operations/worker-concurrency.md) |
+| `SHUTDOWN_TIMEOUT` | `20` | Worker only: seconds the running ingestion jobs may take to finish after SIGTERM; those still running are returned to the queue |
 | `CORS_ORIGINS` | `["http://localhost:3000"]` | Origins allowed to call the API (JSON list) |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | API address the web app calls (set in `apps/web/.env.local`) |
 
