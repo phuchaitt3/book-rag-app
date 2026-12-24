@@ -5,7 +5,7 @@
 # The embedder is a private Ollama, stopped before the reranker starts, so they never share the card.
 cd "$(dirname "$0")/../.." || exit 6
 export PYTHONUTF8=1
-PY="uv run --with numpy --with tokenizers python experiments/far-context/run.py"
+PY=(uv run --with numpy --with "tokenizers<1" python experiments/far-context/run.py)
 IMAGE=$(sed -n 's/^ *image: \(.*text-embeddings-inference.*\)/\1/p' compose.reranker.yaml | tr -d '\r')
 mkdir -p experiments/far-context/data
 cleanup() {
@@ -17,7 +17,7 @@ if [ ! -f experiments/far-context/data/vectors.npz ]; then
   OLLAMA_HOST=127.0.0.1:11437 ollama serve >| experiments/far-context/data/ollama.log 2>&1 &
   OPID=$!
   for _ in $(seq 1 30); do curl -sf 127.0.0.1:11437/api/version >/dev/null && break; sleep 1; done
-  $PY embed || exit 2
+  "${PY[@]}" embed || exit 2
   kill "$OPID"; OPID=
 fi
 docker run -d --rm --name far416-reranker --label com.book-rag-app.owner=3c4abf-416 --gpus all \
@@ -27,5 +27,5 @@ docker run -d --rm --name far416-reranker --label com.book-rag-app.owner=3c4abf-
 for _ in $(seq 1 90); do curl -sf 127.0.0.1:18416/health >/dev/null && break; sleep 2; done
 curl -sf 127.0.0.1:18416/health >/dev/null || { docker logs far416-reranker 2>&1 | tail -20; exit 4; }
 echo "reranker ready $(date +%T)"
-$PY search "$@" || exit 5
-$PY score "$@"
+"${PY[@]}" search "$@" || exit 5
+"${PY[@]}" score "$@"
