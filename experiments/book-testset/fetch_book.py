@@ -3,7 +3,7 @@
 Writes, under OUT_DIR (default: experiments/book-testset/data, git-ignored):
   pages/<n>.html   the rendered chapter pages, cached so a rerun does not refetch
   book.json        the book as `book_rag.parsing.ParsedBook` (one section per chapter)
-  chunks.jsonl     `book_rag.chunking.chunk_book(book)` with the app's defaults
+  chunks.jsonl     the chunker of this folder (frozen_chunker.py), 1,200 characters, 150 overlap
 
 The text is Trần Trọng Kim's (died 1953), public domain in Vietnam; the transcription
 is the proofread one on Wikisource. Run from the repository root:
@@ -24,7 +24,8 @@ from dataclasses import asdict
 from html.parser import HTMLParser
 from pathlib import Path
 
-from book_rag.chunking import chunk_book
+from frozen_chunker import frozen_chunk_book
+
 from book_rag.parsing import PageText, ParsedBook, Section
 
 API = "https://vi.wikisource.org/w/api.php"
@@ -164,7 +165,7 @@ def main() -> None:
         sections.append(Section(heading, path, 2 if part else 1, segments))
     pages = [s.page for sec in sections for s in sec.segments if s.page > 0]
     book = ParsedBook("Việt Nam sử lược, Quyển I", max(pages), tuple(sections))
-    chunks = chunk_book(book)
+    chunks = frozen_chunk_book(book)
 
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "book.json").write_text(

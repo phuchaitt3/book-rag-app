@@ -71,9 +71,9 @@ def stop_on_signals(stop: asyncio.Event) -> Callable[[], None]:
 async def run(worker: Worker, stop: asyncio.Event | None = None) -> None:
     """Work until `stop` is set (SIGTERM or SIGINT set it when `stop` is not given).
 
-    Stopping takes no new job and gives the running one `worker.shutdown_timeout` seconds; if it
-    is still running then, it is cancelled and returned to the queue (see `ingest`), so it is
-    runnable again. Then the pools are closed and `run` returns, so the process exits 0.
+    Stopping takes no new job and gives the running ones `worker.shutdown_timeout` seconds; one
+    still running then is cancelled and returned to the queue (see `ingest`), so it is runnable
+    again. Then the pools are closed and `run` returns, so the process exits 0.
     """
     own_stop = stop is None
     if stop is None:
@@ -83,14 +83,16 @@ async def run(worker: Worker, stop: asyncio.Event | None = None) -> None:
         async with worker.app.open_async():
             queue = asyncio.create_task(
                 worker.app.run_worker_async(
-                    install_signal_handlers=False, shutdown_graceful_timeout=worker.shutdown_timeout
+                    concurrency=worker.concurrency,
+                    install_signal_handlers=False,
+                    shutdown_graceful_timeout=worker.shutdown_timeout,
                 )
             )
             stopper = asyncio.create_task(stop.wait())
             try:
                 await asyncio.wait({queue, stopper}, return_when=asyncio.FIRST_COMPLETED)
                 if not queue.done():
-                    log.info("stop requested; finishing or releasing the current job")
+                    log.info("stop requested; finishing or releasing the running jobs")
                     queue.cancel()  # the queue's own graceful path: stop, wait, abort
                 try:
                     await queue

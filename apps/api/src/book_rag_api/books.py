@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from book_rag.pdfium_lock import PDFIUM_LOCK
 from book_rag_api.auth import Owner
 from book_rag_api.config import Settings
 from book_rag_api.jobs import enqueue_ingestion
@@ -59,14 +60,17 @@ def _settings(request: Request) -> Settings:
 
 
 def _count_pages(data: bytes) -> int:
-    try:
-        doc = pdfium.PdfDocument(data)
-    except pdfium.PdfiumError as error:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "not a readable PDF") from error
-    try:
-        return len(doc)
-    finally:
-        doc.close()
+    with PDFIUM_LOCK:
+        try:
+            doc = pdfium.PdfDocument(data)
+        except pdfium.PdfiumError as error:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, "not a readable PDF"
+            ) from error
+        try:
+            return len(doc)
+        finally:
+            doc.close()
 
 
 async def _read_capped(file: UploadFile, limit: int) -> bytes:

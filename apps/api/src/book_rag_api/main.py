@@ -28,7 +28,7 @@ from book_rag.tracing import NoopTracer, Tracer
 from book_rag_api.auth import build_verifier
 from book_rag_api.books import router as books_router
 from book_rag_api.config import Settings, get_settings
-from book_rag_api.db import create_engine, ping
+from book_rag_api.db import create_engine, create_health_engine, ping
 from book_rag_api.draining import StreamTracker
 from book_rag_api.jobs import create_queue
 from book_rag_api.jobs import router as jobs_router
@@ -40,7 +40,7 @@ from book_rag_api.observability import (
     install_problem_handlers,
 )
 from book_rag_api.openapi import add_stream_events
-from book_rag_api.rate_limit import RateLimiter
+from book_rag_api.rate_limit import build_limiter
 from book_rag_api.retrieval import SqlChunkSearcher
 from book_rag_api.routers.chat import multi_router as multi_chat_router
 from book_rag_api.routers.chat import router as chat_router
@@ -89,12 +89,15 @@ def create_app(
         app.state.tracer = tracer
         app.state.tracer_provider = provider
         app.state.engine = create_engine(settings.database_url)
+        app.state.health_engine = create_health_engine(settings.database_url)
         if provider is not None:
             instrument_engine(app.state.engine, provider)
         app.state.storage = storage or _s3_storage(settings)
         app.state.queue = queue or create_queue(settings.database_url)
         app.state.llm = llm or _llm(settings)
-        app.state.chat_limiter = RateLimiter(settings.chat_rate_limit, window=60.0)
+        app.state.chat_limiter = build_limiter(
+            settings.redis_url, "chat", settings.chat_rate_limit, window=60.0
+        )
         app.state.retriever = build_retriever(
             settings,
             async_sessionmaker(app.state.engine),
@@ -116,7 +119,9 @@ def create_app(
                     left,
                     settings.shutdown_drain_timeout,
                 )
+            await app.state.chat_limiter.aclose()
             await app.state.engine.dispose()
+            await app.state.health_engine.dispose()
             if provider is not None:
                 provider.shutdown()  # flushes spans still queued for the collector
 
@@ -160,8 +165,12 @@ def create_app(
         response_model=ReadyStatus,
         responses={status.HTTP_503_SERVICE_UNAVAILABLE: {"model": ReadyStatus}},
     )
-    async def readyz(engine: Annotated[AsyncEngine, Depends(get_engine)]) -> JSONResponse:
+    async def readyz(
+        engine: Annotated[AsyncEngine, Depends(get_health_engine)],
+    ) -> JSONResponse:
         """Readiness: the database answers."""
+        # Being busy does not count as not ready: a balancer that takes a busy copy out of
+        # service sends its load to the others, which then fail the same way (#477).
         # While draining at shutdown (#228) it answers 503, so a balancer stops sending work.
         if app.state.streams.draining:
             return JSONResponse(
@@ -242,8 +251,8 @@ def _s3_storage(settings: Settings) -> S3Storage:
     return s3
 
 
-def get_engine(request: Request) -> AsyncEngine:
-    engine: AsyncEngine = request.app.state.engine
+def get_health_engine(request: Request) -> AsyncEngine:
+    engine: AsyncEngine = request.app.state.health_engine
     return engine
 
 

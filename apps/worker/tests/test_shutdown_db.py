@@ -7,6 +7,7 @@ SIGTERM handler sets, so the tests behave the same on Windows.
 import asyncio
 import uuid
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -23,16 +24,19 @@ from book_rag_worker.worker import Worker, build_worker
 
 
 class BlockingEmbedder:
-    """Signals that embedding started, then takes `seconds` per batch."""
+    """Signals that embedding started (in `jobs` jobs), then takes `seconds` per batch."""
 
     dimension = EMBEDDING_DIM
 
-    def __init__(self, seconds: float) -> None:
+    def __init__(self, seconds: float, jobs: int = 1) -> None:
         self.seconds = seconds
+        self.waiting_for = jobs  # `started` is set once this many batches have begun
         self.started = asyncio.Event()
 
     async def embed(self, texts: Sequence[str]) -> list[list[float]]:
-        self.started.set()
+        self.waiting_for -= 1
+        if self.waiting_for <= 0:
+            self.started.set()
         await asyncio.sleep(self.seconds)
         return [[0.0] * EMBEDDING_DIM for _ in texts]
 
@@ -146,3 +150,41 @@ async def test_the_interrupted_job_runs_again_and_succeeds(url: str, tmp_path: P
 
     status, _, queue_status = await read_state(url, job_id)
     assert (status, queue_status) == ("succeeded", "succeeded")
+
+
+async def test_stop_returns_every_running_job_and_all_run_again(url: str, tmp_path: Path) -> None:
+    """With several jobs at once, a stop must not lose or fail any of them (#467)."""
+    jobs = 3
+    embedder = BlockingEmbedder(seconds=120, jobs=jobs)  # one batch per job, all blocked at once
+    worker, first = await start_job(url, tmp_path, embedder, grace=0.5)
+    worker = replace(worker, concurrency=jobs)
+    job_ids = [first]
+    async with worker.app.open_async():
+        for n in range(1, jobs):
+            async with AsyncSession(worker.engine) as session:
+                book = Book(title=f"Sách {n}", storage_key="book.pdf", owner_id=DEV_OWNER)
+                session.add(book)
+                await session.flush()
+                book_id = book.id
+                await session.commit()
+            job_ids.append(await enqueue_ingestion(worker.engine, worker.app, book_id))
+    task = await stop_after_embedding_starts(worker, embedder)
+    await asyncio.wait_for(task, 60)
+    for job_id in job_ids:
+        status, error, queue_status = await read_state(url, job_id)
+        assert (status, queue_status) == ("queued", "todo")
+        assert error is not None and "shutdown" in error
+
+    settings = WorkerSettings(
+        database_url=url, storage_dir=tmp_path, embed_batch_size=4, worker_concurrency=jobs
+    )
+    second = build_worker(settings, embedder=BlockingEmbedder(seconds=0))  # type: ignore[arg-type]
+    assert second.concurrency == jobs
+    async with second.app.open_async():
+        await second.app.run_worker_async(
+            wait=False, install_signal_handlers=False, concurrency=second.concurrency
+        )
+    await second.engine.dispose()
+    for job_id in job_ids:
+        status, _, queue_status = await read_state(url, job_id)
+        assert (status, queue_status) == ("succeeded", "succeeded")

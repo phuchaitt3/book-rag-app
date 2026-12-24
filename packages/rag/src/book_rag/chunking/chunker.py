@@ -89,6 +89,9 @@ def _chunk_section(
         nxt = last + 1
         while nxt - 1 > first and spans[last][1] - spans[nxt - 1][0] <= overlap:
             nxt -= 1
+        # Repeat less when the next new sentence would not fit: that chunk would only be a repeat.
+        while nxt <= last and spans[last + 1][1] - spans[nxt][0] > max_chars:
+            nxt += 1
         first = nxt
     return chunks
 

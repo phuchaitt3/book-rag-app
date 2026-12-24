@@ -57,12 +57,14 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     # Chat limits (#191). Retrieval (embedding the question plus the search) gets
     # `retrieval_timeout` seconds. The model stream may pause at most `llm_idle_timeout` seconds
-    # between pieces and run at most `llm_total_timeout` seconds in all. Each client address may
-    # send `chat_rate_limit` questions per minute to this process (0 turns the limit off).
+    # between pieces and run at most `llm_total_timeout` seconds in all. Each signed-in user may
+    # send `chat_rate_limit` questions per minute (0 turns the limit off). With `redis_url` set
+    # that holds over all API copies together (#399); unset, each process counts on its own.
     retrieval_timeout: float = Field(default=20.0, gt=0)
     llm_idle_timeout: float = Field(default=30.0, gt=0)
     llm_total_timeout: float = Field(default=180.0, gt=0)
     chat_rate_limit: int = Field(default=30, ge=0)
+    redis_url: str | None = None
     # Chat history (#53, docs/design/brief-chat-history.md): the client sends earlier turns; the
     # API keeps none. A request with more than `chat_history_max_turns` turns, or a turn longer
     # than `chat_history_max_chars` characters, is refused with 422. Values are a first guess,

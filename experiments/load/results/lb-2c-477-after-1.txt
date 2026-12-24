@@ -1,0 +1,6 @@
+2026-12-24T10:51:56.757617520Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 51ms, status: 1/2 DOWN.
+2026-12-24T10:51:58.764526453Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 4ms, status: 3/3 UP.
+2026-12-24T10:51:58.764543553Z Server api/api-1 is UP. 2 active and 0 backup servers online. 0 sessions requeued, 0 total in queue.
+api-1 {'stot': '10597', 'hrsp_2xx': '10595', 'hrsp_5xx': '0', 'chkfail': '1', 'chkdown': '2', 'downtime': '5'}
+api-2 {'stot': '10647', 'hrsp_2xx': '10645', 'hrsp_5xx': '0', 'chkfail': '0', 'chkdown': '1', 'downtime': '1'}
+BACKEND {'stot': '21242', 'hrsp_2xx': '21240', 'hrsp_5xx': '2', 'chkfail': '', 'chkdown': '1', 'downtime': '1'}

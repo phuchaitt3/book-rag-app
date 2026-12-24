@@ -242,3 +242,126 @@ Same laptop and mode as above: middle mode, GPU clock capped at 1500 MHz (GPU no
 **The 160-user doubt from #466.** One process failed at 160 users in one of two rounds there and passed four of four here, which supports the guess that the round was disturbed.
 
 **Limits.** One laptop, fake models, 60 s per step, two deciding rounds. Four containers, a rolling update and a platform's own load balancer were not tested.
+
+## A health check with its own connection (#477)
+
+### Fixed before the runs (2026-12-24)
+
+**Question.** Do two busy API containers stay in service once `/readyz` no longer waits for one of the requests' database connections?
+
+**Setup.** The stack of the section above, two containers at 640 users (640 chatting, 640 reading), 15 s ramp and 60 s hold, on the desktop PC, which gives Docker 4 processors where the laptop gave 12. The containers may use more than 4 together, so speeds here are not comparable with the laptop's; only the health check is judged. Order: code before the fix (`3181a7d`), after, after, before.
+
+**Criterion.** With the fix, the load balancer takes no container out of service and `/readyz` answers no 503, in both runs. If the runs before the fix show no 503 either, or checks run out of time (5 s) in the runs with the fix, this machine cannot tell and the runs are repeated on the laptop.
+
+### Results (2026-12-24)
+
+**In short.** Criterion met. With its own connection the health check never failed, on a machine where the old one failed 3 and 8 times in a run.
+
+| Run | Code | `/readyz` answers of 503 | Slowest check under load | Taken out of service | OK req/s | Wait for a request connection, p95 (s) | Connections, max |
+|---|---|---|---|---|---|---|---|
+| 1 | before | 3 | 3.1 s | no (one miss in a row, three are needed) | 246.8 | 3.4 | 44 |
+| 2 | after | 0 | 0.05 s | no | 224.1 | 4.6 | 46 |
+| 3 | after | 0 | under 0.01 s | no | 193.9 | 6.0 | 46 |
+| 4 | before | 8 | 3.7 s | no (two misses in a row) | 201.7 | 5.5 | 44 |
+
+- **Cause confirmed.** All 15 request connections of a process were in use in every run. The old check failed after its 3 s limit, the time it waits for a connection. A test with a full pool and a healthy database (`test_health.py`) fails on the old code and passes on the new.
+- **Load itself is unchanged.** All four runs miss the latency limits (chat start p95 7 to 12 s), as on the laptop. Requests per second fell over the first three runs whichever code ran, so they say nothing about the fix.
+- **Limits.** In these runs the old code came within one miss of losing a container but did not lose one; on the laptop it did, once. Not repeated on the laptop.
+
+Machine: desktop PC, Intel i3-8100 (4 cores, all given to Docker), 8.3 GB for Docker, graphics card not used. Rerun one side: `up.sh`, then `STEPS=640 containers_chat.sh <name> 2`. Raw files: `experiments/load/results/*-477-*`.
+
+## Jobs per worker against more workers (#467)
+
+### Fixed before the runs (2026-12-24)
+
+**Question.** One worker finishes about 2 small PDFs per second because it runs one job at a time and mostly waits. Is it better to let one worker run several jobs (`WORKER_CONCURRENCY`) or to run more workers, and where does each stop helping?
+
+**Setup.** The stack of section 2 with the fake ingestion embedder (0.3 s per batch, any number at once). Each worker has 1 CPU and 768 MB. Configurations are written workers x jobs per worker: 1x1, 1x2, 1x4, 1x8, 2x1, 4x1 and 2x4. PDF reading takes turns inside a worker (PDFium is not thread-safe). The books and queue tables are emptied before every run, so no configuration inherits a larger index; the first test had 10 seeded books. Middle mode, nothing else running on the laptop, one run after another.
+
+**Runs.**
+
+- *Drain* (capacity): 300 uploads of the 10-page PDF wait in the queue, then the workers start. The rate is taken between 20% and 80% of the completions. All seven configurations, two rounds, the second in reverse order.
+- *Upload steps 4 and 8* per second, as in the first test, for 1x1, 1x4 and 4x1, two rounds, the second in reverse order.
+- *Big books* (memory): eight 500-page PDFs at once, for 1x1, 1x4 and 1x8, one round.
+- *Real model*: Ollama with bge-m3 on this laptop's GPU, default server settings, 1, 2, 4 and 8 requests of 20 chunks in flight, 12 s each, up and then down.
+- *Stop and kill*: one worker with four running jobs gets SIGTERM, then in a second run SIGKILL followed by the stuck-job sweep.
+
+**Criteria.**
+
+1. *Helps:* doubling the jobs per worker, or the workers, helps when the drain rate rises by at least 25% in both rounds. "Equal" means within 25%.
+2. *Upload steps* pass with ingest p95 at most 90 s, POST p95 at most 3 s, no failed job and no dropped upload, in both rounds.
+3. *Connections:* the measured peak per worker, and the worst case for the whole stack (19 for the API, 5 for the web app, every worker's pools full), stay at or under 97.
+4. *Memory:* no worker is killed for memory, and the peak stays under 90% of 768 MB with big books.
+5. *Stop:* on SIGTERM the worker exits 0 within 30 s, all four jobs return to the queue, and each then succeeds once, without duplicate or missing chunks. *Kill:* the sweep fails exactly the four abandoned jobs and none of the four live ones.
+6. *Next bottleneck:* named only if a container is at 90% or more of its CPU limit.
+7. *Default for `WORKER_CONCURRENCY`:* the largest tested number of jobs up to which every doubling helps **both** in the drain and with the real model, and which passes 4 and 5. If the real model gains nothing from two requests at once, the default stays 1.
+
+More containers stay the way to grow whatever the result (decided beforehand, as for the API); the runs decide what one worker should do before another is added.
+
+**Expected.** 1x4 and 4x1 finish about the same, near 8 per second. 1x8 gains little over 1x4, because the worker's CPU runs out. The real model gains little from requests in parallel.
+
+### Results (2026-12-24)
+
+**In short.** With an embedder that never gets busy, more jobs in one worker help as much as more workers, up to the 8 tested. With the real bge-m3 on one Ollama server they help **nothing**: the graphics card is already full with one request. So `WORKER_CONCURRENCY` **stays 1**, and is worth raising only with an embedding service that answers several requests at once.
+
+**Drain** (300 waiting uploads, fake embedder; round 1 / round 2). CPU and memory are per worker.
+
+| Workers x jobs | Jobs/s | Against 1x1 | Worker CPU, median (limit 100%) | Database CPU, median (limit 200%) | Memory, highest | Connections per worker, highest |
+|---|---|---|---|---|---|---|
+| 1x1 | 2.10 / 2.08 | 1 | 13 / 13% | 33 / 34% | 105 MB | 6 |
+| 1x2 | 4.00 / 3.96 | 1.9 | 26 / 26% | 46 / 46% | 110 MB | 7 |
+| 1x4 | 7.00 / 7.10 | 3.4 | 49 / 50% | 69 / 71% | 118 MB | 9 |
+| 1x8 | 12.69 / 12.00 | 5.9 | 88 / 88% | 104 / 93% | 121 MB | 11 |
+| 2x1 | 4.10 / 4.14 | 2.0 | 14 / 14% | 46 / 48% | 113 MB | 6 |
+| 4x1 | 7.80 / 7.99 | 3.8 | 14 / 15% | 75 / 72% | 108 MB | 6 |
+| 2x4 | 13.63 / 13.59 | 6.5 | 51 / 53% | 112 / 126% | 114 MB | 9 |
+
+All 4,200 jobs succeeded, none was retried.
+
+**Upload steps** (60 s each, round 1 / round 2). No job failed and no upload was dropped; POST p95 was at most 125 ms.
+
+| Workers x jobs | Ingest p95 at 4/s | Ingest p95 at 8/s |
+|---|---|---|
+| 1x1 | 52 / 52 s, pass | 161 / 161 s, **fail** (limit 90 s) |
+| 1x4 | 2.1 / 2.1 s, pass | 4.1 / 6.1 s, pass |
+| 4x1 | 2.1 / 2.1 s, pass | 2.1 / 2.0 s, pass |
+
+k6 asks for the status every 2 s, so 2 s is the smallest value it can show. 1x4 passes at 8/s only because the step is short: it finishes about 7 per second, so its queue grows slowly and a longer step would fail (calculated from the drain, not run).
+
+**Big books** (eight 500-page PDFs, one round): the worker's highest memory was 127 MB (1x1), 168 MB (1x4) and 207 MB (1x8), of 768 MB. None was killed.
+
+**Real model** (Ollama 0.40.17, bge-m3 on a GTX 1660 Ti, default server settings, 20 chunks per request; up and down gave the same):
+
+| Requests in flight | Requests/s | Seconds per request, median |
+|---|---|---|
+| 1 | 0.15 | 6.6 |
+| 2 | 0.15 | 12.9 |
+| 4 | 0.15 | 19.4 |
+| 8 | 0.15 | 32.4 |
+
+Ollama loaded the model with one slot, so it embeds one text at a time and the other requests wait. One request alone kept the card 98% busy. The levels hold only 2 to 9 requests each, but the rate did not move between them.
+
+**Against the criteria.**
+
+1. *Helps:* pass for every doubling, of jobs (1.7 to 1.9 times) and of workers (1.9 to 2.0 times). 1x4 and 4x1 count as equal: 4x1 is 11 to 13% faster.
+2. *Upload steps:* 1x4 and 4x1 pass both, 1x1 passes only 4/s.
+3. *Connections:* the measured peak was 13 per worker (1x8, big books). In the worst case one or two workers stay under 97 (43 and 62), but **four workers fail**: 19 + 5 + 4 x 19 = 100. More jobs in a worker do not raise its limit of 19.
+4. *Memory:* pass.
+5. *Stop and kill:* pass. SIGTERM took 21.1 s with exit 0, returned all four jobs, and each then succeeded once with the same number of chunks. After SIGKILL the sweep failed the four abandoned jobs and none of the four live ones.
+6. *Next bottleneck:* not named. At 1x8 the worker's CPU is close (88% median, 90% needed).
+7. *Default:* 1, because the real model gains nothing from two requests at once.
+
+**The choice, and what else was considered.** Four or eight jobs would look better in the fake test, but with the default Ollama setup they finish no book sooner, make each request wait 3 to 5 times as long, and put more books back in the queue on every stop. More workers on the same Ollama server send the same parallel requests, so they should not help either (concluded from the table above, not run). What would change the default: an embedding service that finishes at least 25% more with two requests at once.
+
+**What was expected and what came out.** 1x4 and 4x1 are about equal, as expected. 1x8 gained far more than expected (1.7 to 1.8 times over 1x4).
+
+**Limits.**
+
+- One laptop, middle mode (CPU at most 3.0 GHz, GPU capped at 1500 MHz, Lenovo Quiet). The runs used the SeaweedFS image that was `latest` on the laptop (digest `c2658820e763`), not the version `main` has pinned since.
+- The synthetic big books have many pages but few bytes. Uploads may be 50 MB, so several large real files at once can need more memory than measured.
+- Ollama ran with default settings; a server set to several slots, or a hosted embedding service, was not tested. Rate limits of a hosted service would also count.
+- The stop and kill check ran with four jobs, not eight.
+
+What to do with these numbers: [worker-concurrency.md](../operations/worker-concurrency.md).
+
+Raw output: `experiments/load/results/` (`drain-r*`, `upload-*-r*`, `big-r1`, `embed-parallel`).
