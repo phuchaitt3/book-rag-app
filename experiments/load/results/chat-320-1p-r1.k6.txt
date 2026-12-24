@@ -1,0 +1,430 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /load/k6/chat_reads.js
+        output: -
+
+     scenarios: (100.00%) 2 scenarios, 640 max VUs, 1m45s max duration (incl. graceful stop):
+              * chat: Up to 320 looping VUs for 1m15s over 2 stages (gracefulRampDown: 30s, exec: chat, gracefulStop: 30s)
+              * reads: Up to 320 looping VUs for 1m15s over 2 stages (gracefulRampDown: 30s, exec: reads, gracefulStop: 30s)
+
+
+running (0m00.9s), 036/640 VUs, 0 complete and 0 interrupted iterations
+chat    [   1% ] 018/320 VUs  0m00.9s/1m15.0s
+reads   [   1% ] 018/320 VUs  0m00.9s/1m15.0s
+
+running (0m01.9s), 078/640 VUs, 0 complete and 0 interrupted iterations
+chat    [   2% ] 039/320 VUs  0m01.9s/1m15.0s
+reads   [   2% ] 039/320 VUs  0m01.9s/1m15.0s
+
+running (0m02.9s), 122/640 VUs, 0 complete and 0 interrupted iterations
+chat    [   4% ] 061/320 VUs  0m02.9s/1m15.0s
+reads   [   4% ] 061/320 VUs  0m02.9s/1m15.0s
+
+running (0m03.9s), 164/640 VUs, 18 complete and 0 interrupted iterations
+chat    [   5% ] 082/320 VUs  0m03.9s/1m15.0s
+reads   [   5% ] 082/320 VUs  0m03.9s/1m15.0s
+
+running (0m04.9s), 206/640 VUs, 39 complete and 0 interrupted iterations
+chat    [   6% ] 103/320 VUs  0m04.9s/1m15.0s
+reads   [   6% ] 103/320 VUs  0m04.9s/1m15.0s
+
+running (0m05.9s), 250/640 VUs, 60 complete and 0 interrupted iterations
+chat    [   8% ] 125/320 VUs  0m05.9s/1m15.0s
+reads   [   8% ] 125/320 VUs  0m05.9s/1m15.0s
+
+running (0m06.9s), 292/640 VUs, 99 complete and 0 interrupted iterations
+chat    [   9% ] 146/320 VUs  0m06.9s/1m15.0s
+reads   [   9% ] 146/320 VUs  0m06.9s/1m15.0s
+
+running (0m07.9s), 334/640 VUs, 141 complete and 0 interrupted iterations
+chat    [  10% ] 167/320 VUs  0m07.9s/1m15.0s
+reads   [  10% ] 167/320 VUs  0m07.9s/1m15.0s
+
+running (0m08.9s), 378/640 VUs, 184 complete and 0 interrupted iterations
+chat    [  12% ] 189/320 VUs  0m08.9s/1m15.0s
+reads   [  12% ] 189/320 VUs  0m08.9s/1m15.0s
+
+running (0m09.9s), 420/640 VUs, 226 complete and 0 interrupted iterations
+chat    [  13% ] 210/320 VUs  0m09.9s/1m15.0s
+reads   [  13% ] 210/320 VUs  0m09.9s/1m15.0s
+
+running (0m10.9s), 462/640 VUs, 296 complete and 0 interrupted iterations
+chat    [  14% ] 231/320 VUs  0m10.9s/1m15.0s
+reads   [  14% ] 231/320 VUs  0m10.9s/1m15.0s
+
+running (0m11.9s), 506/640 VUs, 365 complete and 0 interrupted iterations
+chat    [  16% ] 253/320 VUs  0m11.9s/1m15.0s
+reads   [  16% ] 253/320 VUs  0m11.9s/1m15.0s
+
+running (0m12.9s), 548/640 VUs, 429 complete and 0 interrupted iterations
+chat    [  17% ] 274/320 VUs  0m12.9s/1m15.0s
+reads   [  17% ] 274/320 VUs  0m12.9s/1m15.0s
+
+running (0m13.9s), 590/640 VUs, 495 complete and 0 interrupted iterations
+chat    [  18% ] 295/320 VUs  0m13.9s/1m15.0s
+reads   [  18% ] 295/320 VUs  0m13.9s/1m15.0s
+
+running (0m14.9s), 634/640 VUs, 599 complete and 0 interrupted iterations
+chat    [  20% ] 317/320 VUs  0m14.9s/1m15.0s
+reads   [  20% ] 317/320 VUs  0m14.9s/1m15.0s
+
+running (0m15.9s), 640/640 VUs, 697 complete and 0 interrupted iterations
+chat    [  21% ] 320/320 VUs  0m15.9s/1m15.0s
+reads   [  21% ] 320/320 VUs  0m15.9s/1m15.0s
+
+running (0m16.9s), 640/640 VUs, 783 complete and 0 interrupted iterations
+chat    [  22% ] 320/320 VUs  0m16.9s/1m15.0s
+reads   [  22% ] 320/320 VUs  0m16.9s/1m15.0s
+
+running (0m17.9s), 640/640 VUs, 844 complete and 0 interrupted iterations
+chat    [  24% ] 320/320 VUs  0m17.9s/1m15.0s
+reads   [  24% ] 320/320 VUs  0m17.9s/1m15.0s
+
+running (0m18.9s), 640/640 VUs, 925 complete and 0 interrupted iterations
+chat    [  25% ] 320/320 VUs  0m18.9s/1m15.0s
+reads   [  25% ] 320/320 VUs  0m18.9s/1m15.0s
+
+running (0m19.9s), 640/640 VUs, 1004 complete and 0 interrupted iterations
+chat    [  26% ] 320/320 VUs  0m19.9s/1m15.0s
+reads   [  26% ] 320/320 VUs  0m19.9s/1m15.0s
+
+running (0m20.9s), 640/640 VUs, 1093 complete and 0 interrupted iterations
+chat    [  28% ] 320/320 VUs  0m20.9s/1m15.0s
+reads   [  28% ] 320/320 VUs  0m20.9s/1m15.0s
+
+running (0m21.9s), 640/640 VUs, 1190 complete and 0 interrupted iterations
+chat    [  29% ] 320/320 VUs  0m21.9s/1m15.0s
+reads   [  29% ] 320/320 VUs  0m21.9s/1m15.0s
+
+running (0m22.9s), 640/640 VUs, 1272 complete and 0 interrupted iterations
+chat    [  30% ] 320/320 VUs  0m22.9s/1m15.0s
+reads   [  30% ] 320/320 VUs  0m22.9s/1m15.0s
+
+running (0m23.9s), 640/640 VUs, 1361 complete and 0 interrupted iterations
+chat    [  32% ] 320/320 VUs  0m23.9s/1m15.0s
+reads   [  32% ] 320/320 VUs  0m23.9s/1m15.0s
+
+running (0m24.9s), 640/640 VUs, 1417 complete and 0 interrupted iterations
+chat    [  33% ] 320/320 VUs  0m24.9s/1m15.0s
+reads   [  33% ] 320/320 VUs  0m24.9s/1m15.0s
+
+running (0m25.9s), 640/640 VUs, 1503 complete and 0 interrupted iterations
+chat    [  34% ] 320/320 VUs  0m25.9s/1m15.0s
+reads   [  34% ] 320/320 VUs  0m25.9s/1m15.0s
+
+running (0m26.9s), 640/640 VUs, 1602 complete and 0 interrupted iterations
+chat    [  36% ] 320/320 VUs  0m26.9s/1m15.0s
+reads   [  36% ] 320/320 VUs  0m26.9s/1m15.0s
+
+running (0m27.9s), 640/640 VUs, 1711 complete and 0 interrupted iterations
+chat    [  37% ] 320/320 VUs  0m27.9s/1m15.0s
+reads   [  37% ] 320/320 VUs  0m27.9s/1m15.0s
+
+running (0m28.9s), 640/640 VUs, 1786 complete and 0 interrupted iterations
+chat    [  38% ] 320/320 VUs  0m28.9s/1m15.0s
+reads   [  38% ] 320/320 VUs  0m28.9s/1m15.0s
+
+running (0m29.9s), 640/640 VUs, 1875 complete and 0 interrupted iterations
+chat    [  40% ] 320/320 VUs  0m29.9s/1m15.0s
+reads   [  40% ] 320/320 VUs  0m29.9s/1m15.0s
+
+running (0m30.9s), 640/640 VUs, 1987 complete and 0 interrupted iterations
+chat    [  41% ] 320/320 VUs  0m30.9s/1m15.0s
+reads   [  41% ] 320/320 VUs  0m30.9s/1m15.0s
+
+running (0m31.9s), 640/640 VUs, 2086 complete and 0 interrupted iterations
+chat    [  42% ] 320/320 VUs  0m31.9s/1m15.0s
+reads   [  42% ] 320/320 VUs  0m31.9s/1m15.0s
+
+running (0m32.9s), 640/640 VUs, 2205 complete and 0 interrupted iterations
+chat    [  44% ] 320/320 VUs  0m32.9s/1m15.0s
+reads   [  44% ] 320/320 VUs  0m32.9s/1m15.0s
+
+running (0m33.9s), 640/640 VUs, 2297 complete and 0 interrupted iterations
+chat    [  45% ] 320/320 VUs  0m33.9s/1m15.0s
+reads   [  45% ] 320/320 VUs  0m33.9s/1m15.0s
+
+running (0m34.9s), 640/640 VUs, 2389 complete and 0 interrupted iterations
+chat    [  46% ] 320/320 VUs  0m34.9s/1m15.0s
+reads   [  46% ] 320/320 VUs  0m34.9s/1m15.0s
+
+running (0m35.9s), 640/640 VUs, 2470 complete and 0 interrupted iterations
+chat    [  48% ] 320/320 VUs  0m35.9s/1m15.0s
+reads   [  48% ] 320/320 VUs  0m35.9s/1m15.0s
+
+running (0m36.9s), 640/640 VUs, 2551 complete and 0 interrupted iterations
+chat    [  49% ] 320/320 VUs  0m36.9s/1m15.0s
+reads   [  49% ] 320/320 VUs  0m36.9s/1m15.0s
+
+running (0m37.9s), 640/640 VUs, 2659 complete and 0 interrupted iterations
+chat    [  50% ] 320/320 VUs  0m37.9s/1m15.0s
+reads   [  50% ] 320/320 VUs  0m37.9s/1m15.0s
+
+running (0m38.9s), 640/640 VUs, 2762 complete and 0 interrupted iterations
+chat    [  52% ] 320/320 VUs  0m38.9s/1m15.0s
+reads   [  52% ] 320/320 VUs  0m38.9s/1m15.0s
+
+running (0m39.9s), 640/640 VUs, 2860 complete and 0 interrupted iterations
+chat    [  53% ] 320/320 VUs  0m39.9s/1m15.0s
+reads   [  53% ] 320/320 VUs  0m39.9s/1m15.0s
+
+running (0m40.9s), 640/640 VUs, 2924 complete and 0 interrupted iterations
+chat    [  54% ] 320/320 VUs  0m40.9s/1m15.0s
+reads   [  54% ] 320/320 VUs  0m40.9s/1m15.0s
+
+running (0m41.9s), 640/640 VUs, 3005 complete and 0 interrupted iterations
+chat    [  56% ] 320/320 VUs  0m41.9s/1m15.0s
+reads   [  56% ] 320/320 VUs  0m41.9s/1m15.0s
+
+running (0m42.9s), 640/640 VUs, 3096 complete and 0 interrupted iterations
+chat    [  57% ] 320/320 VUs  0m42.9s/1m15.0s
+reads   [  57% ] 320/320 VUs  0m42.9s/1m15.0s
+
+running (0m43.9s), 640/640 VUs, 3186 complete and 0 interrupted iterations
+chat    [  58% ] 320/320 VUs  0m43.9s/1m15.0s
+reads   [  58% ] 320/320 VUs  0m43.9s/1m15.0s
+
+running (0m44.9s), 640/640 VUs, 3287 complete and 0 interrupted iterations
+chat    [  60% ] 320/320 VUs  0m44.9s/1m15.0s
+reads   [  60% ] 320/320 VUs  0m44.9s/1m15.0s
+
+running (0m45.9s), 640/640 VUs, 3383 complete and 0 interrupted iterations
+chat    [  61% ] 320/320 VUs  0m45.9s/1m15.0s
+reads   [  61% ] 320/320 VUs  0m45.9s/1m15.0s
+
+running (0m46.9s), 640/640 VUs, 3452 complete and 0 interrupted iterations
+chat    [  62% ] 320/320 VUs  0m46.9s/1m15.0s
+reads   [  62% ] 320/320 VUs  0m46.9s/1m15.0s
+
+running (0m47.9s), 640/640 VUs, 3541 complete and 0 interrupted iterations
+chat    [  64% ] 320/320 VUs  0m47.9s/1m15.0s
+reads   [  64% ] 320/320 VUs  0m47.9s/1m15.0s
+
+running (0m48.9s), 640/640 VUs, 3644 complete and 0 interrupted iterations
+chat    [  65% ] 320/320 VUs  0m48.9s/1m15.0s
+reads   [  65% ] 320/320 VUs  0m48.9s/1m15.0s
+
+running (0m49.9s), 640/640 VUs, 3752 complete and 0 interrupted iterations
+chat    [  66% ] 320/320 VUs  0m49.9s/1m15.0s
+reads   [  66% ] 320/320 VUs  0m49.9s/1m15.0s
+
+running (0m50.9s), 640/640 VUs, 3843 complete and 0 interrupted iterations
+chat    [  68% ] 320/320 VUs  0m50.9s/1m15.0s
+reads   [  68% ] 320/320 VUs  0m50.9s/1m15.0s
+
+running (0m51.9s), 640/640 VUs, 3921 complete and 0 interrupted iterations
+chat    [  69% ] 320/320 VUs  0m51.9s/1m15.0s
+reads   [  69% ] 320/320 VUs  0m51.9s/1m15.0s
+
+running (0m52.9s), 640/640 VUs, 4014 complete and 0 interrupted iterations
+chat    [  70% ] 320/320 VUs  0m52.9s/1m15.0s
+reads   [  70% ] 320/320 VUs  0m52.9s/1m15.0s
+
+running (0m53.9s), 640/640 VUs, 4100 complete and 0 interrupted iterations
+chat    [  72% ] 320/320 VUs  0m53.9s/1m15.0s
+reads   [  72% ] 320/320 VUs  0m53.9s/1m15.0s
+
+running (0m54.9s), 640/640 VUs, 4197 complete and 0 interrupted iterations
+chat    [  73% ] 320/320 VUs  0m54.9s/1m15.0s
+reads   [  73% ] 320/320 VUs  0m54.9s/1m15.0s
+
+running (0m55.9s), 640/640 VUs, 4306 complete and 0 interrupted iterations
+chat    [  74% ] 320/320 VUs  0m55.9s/1m15.0s
+reads   [  74% ] 320/320 VUs  0m55.9s/1m15.0s
+
+running (0m56.9s), 640/640 VUs, 4390 complete and 0 interrupted iterations
+chat    [  76% ] 320/320 VUs  0m56.9s/1m15.0s
+reads   [  76% ] 320/320 VUs  0m56.9s/1m15.0s
+
+running (0m57.9s), 640/640 VUs, 4469 complete and 0 interrupted iterations
+chat    [  77% ] 320/320 VUs  0m57.9s/1m15.0s
+reads   [  77% ] 320/320 VUs  0m57.9s/1m15.0s
+
+running (0m58.9s), 640/640 VUs, 4548 complete and 0 interrupted iterations
+chat    [  78% ] 320/320 VUs  0m58.9s/1m15.0s
+reads   [  78% ] 320/320 VUs  0m58.9s/1m15.0s
+
+running (0m59.9s), 640/640 VUs, 4646 complete and 0 interrupted iterations
+chat    [  80% ] 320/320 VUs  0m59.9s/1m15.0s
+reads   [  80% ] 320/320 VUs  0m59.9s/1m15.0s
+
+running (1m00.9s), 640/640 VUs, 4750 complete and 0 interrupted iterations
+chat    [  81% ] 320/320 VUs  1m00.9s/1m15.0s
+reads   [  81% ] 320/320 VUs  1m00.9s/1m15.0s
+
+running (1m01.9s), 640/640 VUs, 4850 complete and 0 interrupted iterations
+chat    [  82% ] 320/320 VUs  1m01.9s/1m15.0s
+reads   [  82% ] 320/320 VUs  1m01.9s/1m15.0s
+
+running (1m02.9s), 640/640 VUs, 4922 complete and 0 interrupted iterations
+chat    [  84% ] 320/320 VUs  1m02.9s/1m15.0s
+reads   [  84% ] 320/320 VUs  1m02.9s/1m15.0s
+
+running (1m03.9s), 640/640 VUs, 4996 complete and 0 interrupted iterations
+chat    [  85% ] 320/320 VUs  1m03.9s/1m15.0s
+reads   [  85% ] 320/320 VUs  1m03.9s/1m15.0s
+
+running (1m04.9s), 640/640 VUs, 5100 complete and 0 interrupted iterations
+chat    [  86% ] 320/320 VUs  1m04.9s/1m15.0s
+reads   [  86% ] 320/320 VUs  1m04.9s/1m15.0s
+
+running (1m05.9s), 640/640 VUs, 5205 complete and 0 interrupted iterations
+chat    [  88% ] 320/320 VUs  1m05.9s/1m15.0s
+reads   [  88% ] 320/320 VUs  1m05.9s/1m15.0s
+
+running (1m06.9s), 640/640 VUs, 5317 complete and 0 interrupted iterations
+chat    [  89% ] 320/320 VUs  1m06.9s/1m15.0s
+reads   [  89% ] 320/320 VUs  1m06.9s/1m15.0s
+
+running (1m07.9s), 640/640 VUs, 5404 complete and 0 interrupted iterations
+chat    [  90% ] 320/320 VUs  1m07.9s/1m15.0s
+reads   [  90% ] 320/320 VUs  1m07.9s/1m15.0s
+
+running (1m08.9s), 640/640 VUs, 5482 complete and 0 interrupted iterations
+chat    [  92% ] 320/320 VUs  1m08.9s/1m15.0s
+reads   [  92% ] 320/320 VUs  1m08.9s/1m15.0s
+
+running (1m09.9s), 640/640 VUs, 5576 complete and 0 interrupted iterations
+chat    [  93% ] 320/320 VUs  1m09.9s/1m15.0s
+reads   [  93% ] 320/320 VUs  1m09.9s/1m15.0s
+
+running (1m10.9s), 640/640 VUs, 5676 complete and 0 interrupted iterations
+chat    [  94% ] 320/320 VUs  1m10.9s/1m15.0s
+reads   [  94% ] 320/320 VUs  1m10.9s/1m15.0s
+
+running (1m11.9s), 640/640 VUs, 5773 complete and 0 interrupted iterations
+chat    [  96% ] 320/320 VUs  1m11.9s/1m15.0s
+reads   [  96% ] 320/320 VUs  1m11.9s/1m15.0s
+
+running (1m12.9s), 640/640 VUs, 5867 complete and 0 interrupted iterations
+chat    [  97% ] 320/320 VUs  1m12.9s/1m15.0s
+reads   [  97% ] 320/320 VUs  1m12.9s/1m15.0s
+
+running (1m13.9s), 640/640 VUs, 5933 complete and 0 interrupted iterations
+chat    [  98% ] 320/320 VUs  1m13.9s/1m15.0s
+reads   [  98% ] 320/320 VUs  1m13.9s/1m15.0s
+
+running (1m14.9s), 640/640 VUs, 6023 complete and 0 interrupted iterations
+chat    [ 100% ] 320/320 VUs  1m14.9s/1m15.0s
+reads   [ 100% ] 320/320 VUs  1m14.9s/1m15.0s
+
+running (1m15.9s), 569/640 VUs, 6104 complete and 0 interrupted iterations
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ↓ [ 100% ] 320/320 VUs  1m15s
+
+running (1m16.9s), 462/640 VUs, 6211 complete and 0 interrupted iterations
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ↓ [ 100% ] 320/320 VUs  1m15s
+
+running (1m17.9s), 372/640 VUs, 6301 complete and 0 interrupted iterations
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ↓ [ 100% ] 320/320 VUs  1m15s
+
+running (1m18.9s), 260/640 VUs, 6413 complete and 0 interrupted iterations
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ↓ [ 100% ] 320/320 VUs  1m15s
+
+running (1m19.9s), 222/640 VUs, 6451 complete and 0 interrupted iterations
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ✓ [ 100% ] 000/320 VUs  1m15s
+
+running (1m20.9s), 202/640 VUs, 6471 complete and 0 interrupted iterations
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ✓ [ 100% ] 000/320 VUs  1m15s
+
+running (1m21.9s), 180/640 VUs, 6493 complete and 0 interrupted iterations
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ✓ [ 100% ] 000/320 VUs  1m15s
+
+running (1m22.9s), 149/640 VUs, 6524 complete and 0 interrupted iterations
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ✓ [ 100% ] 000/320 VUs  1m15s
+
+running (1m23.9s), 134/640 VUs, 6539 complete and 0 interrupted iterations
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ✓ [ 100% ] 000/320 VUs  1m15s
+
+running (1m24.9s), 125/640 VUs, 6548 complete and 0 interrupted iterations
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ✓ [ 100% ] 000/320 VUs  1m15s
+
+running (1m25.9s), 106/640 VUs, 6567 complete and 0 interrupted iterations
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ✓ [ 100% ] 000/320 VUs  1m15s
+
+running (1m26.9s), 070/640 VUs, 6603 complete and 0 interrupted iterations
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ✓ [ 100% ] 000/320 VUs  1m15s
+
+running (1m27.9s), 041/640 VUs, 6632 complete and 0 interrupted iterations
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ✓ [ 100% ] 000/320 VUs  1m15s
+
+
+  █ THRESHOLDS 
+
+    chat_start{phase:hold}
+    ✗ 'p(95)<=1000' p(95)=5.32s
+
+    chat_total{phase:hold}
+    ✗ 'p(95)<=6000' p(95)=8.54s
+
+    checks{kind:chat,phase:hold}
+    ✓ 'rate>=0.99' rate=100.00%
+
+    checks{kind:read,phase:hold}
+    ✓ 'rate>=0.99' rate=100.00%
+
+    read_dur{phase:hold}
+    ✗ 'p(95)<=300' p(95)=2.92s
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 11790   132.889351/s
+    checks_succeeded...: 100.00% 11790 out of 11790
+    checks_failed......: 0.00%   0 out of 11790
+
+    ✓ list ok
+    ✓ get ok
+    ✓ chat ok
+
+    CUSTOM
+    chat_start.....................: avg=2.19s    min=67.41ms  med=1.88s    p(90)=4.3s   p(95)=5.25s  p(99)=7.82s  max=10.46s count=1556 
+      { phase:hold }...............: avg=2.48s    min=653.55ms med=2.12s    p(90)=4.37s  p(95)=5.32s  p(99)=7.87s  max=10.46s count=1189 
+    chat_total.....................: avg=5.42s    min=2.69s    med=5.18s    p(90)=7.56s  p(95)=8.44s  p(99)=11.12s max=13.23s count=1556 
+      { phase:hold }...............: avg=5.76s    min=3.52s    med=5.38s    p(90)=7.61s  p(95)=8.54s  p(99)=11.17s max=13.17s count=1189 
+    read_dur.......................: avg=679.61ms min=3.8ms    med=128.85ms p(90)=1.94s  p(95)=2.76s  p(99)=4.57s  max=12.25s count=10234
+      { phase:hold }...............: avg=743.11ms min=40.7ms   med=136.73ms p(90)=2.05s  p(95)=2.92s  p(99)=4.59s  max=12.25s count=8480 
+
+    HTTP
+    http_req_duration..............: avg=1.3s     min=3.8ms    med=149.41ms p(90)=4.48s  p(95)=5.82s  p(99)=8.1s   max=13.23s count=11790
+      { expected_response:true }...: avg=1.3s     min=3.8ms    med=149.41ms p(90)=4.48s  p(95)=5.82s  p(99)=8.1s   max=13.23s count=11790
+    http_req_failed................: 0.00%  0 out of 11790
+    http_reqs......................: 11790  132.889351/s
+
+    EXECUTION
+    iteration_duration.............: avg=6.94s    min=3.01s    med=4.51s    p(90)=15.45s p(95)=16.52s p(99)=18.65s max=23.24s count=6673 
+    iterations.....................: 6673   75.213795/s
+    vus............................: 41     min=36         max=640
+    vus_max........................: 640    min=640        max=640
+
+    NETWORK
+    data_received..................: 18 MB  200 kB/s
+    data_sent......................: 1.8 MB 21 kB/s
+
+
+
+
+running (1m28.7s), 000/640 VUs, 6673 complete and 0 interrupted iterations
+chat  ✓ [ 100% ] 000/320 VUs  1m15s
+reads ✓ [ 100% ] 000/320 VUs  1m15s
+time="2026-12-24T02:58:18Z" level=error msg="thresholds on metrics 'chat_start{phase:hold}, chat_total{phase:hold}, read_dur{phase:hold}' have been crossed"
+k6 exit=99
