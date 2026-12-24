@@ -72,8 +72,9 @@ class RetryStrategy(procrastinate.RetryStrategy):
 class Worker:
     app: procrastinate.App
     engine: AsyncEngine
-    # Seconds the running job may take to finish after a stop request.
+    # Seconds the running jobs may take to finish after a stop request.
     shutdown_timeout: float = 20.0
+    concurrency: int = 1  # jobs at once
 
 
 def build_worker(
@@ -112,4 +113,4 @@ def build_worker(
     async def sweep_stuck_jobs(timestamp: int) -> None:
         await fail_stuck_jobs(engine, timedelta(minutes=settings.stuck_job_minutes))
 
-    return Worker(app, engine, settings.shutdown_timeout)
+    return Worker(app, engine, settings.shutdown_timeout, settings.worker_concurrency)

@@ -4,12 +4,14 @@ The app needs `pg_textsearch` (ADR 0012), which no small published image holds t
 pgvector, so the tests build the image that Compose runs instead of pulling one.
 """
 
+import re
 import subprocess
 from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
 
 from testcontainers.community.postgres import PostgresContainer
+from testcontainers.community.redis import RedisContainer
 
 
 @lru_cache(maxsize=1)
@@ -35,3 +37,9 @@ def image() -> str:
 def postgres() -> PostgresContainer:
     """A container to use as a context manager; its URL is for asyncpg."""
     return PostgresContainer(image(), driver="asyncpg")
+
+
+def redis_container() -> RedisContainer:
+    """A throw-away Redis of the image that Compose runs, to use as a context manager."""
+    compose = (Path(__file__).parents[2] / "compose.yaml").read_text(encoding="utf-8")
+    return RedisContainer(re.findall(r"image: (redis:\S+)", compose)[0])

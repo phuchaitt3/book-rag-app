@@ -57,12 +57,24 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     # Chat limits (#191). Retrieval (embedding the question plus the search) gets
     # `retrieval_timeout` seconds. The model stream may pause at most `llm_idle_timeout` seconds
-    # between pieces and run at most `llm_total_timeout` seconds in all. Each client address may
-    # send `chat_rate_limit` questions per minute to this process (0 turns the limit off).
+    # between pieces and run at most `llm_total_timeout` seconds in all. Each signed-in user may
+    # send `chat_rate_limit` questions per minute (0 turns the limit off). With `redis_url` set
+    # that holds over all API copies together (#399); unset, each process counts on its own.
     retrieval_timeout: float = Field(default=20.0, gt=0)
     llm_idle_timeout: float = Field(default=30.0, gt=0)
     llm_total_timeout: float = Field(default=180.0, gt=0)
     chat_rate_limit: int = Field(default=30, ge=0)
+    redis_url: str | None = None
+    # Answers in progress at once, over all API copies when `redis_url` is set (ADR 0015); 0 turns
+    # the limit off. The model server works on a fixed number of answers and queues the rest, so
+    # the limit is what that server starts answering well inside `llm_idle_timeout`. 4 is measured
+    # for Ollama on a 6 GB laptop card, which works on one answer at a time
+    # (docs/benchmarks/load-test.md); another server needs its own number. When all places are
+    # taken, up to `answer_max_waiting` questions per process wait at most `answer_wait` seconds;
+    # the others get 503 at once.
+    answer_limit: int = Field(default=4, ge=0)
+    answer_wait: float = Field(default=3.0, ge=0)
+    answer_max_waiting: int = Field(default=8, ge=0)
     # Chat history (#53, docs/design/brief-chat-history.md): the client sends earlier turns; the
     # API keeps none. A request with more than `chat_history_max_turns` turns, or a turn longer
     # than `chat_history_max_chars` characters, is refused with 422. Values are a first guess,

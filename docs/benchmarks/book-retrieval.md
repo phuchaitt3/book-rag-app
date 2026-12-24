@@ -6,7 +6,7 @@ Issue #177; rerun 2026-11-10 on the checked question set (#178). Scripts, the qu
 
 ## Setup
 
-- **Corpus:** *Việt Nam sử lược*, Quyển I (Trần Trọng Kim, public domain), from the proofread vi.wikisource transcription. It is chunked by `book_rag.chunking.chunk_book` at the app's defaults (1,200 characters, 150 overlap): 28 sections, 365k characters, **359 chunks**.
+- **Corpus:** *Việt Nam sử lược*, Quyển I (Trần Trọng Kim, public domain), from the proofread vi.wikisource transcription. It is chunked by `book_rag.chunking.chunk_book` at the app's defaults (1,200 characters, 150 overlap): 28 sections, 365k characters, **359 chunks**. Since #412 the app's chunker gives 358: it no longer emits chunk 271, which only repeated the one before. The test set keeps the 359 ([frozen_chunker.py](../../experiments/book-testset/frozen_chunker.py)).
 - **Questions:** written by `deepseek-v4-pro` with thinking off, from 219 chunks drawn with seed 177 across the chapters, then checked (below).
   - **seen:** the model reads one chunk and writes a question, an answer, and the sentence that answers it. 215 were generated; 4 more were dropped at generation because the sentence was not found in the chunk.
   - **blind:** the same questions, rewritten by the model without the chunk in view.

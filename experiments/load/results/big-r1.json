@@ -1,0 +1,78 @@
+{
+ "hardware": {
+  "machine": "laptop",
+  "cpu": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+  "worker_limit": "1 CPU, 768 MB",
+  "docker": "12 CPUs, 4107026432 bytes, 29.10.1",
+  "cpu_max_mhz_hex": "0x00000bb8",
+  "commit": "3135b64"
+ },
+ "runs": [
+  {
+   "config": "1x1",
+   "jobs": 8,
+   "statuses": {
+    "succeeded": 8
+   },
+   "retried": 0,
+   "jobs_per_s": 0.07,
+   "window_s": 74.4,
+   "job_s_median": 14.84,
+   "worker_cpu_median_max": [
+    7.72,
+    98.97
+   ],
+   "worker_mem_mib_max": 127,
+   "db_cpu_median_max": [
+    31.58,
+    118.75
+   ],
+   "connections_per_worker_max": 6,
+   "oom_killed": false
+  },
+  {
+   "config": "1x4",
+   "jobs": 8,
+   "statuses": {
+    "succeeded": 8
+   },
+   "retried": 0,
+   "jobs_per_s": 0.27,
+   "window_s": 18.7,
+   "job_s_median": 17.76,
+   "worker_cpu_median_max": [
+    23.634999999999998,
+    99.81
+   ],
+   "worker_mem_mib_max": 168,
+   "db_cpu_median_max": [
+    62.8,
+    195.96
+   ],
+   "connections_per_worker_max": 9,
+   "oom_killed": false
+  },
+  {
+   "config": "1x8",
+   "jobs": 8,
+   "statuses": {
+    "succeeded": 8
+   },
+   "retried": 0,
+   "jobs_per_s": 0.74,
+   "window_s": 6.7,
+   "job_s_median": 24.62,
+   "worker_cpu_median_max": [
+    46.35,
+    99.27
+   ],
+   "worker_mem_mib_max": 207,
+   "db_cpu_median_max": [
+    93.26,
+    200.15
+   ],
+   "connections_per_worker_max": 13,
+   "oom_killed": false
+  }
+ ]
+}

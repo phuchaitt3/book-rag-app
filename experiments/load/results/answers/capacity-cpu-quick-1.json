@@ -1,0 +1,55 @@
+{
+ "args": {
+  "kind": "capacity",
+  "out": "/out/capacity-cpu-quick-1",
+  "in_flight": "1",
+  "seconds": "40.0",
+  "at_least": "10",
+  "rate": "1",
+  "burst": "0",
+  "every": "30",
+  "seed": "1",
+  "questions": "capacity-cpu-quick-1-1"
+ },
+ "elapsed_s": 175.9,
+ "all": {
+  "questions": 10,
+  "outcomes": {
+   "done": 10
+  },
+  "answers_per_s": 0.057,
+  "useful_per_s": 0.011,
+  "first_word_p50": 16.914,
+  "first_word_p95": 23.263,
+  "first_word_max": 23.263,
+  "answer_total_p50": 17.491,
+  "words_p50": 16,
+  "refusal_p95": null,
+  "sent_late_p95": 0.0
+ },
+ "steady": {
+  "questions": 10,
+  "outcomes": {
+   "done": 10
+  },
+  "answers_per_s": 0.057,
+  "useful_per_s": 0.011,
+  "first_word_p50": 16.914,
+  "first_word_p95": 23.263,
+  "first_word_max": 23.263,
+  "answer_total_p50": 17.491,
+  "words_p50": 16,
+  "refusal_p95": null,
+  "sent_late_p95": 0.0
+ },
+ "refused_without_retry_after": 0,
+ "in_progress_max": 1,
+ "in_progress_highest": [
+  [
+   1,
+   673
+  ]
+ ],
+ "in_progress_readings": 673,
+ "in_progress_unread": 0
+}

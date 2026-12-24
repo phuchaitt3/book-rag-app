@@ -8,7 +8,8 @@ A retrieval test set built from the app's own chunks of one book, so that retrie
 
 ```sh
 # 1. Fetch the chapters, build a ParsedBook (one section per chapter, printed page numbers), chunk it
-#    with book_rag.chunking.chunk_book at the app's defaults (1,200 characters, 150 overlap).
+#    with frozen_chunker.py: the app's chunker as of 2026-10-30, 1,200 characters, 150 overlap. The
+#    questions name chunks by position, so this copy stays as it is when the app's chunker changes.
 uv run python experiments/book-testset/fetch_book.py
 
 # 2. Generate questions with the DeepSeek API (needs DEEPSEEK_API_KEY). Smoke test first, then the full set.

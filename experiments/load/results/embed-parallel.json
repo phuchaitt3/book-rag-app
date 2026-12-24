@@ -1,0 +1,67 @@
+{
+ "hardware": {
+  "machine": "laptop",
+  "cpu": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+  "worker_limit": "1 CPU, 768 MB",
+  "docker": "12 CPUs, 4107026432 bytes, 29.10.1",
+  "cpu_max_mhz_hex": "0x00000bb8",
+  "commit": "3135b64",
+  "gpu": "NVIDIA GeForce GTX 1660 Ti, 2100 MHz, 1500 MHz"
+ },
+ "ollama": "0.40.17",
+ "model": "bge-m3",
+ "chunks_per_request": 20,
+ "on_gpu": [
+  true
+ ],
+ "rows": [
+  {
+   "parallel": 1,
+   "requests": 2,
+   "requests_per_s": 0.15,
+   "request_s_median": 6.59
+  },
+  {
+   "parallel": 2,
+   "requests": 3,
+   "requests_per_s": 0.15,
+   "request_s_median": 12.87
+  },
+  {
+   "parallel": 4,
+   "requests": 5,
+   "requests_per_s": 0.15,
+   "request_s_median": 19.44
+  },
+  {
+   "parallel": 8,
+   "requests": 9,
+   "requests_per_s": 0.15,
+   "request_s_median": 32.35
+  },
+  {
+   "parallel": 8,
+   "requests": 9,
+   "requests_per_s": 0.15,
+   "request_s_median": 32.35
+  },
+  {
+   "parallel": 4,
+   "requests": 5,
+   "requests_per_s": 0.15,
+   "request_s_median": 19.43
+  },
+  {
+   "parallel": 2,
+   "requests": 3,
+   "requests_per_s": 0.15,
+   "request_s_median": 12.88
+  },
+  {
+   "parallel": 1,
+   "requests": 2,
+   "requests_per_s": 0.15,
+   "request_s_median": 6.57
+  }
+ ]
+}

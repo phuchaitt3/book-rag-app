@@ -19,12 +19,14 @@ Set uvicorn's `--timeout-graceful-shutdown` to the same value, or higher, so the
 The ingestion queue is Procrastinate on Postgres ([ADR 0004](../adr/0004-ingestion-queue-in-postgres.md)). On SIGTERM the worker:
 
 1. takes no new job;
-2. lets the running job finish for up to `SHUTDOWN_TIMEOUT` seconds (default 20);
-3. if the job is still running, cancels it, sets its `ingestion_jobs` row back to `queued` (with an error text saying it was interrupted) and returns the queue job to `todo` at once, without backoff;
+2. lets the running jobs (one by default, see [worker-concurrency.md](worker-concurrency.md)) finish for up to `SHUTDOWN_TIMEOUT` seconds in all (default 20);
+3. cancels each job still running, sets its `ingestion_jobs` row back to `queued` (with an error text saying it was interrupted) and returns the queue job to `todo` at once, without backoff;
 4. closes its pools and exits 0.
+
+Keep the platform's grace period above `SHUTDOWN_TIMEOUT` plus a few seconds. Docker's own default is 10 s, so `compose.yaml` gives the worker 30 s.
 
 Another worker (or the restarted one) picks the job up and runs it again; a re-run replaces what the interrupted run stored, so nothing is duplicated, and the book stays unsearchable until the latest job succeeds. A shutdown retry does not count as a failure.
 
-SIGKILL, an out-of-memory kill or a power loss gives the worker no chance to do this. The job stays `running` until the stuck-job sweep fails it after `STUCK_JOB_MINUTES` (60 minutes; ADR 0004), and the user uploads the book again.
+SIGKILL, an out-of-memory kill or a power loss gives the worker no chance to do this. Its jobs stay `running` until the stuck-job sweep fails them after `STUCK_JOB_MINUTES` (60 minutes; ADR 0004), and the user uploads the books again.
 
 On Windows only Ctrl+C reaches the worker (SIGTERM is not delivered to Python there); the same code path runs. Tests set the stop event directly and send no signal.

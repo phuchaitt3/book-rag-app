@@ -336,3 +336,52 @@ async def test_two_workers_racing_for_one_job_run_it_once(database_url: str, sto
         assert (job.status, job.error) == ("succeeded", None)
         ordinals, missing = await chunk_state(first.engine, book_id)
         assert (ordinals, missing) == (list(range(total)), 0)
+
+
+# --- several jobs at once in one worker (#467) ------------------------------------------------
+
+
+class FailsOnceEmbedder:
+    """Holds every job until `jobs` of them are embedding, then fails the first call only."""
+
+    dimension = EMBEDDING_DIM
+
+    def __init__(self, jobs: int) -> None:
+        self._all_in = asyncio.Barrier(jobs)
+        self._calls = 0
+        self._jobs = jobs
+
+    async def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        self._calls += 1
+        call = self._calls
+        if call <= self._jobs:
+            async with asyncio.timeout(60):
+                await self._all_in.wait()
+        if call == 1:
+            raise ConnectionError("embedder down")
+        return [[0.0] * EMBEDDING_DIM for _ in texts]
+
+
+async def test_a_transient_error_retries_one_job_and_leaves_its_neighbours_alone(
+    database_url: str, storage: Path
+) -> None:
+    jobs = 3
+    async with open_worker(database_url, storage, FailsOnceEmbedder(jobs)) as w:
+        job_ids = [
+            await enqueue_ingestion(w.engine, w.app, await add_book(w.engine)) for _ in range(jobs)
+        ]
+
+        async def work() -> None:
+            await w.app.run_worker_async(
+                wait=False, install_signal_handlers=False, concurrency=jobs
+            )
+
+        await work()
+        first = sorted([(await job_of(w.engine, j)).status for j in job_ids])
+        assert first == ["queued", "succeeded", "succeeded"]
+
+        await make_due(w)
+        await work()
+        assert [(await job_of(w.engine, j)).status for j in job_ids] == ["succeeded"] * jobs
+        attempts = sorted([(await queue_rows(w, j))[0][0] for j in job_ids])
+        assert attempts == [1, 1, 2]

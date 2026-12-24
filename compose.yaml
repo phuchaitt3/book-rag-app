@@ -25,12 +25,18 @@ services:
   # S3-compatible store for uploads. SeaweedFS, because MinIO no longer publishes free images.
   # No auth locally; production uses Cloudflare R2.
   s3:
-    image: chrislusf/seaweedfs:latest
+    image: chrislusf/seaweedfs:4.54@sha256:4b42c212543a0acd4c0e675215ecdcaf62a186ef98def76c7e12701871222d15
     command: server -s3 -dir=/data
     ports:
       - "127.0.0.1:8333:8333"
     volumes:
       - s3-data:/data
+
+  # The count behind the chat limit, shared by all API copies (#399). It lives for a minute, so
+  # nothing is saved to disk. No published port: Redis has no login here.
+  redis:
+    image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
 
   # One-shot: creates or upgrades the tables, then exits. The api and worker wait for it.
   migrate:
@@ -55,6 +61,7 @@ services:
       DATABASE_URL: postgresql+asyncpg://bookrag:bookrag@db:5432/bookrag
       CORS_ORIGINS: '["http://localhost:3000"]'
       S3_ENDPOINT_URL: http://s3:8333
+      REDIS_URL: redis://redis:6379/0
       # The host's Ollama, for the question embedding and the answer.
       OLLAMA_URL: http://host.docker.internal:11434
       # The answer model. The small default stays loaded next to bge-m3 and the reranker on a 6 GB
@@ -65,13 +72,16 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:8081}
       # Off here; compose.reranker.yaml adds the reranker service and turns it on (ADR 0009).
       RERANKER_PROVIDER: ${RERANKER_PROVIDER:-none}
+      # Answers in progress at once, all API copies together (ADR 0015). 4 was measured with Ollama on
+      # a laptop graphics card; another model server needs its own number (docs/operations/api-processes.md).
+      ANSWER_LIMIT: ${ANSWER_LIMIT:-4}
       # Who signs the login tokens: the web app, under the address the browser uses. Its public
       # keys are fetched over the Compose network, where that address does not work.
       AUTH_ISSUER: http://localhost:3000
       AUTH_JWKS_URL: http://web:3000/api/auth/jwks
       # API processes in this container (read by uvicorn). One, unless this machine is all there is:
       # a platform that adds containers should keep it at 1. Before raising it, read
-      # docs/operations/api-processes.md (connections, rate limit, metrics).
+      # docs/operations/api-processes.md (connections, metrics).
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
     # Longer than the drain (SHUTDOWN_DRAIN_TIMEOUT, 20 s, plus 5 s); Docker's default is 10 s.
     stop_grace_period: 30s
@@ -79,7 +89,10 @@ services:
       - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:8000:8080"
+    # Redis is not waited for: without it the API still answers (rate_limit.py).
     depends_on:
+      redis:
+        condition: service_started
       db:
         condition: service_healthy
       s3:
@@ -96,11 +109,15 @@ services:
       S3_ENDPOINT_URL: http://s3:8333
       # The host's Ollama; set EMBEDDING_PROVIDER=fake to run without a model.
       OLLAMA_URL: http://host.docker.internal:11434
+      # Ingestion jobs at once in this worker: docs/operations/worker-concurrency.md.
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-1}
       # Reading image-only pages: "none" skips them, "tesseract" (in the worker image) or "ollama"
       # (a vision model on the host; pull it first). docs/benchmarks/page-readers.md compares them.
       PAGE_READER: ${PAGE_READER:-tesseract}
       PAGE_READER_MODEL: ${PAGE_READER_MODEL:-qwen3.5:0.8b}
       PAGE_READER_TIMEOUT: ${PAGE_READER_TIMEOUT:-300}
+    # Longer than SHUTDOWN_TIMEOUT (20 s), so running jobs return to the queue; Docker's default is 10 s.
+    stop_grace_period: 30s
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:

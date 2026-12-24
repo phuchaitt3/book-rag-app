@@ -186,6 +186,12 @@ async def test_mcp_tools_are_scoped_to_their_owner(world: World) -> None:
         assert found.passages
         chunk_id = found.passages[0].chunk_id
         assert (await mine.get_passage(str(chunk_id), 0)).passage.chunk_id == chunk_id
+        # Without an id the server picks the caller's only book, never another owner's.
+        assert (await mine.search_book("Hà Nội", None, 3)).book_id == world.b_book
+        assert (await theirs.search_book("Hà Nội", None, 3)).book_id == world.a_book
+        stranger = BookIndex(sessions, retriever, owner_id="nobody", retrieval_timeout=10)
+        with pytest.raises(ToolError, match="no books"):
+            await stranger.search_book("Hà Nội", None, 3)
         with pytest.raises(ToolError, match="no book"):
             await theirs.search_book("Hà Nội", str(world.b_book), 3)
         with pytest.raises(ToolError, match="no passage"):

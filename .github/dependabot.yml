@@ -1,0 +1,46 @@
+# Monthly pull requests for newer versions (#479). Minor and patch updates of one kind come as one
+# pull request; a major update comes on its own. Not covered: pg_textsearch, a system package in
+# infra/db, which is checked by hand.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      python:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      javascript:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories: [/infra/db, /apps/api, /apps/worker, /apps/web]
+    schedule:
+      interval: monthly
+    groups:
+      images:
+        update-types: [minor, patch]
+    ignore:
+      # 1.0.0 waits for the decision in #478.
+      - dependency-name: pgvector/pgvector
+        update-types: [version-update:semver-major]
+      # pyproject.toml requires Python 3.12.
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      # A new Node major is a choice of its own.
+      - dependency-name: node
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: docker-compose
+    directories: [/, /experiments/load]
+    schedule:
+      interval: monthly
+    groups:
+      services:
+        update-types: [minor, patch]

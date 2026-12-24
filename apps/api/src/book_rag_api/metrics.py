@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from prometheus_client import CollectorRegistry, Counter, Histogram, generate_latest
+from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, generate_latest
 from prometheus_client.core import GaugeMetricFamily, Metric
 from prometheus_client.exposition import CONTENT_TYPE_LATEST
 from sqlalchemy import func, select
@@ -153,6 +153,21 @@ class Metrics:
             "Answers cut short because the client went away; the model call was cancelled.",
             registry=self.registry,
         )
+
+        self.answer_places = Counter(
+            "chat_answer_places",
+            "Questions by what the limit on answers in progress did with them (ADR 0015).",
+            ["outcome"],  # at_once | after_wait | refused_at_once | refused_after_wait
+            registry=self.registry,
+        )
+        self.answers_in_progress = Gauge(
+            "chat_answers_in_progress",
+            "Answers in progress in this process (the limit counts all API copies).",
+            registry=self.registry,
+        )
+
+    def answer_place(self, outcome: str) -> None:
+        self.answer_places.labels(outcome).inc()
 
     def client_disconnected(self) -> None:
         self.client_disconnects.inc()

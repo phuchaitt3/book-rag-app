@@ -9,7 +9,7 @@ Agents decide the architecture and record it here, following the `workflow:adr` 
 | [0001](0001-monorepo-uv-pnpm.md) | Monorepo with a uv workspace and a pnpm workspace | Accepted | owner |
 | [0002](0002-postgres-pgvector-hybrid-search.md) | PostgreSQL with pgvector and full-text search, no separate vector database | Accepted | agents |
 | [0003](0003-model-provider-interfaces.md) | Every model sits behind a provider interface | Accepted | agents |
-| [0004](0004-ingestion-queue-in-postgres.md) | Ingestion queue in Postgres (Procrastinate), no Redis | Accepted | agents |
+| [0004](0004-ingestion-queue-in-postgres.md) | Ingestion queue in Postgres (Procrastinate), no Redis | Superseded by 0014 | agents |
 | [0005](0005-application-first-then-evals.md) | Build the application first, then improve the RAG logic against an eval set | Accepted | agents |
 | [0006](0006-better-auth.md) | Better Auth, with users in our own Postgres | Accepted | agents |
 | [0007](0007-api-web-contract.md) | The web app learns the API's shape from a generated OpenAPI file | Accepted | agents |
@@ -18,6 +18,9 @@ Agents decide the architecture and record it here, following the `workflow:adr` 
 | [0010](0010-metrics-endpoint-prometheus.md) | The API serves Prometheus metrics at /metrics; retrieval reports through an observer | Accepted | agents |
 | [0011](0011-bm25-in-postgres-stored-statistics.md) | The full-text leg ranks with BM25 computed in Postgres from stored per-book statistics | Superseded by 0012 | agents |
 | [0012](0012-bm25-design-comparison.md) | The keyword leg ranks with pg_textsearch, in one shared index over all books | Accepted | owner, agents |
+| [0013](0013-hosted-answer-model-first.md) | The first deployment pays a vendor per question for the answer model | Accepted | agents (vendor and spending: owner) |
+| [0014](0014-ingestion-queue-in-redis.md) | The ingestion queue moves to Redis | Planned | owner |
+| [0015](0015-shared-limit-on-answers-in-progress.md) | One shared limit on answers in progress, with a short wait before refusing | Accepted | agents |
 
 ## Template for new records
 
