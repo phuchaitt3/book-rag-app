@@ -40,7 +40,7 @@ from book_rag_api.observability import (
     install_problem_handlers,
 )
 from book_rag_api.openapi import add_stream_events
-from book_rag_api.rate_limit import RateLimiter
+from book_rag_api.rate_limit import build_limiter
 from book_rag_api.retrieval import SqlChunkSearcher
 from book_rag_api.routers.chat import multi_router as multi_chat_router
 from book_rag_api.routers.chat import router as chat_router
@@ -94,7 +94,9 @@ def create_app(
         app.state.storage = storage or _s3_storage(settings)
         app.state.queue = queue or create_queue(settings.database_url)
         app.state.llm = llm or _llm(settings)
-        app.state.chat_limiter = RateLimiter(settings.chat_rate_limit, window=60.0)
+        app.state.chat_limiter = build_limiter(
+            settings.redis_url, "chat", settings.chat_rate_limit, window=60.0
+        )
         app.state.retriever = build_retriever(
             settings,
             async_sessionmaker(app.state.engine),
@@ -116,6 +118,7 @@ def create_app(
                     left,
                     settings.shutdown_drain_timeout,
                 )
+            await app.state.chat_limiter.aclose()
             await app.state.engine.dispose()
             if provider is not None:
                 provider.shutdown()  # flushes spans still queued for the collector

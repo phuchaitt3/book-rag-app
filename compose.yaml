@@ -32,6 +32,12 @@ services:
     volumes:
       - s3-data:/data
 
+  # The count behind the chat limit, shared by all API copies (#399). It lives for a minute, so
+  # nothing is saved to disk. No published port: Redis has no login here.
+  redis:
+    image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+
   # One-shot: creates or upgrades the tables, then exits. The api and worker wait for it.
   migrate:
     build:
@@ -55,6 +61,7 @@ services:
       DATABASE_URL: postgresql+asyncpg://bookrag:bookrag@db:5432/bookrag
       CORS_ORIGINS: '["http://localhost:3000"]'
       S3_ENDPOINT_URL: http://s3:8333
+      REDIS_URL: redis://redis:6379/0
       # The host's Ollama, for the question embedding and the answer.
       OLLAMA_URL: http://host.docker.internal:11434
       # The answer model. The small default stays loaded next to bge-m3 and the reranker on a 6 GB
@@ -71,7 +78,7 @@ services:
       AUTH_JWKS_URL: http://web:3000/api/auth/jwks
       # API processes in this container (read by uvicorn). One, unless this machine is all there is:
       # a platform that adds containers should keep it at 1. Before raising it, read
-      # docs/operations/api-processes.md (connections, rate limit, metrics).
+      # docs/operations/api-processes.md (connections, metrics).
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
     # Longer than the drain (SHUTDOWN_DRAIN_TIMEOUT, 20 s, plus 5 s); Docker's default is 10 s.
     stop_grace_period: 30s
@@ -79,7 +86,10 @@ services:
       - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:8000:8080"
+    # Redis is not waited for: without it the API still answers (rate_limit.py).
     depends_on:
+      redis:
+        condition: service_started
       db:
         condition: service_healthy
       s3:

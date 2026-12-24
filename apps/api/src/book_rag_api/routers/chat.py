@@ -31,7 +31,7 @@ from book_rag_api.draining import StreamTracker
 from book_rag_api.metrics import Metrics
 from book_rag_api.models import Book, IngestionJob
 from book_rag_api.prompts import NO_PASSAGES_REPLY, NOT_FOUND_REPLY, build_messages
-from book_rag_api.rate_limit import RateLimiter
+from book_rag_api.rate_limit import Limiter
 
 router = APIRouter(prefix="/books", tags=["chat"])
 # A question over a chosen set of books (#89, brief multi-book-chat.md, option A).
@@ -280,9 +280,10 @@ async def stream_answer(
     retriever: HybridRetriever = request.app.state.retriever
     llm: LLM = request.app.state.llm
     settings: Settings = request.app.state.settings
-    limiter: RateLimiter = request.app.state.chat_limiter
+    limiter: Limiter = request.app.state.chat_limiter
     check_history(body.history, settings)
-    wait = limiter.check(request.client.host if request.client else "unknown")
+    # Per user, not per address: behind a load balancer every request has the balancer's address.
+    wait = await limiter.check(owner)
     if wait is not None:
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS,
