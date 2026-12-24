@@ -105,8 +105,9 @@ class QdrantIndex:
         self.client, self.collection, self.dimension = client, collection, dimension
         self.ef: int | None = None
         # A book gets graph links of its own only in a segment that holds this many KB of its
-        # vectors; None: Qdrant's default of 10,000 KB, which is 2,500 vectors.
-        self.full_scan_kb: int | None = None
+        # vectors; None: Qdrant's default of 10,000 KB, which is 2,500 vectors. 500 KB (125
+        # vectors) and no acorn won the trial at the real sizes (PREREG-491.md, item 9).
+        self.full_scan_kb: int | None = 500
         self.acorn = False  # also look at neighbours of neighbours when a filter drops many
 
     async def create(self) -> None:
