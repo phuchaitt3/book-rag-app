@@ -92,7 +92,8 @@ async def test_shared_window_slides_and_leaves_nothing_behind(redis_url: str) ->
 
     assert await limiter.check("a") is None
     await asyncio.sleep(0.4)
-    assert redis.Redis.from_url(redis_url).dbsize() == 0
+    # Not DBSIZE: it still counts a key that has expired but is not removed yet.
+    assert redis.Redis.from_url(redis_url).keys() == []
     await limiter.aclose()
 
 
