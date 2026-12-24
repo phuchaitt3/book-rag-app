@@ -56,6 +56,8 @@ These hold for every option; one that cannot meet them is out whatever it saves.
 - **Steps every option keeps.** The read of the books and their latest jobs is timed and counted in every arm, also in the one without a cache.
 - **Traffic.** New questions in the 1,000 computed requests draw their times from the 208 measured ones, with replacement. The replay of run 4 is compared with the times of run 1 for the same questions in the same order.
 - **Disturbance.** The timing runs go in batches. Before each question a fixed piece of processor work is timed; a batch whose median is over 1.3 times that of the calm start is run again, at most three times, and the rejected batch stays in the results, marked.
+- **Similar wording: both halves are tested.** With 0 errors among the 52 or so hard questions of one half, the upper end of the interval is already 6.9%, so "at most 5%" could not be met by any result. Now each half gets the cut-off chosen on the other half, and the errors of both are added up (105 hard, 208 ordinary, 208 same-meaning pairs). Every question is still judged at a cut-off chosen without it. 0 errors in 105 gives an upper end of 3.5% and passes; 1 gives 5.2% and fails. The cut-off to ship would be the higher of the two.
+- **Similar wording: what a hard question is compared with.** The question it was made from.
 - **Order.** Run 5 goes first: it times nothing, and if similar wording fails its limit, the nearest-question lookup needs no store timing.
 
 ## Hardware
