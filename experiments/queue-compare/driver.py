@@ -20,7 +20,14 @@ from typing import Any
 
 import psycopg
 import stats
-from queues import CONCURRENCY, DATABASE_URL, QUEUES, REDIS_URL, worker_main
+from queues import (
+    CONCURRENCY,
+    DATABASE_URL,
+    QUEUE_DATABASE_URL,
+    QUEUES,
+    REDIS_URL,
+    worker_main,
+)
 
 WORKERS = 2
 DRAIN_S = 6.0  # how long after the last planned send a step still waits; over the 5 s limit
@@ -101,14 +108,17 @@ def cpu_snapshot(pids: dict[str, int]) -> dict[str, float]:
     """CPU seconds so far of each container and of each driver process."""
     import redis
 
-    with psycopg.connect(DATABASE_URL) as conn:
-        row = conn.execute("SELECT pg_read_file('/sys/fs/cgroup/cpu.stat')").fetchone()
-    assert row is not None
+    servers = {}
+    for name, url in (("db", DATABASE_URL), ("queue_db", QUEUE_DATABASE_URL)):
+        with psycopg.connect(url) as conn:
+            row = conn.execute("SELECT pg_read_file('/sys/fs/cgroup/cpu.stat')").fetchone()
+        assert row is not None
+        servers[name] = cgroup_cpu(row[0])
     with redis.Redis.from_url(REDIS_URL) as r:
         info: Any = r.info("cpu")
     out = {
         "t": time.time(),
-        "db": cgroup_cpu(row[0]),
+        **servers,
         "redis": info["used_cpu_sys"] + info["used_cpu_user"],
         "driver": cgroup_cpu(Path("/sys/fs/cgroup/cpu.stat").read_text()),
     }
@@ -121,8 +131,8 @@ def cpu_share(a: dict[str, float], b: dict[str, float]) -> dict[str, float]:
     return {k: round((b[k] - a[k]) / wall, 3) for k in a if k != "t"}
 
 
-def table_size() -> dict[str, int]:
-    with psycopg.connect(DATABASE_URL) as conn:
+def table_size(url: str) -> dict[str, int]:
+    with psycopg.connect(url) as conn:
         row = conn.execute(
             "SELECT pg_total_relation_size('procrastinate_jobs'),"
             " pg_total_relation_size('procrastinate_events'),"
@@ -144,16 +154,18 @@ def save(path: str, row: dict[str, Any]) -> None:
 def setup() -> None:
     subprocess.run(["alembic", "upgrade", "head"], cwd="/app/apps/api", check=True)
 
-    async def queue_schema() -> None:
-        queue = QUEUES["postgres"]()
+    async def queue_schema(name: str) -> None:
+        queue = QUEUES[name]()
         await queue.open()
         await queue.app.schema_manager.apply_schema_async()
         await queue.close()
 
-    with psycopg.connect(DATABASE_URL, autocommit=True) as conn:
-        row = conn.execute("SELECT to_regclass('procrastinate_jobs')").fetchone()
+    for name in ("postgres", "postgres-own-db"):
+        with psycopg.connect(QUEUES[name].url) as conn:
+            row = conn.execute("SELECT to_regclass('procrastinate_jobs')").fetchone()
         if row == (None,):
-            asyncio.run(queue_schema())
+            asyncio.run(queue_schema(name))
+    with psycopg.connect(DATABASE_URL, autocommit=True) as conn:
         row = conn.execute("SELECT count(*) FROM chunks").fetchone()
         if row == (BOOKS * CHUNKS_PER_BOOK,):
             return
@@ -194,9 +206,9 @@ def seed(conn: psycopg.Connection) -> None:
     conn.execute("VACUUM ANALYZE books, chunks")
 
 
-def add_history(jobs: int) -> None:
+def add_history(url: str, jobs: int) -> None:
     """Finished jobs with the three event rows the library writes for each."""
-    with psycopg.connect(DATABASE_URL, autocommit=True) as conn:
+    with psycopg.connect(url, autocommit=True) as conn:
         conn.execute(
             "INSERT INTO procrastinate_jobs (queue_name, task_name, lock, args, status, attempts)"
             " SELECT 'default', 'job', gen_random_uuid()::text,"
@@ -381,7 +393,7 @@ def step_once(
 ) -> dict[str, Any]:
     asyncio.run(reset(queue))
     if history:
-        add_history(history)
+        add_history(QUEUES[queue].url, history)
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
         workers = start_workers(queue, folder, {})
@@ -423,7 +435,7 @@ def step_once(
     }
     result["machine_busy"] = stats.machine_busy(result)
     if queue != "redis":
-        result["tables"] = table_size()
+        result["tables"] = table_size(QUEUES[queue].url)
     save(out, result)
     return result
 
@@ -457,6 +469,27 @@ def measure_setting(
     for part in parts if repeat % 2 else reversed(parts):
         part()
     step("postgres-nowait", 100, seconds, repeat, history, out)
+
+
+def measure_own_db(rates: list[float], seconds: float, repeat: int, history: int, out: str) -> None:
+    """The second follow-up: the queue in a Postgres server of its own, in two forms."""
+    baseline(seconds, repeat, out)
+
+    def ramp(queue: str) -> None:
+        for rate in rates:
+            if not step(queue, rate, seconds, repeat, 0, out)["keeps_up"]:
+                break
+
+    parts = [
+        lambda: step("redis", 100, seconds, repeat, 0, out),
+        lambda: step("postgres", 100, seconds, repeat, 0, out),
+        lambda: ramp("postgres-own-db"),
+        lambda: ramp("postgres-own-db-nowait"),
+    ]
+    for part in parts if repeat % 2 else reversed(parts):
+        part()
+    for queue in ("postgres-own-db", "postgres-own-db-nowait"):
+        step(queue, 100, seconds, repeat, history, out)
 
 
 # ---------------------------------------------------------------- failure cases
@@ -629,6 +662,13 @@ def drain(queue: str, path: str, out: str) -> None:
     save(out, row)
 
 
+MEASURE = {
+    "measure": measure,
+    "measure_setting": measure_setting,
+    "measure_own_db": measure_own_db,
+}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -645,6 +685,7 @@ def main() -> None:
     command("probe", "seconds", "start", "out")
     command("measure", "rates", "seconds", "repeat", "history", "out")
     command("measure_setting", "rates", "seconds", "repeat", "history", "out")
+    command("measure_own_db", "rates", "seconds", "repeat", "history", "out")
     command("overlap", "queue", "book_lock", "out")
     command("long_job", "queue", "book_lock", "arriving", "out")
     command("worker_kill", "queue", "recover", "arriving", "idle_s", "horizon", "out")
@@ -662,10 +703,9 @@ def main() -> None:
         asyncio.run(produce(a.queue, float(a.rate), float(a.seconds), float(a.start), a.out))
     elif a.cmd == "probe":
         asyncio.run(probe(float(a.seconds), float(a.start), a.out))
-    elif a.cmd in ("measure", "measure_setting"):
+    elif a.cmd in MEASURE:
         rates = [float(r) for r in a.rates.split(",")]
-        run = measure if a.cmd == "measure" else measure_setting
-        run(rates, float(a.seconds), int(a.repeat), int(a.history), a.out)
+        MEASURE[a.cmd](rates, float(a.seconds), int(a.repeat), int(a.history), a.out)
     elif a.cmd == "overlap":
         overlap(a.queue, a.book_lock == "1", a.out)
     elif a.cmd == "long_job":

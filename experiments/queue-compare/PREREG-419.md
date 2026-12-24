@@ -94,3 +94,23 @@ What the run showed: Postgres missed limit 1 in repeat 1 already (100 jobs per s
 - Pass: keep ADR 0004 and adopt the setting in its own issue. Miss: ADR 0004 is superseded as the decision rule says.
 - Not measured: the library without `NOTIFY` (workers asking every half second), which would keep full safety on disk but changes the library's own tables.
 - **One more sign of a busy PC**, added after the trial of this part and before its measured run: at 100 jobs per second or less, a step in which the driver uses 1.5 or more processors is also taken again. In the measured run no such step used more than 0.97. In the trial, with the PC at 100%, one used 1.80 and even the search probe took 5 s, and the old rule let it pass.
+
+## Second follow-up, added on 2026-12-24 before its first run: a separate database for the queue
+
+Plan: Opus 5.6, 2026-12-24, not checked by anyone else. Written after all earlier results had been seen.
+
+**Why:** the user decided on 2026-12-24 to move the queue to Redis and asked for this measurement as well. As we read that decision, the move does not depend on the result; the page reports what a separate database would have given.
+
+**What:** the same library and image in a second Postgres container that holds only the queue, with 1 processor and 1 GB, the same settings and the same disk. Two forms: as the library comes, and with `synchronous_commit = off`, because the first follow-up showed that this setting fixes the rate and not the search time, so only the two together can be expected to fix both.
+
+**Expected, so that the result can prove it wrong:** as it comes, the separate server fixes the search time but still misses 100 jobs per second in at least one repeat, because every new job still waits for its own disk flush. With the setting it meets limits 1 to 3.
+
+**Steps:** three repeats: 30 s of the search probe alone; Redis at 100 jobs per second; Postgres as the app has it at 100; then each form at 50, 100, 200, 400 and 800 under the same stop rule; then 100 jobs per second with 500,000 finished jobs, each form. Repeat 2 takes the queues in the opposite order. 10 jobs per second is left out: every queue held it.
+
+**Limits:** 1 to 3 unchanged, each form judged alone, limit 2 against Redis in the same repeats. The rules for a busy PC are unchanged.
+
+**What each outcome says:**
+- A form meets limits 1 to 3: staying on Postgres was possible at the planned load with a second server, at the price of one more Postgres to run. The page says so next to the reasons for Redis (its higher rate, common practice).
+- Neither meets them: the rate or the search time still speaks for Redis.
+
+**Known in advance:** the second server gets a processor of its own, as Redis has. All containers share one disk, so a flush of the queue can still slow the app's database a little. With either Redis or a separate database, a job can no longer be added in the same transaction as the app's own rows. The failure cases are not repeated: the library and its behaviour are the same.

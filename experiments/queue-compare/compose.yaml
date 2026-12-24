@@ -15,6 +15,19 @@ services:
       test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1", "-d", "bench"]
       interval: 2s
       retries: 30
+  queue-db:  # the same server again, holding only the queue (second follow-up)
+    image: queue-compare-db
+    environment:
+      POSTGRES_PASSWORD: bench
+      POSTGRES_DB: bench
+    command: ["postgres", "-c", "shared_preload_libraries=pg_textsearch", "-c", "shared_buffers=256MB", "-c", "log_min_duration_statement=250", "-c", "log_lock_waits=on", "-c", "log_autovacuum_min_duration=0"]
+    shm_size: 256mb
+    cpus: 1
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1", "-d", "bench"]
+      interval: 2s
+      retries: 30
   redis:
     image: redis:8-alpine
     command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
@@ -30,10 +43,13 @@ services:
     mem_limit: 2g
     environment:
       DATABASE_URL: postgresql://postgres:bench@db:5432/bench
+      QUEUE_DATABASE_URL: postgresql://postgres:bench@queue-db:5432/bench
       REDIS_URL: redis://redis:6379
       PYTHONDONTWRITEBYTECODE: "1"
     volumes:
       - .:/exp
     depends_on:
       db:
+        condition: service_healthy
+      queue-db:
         condition: service_healthy

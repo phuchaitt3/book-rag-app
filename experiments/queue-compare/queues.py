@@ -20,6 +20,7 @@ from taskiq.receiver import Receiver
 from taskiq_redis import RedisStreamBroker
 
 DATABASE_URL = os.environ["DATABASE_URL"]
+QUEUE_DATABASE_URL = os.environ["QUEUE_DATABASE_URL"]  # the server of its own
 REDIS_URL = os.environ["REDIS_URL"]
 CONCURRENCY = 20  # jobs at once per worker process
 
@@ -41,20 +42,21 @@ async def work(log: Log, job: int, book: str, planned: float, seconds: float) ->
     log.write("end", job, book, planned)
 
 
-def postgres_app(options: str = "") -> procrastinate.App:
+def postgres_app(url: str, options: str = "") -> procrastinate.App:
     return procrastinate.App(
         connector=procrastinate.PsycopgConnector(
-            conninfo=DATABASE_URL, min_size=2, max_size=20, kwargs={"options": options}
+            conninfo=url, min_size=2, max_size=20, kwargs={"options": options}
         )
     )
 
 
 class PostgresQueue:
     name = "postgres"
+    url = DATABASE_URL
     options = ""  # settings of the queue's own connections
 
     async def open(self) -> None:
-        self.app = postgres_app(self.options)
+        self.app = postgres_app(self.url, self.options)
         await self.app.open_async()
 
     async def send(self, job: int, book: str, planned: float, seconds: float) -> None:
@@ -73,7 +75,7 @@ class PostgresQueue:
 
     @classmethod
     async def run_worker(cls, log: Log, options: dict[str, Any]) -> None:
-        app = postgres_app(cls.options)
+        app = postgres_app(cls.url, cls.options)
 
         @app.task(name="job")
         async def run(job: int, book: str, planned: float, seconds: float) -> None:
@@ -87,6 +89,20 @@ class PostgresNoWaitQueue(PostgresQueue):
     """A commit does not wait for the disk; see the follow-up in PREREG-419.md."""
 
     name = "postgres-nowait"
+    options = "-c synchronous_commit=off"
+
+
+class PostgresOwnDbQueue(PostgresQueue):
+    """The queue in a Postgres server of its own; see the second follow-up in PREREG-419.md."""
+
+    name = "postgres-own-db"
+    url = QUEUE_DATABASE_URL
+
+
+class PostgresOwnDbNoWaitQueue(PostgresOwnDbQueue):
+    """A server of its own, and a commit does not wait for the disk."""
+
+    name = "postgres-own-db-nowait"
     options = "-c synchronous_commit=off"
 
 
@@ -147,6 +163,8 @@ async def _never_called(job: int, book: str, planned: float, seconds: float) -> 
 QUEUES = {
     "postgres": PostgresQueue,
     "postgres-nowait": PostgresNoWaitQueue,
+    "postgres-own-db": PostgresOwnDbQueue,
+    "postgres-own-db-nowait": PostgresOwnDbNoWaitQueue,
     "redis": RedisQueue,
 }
 
