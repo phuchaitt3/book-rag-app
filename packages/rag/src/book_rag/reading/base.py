@@ -12,6 +12,8 @@ from typing import Protocol
 
 import pypdfium2 as pdfium
 
+from book_rag.pdfium_lock import PDFIUM_LOCK
+
 RENDER_DPI = 300  # the resolution Tesseract is tuned for; a measurable parameter (#273)
 
 
@@ -54,27 +56,38 @@ def _to_ppm(bitmap: pdfium.PdfBitmap) -> bytes:
     return f"P6 {width} {height} 255\n".encode("ascii") + b"".join(rows)
 
 
+def _render(doc: pdfium.PdfDocument, number: int, dpi: int) -> bytes:
+    if not 1 <= number <= len(doc):
+        raise PageReadError(f"page {number} is not in the PDF")
+    page = doc[number - 1]
+    try:
+        bitmap = page.render(scale=dpi / 72, rev_byteorder=True)  # RGB order
+        try:
+            return _to_ppm(bitmap)
+        finally:
+            bitmap.close()  # here, under the lock, not whenever Python collects it
+    finally:
+        page.close()
+
+
 def render_pages(
     source: bytes, pages: Iterable[int], dpi: int = RENDER_DPI
 ) -> Iterator[RenderedPage]:
     """Render the 1-based `pages` of a PDF to PPM, one at a time (only one bitmap is alive).
 
     A page that fails to render yields an entry with `error` set; the others still render.
+    PDFium's lock is held while a page renders, not while the caller reads it (OCR).
     """
-    doc = pdfium.PdfDocument(source)
+    with PDFIUM_LOCK:
+        doc = pdfium.PdfDocument(source)
     try:
         for number in pages:
             try:
-                if not 1 <= number <= len(doc):
-                    raise PageReadError(f"page {number} is not in the PDF")
-                page = doc[number - 1]
-                try:
-                    bitmap = page.render(scale=dpi / 72, rev_byteorder=True)  # RGB order
-                    rendered = RenderedPage(number, _to_ppm(bitmap))
-                finally:
-                    page.close()
-                yield rendered
+                with PDFIUM_LOCK:
+                    rendered = RenderedPage(number, _render(doc, number, dpi))
             except Exception as exc:  # pdfium raises PdfiumError and others on a bad page
-                yield RenderedPage(number, None, f"{type(exc).__name__}: {exc}")
+                rendered = RenderedPage(number, None, f"{type(exc).__name__}: {exc}")
+            yield rendered
     finally:
-        doc.close()
+        with PDFIUM_LOCK:
+            doc.close()
