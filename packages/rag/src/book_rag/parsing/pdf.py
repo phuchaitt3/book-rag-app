@@ -18,6 +18,7 @@ import pypdfium2 as pdfium
 import pypdfium2.raw as pdfium_raw
 
 from book_rag.parsing.models import PageText, ParsedBook, Section
+from book_rag.pdfium_lock import PDFIUM_LOCK
 
 FRONT_MATTER = "(front matter)"
 
@@ -93,18 +94,13 @@ def needs_reading(text: str, coverage: float) -> bool:
     return len(text) < THIN_TEXT_CHARS and coverage > IMAGE_COVERAGE
 
 
-def parse_pdf(
-    source: Path | bytes,
-    title: str | None = None,
-    read_text: Mapping[int, str] | None = None,
-    *,
-    check_text: bool = True,
-) -> ParsedBook:
-    """Parse a PDF into sections of page-tagged text.
+def _extract(
+    source: Path | bytes, read_text: Mapping[int, str] | None
+) -> tuple[list[str], list[int], list[frozenset[int]], list[tuple[int, str, int]], str]:
+    """Everything `parse_pdf` needs from PDFium; the caller holds `PDFIUM_LOCK`.
 
-    `read_text` maps a 1-based flagged page to the text a reader found on it; None means no
-    reader is configured. `check_text=False` skips the "no text" check, for the first pass that
-    only finds the flagged pages.
+    Page texts, flagged pages (1-based), line starts per page, outline entries (level, title,
+    1-based page) and the title in the metadata.
     """
     doc = pdfium.PdfDocument(source)
     try:
@@ -133,6 +129,24 @@ def parse_pdf(
         meta_title = doc.get_metadata_value("Title")
     finally:
         doc.close()
+    return pages, flagged, line_starts, outline, meta_title
+
+
+def parse_pdf(
+    source: Path | bytes,
+    title: str | None = None,
+    read_text: Mapping[int, str] | None = None,
+    *,
+    check_text: bool = True,
+) -> ParsedBook:
+    """Parse a PDF into sections of page-tagged text.
+
+    `read_text` maps a 1-based flagged page to the text a reader found on it; None means no
+    reader is configured. `check_text=False` skips the "no text" check, for the first pass that
+    only finds the flagged pages.
+    """
+    with PDFIUM_LOCK:
+        pages, flagged, line_starts, outline, meta_title = _extract(source, read_text)
     if not pages:
         raise NoTextError("the PDF has no pages")
     if check_text and (not any(pages) or (read_text is None and len(flagged) == len(pages))):
