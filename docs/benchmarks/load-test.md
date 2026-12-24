@@ -165,4 +165,5 @@ Same laptop and mode as the first test: processor limited to 3.0 GHz, GPU clock 
 
 - Round 1 may have been disturbed: the laptop was also used for light work (searches in files, a few GitHub commands, one set of code checks at about 10:00, near the end of the one-process 640 step or in the two-process warm-up). The two rounds disagree most at one process with 160 users and two with 160, both in round 1. They are reported as measured.
 - With one process at 640 users, 13 to 16% of chats failed: the search ran out of time waiting for a connection from the full pool.
+- What to do with these numbers: [api-processes.md](../operations/api-processes.md), which also has the shutdown check.
 - These are processes in one container, without a load balancer. Several containers are #472. The limits of the first test apply too.

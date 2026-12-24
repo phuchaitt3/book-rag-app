@@ -31,7 +31,8 @@ services:
     build: {context: ../.., dockerfile: apps/api/Dockerfile}
     # Same app as production, built with fake providers that have latency (loadapp.py).
     # The LOAD_* variables are for contrast runs; unset, it is one process on one CPU.
-    command: ["sh", "-c", "exec uvicorn loadapp:app --host 0.0.0.0 --port 8080"]
+    # The graceful-shutdown time is the image's own: SHUTDOWN_DRAIN_TIMEOUT (20) plus 5 s.
+    command: ["sh", "-c", "exec uvicorn loadapp:app --host 0.0.0.0 --port 8080 --timeout-graceful-shutdown 25"]
     environment:
       WEB_CONCURRENCY: ${LOAD_API_WORKERS:-1}  # the product's own setting, read by uvicorn
       LOAD_POOL_SIZE: ${LOAD_POOL_SIZE:-}

@@ -73,6 +73,8 @@ services:
       # a platform that adds containers should keep it at 1. Before raising it, read
       # docs/operations/api-processes.md (connections, rate limit, metrics).
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
+    # Longer than the drain (SHUTDOWN_DRAIN_TIMEOUT, 20 s, plus 5 s); Docker's default is 10 s.
+    stop_grace_period: 30s
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
