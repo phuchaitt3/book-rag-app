@@ -1,0 +1,187 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /load/k6/chat_reads.js
+        output: -
+
+     scenarios: (100.00%) 2 scenarios, 320 max VUs, 1m45s max duration (incl. graceful stop):
+              * chat: Up to 160 looping VUs for 1m15s over 2 stages (gracefulRampDown: 30s, exec: chat, gracefulStop: 30s)
+              * reads: Up to 160 looping VUs for 1m15s over 2 stages (gracefulRampDown: 30s, exec: reads, gracefulStop: 30s)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ↓ [ 100% ] 160/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ↓ [ 100% ] 160/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ↓ [ 100% ] 160/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ✓ [ 100% ] 000/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ✓ [ 100% ] 000/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ✓ [ 100% ] 000/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ✓ [ 100% ] 000/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ✓ [ 100% ] 000/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ✓ [ 100% ] 000/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ✓ [ 100% ] 000/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ✓ [ 100% ] 000/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ✓ [ 100% ] 000/160 VUs  1m15s
+
+
+  █ THRESHOLDS 
+
+    chat_start{phase:hold}
+    ✓ 'p(95)<=1000' p(95)=327.85ms
+
+    chat_total{phase:hold}
+    ✓ 'p(95)<=6000' p(95)=3.09s
+
+    checks{kind:chat,phase:hold}
+    ✓ 'rate>=0.99' rate=100.00%
+
+    checks{kind:read,phase:hold}
+    ✓ 'rate>=0.99' rate=100.00%
+
+    read_dur{phase:hold}
+    ✓ 'p(95)<=300' p(95)=100.05ms
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 8155    93.00992/s
+    checks_succeeded...: 100.00% 8155 out of 8155
+    checks_failed......: 0.00%   0 out of 8155
+
+    ✓ list ok
+    ✓ get ok
+    ✓ chat ok
+
+    CUSTOM
+    chat_start.....................: avg=122.68ms min=67.62ms med=83.87ms p(90)=259.77ms p(95)=315.4ms  p(99)=447.92ms max=729.11ms count=919 
+      { phase:hold }...............: avg=134.15ms min=67.62ms med=89.31ms p(90)=280.96ms p(95)=327.85ms p(99)=476.79ms max=729.11ms count=736 
+    chat_total.....................: avg=2.8s     min=2.66s   med=2.74s   p(90)=3.01s    p(95)=3.07s    p(99)=3.19s    max=3.41s    count=919 
+      { phase:hold }...............: avg=2.82s    min=2.67s   med=2.77s   p(90)=3.02s    p(95)=3.09s    p(99)=3.2s     max=3.41s    count=736 
+    read_dur.......................: avg=24.47ms  min=3.99ms  med=10.87ms p(90)=68.51ms  p(95)=94.41ms  p(99)=149.23ms max=532.62ms count=7236
+      { phase:hold }...............: avg=26.91ms  min=4.11ms  med=12.8ms  p(90)=74.81ms  p(95)=100.05ms p(99)=158.68ms max=532.62ms count=6286
+
+    HTTP
+    http_req_duration..............: avg=337.78ms min=3.99ms  med=13.37ms p(90)=2.69s    p(95)=2.76s    p(99)=3.01s    max=3.41s    count=8155
+      { expected_response:true }...: avg=337.78ms min=3.99ms  med=13.37ms p(90)=2.69s    p(95)=2.76s    p(99)=3.01s    max=3.41s    count=8155
+    http_req_failed................: 0.00%  0 out of 8155
+    http_reqs......................: 8155   93.00992/s
+
+    EXECUTION
+    iteration_duration.............: avg=5.02s    min=3s      med=3.03s   p(90)=12.74s   p(95)=12.88s   p(99)=13.07s   max=13.41s   count=4537
+    iterations.....................: 4537   51.745678/s
+    vus............................: 6      min=6         max=320
+    vus_max........................: 320    min=320       max=320
+
+    NETWORK
+    data_received..................: 12 MB  134 kB/s
+    data_sent......................: 1.2 MB 14 kB/s
+
+
+
+
+chat  ✓ [ 100% ] 000/160 VUs  1m15s
+reads ✓ [ 100% ] 000/160 VUs  1m15s
+k6 exit=0

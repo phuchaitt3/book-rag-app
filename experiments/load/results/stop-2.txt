@@ -1,0 +1,19 @@
+stop 1798085850.814711700
+stopped 1798085854.378913800 exit=0
+start 1798085864.776598800
+2026-12-24T04:17:31.226721915Z Health check for server api/api-1 failed, reason: Layer4 connection problem, info: "Connection refused", check duration: 0ms, status: 1/2 UP.
+2026-12-24T04:17:32.228366984Z Health check for server api/api-1 failed, reason: Layer4 connection problem, info: "Connection refused", check duration: 0ms, status: 0/2 DOWN.
+2026-12-24T04:17:32.228383485Z Server api/api-1 is DOWN. 1 active and 0 backup servers left. 6 sessions active, 0 requeued, 0 remaining in queue.
+2026-12-24T04:17:35.233781802Z Health check for server api/api-1 failed, reason: Layer4 timeout, check duration: 1001ms, status: 0/2 DOWN.
+2026-12-24T04:17:46.256768759Z Server api/api-1 ('api') is UP/READY (resolves again).
+2026-12-24T04:17:47.235649410Z Health check for server api/api-1 failed, reason: Layer4 connection problem, info: "Connection refused", check duration: 0ms, status: 0/2 DOWN.
+2026-12-24T04:17:47.235679311Z Server api/api-1 is DOWN. 1 active and 0 backup servers left. 0 sessions active, 0 requeued, 0 remaining in queue.
+2026-12-24T04:17:48.290284758Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 54ms, status: 1/2 DOWN.
+2026-12-24T04:17:49.295508736Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 4ms, status: 2/2 UP.
+2026-12-24T04:17:49.295517936Z Server api/api-1 is UP. 2 active and 0 backup servers online. 0 sessions requeued, 0 total in queue.
+/bookrag-load-api-1 chats=353
+/bookrag-load-api-2 chats=75
+checks passed 4115 failed 0
+chat_start{phase:hold} p95 ms 86
+chat_total{phase:hold} p95 ms 2708
+read_dur{phase:hold} p95 ms 15
