@@ -21,6 +21,7 @@ Agents decide the architecture and record it here, following the `workflow:adr` 
 | [0013](0013-hosted-answer-model-first.md) | The first deployment pays a vendor per question for the answer model | Accepted | agents (vendor and spending: owner) |
 | [0014](0014-ingestion-queue-in-redis.md) | The ingestion queue moves to Redis | Planned | owner |
 | [0015](0015-shared-limit-on-answers-in-progress.md) | One shared limit on answers in progress, with a short wait before refusing | Accepted | agents |
+| [0016](0016-no-cache-in-the-app-yet.md) | The app caches nothing yet; a measured repeat rate reopens the question | Accepted | agents (no stored answers: owner) |
 
 ## Template for new records
 

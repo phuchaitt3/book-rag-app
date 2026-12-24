@@ -22,6 +22,9 @@ RATES = (0.0, 0.1, 0.3, 0.5)
 MIN_SHARE, MIN_SECONDS, BUILD_RATE = 0.05, 0.1, 0.10
 READ_P95_S = 0.010
 REMEMBERED_S = 0.1
+# What the reranker adds to a search on the laptop (docs/benchmarks/e2e-real-model.md, medians
+# 0.116 s to 2.827 s). Another machine, so what follows from it is an estimate.
+RERANKER_S = 2.7
 CUTOFFS = [round(0.80 + i / 100, 2) for i in range(20)]
 WRONG_SEEN, WRONG_UPPER, RECOGNISED = 0.01, 0.05, 0.50
 
@@ -275,6 +278,15 @@ def main() -> None:
                     f"({low:.1%} to {high:.1%}); {ms(seconds)} ms, {share:.1%}"
                     f"{'  PAYS' if rate is not None and rate <= BUILD_RATE else ''}"
                 )
+        print(f"  ESTIMATE, reranker on (+{RERANKER_S} s, Redis): pays from")
+        slower = [
+            r | {"until_answer": r["until_answer"] + RERANKER_S, "ttft": r["ttft"] + RERANKER_S}
+            for r in steps
+        ]
+        for case, first in cases.items():
+            for kind in KINDS:
+                rate = pays_from(slower, kind, costs[kind, "redis"], first)
+                print(f"   {case} {kind:7} {'never' if rate is None else f'{rate:.1%}'}")
         print("  1,000 COMPUTED REQUESTS (Redis): rate, option, mean/median/p95 ms, model s saved")
         print("  (over 1,000 requests, so the last figure is also ms per request)")
         for rate_ in RATES:
