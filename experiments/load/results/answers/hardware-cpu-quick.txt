@@ -1,0 +1,12 @@
+2026-12-24T18:59:01+07:00
+12 CPUs, 4107026432 bytes for Docker
+name, clocks.max.graphics [MHz], clocks.current.graphics [MHz], power.limit [W]
+NVIDIA GeForce GTX 1660 Ti, 2100 MHz, 1005 MHz, [N/A]
+GPU clock cap is ON (1000-1500 MHz)
+Name                                     MaxClockSpeed CurrentClockSpeed
+----                                     ------------- -----------------
+Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz          2592              2592
+NAME             ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL   
+bge-m3:latest    790764642607    1.2 GB    100% CPU     4096       llamacpp    Forever    
+OLLAMA_MAX_QUEUE:512
+OLLAMA_NUM_PARALLEL:0

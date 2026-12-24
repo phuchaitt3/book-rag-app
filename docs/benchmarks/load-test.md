@@ -421,3 +421,18 @@ By the rule, the limit is **4** and the capacity 0.653 answers per second. More 
 **What the wait does not do.** Under steady overload it refuses as many questions as before (76 against 77, 57 against 58), 3 s later, and the first word comes about 2.5 s later. It helps only in a short burst.
 
 Rerun: the header of `experiments/load/answers.sh`, then `capacity gpu 1 2 4 8 16 32`, `round r1 4 0.653`, `round r2 4 0.653`.
+
+### Quick check on the processor (2026-12-24)
+
+**Not a full measurement.** The plan above asks for 1, 2, 4 and 8 in flight with at least 40 answers each. At the owner's request this was cut to 1 and 2 in flight with about 10 answers each, because it only sets the number for people who run the app without a graphics card, and there are no real users yet. The rule for the limit is unchanged.
+
+Same laptop, processor at most 3.0 GHz, both models on the processor (`hardware-cpu-quick.txt`). Neither step was disturbed. Ollama's container peaked at 2.2 GiB of the 2.5 GiB allowed and was not stopped for memory.
+
+| In flight | Answers per second | First word, p50 / p95 | Errors |
+|---|---|---|---|
+| 1 | 0.057 | 16.9 s / 23.3 s | 0 of 10 |
+| 2 | 0.006 | 18.0 s (one answer) | 10 of 11 |
+
+Neither step has its first word within 10 s, so by the rule the limit is **1**, and `compose.ollama.yaml` sets it. The failure at 2 is far too clear to depend on the small number of answers: all ten errors came at the 30 s after which the app gives up on a silent model. The time to the first word at 1 is rough, on ten answers. One answer at a time works but is slow, and a machine about a third slower than this one would run into the same 30 s with a single question.
+
+Rerun: `answers.sh up` without `gpu`, then `HOLD=40 AT_LEAST=10 ./answers.sh capacity cpu-quick 1 2`.

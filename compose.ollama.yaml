@@ -21,6 +21,10 @@
 services:
   ollama:
     image: ollama/ollama@sha256:ccc42bcd3d5fcf7ab0d532b300382154e1a4da56fc666bdb313b78ebdd912754
+    environment:
+      # MB of old prompts kept in memory. Ollama's default is 8192, about 27 MB for each question,
+      # which can fill a small machine (docs/benchmarks/load-test.md, "Answers in progress").
+      LLAMA_ARG_CACHE_RAM: "256"
     volumes:
       - ollama-models:/root/.ollama
     labels:
@@ -48,6 +52,9 @@ services:
   api:
     environment:
       OLLAMA_URL: http://ollama:11434
+      # One answer at a time: on a laptop processor two at once failed 10 times out of 11
+      # (docs/benchmarks/load-test.md, "Quick check on the processor"). compose.ollama.gpu.yaml sets 4.
+      ANSWER_LIMIT: ${ANSWER_LIMIT:-1}
     depends_on:
       ollama-pull:
         condition: service_completed_successfully

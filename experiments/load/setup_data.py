@@ -73,7 +73,7 @@ def main() -> None:
             r.raise_for_status()
             ids.append(r.json()["book"]["id"])
             jobs.append(r.json()["job_id"])
-        deadline = time.time() + 600
+        deadline = time.time() + 1800  # models on the processor need about a minute per book
         pending = set(jobs)
         while pending and time.time() < deadline:
             for j in list(pending):
@@ -84,7 +84,7 @@ def main() -> None:
                         raise SystemExit(f"seed job failed: {st['error']}")
             time.sleep(2)
         if pending:
-            raise SystemExit("seed ingestion did not finish in 10 minutes")
+            raise SystemExit("seed ingestion did not finish in 30 minutes")
     (out / "books.json").write_text(json.dumps(ids))
     print(f"seeded {len(ids)} books x {args.pages} pages")
 

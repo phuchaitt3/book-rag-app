@@ -48,7 +48,7 @@ The answer would change if a larger burst test shows that the wait saves less th
 - Each place is a lease that its API copy keeps renewing. If a copy crashes, its places come back when the leases run out.
 - While Redis does not answer, each copy counts alone, as the rate limit does; the total can then exceed the limit.
 - Waiting questions are not served in order of arrival. The wait is short, so nobody waits long, but a newcomer can be served first.
-- The right limit depends on the model server, and the app cannot read it from there. 4 is right for Ollama as measured, which works on one answer at a time. A server that works on many at once needs a higher number, found with the same test; left at 4, it would refuse questions it could answer.
+- The right limit depends on the model server, and the app cannot read it from there. 4 is right for Ollama as measured, which works on one answer at a time. A server that works on many at once needs a higher number, found with the same test; left at 4, it would refuse questions it could answer. Ollama on a processor needs a lower one: there two at once failed 10 times out of 11 in a quick check, so `compose.ollama.yaml` sets 1.
 
 ## Change log
 
