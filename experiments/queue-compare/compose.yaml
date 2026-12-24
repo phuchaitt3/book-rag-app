@@ -31,8 +31,9 @@ services:
     environment:
       DATABASE_URL: postgresql://postgres:bench@db:5432/bench
       REDIS_URL: redis://redis:6379
+      PYTHONDONTWRITEBYTECODE: "1"
     volumes:
-      - ./results:/exp/results
+      - .:/exp
     depends_on:
       db:
         condition: service_healthy

@@ -107,7 +107,7 @@ class RedisQueue:
 
     async def reset(self) -> None:
         async with Redis.from_url(REDIS_URL) as redis:
-            await redis.flushall()
+            await redis.flushdb()
         await self.broker._declare_consumer_group()
 
     @staticmethod

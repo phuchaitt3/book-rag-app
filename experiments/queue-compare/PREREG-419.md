@@ -60,3 +60,13 @@ Jobs per second completed, p50, p95 and p99 of the wait (p99 only from 1,000 job
 
 - Producer, workers and database share one 4-processor virtual machine on the PC, so the highest rates may be limited by the driver. The driver's own processor use is recorded, and a rate it limits is not reported as the queue's limit.
 - 20,000 made-up chunks with random vectors: the probe shows a change in search time, not a realistic search time.
+
+## Added on 2026-12-24 after the trial runs, before any measured run
+
+- **A step ends** 6 s after its last planned send; jobs not sent or started by then count as missed (the limit is 5 s).
+- **Warm-up:** before each step both workers finish a few throwaway jobs, which are not counted.
+- **Driver at its limit:** a rate that a queue misses while the driver container uses 1.8 or more of its 2 processors is reported as the driver's limit, not the queue's. In a 5-second trial at 1,600 jobs per second the driver used 1.98 with Redis and 1.69 with Postgres.
+- **Quiet queue:** the source of taskiq-redis 1.2.4 looks for unfinished jobs only right after it has received a new job. So the worker-killed and long-job cases run twice for Redis: on a quiet queue, and with one tiny new job per second. Postgres runs with the new jobs only.
+- **Postgres recovery:** the app never restarts a job whose worker died; it marks the book's own row failed after 60 minutes. So the worker-killed case runs twice for Postgres: as the app is, and with the library's documented step that puts such jobs back, called every 5 s. A job that stays stuck in the first form but runs in the second is a missing call in the app, not a limit of the queue, and is filed as its own issue.
+- **Server killed** means the process is killed, not the machine. What was written but not yet flushed to disk survives that, so the case does not test the one second that Redis can lose in a power cut.
+- **Search probe:** the driver's own delay before each search is recorded next to the search time, because the probe shares the driver's processors with the workers.

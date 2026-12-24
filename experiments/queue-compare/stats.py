@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from statistics import median
 
 MAX_WAIT_P95_S = 1.0
 MAX_LAG_S = 5.0
@@ -63,3 +64,57 @@ def overlapping_books(rows: list[dict]) -> int:
         else:
             running[r["book"]] -= 1
     return len(found)
+
+
+def after_kill(before: list[dict], rows: list[dict], killed_at: float, total: int) -> dict:
+    """What became of the jobs of a killed worker. `before` holds the rows up to the kill."""
+    ended_before = {r["job"] for r in before if r["e"] == "end"}
+    running = {r["job"] for r in before if r["e"] == "start"} - ended_before
+    ended = {r["job"] for r in rows if r["e"] == "end"}
+    again: dict[int, float] = {}
+    waited: dict[int, float] = {}
+    for r in rows[len(before) :]:
+        if r["e"] == "start":
+            (again if r["job"] in running else waited).setdefault(r["job"], r["t"] - killed_at)
+    return {
+        "running_at_kill": len(running),
+        "running_run_again": len(again),
+        "run_again_after_s": summary(list(again.values()), 1),
+        "waiting_at_kill": total - len(running) - len(ended_before),
+        "waiting_started": len(waited),
+        "waiting_started_after_s": summary(list(waited.values()), 1),
+        "waiting_started_after_max_s": round(max(waited.values()), 1) if waited else None,
+        "never_finished": total - len(ended),
+    }
+
+
+def held_rate(steps: list[dict], queue: str, repeats: int) -> float:
+    """The highest rate that this queue kept up with in every repeat; 0 if none."""
+    good: dict[float, int] = defaultdict(int)
+    for s in steps:
+        good[s["rate"]] += s["part"] == "ramp" and s["queue"] == queue and s["keeps_up"]
+    return max((rate for rate, n in good.items() if n >= repeats), default=0)
+
+
+def limits(steps: list[dict], repeats: int) -> dict:
+    """Limits 1 to 3 of PREREG-419.md; `steps` are the result lines of the measured run."""
+    search = {}
+    for queue in ("postgres", "redis"):
+        p95 = [
+            s["probe"]["search_s"]["p95"]
+            for s in steps
+            if s["part"] == "ramp" and s["queue"] == queue and s["rate"] == 100
+        ]
+        search[queue] = median(p95) if len(p95) == repeats else None
+    pg, redis = search["postgres"], search["redis"]
+    history = [s["keeps_up"] for s in steps if s["part"] == "history"]
+    held = {q: held_rate(steps, q, repeats) for q in ("postgres", "redis")}
+    return {
+        "held_rate": held,
+        "search_p95_s": search,
+        "limit_1_rate": held["postgres"] >= 100,
+        "limit_2_search": pg is not None
+        and redis is not None
+        and pg <= redis + max(0.2 * redis, 0.010),
+        "limit_3_history": len(history) == repeats and all(history),
+    }
