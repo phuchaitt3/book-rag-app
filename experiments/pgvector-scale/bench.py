@@ -39,6 +39,7 @@ from bench_lib import (
     recall_from_kth,
     recall_one,
     rows_needed,
+    scans_between,
     summarize,
 )
 
@@ -63,7 +64,13 @@ FORCED_ARMS = {
         "SET LOCAL hnsw.scan_mem_multiplier = 50",
     ],
 }
+# A prepared statement that ran five times may keep a cached plan, and a cached plan ignores
+# `enable_sort`: forcing works only if every search is planned again.
+FORCE_INDEX = ["SET LOCAL plan_cache_mode = force_custom_plan", "SET LOCAL enable_sort = off"]
 FORCED_QUERIES = 100
+STATS_WAIT_S = 11  # an idle Postgres session reports its counters after at most 10 seconds
+# The versions the app ships (infra/db/Dockerfile); a test compares them.
+APP_VERSIONS = {"vector": "0.8.7", "pg_textsearch": "1.6.1"}
 ADDED_BOOKS = 3  # extra books inserted into the live indexes at each size, then rolled back
 KW_SETTINGS = ["SET LOCAL default_text_search_config = 'pg_catalog.simple'"]
 
@@ -553,6 +560,24 @@ def plan_facts(plan: str) -> dict:
     return facts
 
 
+async def scan_counts() -> dict[str, int]:
+    """Scans of `chunks` so far, per index. EXPLAIN plans a search afresh, so only these counters
+    show which path the measured searches took."""
+    import asyncpg
+
+    await asyncio.sleep(STATS_WAIT_S)
+    conn = await asyncpg.connect(DSN)
+    try:
+        rows = await conn.fetch(
+            "SELECT indexrelname AS name, idx_scan AS n FROM pg_stat_user_indexes"
+            " WHERE relname = 'chunks' UNION ALL"
+            " SELECT 'seq_scan', seq_scan FROM pg_stat_user_tables WHERE relname = 'chunks'"
+        )
+    finally:
+        await conn.close()
+    return {r["name"]: r["n"] for r in rows}
+
+
 async def explain_case(
     st: State, cap: Capture, tuned: Tuned, specs: list[Spec], label: str, leg: str = "vec"
 ) -> dict:
@@ -624,10 +649,12 @@ async def case_abc(st, c, searcher, cap, tuned, n_books, seconds, step, out: dic
         warm = make_specs(case, 30, random.Random(f"warm-{case}"), c, n_books)
         await run_rate(searcher, warm, 20)  # discarded
         say(f"case {case}: {n_calls} calls at {a.qps}/s")
+        before = await scan_counts()
         calls = await run_rate(searcher, specs, a.qps)
+        scans = scans_between(before, await scan_counts())
         save_latencies(st, f"{step}-{case}", calls)
         t = time.perf_counter()
-        res = {"n_calls": n_calls, **latency_report(calls)}
+        res = {"n_calls": n_calls, **latency_report(calls), "scans": scans}
         res.update(recall_report(c, specs, calls))
         res["recall_s"] = round(time.perf_counter() - t, 1)
         res["explain_vec"] = await explain_case(st, cap, tuned, specs, f"{step}-{case}-vec")
@@ -639,12 +666,15 @@ async def case_abc(st, c, searcher, cap, tuned, n_books, seconds, step, out: dic
         for arm, limits in FORCED_ARMS.items():
             save(st)
             guard(st)
-            tune = ["SET LOCAL enable_sort = off", *limits]
+            tune = [*FORCE_INDEX, *limits]
             forced_tuned = Tuned(searcher_sessions(searcher), tune)
+            before = await scan_counts()
             calls_e = await sequential(forced_tuned.searcher, e_specs)
+            scans = scans_between(before, await scan_counts())
             save_latencies(st, f"{step}-{case}-E{arm}", calls_e)
             row = seq_report(calls_e)
             row.update(recall_report(c, e_specs, calls_e))
+            row["scans"] = scans
             row["explain"] = await explain_case(
                 st, cap, forced_tuned, e_specs, f"{step}-{case}-E{arm}"
             )
@@ -658,9 +688,11 @@ def searcher_sessions(searcher):
 
 async def case_d(st, c, searcher, cap, tuned, step) -> dict:
     specs = make_specs("D", st.args.n_queries, random.Random(f"{st.args.seed}-D-{step}"), c, 0)
+    before = await scan_counts()
     calls = await sequential(searcher, specs)
+    scans = scans_between(before, await scan_counts())
     save_latencies(st, f"{step}-D", calls)
-    res = seq_report(calls)
+    res = {**seq_report(calls), "scans": scans}
     res.update(recall_report(c, specs, calls))
     res["explain"] = await explain_case(st, cap, tuned, specs, f"{step}-D-vec")
     return res
@@ -811,6 +843,12 @@ async def run(st: State) -> None:
     st.results["pg_textsearch_extversion"] = await admin.fetchval(
         "SELECT extversion FROM pg_extension WHERE extname = 'pg_textsearch'"
     )
+    installed = {
+        "vector": st.results["pgvector_extversion"],
+        "pg_textsearch": st.results["pg_textsearch_extversion"],
+    }
+    if installed != APP_VERSIONS:
+        raise SystemExit(f"installed {installed}, but the app ships {APP_VERSIONS}")
     bm25_sql = await bm25_index_sql(admin)
     done = 0
     for si, n_small in enumerate(steps):

@@ -6,6 +6,7 @@ with `uv run --with numpy pytest apps/api/tests/test_pgvector_bench_lib.py`.
 
 import importlib.util
 import itertools
+import re
 import sys
 import tomllib
 from pathlib import Path
@@ -105,6 +106,23 @@ def test_every_migration_is_in_the_kernel_bundle() -> None:
     ):
         assert needed in bundled
     assert all((ROOT / src).is_file() for src in bundled)
+
+
+def test_the_benchmark_expects_the_versions_the_app_ships() -> None:
+    bench = (ROOT / "experiments" / "pgvector-scale" / "bench.py").read_text(encoding="utf-8")
+    dockerfile = (ROOT / "infra" / "db" / "Dockerfile").read_text(encoding="utf-8")
+    match = re.search(r'APP_VERSIONS = \{"vector": "([^"]+)", "pg_textsearch": "([^"]+)"\}', bench)
+    assert match is not None
+    assert f"pgvector/pgvector:{match[1]}-pg17" in dockerfile
+    assert f"postgresql-17-pg-textsearch={match[2]}" in dockerfile
+
+
+def test_scans_between_keeps_only_the_paths_used() -> None:
+    before = {"hnsw": 5, "book": 7, "seq_scan": 1}
+    assert lib.scans_between(before, {"hnsw": 5, "book": 57, "seq_scan": 1, "new": 2}) == {
+        "book": 50,
+        "new": 2,
+    }
 
 
 def _unit_vectors(n: int, dim: int = 16, seed: int = 1):

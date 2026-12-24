@@ -142,6 +142,12 @@ def pages_of(plan: str) -> dict[str, int]:
     return {"hit": hit, "read": read, "total": hit + read}
 
 
+def scans_between(before: dict[str, int], after: dict[str, int]) -> dict[str, int]:
+    """Scans per index (and `seq_scan`) between two readings; paths not used are left out."""
+    used = {name: n - before.get(name, 0) for name, n in after.items()}
+    return {name: n for name, n in used.items() if n}
+
+
 def misses(step: dict) -> list[str]:
     """The targets one copy misses at one size; empty means the size passes in that copy."""
     out = []
