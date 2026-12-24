@@ -68,28 +68,41 @@ def model_seconds(row: Row, kind: str) -> float:
     return saved
 
 
+def means(
+    rows: Sequence[Row], kind: str, cost: Row, remembered: float | None
+) -> tuple[float, float, float]:
+    """Mean first-token seconds of a new question, a repeat without the cache, and a hit."""
+    new = statistics.fmean(r["ttft"] for r in rows)
+    repeat, hit = new, statistics.fmean(hit_time(r, kind) for r in rows) + cost["read"]
+    if remembered is not None:
+        faster = statistics.fmean(r["first"] for r in rows) - remembered
+        repeat -= faster
+        hit -= faster if kind != "answer" else 0.0
+    return new, repeat, hit
+
+
+def saved_at(mean: tuple[float, float, float], cost: Row, rate: float) -> tuple[float, float]:
+    new, repeat, hit = mean
+    base = rate * repeat + (1 - rate) * new
+    saved = rate * (repeat - hit) - (1 - rate) * (cost["miss"] + cost["write"])
+    return saved, saved / base
+
+
 def saving(
     rows: Sequence[Row], kind: str, cost: Row, rate: float, remembered: float | None = None
 ) -> tuple[float, float]:
     """(mean seconds saved per request, share of the mean without a cache). `remembered` is the
     first-token time of a repeat whose prompt the model server still holds."""
-    new = statistics.mean(r["ttft"] for r in rows)
-    repeat, hit = new, statistics.mean(hit_time(r, kind) for r in rows) + cost["read"]
-    if remembered is not None:
-        faster = statistics.mean(r["first"] for r in rows) - remembered
-        repeat -= faster
-        hit -= faster if kind != "answer" else 0.0
-    base = rate * repeat + (1 - rate) * new
-    saved = rate * (repeat - hit) - (1 - rate) * (cost["miss"] + cost["write"])
-    return saved, saved / base
+    return saved_at(means(rows, kind, cost, remembered), cost, rate)
 
 
 def pays_from(
     rows: Sequence[Row], kind: str, cost: Row, remembered: float | None = None
 ) -> float | None:
     """The lowest repeat rate (in 0.1% steps) at which the cache pays, or None."""
+    mean = means(rows, kind, cost, remembered)  # once, not per step: the interval calls this often
     for step in range(1001):
-        seconds, share = saving(rows, kind, cost, step / 1000, remembered)
+        seconds, share = saved_at(mean, cost, step / 1000)
         if seconds >= MIN_SECONDS and share >= MIN_SHARE:
             return step / 1000
     return None
@@ -263,6 +276,7 @@ def main() -> None:
                     f"{'  PAYS' if rate is not None and rate <= BUILD_RATE else ''}"
                 )
         print("  1,000 COMPUTED REQUESTS (Redis): rate, option, mean/median/p95 ms, model s saved")
+        print("  (over 1,000 requests, so the last figure is also ms per request)")
         for rate_ in RATES:
             for kind_ in (None, *KINDS):
                 t = simulate(steps, kind_, costs.get((kind_ or "vector", "redis"), {}), rate_)
