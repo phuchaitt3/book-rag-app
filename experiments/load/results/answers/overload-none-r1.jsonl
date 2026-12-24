@@ -1,0 +1,119 @@
+{"planned": 0.07365546917279693, "sent": 0.07486689999996088, "group": "steady", "words": 15, "status": 200, "first": 1.6122790278270378, "outcome": "done", "total": 1.7794798278270838}
+{"planned": 1.0334085398316153, "sent": 1.0339947979996396, "group": "steady", "words": 15, "status": 200, "first": 2.595669753168405, "outcome": "done", "total": 2.7486136531680323}
+{"planned": 1.7699929836022446, "sent": 1.7711512969999603, "group": "steady", "words": 16, "status": 200, "first": 4.281682605397598, "outcome": "done", "total": 4.527755205397532}
+{"planned": 1.920306264303757, "sent": 1.9214219969999249, "group": "steady", "words": 17, "status": 200, "first": 5.94200552169598, "outcome": "done", "total": 6.098246821696127}
+{"planned": 2.2694940027721593, "sent": 2.270934295999723, "group": "steady", "words": 6, "status": 200, "first": 7.220310481227546, "outcome": "done", "total": 7.273339481227698}
+{"planned": 2.5741964488507696, "sent": 2.5748704949996863, "group": "steady", "words": 17, "status": 200, "first": 8.925660932149086, "outcome": "done", "total": 9.158665332149113}
+{"planned": 3.1124220047802647, "sent": 3.1135468939996827, "group": "steady", "words": 17, "status": 200, "first": 11.992214472219722, "outcome": "done", "total": 12.206715072219787}
+{"planned": 3.905983450533179, "sent": 3.9072417929996845, "group": "steady", "words": 29, "status": 200, "first": 11.80954982646667, "outcome": "done", "total": 12.128605825466499}
+{"planned": 3.956295346123866, "sent": 3.9572010929996395, "group": "steady", "words": 17, "status": 200, "first": 13.086323528875923, "outcome": "done", "total": 13.244863128875963}
+{"planned": 3.970974786945127, "sent": 3.9712999919997856, "group": "steady", "words": 17, "status": 200, "first": 14.69750648705486, "outcome": "done", "total": 16.734186384054745}
+{"planned": 11.769858377071358, "sent": 11.770913180999742, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.29028827992832}
+{"planned": 11.89446842719678, "sent": 11.895422080999651, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.415260529802826}
+{"planned": 12.174398554052761, "sent": 12.17594827999983, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.37149820294705}
+{"planned": 12.18944236074722, "sent": 12.190761879999627, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.61587149625265}
+{"planned": 12.317381369155438, "sent": 12.318289379999896, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.722127287844277}
+{"planned": 12.611436212335695, "sent": 12.612211379999735, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.681730744664115}
+{"planned": 12.961005657636692, "sent": 12.961929278999833, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.57717799836331}
+{"planned": 13.096472012059937, "sent": 13.098463178999737, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.687316143939963}
+{"planned": 13.230464240989532, "sent": 13.231773878999775, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.7971709150101}
+{"planned": 13.35649783287975, "sent": 13.358490678999715, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.917636723120058}
+{"planned": 13.670664288315646, "sent": 13.671514878999915, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.850663567684325}
+{"planned": 13.845336453276108, "sent": 13.846108277999974, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.923943702723587}
+{"planned": 13.856425769900495, "sent": 13.857198977999815, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 31.16537658609913}
+{"planned": 14.78422426025707, "sent": 14.785127076999743, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.396097995742657}
+{"planned": 15.199208685802748, "sent": 15.19996147699976, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.182575670197277}
+{"planned": 15.72398912155392, "sent": 15.725981875999878, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.203446335445854}
+{"planned": 18.329572139831136, "sent": 18.330919673999688, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.311021019168628}
+{"planned": 15.828981345722191, "sent": 15.830145376000019, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 33.03691791427769}
+{"planned": 19.333008072508914, "sent": 19.3333609729998, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.28290078749085}
+{"planned": 19.398778976642696, "sent": 19.39953767299994, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 30.465823884356944}
+{"planned": 19.605266135393666, "sent": 19.605992972999957, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 31.099016725606017}
+{"planned": 20.89177639988209, "sent": 20.892192470999817, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 32.642541963117694}
+{"planned": 22.57842607729738, "sent": 22.579106969999884, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 31.10122888570247}
+{"planned": 20.257783355428547, "sent": 20.25864147199991, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 35.258398807571396}
+{"planned": 22.298504408850576, "sent": 22.299557670000013, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 33.48172585414922}
+{"planned": 23.483054369494354, "sent": 23.483313668999926, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 32.3512593935056}
+{"planned": 24.686118295773188, "sent": 24.68726076799976, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 31.39465196722679}
+{"planned": 40.242490514812914, "sent": 40.24309815799961, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"7349152a861b4455b77b4088800ba149\"}", "outcome": "failed", "total": 20.03345114718678}
+{"planned": 24.049460195077216, "sent": 24.050737967999794, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 36.25884256692282}
+{"planned": 24.233992465688928, "sent": 24.234891067999797, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 36.212434996311046}
+{"planned": 26.734726607075427, "sent": 26.735770365999997, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 34.06267045492419}
+{"planned": 27.547865256457662, "sent": 27.548992264999924, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 33.424311105542365}
+{"planned": 27.565800902504584, "sent": 27.566860765, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 33.656113060495095}
+{"planned": 41.24717905534594, "sent": 41.24804055699997, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"2dbbef1c2f324daa8cd0f5e45b737206\"}", "outcome": "failed", "total": 20.014260608653743}
+{"planned": 28.52271322570865, "sent": 28.523448764000022, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 32.95505183829122}
+{"planned": 28.89276478360194, "sent": 28.893718163999893, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 32.85213828139808}
+{"planned": 25.779093408096397, "sent": 25.780358467000042, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 37.07442296190345}
+{"planned": 43.30517348254352, "sent": 43.30604015699964, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"5b504bcfd3e74039bef7c19e12501b8f\"}", "outcome": "failed", "total": 20.013678789456208}
+{"planned": 44.05904962982859, "sent": 44.05974255599995, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"15a59937594e41e3b9159495c4c52efc\"}", "outcome": "failed", "total": 20.016446644171168}
+{"planned": 4.893107294724553, "sent": 4.894425490999765, "group": "steady", "words": 15, "status": 200, "first": 15.615797377275419, "outcome": "given_up", "total": 60.00426198327549}
+{"planned": 5.182533147013213, "sent": 5.182890589999715, "group": "steady", "words": 5, "status": 200, "first": 16.796765622986573, "outcome": "given_up", "total": 60.00362193198673}
+{"planned": 30.491719105225503, "sent": 30.492013462999694, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 35.2186398757744}
+{"planned": 5.915898188030957, "sent": 5.916983188999893, "group": "steady", "words": 6, "status": 200, "first": 17.434416080968724, "outcome": "given_up", "total": 60.00386829396893}
+{"planned": 5.9169743872143, "sent": 5.919190188999892, "group": "steady", "words": 4, "status": 200, "first": 19.394037679785566, "outcome": "given_up", "total": 60.00541949478529}
+{"planned": 6.217885594794782, "sent": 6.21884788899979, "group": "steady", "words": 3, "status": 200, "first": 21.218613370205045, "outcome": "given_up", "total": 60.003922788205045}
+{"planned": 46.232123746727474, "sent": 46.232946356999946, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"946bb109e255417dbf96d3540b124087\"}", "outcome": "failed", "total": 20.019625136272417}
+{"planned": 46.23504640564776, "sent": 46.23631635699985, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"438aa1d3108b43388de51c144795cf9d\"}", "outcome": "failed", "total": 20.019128077352285}
+{"planned": 6.870504774295843, "sent": 6.8710589879997315, "group": "steady", "words": 4, "status": 200, "first": 21.884846889704203, "outcome": "given_up", "total": 60.0038379107038}
+{"planned": 7.00310229851421, "sent": 7.0043181879996155, "group": "steady", "words": 4, "status": 200, "first": 23.112142064485663, "outcome": "given_up", "total": 60.00428138748548}
+{"planned": 47.01650735433836, "sent": 47.01771815799975, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"9e1a2bee887c46539eabe63b242660f7\"}", "outcome": "failed", "total": 20.016317731661417}
+{"planned": 27.093976763157094, "sent": 27.095177165999758, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 41.334750427842685}
+{"planned": 8.486183453558002, "sent": 8.487204185999872, "group": "steady", "words": 3, "status": 200, "first": 24.15935800844198, "outcome": "given_up", "total": 60.00356333844201}
+{"planned": 27.707734842548398, "sent": 27.708070264999606, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 40.8704406494515}
+{"planned": 28.7957971807879, "sent": 28.79679086399983, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 40.03506451221196}
+{"planned": 49.00253845799991, "sent": 49.00327625999989, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"823854e54512432aab286bac7c0ea0ea\"}", "outcome": "failed", "total": 20.01324853699996}
+{"planned": 29.299013805374113, "sent": 29.300090563999674, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 39.78687859062585}
+{"planned": 29.91879961221983, "sent": 29.920431362999807, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 39.421957785779995}
+{"planned": 31.026427913321662, "sent": 31.028563062999638, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 38.565517587678166}
+{"planned": 9.668910626052305, "sent": 9.670008183999926, "group": "steady", "words": 3, "status": 200, "first": 24.40150283494774, "outcome": "given_up", "total": 60.00289367594729}
+{"planned": 9.684769545124826, "sent": 9.685838883999622, "group": "steady", "words": 3, "status": 200, "first": 25.842799014875137, "outcome": "given_up", "total": 60.003452456874925}
+{"planned": 9.697926873303182, "sent": 9.698893183999644, "group": "steady", "words": 2, "status": 200, "first": 27.24203938569672, "outcome": "given_up", "total": 60.00266392869644}
+{"planned": 49.69116108392236, "sent": 49.69190185999969, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"afba59fadfce411eb2c700ac6bd9554f\"}", "outcome": "failed", "total": 20.014836118077348}
+{"planned": 32.15823875202211, "sent": 32.15900506199978, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 37.68045925197787}
+{"planned": 10.095887111420485, "sent": 10.096324582999841, "group": "steady", "words": 2, "status": 200, "first": 28.126625847579202, "outcome": "given_up", "total": 60.00295849557945}
+{"planned": 32.78895491174793, "sent": 32.79119216199979, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 37.31920429525204}
+{"planned": 50.90986142483712, "sent": 50.91081326099993, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"989cb14c4e394215bafbe132eab10473\"}", "outcome": "failed", "total": 20.01551539116258}
+{"planned": 30.73139678511552, "sent": 30.732991062999645, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 40.232461330884234}
+{"planned": 11.524845611097742, "sent": 11.525021880999702, "group": "steady", "words": 2, "status": 200, "first": 29.245588846901985, "outcome": "given_up", "total": 60.002692710901854}
+{"planned": 51.6139733461077, "sent": 51.6145119619996, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"3531d69e8efa4767a97940d7acf1c998\"}", "outcome": "failed", "total": 20.01305607689214}
+{"planned": 52.68495786957312, "sent": 52.68592666299992, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"5c1bd63654af4c78a359c145a60139eb\"}", "outcome": "failed", "total": 20.014428165426743}
+{"planned": 53.58824747211916, "sent": 53.589464162999775, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"b873eb4c94e4458bad89937d8e930df2\"}", "outcome": "failed", "total": 20.014323972880582}
+{"planned": 31.388931121312815, "sent": 31.390282661999663, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 42.30915752468682}
+{"planned": 54.15217137951699, "sent": 54.15361726299989, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"2ef2bd7cde3d44adb307de7f234732f9\"}", "outcome": "failed", "total": 20.016049171482656}
+{"planned": 54.763704996949556, "sent": 54.764373562999936, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"6daf2e70a35e4c7783aa6195ecd2bbcd\"}", "outcome": "failed", "total": 20.013952961050407}
+{"planned": 33.13236675119968, "sent": 33.133580060999975, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 41.97775000980029}
+{"planned": 33.17038733543365, "sent": 33.17204166099964, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 42.22032242856624}
+{"planned": 35.876337314619185, "sent": 35.87863565999987, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 39.75094925238064}
+{"planned": 55.74620932798598, "sent": 55.748800562999804, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"82540fea2a1c4d0e868903cb012e8a1e\"}", "outcome": "failed", "total": 20.021139840013802}
+{"planned": 36.686117271100706, "sent": 36.68687805899981, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 39.22449079889915}
+{"planned": 56.0590016521928, "sent": 56.059624162999626, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"712eb12d8e4b489b93fc9e70bcf77e96\"}", "outcome": "failed", "total": 20.01353801980715}
+{"planned": 56.07348543897872, "sent": 56.07446746300002, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"410522a4afd2421ca7ff115c218fead2\"}", "outcome": "failed", "total": 20.014888933020913}
+{"planned": 56.20664110475359, "sent": 56.207948963000035, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"9dd7f76a3bad468fb37232fb9a4402f6\"}", "outcome": "failed", "total": 20.013563368246153}
+{"planned": 56.306210173148216, "sent": 56.30739866299973, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"3033585e386a4d20b20aa9f7c0c56d12\"}", "outcome": "failed", "total": 20.0132608008514}
+{"planned": 56.754489139611856, "sent": 56.7550730629996, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"417d6d8d94bd4211a016c39b7f15642e\"}", "outcome": "failed", "total": 20.01564073938794}
+{"planned": 57.76181180169945, "sent": 57.76278296199962, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"952b28af72194b318fbe4a2180cb1e95\"}", "outcome": "failed", "total": 20.013960580300562}
+{"planned": 58.57940389923308, "sent": 58.58075866199988, "group": "steady", "words": 0, "status": 503, "retry_after": null, "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"search is unavailable; try again\",\"request_id\":\"8d74fbdd40dd474fa1633673ae327da9\"}", "outcome": "failed", "total": 20.015715983766746}
+{"planned": 32.53390293035441, "sent": 32.53446076199998, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 48.100945655645454}
+{"planned": 33.147691468902984, "sent": 33.14853566099964, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 47.73936101809691}
+{"planned": 33.790760210389436, "sent": 33.79174416099977, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 47.34104517661055}
+{"planned": 36.335445850330345, "sent": 36.3375139599998, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 47.407416640669524}
+{"planned": 36.59078782453519, "sent": 36.591699358999904, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 47.39287666746447}
+{"planned": 37.042234856465384, "sent": 37.043087859000025, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 47.192970335534355}
+{"planned": 39.84652446003499, "sent": 39.84730215799982, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 44.63596173196468}
+{"planned": 41.38204118171183, "sent": 41.38257065699963, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 44.16217131528816}
+{"planned": 41.75012537598678, "sent": 41.75147605699976, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 43.94866782201297}
+{"planned": 39.09514463271779, "sent": 39.09596025799965, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 46.81175546628202}
+{"planned": 43.745328584985245, "sent": 43.74629325599972, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 44.89583373101449}
+{"planned": 44.2191947112055, "sent": 44.21978375599974, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 44.67565960579445}
+{"planned": 44.624536688890835, "sent": 44.62639555599981, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 44.515545030108846}
+{"planned": 47.893230983250454, "sent": 47.894126158999825, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 41.50838143674931}
+{"planned": 50.53659987137525, "sent": 50.53707246099975, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 39.10638615062435}
+{"planned": 51.33052062855115, "sent": 51.33167296199963, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 46.21281453644877}
+{"planned": 51.643457640721046, "sent": 51.64410916199995, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 46.175106526278704}
+{"planned": 53.11577385791974, "sent": 53.11821386299971, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 44.95658471008006}
+{"planned": 53.229578271742184, "sent": 53.22996186299997, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 45.09033759725776}
+{"planned": 53.926911574079256, "sent": 53.927589463000004, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 47.03072431192068}
+{"planned": 54.36899990266785, "sent": 54.37040236299981, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 49.560079623332044}
+{"planned": 55.26233144836177, "sent": 55.263432162999834, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 48.90864158963806}
+{"planned": 59.39361013689682, "sent": 59.39483266199977, "group": "steady", "words": 0, "status": 200, "outcome": "error", "total": 48.9765371991029}

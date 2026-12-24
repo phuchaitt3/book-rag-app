@@ -1,0 +1,80 @@
+{
+ "args": {
+  "kind": "burst",
+  "out": "/out/burst-refuse-r2",
+  "in_flight": "1",
+  "seconds": "60",
+  "at_least": "40",
+  "rate": "0.196",
+  "burst": "6",
+  "every": "30.0",
+  "seed": "2",
+  "questions": "burst-refuse-r2-1"
+ },
+ "elapsed_s": 84.0,
+ "all": {
+  "questions": 33,
+  "outcomes": {
+   "refused": 8,
+   "done": 25
+  },
+  "answers_per_s": 0.298,
+  "useful_per_s": 0.298,
+  "first_word_p50": 2.858,
+  "first_word_p95": 5.673,
+  "first_word_max": 6.607,
+  "answer_total_p50": 3.006,
+  "words_p50": 16,
+  "refusal_p95": 0.048,
+  "sent_late_p95": 0.027
+ },
+ "steady": {
+  "questions": 15,
+  "outcomes": {
+   "done": 15
+  },
+  "answers_per_s": 0.179,
+  "useful_per_s": 0.179,
+  "first_word_p50": 1.752,
+  "first_word_p95": 4.415,
+  "first_word_max": 4.415,
+  "answer_total_p50": 1.895,
+  "words_p50": 17,
+  "refusal_p95": null,
+  "sent_late_p95": 0.019
+ },
+ "burst": {
+  "questions": 18,
+  "outcomes": {
+   "refused": 8,
+   "done": 10
+  },
+  "answers_per_s": 0.119,
+  "useful_per_s": 0.119,
+  "first_word_p50": 4.198,
+  "first_word_p95": 6.607,
+  "first_word_max": 6.607,
+  "answer_total_p50": 4.366,
+  "words_p50": 16,
+  "refusal_p95": 0.048,
+  "sent_late_p95": 0.03
+ },
+ "refused_without_retry_after": 0,
+ "in_progress_max": 4,
+ "in_progress_highest": [
+  [
+   4,
+   22
+  ],
+  [
+   3,
+   28
+  ],
+  [
+   2,
+   32
+  ]
+ ],
+ "in_progress_readings": 323,
+ "in_progress_unread": 0
+}

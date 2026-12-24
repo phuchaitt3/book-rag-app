@@ -376,3 +376,48 @@ Plan: Opus 5.6, 2026-12-24, not checked by anyone else.
 **Expected.** Ollama works on one answer at a time, so answers per second stay about flat from 1 in flight and the first word waits longer with each one added. Without a limit the queue in step 2 grows by about 2 s every second, so errors start after about 15 s, and the model goes on working on answers nobody waits for. The wait should pass criterion 6: in 3 s a few places come free.
 
 **Known in advance.** With one answer at a time in Ollama, most of the limit is itself a queue in front of the model, so the short wait and a higher limit do nearly the same thing here. They differ with a server that works on many answers at once (vLLM, llama.cpp with slots), which this laptop cannot test. Synthetic books, one laptop, the GPU clock capped.
+
+### Results on the graphics card (2026-12-24)
+
+Laptop: Intel i7-9750H (at most 3.0 GHz), GTX 1660 Ti 6 GB with its clock capped at 1000 to 1500 MHz, Docker with 12 CPUs and 4.1 GB. Read live into `hardware-gpu.txt`, next to the raw results in `experiments/load/results/answers/`. No step was disturbed (p95 of the driver's delay at most 0.046 s), so none was repeated. Ollama used about 1.9 GB of the 2.5 GB allowed after the capacity steps.
+
+**Step 1, capacity.**
+
+| In flight | Answers per second | First word, p50 / p95 | Errors |
+|---|---|---|---|
+| 1 | 0.62 | 1.5 s / 1.7 s | 0 of 40 |
+| 2 | 0.66 | 2.9 s / 3.3 s | 0 of 41 |
+| **4** | **0.65** | **5.9 s / 6.5 s** | **0 of 43** |
+| 8 | 0.65 | 12.2 s / 12.9 s | 0 of 47 |
+| 16 | 0.67 | 23.1 s / 24.8 s | 0 of 55 |
+| 32 | 0.21 | 20.3 s / 34.2 s | 52 of 71 |
+
+By the rule, the limit is **4** and the capacity 0.653 answers per second. More in flight adds waiting, not answers.
+
+**Step 2, overload** (1.96 questions per second for 60 s; round 1 / round 2).
+
+| Arm | Questions | Answered | Refused | Failed | Useful answers per second | First word, p95 | Refusal, p95 |
+|---|---|---|---|---|---|---|---|
+| No limit | 119 / 99 | 10 / 20 | - | 109 / 79 | 0.09 / 0.10 | 28.1 s / 28.1 s | - |
+| Refuse at once | 119 / 99 | 42 / 41 | 77 / 58 | 0 / 0 | 0.65 / 0.63 | 6.5 s / 6.2 s | 0.01 s / 0.01 s |
+| Wait 3 s | 119 / 99 | 43 / 42 | 76 / 57 | 0 / 0 | 0.64 / 0.63 | 8.9 s / 9.0 s | 3.03 s / 3.02 s |
+
+**Step 3, bursts** (three bursts of 6 questions, light load 0.2 per second; round 1 / round 2).
+
+| Arm | Refused in the bursts, of 18 | Refused in all | First word, p95 | Refusal, p95 |
+|---|---|---|---|---|
+| Refuse at once | 6 / 8 | 7 / 8 | 6.1 s / 5.7 s | 0.07 s / 0.05 s |
+| Wait 3 s | 3 / 4 | 3 / 4 | 8.4 s / 8.2 s | 3.24 s / 3.05 s |
+
+**Criteria.** Each held in both rounds.
+
+1. *Shows the problem:* yes. Without a limit 92% and 80% of the questions failed; 10% was needed.
+2. *No timeouts with a limit:* yes. No accepted question failed; p95 to the first word was at most 9.0 s (15 s allowed).
+3. *Shared limit:* yes. The two containers together never showed more than 4.
+4. *Quick refusals:* yes. Every refusal carried `Retry-After`; p95 at most 0.07 s without the wait and 3.24 s with it.
+5. *No lost work:* yes. At least 0.625 useful answers per second, 96% of the capacity.
+6. *The wait stays:* yes, with no margin. It cut the refusals in the bursts from 6 to 3 and from 8 to 4, exactly the half that was asked, on small counts.
+
+**What the wait does not do.** Under steady overload it refuses as many questions as before (76 against 77, 57 against 58), 3 s later, and the first word comes about 2.5 s later. It helps only in a short burst.
+
+Rerun: the header of `experiments/load/answers.sh`, then `capacity gpu 1 2 4 8 16 32`, `round r1 4 0.653`, `round r2 4 0.653`.

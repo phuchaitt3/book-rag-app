@@ -67,10 +67,12 @@ class Settings(BaseSettings):
     redis_url: str | None = None
     # Answers in progress at once, over all API copies when `redis_url` is set (ADR 0015); 0 turns
     # the limit off. The model server works on a fixed number of answers and queues the rest, so
-    # set it to what that server finishes well inside `llm_idle_timeout`. When all places are
+    # the limit is what that server starts answering well inside `llm_idle_timeout`. 4 is measured
+    # for Ollama on a 6 GB laptop card, which works on one answer at a time
+    # (docs/benchmarks/load-test.md); another server needs its own number. When all places are
     # taken, up to `answer_max_waiting` questions per process wait at most `answer_wait` seconds;
     # the others get 503 at once.
-    answer_limit: int = Field(default=16, ge=0)
+    answer_limit: int = Field(default=4, ge=0)
     answer_wait: float = Field(default=3.0, ge=0)
     answer_max_waiting: int = Field(default=8, ge=0)
     # Chat history (#53, docs/design/brief-chat-history.md): the client sends earlier turns; the

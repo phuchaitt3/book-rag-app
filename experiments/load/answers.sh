@@ -39,7 +39,8 @@ case $1 in
   up)
     dc up -d --build --scale api=2
     ready
-    uv run --frozen python setup_data.py --api http://localhost:18000 ;;
+    # SEED=0 keeps the books of an earlier start (their volume outlives `down`).
+    if [ "${SEED:-1}" = 1 ]; then uv run --frozen python setup_data.py --api http://localhost:18000; fi ;;
   down) dc down ;;  # the volumes stay; remove them when the task ends
   capacity)
     tag=$2; shift 2; arm 0 0
