@@ -10,14 +10,14 @@ Measured with fake models on one laptop ([load test](../benchmarks/load-test.md)
 
 | Processes | Users carried in both rounds | Most database connections possible |
 |---|---|---|
-| 1 | below 160 (160 passed in one round of two) | 43 |
-| 2 | 160 | 62 |
-| 3 | not measured | 81 |
-| 4 | 320 | 100, over the limit of 97 |
+| 1 | below 160 (160 passed in one round of two) | 44 |
+| 2 | 160 | 64 |
+| 3 | not measured | 84 |
+| 4 | 320 | 104, over the limit of 97 |
 
 ## What changes with more than one
 
-- **Database connections.** Each process has its own pools, up to 19 connections. The table adds the worker (19) and the web app (5). Postgres allows 97 to ordinary users by default, so three processes is the most with the default settings. Above that, raise `max_connections` or make the pools smaller first.
+- **Database connections.** Each process has its own pools, up to 20 connections: 19 for requests and the upload queue, and one that only the health check uses, so that a busy process is not reported as a database outage ([#477](https://github.com/phuchaitt3/book-rag-app/issues/477)). The table adds the worker (19) and the web app (5). Postgres allows 97 to ordinary users by default, so three processes is the most with the default settings. Above that, raise `max_connections` or make the pools smaller first.
 - **Chat limit.** `CHAT_RATE_LIMIT` counts questions per signed-in user. Set `REDIS_URL` (Compose does) and all processes and containers share one count. Without it, or while Redis does not answer, each process counts by itself and a user gets up to that many times the number of processes; the API logs a warning when it falls back and a line when the shared count is back. A Redis outage does not stop the chat, but one that hangs adds up to about 0.25 s to each question.
 - **Answer limit.** `ANSWER_LIMIT` (4) caps the answers in progress over all processes together, also through `REDIS_URL`, because they share one model server ([ADR 0015](../adr/0015-shared-limit-on-answers-in-progress.md)). Do not raise it when you add processes; raise it when the model server can work on more answers at once, after measuring ([load test](../benchmarks/load-test.md), "Answers in progress"). Without Redis each process counts alone, so the total can reach the limit times the number of processes. `ANSWER_MAX_WAITING` is per process. With Ollama on the processor the limit is 1, which `compose.ollama.yaml` sets.
 - **Metrics.** `/metrics` answers from whichever process takes the request, so counters jump between processes and rates are wrong. The way out is one process per container, or the Prometheus client's multiprocess mode ([ADR 0010](../adr/0010-metrics-endpoint-prometheus.md)), which is not set up.
@@ -33,7 +33,7 @@ Measured with fake models on one laptop ([load test](../benchmarks/load-test.md)
 
 The way to grow on a platform. Checked on 2026-12-24 with two containers behind HAProxy ([load test](../benchmarks/load-test.md), "API containers"); the app needs no code change. What it needs around it:
 
-- **A patient health check.** A busy API can take over a second to answer `/readyz`. With a 1 s limit and two failures allowed, the load balancer took the only container out of service 7 times in one overloaded step and answered 1,991 requests with 503. With 5 s and three failures no check ran out of time any more. One busy container was still taken out once, because under overload `/readyz` itself answered 503 while the database was healthy ([#477](https://github.com/phuchaitt3/book-rag-app/issues/477)).
+- **A patient health check.** A busy API can take over a second to answer `/readyz`. With a 1 s limit and two failures allowed, the load balancer took the only container out of service 7 times in one overloaded step and answered 1,991 requests with 503. With 5 s and three failures no check ran out of time any more. One busy container was still taken out once, because `/readyz` waited for a connection from the requests' full pool and answered 503 while the database was healthy. It now has a connection of its own, and two containers at 640 users failed no check ([load test](../benchmarks/load-test.md), "A health check with its own connection"). Being busy does not count as not ready: taking a busy container out sends its load to the others.
 - **A retry on a failed connection.** A stopping container closes its port at once, so new requests are refused rather than told 503 by `/readyz`. Send them to another container, but retry only when the connection failed: a chat that has started must not be sent twice. With this, stopping one of two under load lost no request in four runs.
 - **No buffering.** Answers are streamed. HAProxy needed `option http-no-delay`, or the first words came about 0.2 s late; nginx needs `proxy_buffering off`.
 - **Time to stop.** At least 30 s, as above.
