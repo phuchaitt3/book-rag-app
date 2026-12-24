@@ -25,11 +25,11 @@ Use PostgreSQL with `pgvector` (an HNSW index with cosine distance on `vector(10
 
 ## Why
 
-At about 10,000 chunks one small Postgres does all of this, and it stays comfortable to roughly 100x that. A second store costs real consistency work, and in one database "this chunk and its vector exist" can be a transaction. The decision is about order, not a verdict on option B: given the project's goals, a dedicated store is added when a measurement calls for it, and trying it earlier as an experiment is welcome (ADR 0008).
+At about 10,000 chunks one small Postgres does all of this. Measured 2026-12-24 on a machine with 31 GB of memory, chats over one or ten books of 1,000 chunks stay accurate and fast up to 500,000 chunks (50x). Two limits come earlier or soon after: ten books of 2,500 chunks per chat miss the recall target already at 200,000, and at 1 million the data no longer fits in the database's cache ([pgvector-scale.md](../benchmarks/pgvector-scale.md)). A second store costs real consistency work, and in one database "this chunk and its vector exist" can be a transaction. The decision is about order, not a verdict on option B: given the project's goals, a dedicated store is added when a measurement calls for it, and trying it earlier as an experiment is welcome (ADR 0008).
 
 HNSW rather than IVFFlat because it needs no training data and so works on a table that fills as books arrive. `simple` because it works for any language; vector search with bge-m3 carries the Vietnamese meaning, and keyword search is for names, numbers and exact phrases. Rankings are merged with Reciprocal Rank Fusion, which uses positions, not the incompatible scores.
 
-The decision rests on these assumptions, all estimates: the corpus sizes above, a few queries per minute, and one book per query. It would change if the index stops fitting in memory (somewhere past 100x), if a measured p95 search latency fails a target (none is set yet), or if the eval set (ADR 0005) shows `simple` keyword search hurting Vietnamese questions.
+The decision rests on these assumptions, all estimates: the corpus sizes above, a few queries per minute, and one book per query (a chat may now cover up to ten books). It would change if table and indexes stop fitting in memory (18.8 GB at 1 million chunks), if search misses the targets of the scale test on real use (recall@30 at least 0.95, p95 at most 300 ms) and index settings do not fix it, or if the eval set (ADR 0005) shows `simple` keyword search hurting Vietnamese questions.
 
 ## Consequences
 
@@ -39,7 +39,8 @@ The decision rests on these assumptions, all estimates: the corpus sizes above, 
 - Keyword search is accent-sensitive and does not segment Vietnamese words; only vector search covers those cases. Fixes in order of cost: an `unaccent` column, a word segmenter, a BM25 extension.
 - Search load competes with ingestion and the job queue for the same database. The `pgvector` extension must exist on every host.
 - The worker does not yet write a book atomically; the chat endpoint does not check ingestion succeeded ([#81](https://github.com/phuchaitt3/book-rag-app/issues/81)).
-- Next steps as load grows, cheapest first: pooling and a read replica; partitioning by book; `halfvec`; a dedicated store behind `ChunkSearcher`, which this decision allows and ADR 0008 tests. Searching across several books ([#89](https://github.com/phuchaitt3/book-rag-app/issues/89)) would change the first two.
+- Next step for scale, by the rule set before the scale test: index settings, because recall is the first limit ([#ISSUE](https://github.com/phuchaitt3/book-rag-app/issues/ISSUE)). Trigger: real chats that together cover 25,000 chunks or more.
+- Later steps as load grows, cheapest first: pooling and a read replica; partitioning by book; `halfvec`; a dedicated store behind `ChunkSearcher`, which this decision allows and ADR 0008 tests. Searching across several books ([#89](https://github.com/phuchaitt3/book-rag-app/issues/89)) would change the first two.
 
 ## Change log
 
@@ -48,3 +49,4 @@ The decision rests on these assumptions, all estimates: the corpus sizes above, 
 - 2026-10-31: option B marked "not chosen yet, not rejected", and the decision framed as an order, not a verdict ([#35](https://github.com/phuchaitt3/book-rag-app/issues/35), [#90](https://github.com/phuchaitt3/book-rag-app/issues/90)).
 - 2026-10-31: added the `hnsw.iterative_scan` safeguard after the filtering measurement ([#63](https://github.com/phuchaitt3/book-rag-app/issues/63), [#84](https://github.com/phuchaitt3/book-rag-app/issues/84)).
 - 2026-11-01: rewritten to the short template; teaching, options in depth, measurement and the 1000x analysis moved to the study note, the decision unchanged ([#128](https://github.com/phuchaitt3/book-rag-app/issues/128)).
+- 2026-12-24: replaced the estimate "comfortable to roughly 100x" with the measured limits, and named the next step and its trigger; the decision is unchanged ([#418](https://github.com/phuchaitt3/book-rag-app/issues/418)).
