@@ -32,7 +32,7 @@ Measured with fake models on one laptop ([load test](../benchmarks/load-test.md)
 
 The way to grow on a platform. Checked on 2026-12-24 with two containers behind HAProxy ([load test](../benchmarks/load-test.md), "API containers"); the app needs no code change. What it needs around it:
 
-- **A patient health check.** A busy API can take over a second to answer `/readyz`. With a 1 s limit and two failures allowed, the load balancer took the only container out of service 7 times in one overloaded step and answered 1,991 requests with 503. With 5 s and three failures that stopped.
+- **A patient health check.** A busy API can take over a second to answer `/readyz`. With a 1 s limit and two failures allowed, the load balancer took the only container out of service 7 times in one overloaded step and answered 1,991 requests with 503. With 5 s and three failures no check ran out of time any more. One busy container was still taken out once, because under overload `/readyz` itself answered 503 while the database was healthy ([#477](https://github.com/phuchaitt3/book-rag-app/issues/477)).
 - **A retry on a failed connection.** A stopping container closes its port at once, so new requests are refused rather than told 503 by `/readyz`. Send them to another container, but retry only when the connection failed: a chat that has started must not be sent twice. With this, stopping one of two under load lost no request in four runs.
 - **No buffering.** Answers are streamed. HAProxy needed `option http-no-delay`, or the first words came about 0.2 s late; nginx needs `proxy_buffering off`.
 - **Time to stop.** At least 30 s, as above.

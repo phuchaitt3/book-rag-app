@@ -235,6 +235,8 @@ Same laptop and mode as above: middle mode, GPU clock capped at 1500 MHz (GPU no
 7. *Load balancer:* at most 44% of its CPU. It was not the limit.
 8. *Metrics:* pass, each container answered 49 to 51% of the chats.
 
+**The patient health check helped but did not end removals.** In rounds 3 and 4 no check timed out. In round 3 one of the two containers was still taken out once: `/readyz` answered 503 twice after about 3 s each, although the database was healthy. Its check waits for a connection from the pool the requests use, so a full pool is the likely cause (from the code, not confirmed; [#477](https://github.com/phuchaitt3/book-rag-app/issues/477)). This was at or before the 640-user step, which had 0.3% chat errors in both rounds.
+
 **Why not twice?** Not found. At 640 users both API containers sit at their CPU limit (191 of 200%) while the database and the load balancer do not, so the API's CPU is still what runs out, but each container gets less done than one alone. Everything, k6 included, shares one laptop's processor, which may make each CPU slower when more are busy (hypothesis, not tested). A run on separate machines would tell.
 
 **The 160-user doubt from #466.** One process failed at 160 users in one of two rounds there and passed four of four here, which supports the guess that the round was disturbed.
