@@ -51,7 +51,7 @@ def hardware(part: str, out: str) -> None:
         "part": "hardware",
         "for": part,
         "at": time.strftime("%Y-%m-%d %H:%M:%S"),
-        "machine": platform.node(),
+        "machine": "PC",  # the one it ran on; no computer name in a public repository
         "processor": platform.processor(),
         "docker_cpus": info["NCPU"],
         "docker_memory_gb": round(info["MemTotal"] / 2**30, 1),
