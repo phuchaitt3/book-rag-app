@@ -106,14 +106,16 @@ def main() -> None:
     out = f"results/{OUT}.jsonl"
     if part == "report":
         rows = [json.loads(x) for x in (HERE / "results" / f"{OUT}.jsonl").open()]
-        steps = [r for r in rows if r["part"] in ("ramp", "history") and not r["machine_busy"]]
+        steps = [r for r in rows if r["part"] in ("ramp", "history") and not r.get("machine_busy")]
         print(json.dumps(stats.limits(steps, 1 if SMOKE else 3), indent=2))
         for suffix, queues in FOLLOW_UPS.items():
             path = HERE / "results" / f"{OUT}-{suffix}.jsonl"
             if not path.exists():
                 continue
             rows = [json.loads(x) for x in path.open()]
-            steps = [r for r in rows if r["part"] in ("ramp", "history") and not r["machine_busy"]]
+            steps = [
+                r for r in rows if r["part"] in ("ramp", "history") and not r.get("machine_busy")
+            ]
             for queue in queues:
                 print(json.dumps(stats.limits(steps, 1 if SMOKE else 3, queue), indent=2))
         return
