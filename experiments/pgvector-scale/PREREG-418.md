@@ -15,7 +15,7 @@ Up to how many chunks does the app's search in Postgres, as it ships, stay accur
 - **Books:** one of 100,000 chunks, ten of 2,500, the rest of 1,000. The one real book has 359 to 392 chunks, so 1,000 is on the hard side for a search that reads a whole book.
 - **Search:** the app's own search code, migrations and settings, vector and keyword search at the same time, 30 results each.
 - **Queries:** passages held back from the table (vector), and their first ten words (keyword).
-- **Machine:** two Kaggle CPU sessions at the same time, one per copy, with query seeds 418 and 419. The run records processor, cores and memory. Postgres 17 with 10 GB of its own cache.
+- **Machine:** two Kaggle CPU sessions at the same time, one per copy, with query seeds 418 and 419. The run records processor, cores and memory. Postgres 17 with 10 GB of its own cache, pgvector 0.8.7 and pg_textsearch 1.6.1, the versions the app ships; the run stops if they differ.
 
 ## Cases
 
@@ -25,7 +25,7 @@ Up to how many chunks does the app's search in Postgres, as it ships, stay accur
 | B | ten normal books (the most the app allows per chat) | yes |
 | C | the ten books of 2,500 chunks | yes |
 | D | the one book of 100,000 chunks | no, stress case |
-| E | A to C with the vector index forced: default limits, then 100,000 rows with 50 times the memory limit; 100 queries each | no, explains the choice of plan |
+| E | A to C with the vector index forced: default limits, then 100,000 rows with 50 times the memory limit; 100 queries each, every search planned again | no, explains the choice of plan |
 | F | everything, no book filter | no, the app does not offer it |
 
 A to C run at 5 searches per second: 300 searches at the two smaller sizes, 1,500 at the largest.
@@ -47,6 +47,7 @@ A to C run at 5 searches per second: 300 searches at the two smaller sizes, 1,50
 
 - Build time and size of each index, memory used.
 - Pages of 8 kB read per search (10 plans per case), which predicts behaviour on a server with less memory.
+- Which index the measured searches used, from Postgres's own counters. The saved plans cannot show this: they are made afresh, while the app's connections may reuse a cached plan. In the smoke run at 20,000 chunks the saved plans of case D chose the vector index, but all 50 measured searches read the whole book.
 - Time to insert a new 1,000-chunk book into the live indexes: three books per size, each rolled back.
 - Case A at 5, 20 and 50 searches per second at the largest size.
 - p99 only where at least 1,000 searches were made.
@@ -62,3 +63,7 @@ A to C run at 5 searches per second: 300 searches at the two smaller sizes, 1,50
 ## Stop
 
 A copy stops, keeping its results, after 5 hours, under 2 GB of available memory or under 5 GB of free disk. Expected time per copy: 2 to 3.5 hours (rough guess, projected before the keyword search changed).
+
+## Changed before any full run
+
+2026-12-24, after the smoke runs: the app's pgvector version (the first smoke runs had 1.0.0); case E plans every search again, because with cached plans the forced searches went back to the exact read after a few calls; the index counters. No target, case or rule changed.
