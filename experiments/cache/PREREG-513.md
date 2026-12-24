@@ -14,7 +14,7 @@ Nobody knows how often real questions repeat, so the result is **the repeat rate
 
 | Rule | Value | Why |
 |---|---|---|
-| A cache **pays** at a repeat rate when it cuts the mean time to the first answer token by at least | 10% **and** 100 ms | 100 ms is about the smallest delay people notice; 10% is a guess |
+| A cache **pays** at a repeat rate when it cuts the mean time to the first answer token by at least | 5% **and** 100 ms (was 10%, see "Changed before the first run") | 100 ms is about the smallest delay people notice; 5% is a guess |
 | A cache is **built now** when it pays at a repeat rate of | 10% or less | a guess: there is no traffic. Above that, the ADR names the rate as the trigger; the cache is not rejected |
 | Similar wording: wrong answers among different questions, at the chosen cut-off | at most 1% seen, and the upper end of the 95% interval at most 5% | a confident wrong answer is worse than a slow right one; the app now wrongly refuses 4.8%. Judgement, not a standard |
 | Similar wording: same-meaning questions recognised at that cut-off | at least 50% | below that, plain same-wording matching gives most of the gain without the risk; a guess |
@@ -45,6 +45,18 @@ These hold for every option; one that cannot meet them is out whatever it saves.
 - **What is never stored:** an answer that failed or was cut off.
 - **Store down or slow:** reads and writes give up after 50 ms, and the question is answered without the cache.
 - **Lifetime:** 24 hours at most. A deleted book's text would otherwise stay in the store unseen; the ADR says whether deletion must also clear it at once.
+
+## Changed before the first run
+
+2026-12-24, with no time and no similarity measured yet:
+
+- **5% instead of 10%.** A cache that answers a share *r* of the requests cannot cut the mean by more than *r*. With "10% saved at a repeat rate of 10% or less" every option fails before it is measured. At 5%, a repeat must save at least half of its time for the cache to be built at a 10% repeat rate.
+- **Which setup decides.** The reranker is off by default, so the runs without it decide. The runs with it are reported, and the ADR says if they would change the choice.
+- **Refused questions.** The app answers a question under the abstain cut-off with a fixed text and does not call the model. Its first token is counted as the app sends it, right after the search. The model is timed for these questions too, but that time is reported apart.
+- **Steps every option keeps.** The read of the books and their latest jobs is timed and counted in every arm, also in the one without a cache.
+- **Traffic.** New questions in the 1,000 computed requests draw their times from the 208 measured ones, with replacement. The replay of run 4 is compared with the times of run 1 for the same questions in the same order.
+- **Disturbance.** The timing runs go in batches. Before each question a fixed piece of processor work is timed; a batch whose median is over 1.3 times that of the calm start is run again, at most three times, and the rejected batch stays in the results, marked.
+- **Order.** Run 5 goes first: it times nothing, and if similar wording fails its limit, the nearest-question lookup needs no store timing.
 
 ## Hardware
 
