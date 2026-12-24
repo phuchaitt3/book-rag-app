@@ -10,14 +10,14 @@ Measured with fake models on one laptop ([load test](../benchmarks/load-test.md)
 
 | Processes | Users carried in both rounds | Most database connections possible |
 |---|---|---|
-| 1 | below 160 (160 passed in one round of two) | 43 |
-| 2 | 160 | 62 |
-| 3 | not measured | 81 |
-| 4 | 320 | 100, over the limit of 97 |
+| 1 | below 160 (160 passed in one round of two) | 44 |
+| 2 | 160 | 64 |
+| 3 | not measured | 84 |
+| 4 | 320 | 104, over the limit of 97 |
 
 ## What changes with more than one
 
-- **Database connections.** Each process has its own pools, up to 19 connections. The table adds the worker (19) and the web app (5). Postgres allows 97 to ordinary users by default, so three processes is the most with the default settings. Above that, raise `max_connections` or make the pools smaller first.
+- **Database connections.** Each process has its own pools, up to 20 connections: 19 for requests and the upload queue, and one that only the health check uses, so that a busy process is not reported as a database outage ([#477](https://github.com/phuchaitt3/book-rag-app/issues/477)). The table adds the worker (19) and the web app (5). Postgres allows 97 to ordinary users by default, so three processes is the most with the default settings. Above that, raise `max_connections` or make the pools smaller first.
 - **Chat limit.** `CHAT_RATE_LIMIT` counts questions per signed-in user. Set `REDIS_URL` (Compose does) and all processes and containers share one count. Without it, or while Redis does not answer, each process counts by itself and a user gets up to that many times the number of processes; the API logs a warning when it falls back and a line when the shared count is back. A Redis outage does not stop the chat, but one that hangs adds up to about 0.25 s to each question.
 - **Metrics.** `/metrics` answers from whichever process takes the request, so counters jump between processes and rates are wrong. The way out is one process per container, or the Prometheus client's multiprocess mode ([ADR 0010](../adr/0010-metrics-endpoint-prometheus.md)), which is not set up.
 

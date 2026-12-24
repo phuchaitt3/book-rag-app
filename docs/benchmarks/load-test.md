@@ -243,6 +243,16 @@ Same laptop and mode as above: middle mode, GPU clock capped at 1500 MHz (GPU no
 
 **Limits.** One laptop, fake models, 60 s per step, two deciding rounds. Four containers, a rolling update and a platform's own load balancer were not tested.
 
+## A health check with its own connection (#477)
+
+### Fixed before the runs (2026-12-24)
+
+**Question.** Do two busy API containers stay in service once `/readyz` no longer waits for one of the requests' database connections?
+
+**Setup.** The stack of the section above, two containers at 640 users (640 chatting, 640 reading), 15 s ramp and 60 s hold, on the desktop PC, which gives Docker 4 processors where the laptop gave 12. The containers may use more than 4 together, so speeds here are not comparable with the laptop's; only the health check is judged. Order: code before the fix (`3181a7d`), after, after, before.
+
+**Criterion.** With the fix, the load balancer takes no container out of service and `/readyz` answers no 503, in both runs. If the runs before the fix show no 503 either, or checks run out of time (5 s) in the runs with the fix, this machine cannot tell and the runs are repeated on the laptop.
+
 ## Jobs per worker against more workers (#467)
 
 ### Fixed before the runs (2026-12-24)
