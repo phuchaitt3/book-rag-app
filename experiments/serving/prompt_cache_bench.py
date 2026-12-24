@@ -50,6 +50,7 @@ PAIRS = (
     ("long-new", "long-same"),
     ("long-new", "long-two-books"),
 )
+CONTAINER = os.environ.get("OLLAMA_CONTAINER", "ollama-bench")
 LONG_CHARS = int(os.environ.get("LONG_CHARS", "15000"))
 
 
@@ -142,6 +143,11 @@ def conditions() -> dict[str, Any]:
         "gpu": run("nvidia-smi", f"--query-gpu={gpu}", "--format=csv"),
         "platform": platform.platform(),
         "processor": platform.processor(),
+        "docker_memory_and_cpus": run("docker", "info", "--format", "{{.MemTotal}} {{.NCPU}}"),
+        "container_memory_limit": run(
+            "docker", "inspect", CONTAINER, "--format", "{{.HostConfig.Memory}}"
+        ),
+        "cache_ram_mib": run("docker", "exec", CONTAINER, "printenv", "LLAMA_ARG_CACHE_RAM"),
         "laptop_mode": os.environ.get("LAPTOP_MODE", "not given"),
         "commit": run("git", "rev-parse", "HEAD"),
         "long_chars": LONG_CHARS,
@@ -156,17 +162,20 @@ def main() -> None:
     texts = [long_text(prompts), long_text(prompts[::-1])]
     queue = iter(random.sample(prompts, len(prompts)) * 3)
     rows: list[dict[str, Any]] = []
-    ask(prompts[0]["messages"])  # load the model
-    for round_ in range(n_rounds):
-        for arm in random.sample(ARMS, len(ARMS)):
-            warm = 2 if arm == "long-two-books" else 1
-            for n in range(warm + per_block):
-                rec = ask(build(arm, next(queue), texts, n))
-                if n >= warm:
-                    rows.append({"arm": arm, "round": round_, **rec})
-    result = {"conditions": conditions(), **summarise(rows, n_rounds)}
     out = sys.argv[2]
-    Path(f"{out}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), "utf-8")
+    ask(prompts[0]["messages"])  # load the model
+    # Each row is written as it comes, so a run that dies keeps what it measured.
+    with Path(f"{out}.jsonl").open("w", encoding="utf-8") as sink:
+        for round_ in range(n_rounds):
+            for arm in random.sample(ARMS, len(ARMS)):
+                warm = 2 if arm == "long-two-books" else 1
+                for n in range(warm + per_block):
+                    rec = ask(build(arm, next(queue), texts, n))
+                    if n >= warm:
+                        rows.append({"arm": arm, "round": round_, **rec})
+                        sink.write(json.dumps(rows[-1]) + "\n")
+                        sink.flush()
+    result = {"conditions": conditions(), **summarise(rows, n_rounds)}
     Path(f"{out}-summary.json").write_text(json.dumps(result, indent=2) + "\n", "utf-8")
     print(json.dumps(result, indent=2))
 
