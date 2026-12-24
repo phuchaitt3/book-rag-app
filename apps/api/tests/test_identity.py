@@ -1,5 +1,8 @@
 """The identity dependency, and a walk that fails when a route has none (#230). No database."""
 
+from importlib import import_module
+from typing import cast
+
 import pytest
 from fastapi import FastAPI
 from fastapi.routing import iter_route_contexts
@@ -8,6 +11,7 @@ from httpx import ASGITransport, AsyncClient
 from book_rag_api.auth import DEV_OWNER, DEV_USER_HEADER, current_owner
 from book_rag_api.config import Settings
 from book_rag_api.main import create_app
+from book_rag_api.mcp_server import BookIndex, create_server
 
 # Routes that carry no user data, named here on purpose: a new route is not exempt until
 # someone adds it to this list in a reviewed change. The docs routes are FastAPI's own.
@@ -19,6 +23,30 @@ PUBLIC_PATHS = {
     "/docs",
     "/docs/oauth2-redirect",
     "/redoc",
+}
+
+# What proves that each route and MCP tool serves only the caller's own data (#495): the test in
+# which a second user asks for the first user's book. The walk below proves only that a route
+# asks who the caller is, not that its query filters by the answer.
+ISOLATION_TESTS = {
+    "GET /books": "test_owner_isolation::test_list_shows_only_the_callers_books",
+    "POST /books": "test_owner_isolation::test_an_upload_belongs_to_the_uploader",
+    "GET /books/{book_id}": (
+        "test_owner_isolation::test_read_is_404_for_another_owner_and_the_same_as_a_missing_book"
+    ),
+    "DELETE /books/{book_id}": (
+        "test_owner_isolation::test_delete_of_another_owners_book_is_404_and_changes_nothing"
+    ),
+    "POST /books/{book_id}/chat": (
+        "test_owner_isolation::test_chat_with_another_owners_book_is_404"
+    ),
+    "POST /chat": "test_chat_multi::test_another_owners_book_is_404",
+    "GET /ingestion-jobs/{job_id}": (
+        "test_owner_isolation::test_job_status_is_404_for_another_owner"
+    ),
+    "MCP search_book": "test_owner_isolation::test_mcp_tools_are_scoped_to_their_owner",
+    "MCP get_passage": "test_owner_isolation::test_mcp_tools_are_scoped_to_their_owner",
+    "MCP cite": "test_owner_isolation::test_mcp_tools_are_scoped_to_their_owner",
 }
 
 UNREACHABLE_DB = "postgresql+asyncpg://x:x@127.0.0.1:1/x"
@@ -72,6 +100,20 @@ def test_the_walk_catches_a_route_without_identity() -> None:
     guarded = {p for _, p, d in _walk(app) if d is not None and _depends_on(d, current_owner)}
     assert "/leaky" not in guarded
     assert "/books" in guarded
+
+
+async def test_every_route_and_tool_names_its_isolation_test() -> None:
+    app = create_app(Settings(database_url=UNREACHABLE_DB))
+    served = {f"{methods} {path}" for methods, path, _ in _walk(app) if path not in PUBLIC_PATHS}
+    index = cast(BookIndex, None)  # listing the tools never touches the index
+    served |= {f"MCP {tool.name}" for tool in await create_server(index).list_tools()}
+    assert served == set(ISOLATION_TESTS), (
+        "write a test in which a second user asks for the first user's data, then name it in "
+        "ISOLATION_TESTS (and remove entries for routes that are gone)"
+    )
+    for name in ISOLATION_TESTS.values():
+        module, test = name.split("::")
+        assert callable(getattr(import_module(module), test, None)), f"no such test: {name}"
 
 
 def _client(environment: str) -> AsyncClient:
