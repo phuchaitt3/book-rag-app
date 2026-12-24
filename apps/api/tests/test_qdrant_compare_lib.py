@@ -82,6 +82,14 @@ def test_capacity_is_undecided_when_the_driver_limited_postgres() -> None:
     assert _outcome(*[_copy(_arm(at_least=True), _arm(held=320))] * 2) == "not decided"
 
 
+def test_a_driver_limited_qdrant_rate_can_prove_enough_but_not_too_little() -> None:
+    def outcome(held: float) -> str:
+        return _outcome(*[_copy(_arm(held=40), _arm(held=held, at_least=True))] * 2)
+
+    assert outcome(120) == "test the cheaper fix"
+    assert outcome(80) == "not decided"
+
+
 def test_capacity_is_judged_where_postgres_is_slowest() -> None:
     postgres = _arm(held=40)
     postgres["rates"]["C"]["held"] = 10
@@ -130,7 +138,7 @@ def test_open_loop_times_from_the_planned_start_and_cuts() -> None:
         await asyncio.sleep(0 if i < 8 else 60)
         return i != 3
 
-    done, cut, errors = asyncio.run(lib.open_loop(call, 10, 50, 0.4))
+    done, cut, errors = asyncio.run(lib.open_loop(call, [i / 50 for i in range(10)], 0.4))
     assert (len(done), len(cut), errors) == (7, 2, 1)
     assert cut == pytest.approx([240, 220])
 
@@ -140,7 +148,7 @@ def test_open_loop_counts_searches_a_late_driver_never_started() -> None:
         time.sleep(0.05)  # noqa: ASYNC251 - blocks the driver on purpose
         return True
 
-    done, cut, errors = asyncio.run(lib.open_loop(call, 100, 1000, 0.2))
+    done, cut, errors = asyncio.run(lib.open_loop(call, [i / 1000 for i in range(100)], 0.2))
     assert len(done) + len(cut) + errors == 100
     assert len(cut) > 80
 

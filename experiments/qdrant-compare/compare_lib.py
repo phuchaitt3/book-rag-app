@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 
 from bench_lib import JUDGED_CASES, MAX_P95_MS, MIN_RECALL, misses, percentile
 
@@ -29,14 +29,17 @@ HNSW_SQL = (
 
 
 async def open_loop(
-    call: Callable[[int], Awaitable[bool]], planned: int, qps: float, limit_s: float
+    call: Callable[[int], Awaitable[bool]],
+    due: Sequence[float],
+    limit_s: float,
+    start: float | None = None,
 ) -> tuple[list[float], list[float], int]:
-    """Start search `i` at `i / qps` seconds, whether or not earlier ones are done.
+    """Start search `i` at `due[i]` seconds after `start`, whether or not earlier ones are done.
 
     Returns the times of the finished searches, the ages of those cut at `limit_s`, and the errors;
     `call` returns False for a failed search. Times count from the planned start.
     """
-    start = time.perf_counter()
+    start = time.perf_counter() if start is None else start
     finished: list[float] = []
     errors = 0
 
@@ -44,24 +47,24 @@ async def open_loop(
         nonlocal errors
         good = await call(i)
         if good:
-            finished.append((time.perf_counter() - start - i / qps) * 1000)
+            finished.append((time.perf_counter() - start - due[i]) * 1000)
         else:
             errors += 1
 
     tasks: list[asyncio.Task[None]] = []
-    for i in range(planned):
+    for i in range(len(due)):
         now = time.perf_counter() - start
         if now >= limit_s:
             break
         # Also when late: gives the running searches a turn.
-        await asyncio.sleep(max(0.0, i / qps - now))
+        await asyncio.sleep(max(0.0, due[i] - now))
         tasks.append(asyncio.create_task(one(i)))
     pending = set(tasks)
     left = limit_s - (time.perf_counter() - start)
     if pending and left > 0:
         _, pending = await asyncio.wait(pending, timeout=left)
     done = {i for i, task in enumerate(tasks) if task.done()}
-    cut = [(limit_s - i / qps) * 1000 for i in range(planned) if i not in done]
+    cut = [(limit_s - due[i]) * 1000 for i in range(len(due)) if i not in done]
     result = list(finished), cut, errors
     for task in pending:
         task.cancel()
@@ -152,11 +155,13 @@ def capacity(step: dict) -> dict:
     )
     mine, theirs = pg["rates"][slowest], qd["rates"][slowest]
     enough = theirs["held"] > 0 and theirs["held"] >= CAPACITY_FACTOR * mine["held"]
+    # An "at least" rate of Postgres decides nothing. One of Qdrant can only prove enough.
+    unknown = mine["at_least"] or (theirs["at_least"] and not enough)
     return {
         "case": slowest,
         "postgres": mine,
         "qdrant": theirs,
-        "holds": None if mine["at_least"] else enough,
+        "holds": None if unknown else enough,
     }
 
 

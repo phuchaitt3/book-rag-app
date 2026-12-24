@@ -3,12 +3,13 @@ template = "experiments/qdrant-compare/kaggle_compare.py.tmpl"
 prompts_as = "unused.jsonl"
 gpu = false
 
-# The files of pgvector_scale.toml (a test compares them) plus this test's own three.
+# The files of pgvector_scale.toml (a test compares them) plus this test's own four.
 [files]
 "experiments/pgvector-scale/bench.py" = "bench.py"
 "experiments/pgvector-scale/bench_lib.py" = "bench_lib.py"
 "experiments/qdrant-compare/compare.py" = "compare.py"
 "experiments/qdrant-compare/compare_lib.py" = "compare_lib.py"
+"experiments/qdrant-compare/driver.py" = "driver.py"
 "experiments/qdrant-compare/qdrant_arm.py" = "qdrant_arm.py"
 "apps/api/alembic.ini" = "api/alembic.ini"
 "apps/api/migrations/env.py" = "api/migrations/env.py"
@@ -43,11 +44,11 @@ gpu = false
 # Smoke runs: every step on a tiny corpus, to find bugs. Nothing from them is a result.
 [kernels.qdrant-smoke-2k]
 slug = "book-rag-qdrant-smoke-2k"
-vars = { __ARGS__ = "--small-size 10 --steps 75 --first qdrant --seconds 10 --rate-seconds 3 --n-queries 50 --tag smoke2k" }
+vars = { __ARGS__ = "--small-size 10 --steps 75 --first qdrant --seconds 10 --rate-seconds 3 --n-queries 50 --probe --tag smoke2k" }
 
 [kernels.qdrant-smoke-20k]
 slug = "book-rag-qdrant-smoke-20k"
-vars = { __ARGS__ = "--small-size 100 --steps 75 --first postgres --seconds 20 --rate-seconds 10 --n-queries 50 --tag smoke20k" }
+vars = { __ARGS__ = "--small-size 100 --steps 75 --first postgres --seconds 20 --rate-seconds 10 --n-queries 50 --probe --tag smoke20k" }
 
 # The two copies: other query seeds and the other store first.
 [kernels.qdrant-full-a]

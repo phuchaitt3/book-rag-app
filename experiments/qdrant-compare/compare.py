@@ -26,7 +26,7 @@ from typing import Any
 
 import bench
 import numpy as np
-from bench import DIM, OWNER, Corpus, Spec, State, Stop, book_uuid, chunk_index, chunk_uuid, say
+from bench import DIM, OWNER, Corpus, State, Stop, book_uuid, chunk_index, chunk_uuid, say
 from bench_lib import (
     JUDGED_CASES,
     MAX_P95_MS,
@@ -51,16 +51,18 @@ from compare_lib import (
     RATES,
     choose_ef,
     highest_rate,
-    open_loop,
     rate_row,
     search_paths,
     split_held,
 )
+from driver import Drivers, make_engine
 
 COLLECTION = "chunks"
 TUNING_PER_BOOK = 5  # held-back queries of each book kept for tuning and warm-up
 TUNING_QUERIES = 100  # per case and search effort
 WARM_CALLS, WARM_QPS = 300, 20
+WARM_DRIVERS = 100  # searches sent by the driver processes before the first rate, discarded
+PROBE_CALLS = 100
 BATCH, AT_ONCE = 500, 8  # points per upsert, upserts at the same time
 F_EFS = (40, 100, 200)
 ADDED_BOOKS = bench.ADDED_BOOKS
@@ -83,26 +85,74 @@ class Run:
 # ---------------------------------------------------------------- memory, disk, processes
 
 
+def store_pids() -> dict[str, list[int]]:
+    out: dict[str, list[int]] = {"postgres": [], "qdrant": []}
+    for pid in Path("/proc").iterdir():
+        if pid.name.isdigit():
+            try:
+                name = (pid / "comm").read_text().strip()
+            except OSError:  # the process ended meanwhile
+                continue
+            if name in out:
+                out[name].append(int(pid.name))
+    return out
+
+
 def store_memory() -> dict[str, dict[str, int]]:
     """Memory per store in bytes. `Pss` shares a page between the processes that use it, so
-    Postgres's cache is counted once. The file cache is not in here."""
-    out = {name: {"anon": 0, "shared": 0} for name in ("postgres", "qdrant")}
-    for pid in Path("/proc").iterdir():
-        if not pid.name.isdigit():
-            continue
-        try:
-            name = (pid / "comm").read_text().strip()
-            if name not in out:
-                continue
-            for line in (pid / "smaps_rollup").read_text().splitlines():
-                key, _, rest = line.partition(":")
-                if key == "Pss_Anon":
-                    out[name]["anon"] += int(rest.split()[0]) * 1024
-                elif key == "Pss_Shmem":
-                    out[name]["shared"] += int(rest.split()[0]) * 1024
-        except OSError:  # the process ended meanwhile
-            continue
+    Postgres's cache is counted once. The file cache is not in here.
+
+    The kernel shows these figures only to a process's own user (root in a container is not
+    enough), so those of Postgres are read as `postgres`. No figure at all is an error."""
+    out = {}
+    for name, pids in store_pids().items():
+        files = " ".join(f"/proc/{pid}/smaps_rollup" for pid in pids)
+        command = f"cat {files} 2>/dev/null"
+        if name == "postgres":
+            command = f"su postgres -c '{command}'"
+        p = subprocess.run(command, shell=True, capture_output=True, text=True) if pids else None
+        out[name] = {"processes": len(pids), "anon": 0, "shared": 0}
+        for line in p.stdout.splitlines() if p else []:
+            key, _, rest = line.partition(":")
+            if key in ("Pss_Anon", "Pss_Shmem"):
+                out[name]["anon" if key == "Pss_Anon" else "shared"] += int(rest.split()[0]) * 1024
+        if pids and not out[name]["anon"]:
+            raise RuntimeError(f"the memory of {name} cannot be read")
     return out
+
+
+class CpuClock:
+    """Processor time since the start, in seconds: per store, and of the whole machine."""
+
+    def __init__(self) -> None:
+        self.start, self.t = self._read(), time.perf_counter()
+
+    @staticmethod
+    def _read() -> dict[str, float]:
+        tick = os.sysconf("SC_CLK_TCK")
+        out: dict[str, float] = {}
+        for name, pids in store_pids().items():
+            total = 0
+            for pid in pids:
+                try:
+                    stat = Path(f"/proc/{pid}/stat").read_text()
+                except OSError:
+                    continue
+                # utime, stime, and the same two of ended children.
+                total += sum(int(v) for v in stat.rpartition(")")[2].split()[11:15])
+            out[name] = total / tick
+        cpu = [int(v) for v in Path("/proc/stat").read_text().split("\n")[0].split()[1:9]]
+        out["machine"] = (sum(cpu) - cpu[3] - cpu[4]) / tick  # without idle and waiting for disk
+        return out
+
+    def used(self, searches: int) -> dict[str, float]:
+        """`..._ms`: per search. `machine_cores`: processor cores in use, on average."""
+        now, wall = self._read(), time.perf_counter() - self.t
+        ms = {
+            f"{name}_ms": round((now[name] - self.start[name]) * 1000 / max(1, searches), 2)
+            for name in ("postgres", "qdrant")
+        }
+        return {**ms, "machine_cores": round((now["machine"] - self.start["machine"]) / wall, 2)}
 
 
 def file_cache(folder: str) -> int | None:
@@ -114,6 +164,8 @@ def file_cache(folder: str) -> int | None:
         text=True,
     )
     values = [int(v) for v in p.stdout.split() if v.isdigit()]
+    if not values:
+        say(f"no file cache figure for {folder}: {p.stderr.strip()[:200]}")
     return sum(values) if values else None
 
 
@@ -191,28 +243,66 @@ async def idle(max_s: float = 120) -> float:
 Paths = Callable[[], Awaitable[dict[str, int]]]
 
 
-async def rates(r: Run, searcher, case: str, n_books: int, step: str, base_passed: bool) -> dict:
+async def rates(
+    r: Run, drivers: Drivers, case: str, n_books: int, step: str, base_passed: bool
+) -> dict:
     a, rows = r.st.args, []
+    limit_s = a.rate_seconds + RATE_GRACE_S
+    # The drivers open their connections in a discarded step.
+    warm = bench.make_specs(case, WARM_DRIVERS, random.Random(f"wd-{case}"), r.tuning, n_books)
+    await drivers.step(warm, WARM_QPS, 60)
     for qps in RATES:
         bench.guard(r.st)
         planned = int(qps * a.rate_seconds)
         rng = random.Random(f"{a.seed}-rate-{case}-{qps}-{step}")
         specs = bench.make_specs(case, planned, rng, r.corpus, n_books)
-
-        async def call(i: int, specs: list[Spec] = specs) -> bool:
-            got = await bench.hybrid_call(searcher, specs[i])
-            return got["vec"][0] is not None and got["kw"][0] is not None
-
-        cpu, t = time.process_time(), time.perf_counter()
-        done, cut, errors = await open_loop(call, planned, qps, a.rate_seconds + RATE_GRACE_S)
-        share = (time.process_time() - cpu) / (time.perf_counter() - t)
-        row = rate_row(qps, planned, done, cut, errors, share)
+        clock = CpuClock()
+        done, cut, errors, shares = await drivers.step(specs, qps, limit_s)
+        # The busiest driver counts: its searches are the ones that wait.
+        row = rate_row(qps, planned, done, cut, errors, max(shares))
+        row["cpu"] = {**clock.used(planned), "drivers": shares}
         row["wait_idle_s"] = await idle()
         rows.append(row)
-        say(f"{step} {case} {qps}/s: p95 {row['p95_ms']} cpu {row['driver_cpu']} {row['holds']}")
+        say(f"{step} {case} {qps}/s: p95 {row['p95_ms']} {row['holds']} cpu {row['cpu']}")
         if not row["holds"]:
             break
     return {**highest_rate(rows, base_passed), "rows": rows}
+
+
+async def probe(r: Run, n_books: int) -> dict:
+    """Where the processor time of one search goes (case B, one after the other). Smoke runs only:
+    it tells whether the driver's own work hides the stores."""
+    from sqlalchemy.orm import defer
+
+    from book_rag_api.models import Chunk
+    from book_rag_api.retrieval import SqlChunkSearcher
+
+    class WithoutVector(SqlChunkSearcher):
+        async def _fetch(self, stmt, setup=()):
+            return await super()._fetch(stmt.options(defer(Chunk.embedding)), setup)
+
+    plain, light = SqlChunkSearcher(r.sessions), WithoutVector(r.sessions)
+    specs = bench.make_specs("B", PROBE_CALLS, random.Random("probe"), r.tuning, n_books)
+    out = {}
+    for name, fn, field in (
+        ("vector", plain.vector_search, "qvec"),
+        ("vector_not_loaded", light.vector_search, "qvec"),
+        ("keyword", plain.text_search, "qtext"),
+    ):
+        for warm in (True, False):
+            clock, cpu, t = CpuClock(), time.process_time(), time.perf_counter()
+            for spec in specs:
+                value = getattr(spec, field)
+                value = value if field == "qtext" else value.tolist()
+                await fn([book_uuid(b) for b in spec.books], value, K, owner_id=OWNER)
+            if not warm:
+                out[name] = {
+                    "wall_ms": round((time.perf_counter() - t) * 1000 / len(specs), 2),
+                    "driver_ms": round((time.process_time() - cpu) * 1000 / len(specs), 2),
+                    **clock.used(len(specs)),
+                }
+    say(f"probe {out}")
+    return out
 
 
 async def all_books(r: Run, search, step: str, total: int, efs: list[int]) -> dict:
@@ -240,7 +330,31 @@ async def all_books(r: Run, search, step: str, total: int, efs: list[int]) -> di
 
 
 async def measure(
-    r: Run, arm: str, searcher, paths: Paths, n_books: int, step: str, res: dict
+    r: Run,
+    arm: str,
+    searcher,
+    ef: int | None,
+    paths: Paths,
+    n_books: int,
+    step: str,
+    res: dict,
+) -> None:
+    drivers = Drivers(r.st.args.drivers, arm, ef, COLLECTION)
+    try:
+        await measure_with(r, arm, searcher, drivers, paths, n_books, step, res)
+    finally:
+        drivers.close()
+
+
+async def measure_with(
+    r: Run,
+    arm: str,
+    searcher,
+    drivers: Drivers,
+    paths: Paths,
+    n_books: int,
+    step: str,
+    res: dict,
 ) -> None:
     """The judged cases, the rate steps and case D. Fills `res` as it goes, so a stop keeps it."""
     a, c = r.st.args, r.corpus
@@ -253,19 +367,20 @@ async def measure(
         specs = bench.make_specs(case, n, random.Random(f"{a.seed}-{case}-{step}"), c, n_books)
         say(f"{step} {arm} case {case}: {n} calls at {a.qps}/s")
         before = await paths()
-        cpu, t = time.process_time(), time.perf_counter()
+        clock, cpu, t = CpuClock(), time.process_time(), time.perf_counter()
         calls = await bench.run_rate(searcher, specs, a.qps)
         share = (time.process_time() - cpu) / (time.perf_counter() - t)
+        used_cpu = clock.used(n)
         used = scans_between(before, await paths())
         bench.save_latencies(r.st, f"{step}-{arm}-{case}", calls)
         row = {"n_calls": n, **bench.latency_report(calls), "paths": used}
-        row["driver_cpu"] = round(share, 3)
+        row["driver_cpu"], row["cpu"] = round(share, 3), used_cpu
         row.update(bench.recall_report(c, specs, calls))
         res["cases"][case] = row
         bench.save(r.st)
         errors = row["vec"]["errors"] + row["kw"]["errors"]
         passed = row["total"]["p95_ms"] <= MAX_P95_MS and not errors
-        res["rates"][case] = await rates(r, searcher, case, n_books, step, passed)
+        res["rates"][case] = await rates(r, drivers, case, n_books, step, passed)
         bench.save(r.st)
     bench.guard(r.st)
     specs = bench.make_specs("D", a.n_queries, random.Random(f"{a.seed}-D-{step}"), c, 0)
@@ -355,7 +470,9 @@ async def postgres_arm(r: Run, n_books: int, step: str, total: int, res: dict) -
     res["memory_loaded"] = memory(r, None)
     bench.save(r.st)
     searcher = SqlChunkSearcher(r.sessions)
-    await measure(r, "postgres", searcher, bench.scan_counts, n_books, step, res)
+    if r.st.args.probe:
+        res["probe"] = await probe(r, n_books)
+    await measure(r, "postgres", searcher, None, bench.scan_counts, n_books, step, res)
     res["F"] = await bench.case_f(r.st, r.corpus, r.sessions, f"{step}", total)
     res["memory_after"] = memory(r, None)
     bench.save(r.st)
@@ -451,7 +568,7 @@ async def qdrant_arm(
         res["tuning"] = await tune(r, index, n_books)
         say(f"{step} qdrant tuning {res['tuning']}")
         searcher = QdrantSearcher(index, r.sessions)
-        await measure(r, "qdrant", searcher, qdrant_paths, n_books, step, res)
+        await measure(r, "qdrant", searcher, index.ef, qdrant_paths, n_books, step, res)
 
         chosen = index.ef
 
@@ -539,7 +656,7 @@ async def in_step(r: Run, server, client, out: dict):
                 index,
                 [row["id"] for row in rows],
                 [row["book_id"] for row in rows],
-                np.stack([np.asarray(row["embedding"], dtype=np.float32) for row in rows]),
+                np.stack([row["embedding"].to_numpy() for row in rows]),
             )
     out["rebuild_load_s"] = round(time.perf_counter() - t, 1)
     await index.wait_indexed()
@@ -556,7 +673,7 @@ async def in_step(r: Run, server, client, out: dict):
 
 
 async def run(st: State) -> None:
-    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+    from sqlalchemy.ext.asyncio import async_sessionmaker
 
     a = st.args
     steps = [int(x) for x in a.steps.split(",")]
@@ -569,17 +686,7 @@ async def run(st: State) -> None:
     added_vec, added_text = stream[need:].copy(), texts[need:]
     del stream, texts
     tuning, measured = split_held(corpus.held_by_book, TUNING_PER_BOOK)
-    # The engine settings of the pgvector scale test.
-    engine = create_async_engine(
-        bench.ASYNC_DSN,
-        pool_size=30,
-        max_overflow=60,
-        pool_pre_ping=True,
-        connect_args={
-            "statement_cache_size": 0,
-            "prepared_statement_name_func": lambda: f"__asyncpg_{uuid.uuid4()}__",
-        },
-    )
+    engine = make_engine(30, 60)
     r = Run(
         st,
         replace(corpus, held_by_book=measured),
@@ -653,6 +760,8 @@ def main() -> None:
     p.add_argument("--pgdata", default="/tmp/pgdata")
     p.add_argument("--qdrant-bin", required=True)
     p.add_argument("--qdrant-root", default="/tmp/qdrant-data")
+    p.add_argument("--drivers", type=int, default=3, help="programs sending the rate steps")
+    p.add_argument("--probe", action="store_true", help="where the processor time goes")
     p.add_argument("--no-setup", action="store_true", help="Postgres is already running")
     args = p.parse_args()
     st = State(args, time.time(), {"args": vars(args), "timings": {}, "steps": {}})

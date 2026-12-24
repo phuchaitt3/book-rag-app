@@ -54,6 +54,15 @@ A faster p95 with both under 300 ms, and less memory or disk alone, are not reas
 - Added books are written for real and deleted again, in both arms, as the last step of the arm.
 - The kill comes during the last of six writes of a book, after five confirmed ones. Confirmed points that are missing after the restart are reported.
 
+## Changes before the full runs
+
+Made on 2026-12-24 after the first smoke run (2,000 chunks, Qdrant arm only), before any full run and without knowing a result of #418. Decided by Opus 5.6, not checked by anyone else.
+
+1. **Three programs send the rate steps, not one.** The single driver used 96% to 99% of a core in every step that failed (57 to 80 searches a second). Both arms pay its cost, so a store three times as fast could not have shown it, and the test would have favoured Postgres by its design. Each driver sends every third search and keeps the clock of the whole step. "Above 90% of one core" now means the busiest of the three. The 5 searches a second runs keep one driver.
+2. **A rate of Qdrant that is only "at least" decides nothing when it is below 3 times that of Postgres.** The rule said this for Postgres only. Without it, a Qdrant rate cut short by the driver would have counted as proof that Qdrant is not fast enough. An "at least" rate of 3 times or more still counts.
+3. **Processor time per search is recorded for each store**, with the cores in use on the whole machine, because drivers and stores share four virtual processors. It is reported, not judged.
+4. Repairs without effect on the plan: Postgres's memory is read as its own user (it came out as 0), the tool for the file cache is installed, and the rebuild step no longer fails on a vector type.
+
 ## Limits known in advance
 
 - Queries are passages, not user questions, which is easier for a vector index.
