@@ -20,7 +20,7 @@
 # `docker compose -f compose.yaml -f compose.ollama.yaml exec ollama ollama pull <model>`.
 services:
   ollama:
-    image: ollama/ollama@sha256:ccc42bcd3d5fcf7ab0d532b300382154e1a4da56fc666bdb313b78ebdd912754
+    image: ollama/ollama@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
     environment:
       # MB of old prompts kept in memory. Ollama's default is 8192, about 27 MB for each question,
       # which can fill a small machine (docs/benchmarks/load-test.md, "Answers in progress").
@@ -39,7 +39,7 @@ services:
     restart: unless-stopped
 
   ollama-pull:
-    image: ollama/ollama@sha256:ccc42bcd3d5fcf7ab0d532b300382154e1a4da56fc666bdb313b78ebdd912754
+    image: ollama/ollama@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
     environment:
       OLLAMA_HOST: http://ollama:11434
       LLM_MODEL: ${LLM_MODEL:-qwen2.5:0.5b-instruct}
