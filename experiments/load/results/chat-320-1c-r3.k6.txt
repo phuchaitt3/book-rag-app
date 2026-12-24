@@ -1,0 +1,194 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /load/k6/chat_reads.js
+        output: -
+
+     scenarios: (100.00%) 2 scenarios, 640 max VUs, 1m45s max duration (incl. graceful stop):
+              * chat: Up to 320 looping VUs for 1m15s over 2 stages (gracefulRampDown: 30s, exec: chat, gracefulStop: 30s)
+              * reads: Up to 320 looping VUs for 1m15s over 2 stages (gracefulRampDown: 30s, exec: reads, gracefulStop: 30s)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ↓ [ 100% ] 320/320 VUs  1m15s
+
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ↓ [ 100% ] 320/320 VUs  1m15s
+
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ↓ [ 100% ] 320/320 VUs  1m15s
+
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ↓ [ 100% ] 320/320 VUs  1m15s
+
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ✓ [ 100% ] 000/320 VUs  1m15s
+
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ✓ [ 100% ] 000/320 VUs  1m15s
+
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ✓ [ 100% ] 000/320 VUs  1m15s
+
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ✓ [ 100% ] 000/320 VUs  1m15s
+
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ✓ [ 100% ] 000/320 VUs  1m15s
+
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ✓ [ 100% ] 000/320 VUs  1m15s
+
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ✓ [ 100% ] 000/320 VUs  1m15s
+
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ✓ [ 100% ] 000/320 VUs  1m15s
+
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ✓ [ 100% ] 000/320 VUs  1m15s
+
+chat  ↓ [ 100% ] 320/320 VUs  1m15s
+reads ✓ [ 100% ] 000/320 VUs  1m15s
+
+
+  █ THRESHOLDS 
+
+    chat_start{phase:hold}
+    ✗ 'p(95)<=1000' p(95)=6.36s
+
+    chat_total{phase:hold}
+    ✗ 'p(95)<=6000' p(95)=9.67s
+
+    checks{kind:chat,phase:hold}
+    ✓ 'rate>=0.99' rate=100.00%
+
+    checks{kind:read,phase:hold}
+    ✓ 'rate>=0.99' rate=100.00%
+
+    read_dur{phase:hold}
+    ✗ 'p(95)<=300' p(95)=3.06s
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 11582   129.997696/s
+    checks_succeeded...: 100.00% 11582 out of 11582
+    checks_failed......: 0.00%   0 out of 11582
+
+    ✓ list ok
+    ✓ get ok
+    ✓ chat ok
+
+    CUSTOM
+    chat_start.....................: avg=2.7s     min=67.46ms  med=2.38s    p(90)=5.28s  p(95)=6.24s  p(99)=7.85s  max=10.85s count=1508 
+      { phase:hold }...............: avg=3.12s    min=444.85ms med=2.78s    p(90)=5.47s  p(95)=6.36s  p(99)=7.81s  max=10.42s count=1141 
+    chat_total.....................: avg=5.95s    min=2.7s     med=5.7s     p(90)=8.58s  p(95)=9.61s  p(99)=11.1s  max=14.23s count=1508 
+      { phase:hold }...............: avg=6.41s    min=3.71s    med=6.1s     p(90)=8.8s   p(95)=9.67s  p(99)=11.08s max=13.83s count=1141 
+    read_dur.......................: avg=718.28ms min=4.27ms   med=134.07ms p(90)=2.11s  p(95)=2.98s  p(99)=4.8s   max=9.58s  count=10074
+      { phase:hold }...............: avg=785.62ms min=69.57ms  med=138.85ms p(90)=2.19s  p(95)=3.06s  p(99)=4.81s  max=9.58s  count=8324 
+
+    HTTP
+    http_req_duration..............: avg=1.4s     min=4.27ms   med=153.08ms p(90)=4.7s   p(95)=6.41s  p(99)=8.99s  max=14.23s count=11582
+      { expected_response:true }...: avg=1.4s     min=4.27ms   med=153.08ms p(90)=4.7s   p(95)=6.41s  p(99)=8.99s  max=14.23s count=11582
+    http_req_failed................: 0.00%  0 out of 11582
+    http_reqs......................: 11582  129.997696/s
+
+    EXECUTION
+    iteration_duration.............: avg=7.09s    min=3.01s    med=4.48s    p(90)=16.06s p(95)=17.39s p(99)=19.78s max=24.24s count=6545 
+    iterations.....................: 6545   73.461831/s
+    vus............................: 11     min=11         max=640
+    vus_max........................: 640    min=640        max=640
+
+    NETWORK
+    data_received..................: 17 MB  195 kB/s
+    data_sent......................: 1.8 MB 20 kB/s
+
+
+
+
+chat  ✓ [ 100% ] 000/320 VUs  1m15s
+reads ✓ [ 100% ] 000/320 VUs  1m15s
+time="2026-12-24T04:26:45Z" level=error msg="thresholds on metrics 'chat_start{phase:hold}, chat_total{phase:hold}, read_dur{phase:hold}' have been crossed"
+k6 exit=99

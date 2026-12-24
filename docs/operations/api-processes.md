@@ -27,3 +27,17 @@ Measured with fake models on one laptop ([load test](../benchmarks/load-test.md)
 
 - **New requests during the wait are not served.** With two processes a new request hung until the client gave up (3 s), because the parent process keeps the port open while no process accepts. With one process the connection closed at once. A caller in front of the API needs a short connect or response timeout.
 - **The container needs time to stop.** Docker kills a container 10 s after `stop` by default, which would cut longer answers. `compose.yaml` therefore gives the API 30 s (`stop_grace_period`). Keep it above `SHUTDOWN_DRAIN_TIMEOUT` plus 5 s; see [shutdown.md](shutdown.md).
+
+## Several containers
+
+The way to grow on a platform. Checked on 2026-12-24 with two containers behind HAProxy ([load test](../benchmarks/load-test.md), "API containers"); the app needs no code change. What it needs around it:
+
+- **A patient health check.** A busy API can take over a second to answer `/readyz`. With a 1 s limit and two failures allowed, the load balancer took the only container out of service 7 times in one overloaded step and answered 1,991 requests with 503. With 5 s and three failures no check ran out of time any more. One busy container was still taken out once, because under overload `/readyz` itself answered 503 while the database was healthy ([#477](https://github.com/phuchaitt3/book-rag-app/issues/477)).
+- **A retry on a failed connection.** A stopping container closes its port at once, so new requests are refused rather than told 503 by `/readyz`. Send them to another container, but retry only when the connection failed: a chat that has started must not be sent twice. With this, stopping one of two under load lost no request in four runs.
+- **No buffering.** Answers are streamed. HAProxy needed `option http-no-delay`, or the first words came about 0.2 s late; nginx needs `proxy_buffering off`.
+- **Time to stop.** At least 30 s, as above.
+- **Connections.** The table above holds for containers too: at most three with the default pools, including the extra one a rolling update starts.
+- **Metrics.** Scrape every container, not the load balancer. Prometheus can find them through DNS (`dns_sd_configs`) or the platform; the local `prometheus.yml` still names one address.
+- **Chat limit.** Counted per container, as per process: [#399](https://github.com/phuchaitt3/book-rag-app/issues/399) comes before real users reach a second one.
+
+Expect less than twice the load from two containers on one machine: about 1.5 times was measured on one laptop.

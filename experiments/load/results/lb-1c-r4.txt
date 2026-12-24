@@ -1,0 +1,6 @@
+2026-12-24T04:42:38.843320070Z Health check for server api/api-1 failed, reason: Layer7 wrong status, code: 503, info: "Service Unavailable", check duration: 3157ms, status: 2/3 UP.
+2026-12-24T04:42:40.961353017Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 116ms, status: 3/3 UP.
+2026-12-24T04:43:12.952267216Z Health check for server api/api-1 failed, reason: Layer7 wrong status, code: 503, info: "Service Unavailable", check duration: 3060ms, status: 2/3 UP.
+2026-12-24T04:43:15.935774871Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 982ms, status: 3/3 UP.
+api-1 {'stot': '20459', 'hrsp_2xx': '20458', 'hrsp_5xx': '0', 'chkfail': '3', 'chkdown': '2', 'downtime': '5'}
+BACKEND {'stot': '20462', 'hrsp_2xx': '20458', 'hrsp_5xx': '4', 'chkfail': '', 'chkdown': '2', 'downtime': '5'}
