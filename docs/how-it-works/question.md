@@ -70,6 +70,8 @@ The server keeps no conversation. The browser tab holds it and sends the newest 
 
 ## When something fails
 
+<!-- numcheck: ok: time limits set in the code, not measurements -->
+
 | What is down | What the reader sees |
 |---|---|
 | Embedder | 503, "search is unavailable". There is no fallback to keyword search alone |

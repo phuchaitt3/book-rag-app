@@ -54,6 +54,8 @@ The page then asks for progress every two seconds and shows pages read and chunk
 
 ## When something fails
 
+<!-- numcheck: ok: time limits set in the code, not measurements -->
+
 | What happens | Result |
 |---|---|
 | A model server or the database is briefly unreachable | The job returns to the queue and is retried up to twice, waiting longer each time |
