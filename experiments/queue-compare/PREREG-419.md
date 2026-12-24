@@ -74,3 +74,7 @@ Jobs per second completed, p50, p95 and p99 of the wait (p99 only from 1,000 job
 ## Added after an aborted run on 2026-12-24
 
 The first measured run was stopped after its first step of each queue: other programs took the PC's processors, and both queues missed 10 jobs per second, which both had held in the trials. Its lines are kept in `results/aborted-busy-pc.jsonl` and are not used. No limit changed. One rule was added: a step is taken again, at most three times, when p95 of the driver's own lateness (before a send or a search starts) is over 50 ms while the driver uses less than 1.5 of its 2 processors. No queue can cause that lateness. The rejected steps stay in the results file, marked `machine_busy`; after three in a row the run stops, and that repeat is run again as a whole.
+
+## Added on 2026-12-24 after a third trial, before any measured run
+
+In a 5-second trial Postgres missed 100 jobs per second, which it had held in the trial before: sending stalled once for about 2 s while the driver was on time, cause unknown. No limit or rule changed, and such a step is not repeated: it counts against Postgres. The database now logs statements over 250 ms, lock waits and automatic vacuums, only to explain a stall if one comes back.
