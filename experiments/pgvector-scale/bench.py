@@ -32,11 +32,15 @@ from bench_lib import (
     Book,
     K,
     cpu_info,
+    drop_overlong_words,
     kth_scores,
     layout,
+    pages_of,
+    percentile,
     recall_from_kth,
     recall_one,
     rows_needed,
+    scans_between,
     summarize,
 )
 
@@ -51,6 +55,24 @@ CHUNK_BASE = 1 << 100
 HERE = Path(__file__).resolve().parent
 ALEMBIC_INI = HERE / "api" / "alembic.ini"
 # What the app's keyword search sets first (`SEARCH_SETTINGS`); without it the index is not used.
+# The vector index forced (arm E): the app's defaults, then a larger scan. pgvector stops at
+# max_scan_tuples or at work_mem times scan_mem_multiplier, whichever comes first, so the larger
+# arm raises both (work_mem stays at its default of 4 MB).
+FORCED_ARMS = {
+    "default": [],
+    "100000": [
+        "SET LOCAL hnsw.max_scan_tuples = 100000",
+        "SET LOCAL hnsw.scan_mem_multiplier = 50",
+    ],
+}
+# A prepared statement that ran five times may keep a cached plan, and a cached plan ignores
+# `enable_sort`: forcing works only if every search is planned again.
+FORCE_INDEX = ["SET LOCAL plan_cache_mode = force_custom_plan", "SET LOCAL enable_sort = off"]
+FORCED_QUERIES = 100
+STATS_WAIT_S = 11  # an idle Postgres session reports its counters after at most 10 seconds
+# The versions the app ships (infra/db/Dockerfile); a test compares them.
+APP_VERSIONS = {"vector": "0.8.7", "pg_textsearch": "1.6.1"}
+ADDED_BOOKS = 3  # extra books inserted into the live indexes at each size, then rolled back
 KW_SETTINGS = ["SET LOCAL default_text_search_config = 'pg_catalog.simple'"]
 
 
@@ -112,6 +134,15 @@ def save(st: State) -> None:
     out = Path(st.args.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / f"results-{st.args.tag}.json").write_text(json.dumps(st.results, indent=1, default=str))
+
+
+def save_latencies(st: State, label: str, calls: list[dict]) -> None:
+    """Every call's times in start order, one line per run; a leg that failed is null."""
+    row = {"label": label, "total_ms": [round(c["total_ms"], 2) for c in calls]}
+    for leg in ("vec", "kw"):
+        row[f"{leg}_ms"] = [round(c[leg][1], 2) if c[leg][0] is not None else None for c in calls]
+    with (Path(st.args.out) / f"latencies-{st.args.tag}.jsonl").open("a") as f:
+        f.write(json.dumps(row) + "\n")
 
 
 # ---------------------------------------------------------------- Postgres and the dataset
@@ -276,6 +307,41 @@ async def copy_step(corpus: Corpus, new: list[Book]) -> float:
     for c in conns:
         await c.close()
     return time.perf_counter() - t
+
+
+async def add_books(vectors: np.ndarray, texts: list[str], first_id: int, first_book: int) -> dict:
+    """Insert extra books into the live indexes, one transaction each, all rolled back.
+
+    The passages are in no loaded book and in no query: pgvector stores an equal vector next to
+    the first one, so inserting a copy of a loaded chunk would be cheaper than a new book.
+    """
+    import asyncpg
+    from pgvector.asyncpg import register_vector
+
+    conn = await asyncpg.connect(DSN)
+    await register_vector(conn)
+    size, times = len(vectors) // ADDED_BOOKS, []
+    for b in range(ADDED_BOOKS):
+        book = book_uuid(first_book + b)
+        records = [
+            (chunk_uuid(first_id + i), book, i - b * size, texts[i], i - b * size, vectors[i])
+            for i in range(b * size, (b + 1) * size)
+        ]
+        tr = conn.transaction()
+        await tr.start()
+        await conn.execute(
+            "INSERT INTO books (id, owner_id, title) VALUES ($1, $2, 'added')", book, OWNER
+        )
+        t = time.perf_counter()
+        await conn.copy_records_to_table(
+            "chunks",
+            columns=["id", "book_id", "ordinal", "text", "page", "embedding"],
+            records=records,
+        )
+        times.append(round(time.perf_counter() - t, 3))
+        await tr.rollback()
+    await conn.close()
+    return {"chunks_per_book": size, "insert_s": times}
 
 
 async def timed(conn, sql: str) -> float:
@@ -491,7 +557,26 @@ def plan_facts(plan: str) -> dict:
         m = re.search(pattern, plan, re.S)
         facts[key] = float(m.group(1)) if m else None
     facts["uses_bm25_index"] = "ix_chunks_bm25" in plan
+    facts["pages"] = pages_of(plan)
     return facts
+
+
+async def scan_counts() -> dict[str, int]:
+    """Scans of `chunks` so far, per index. EXPLAIN plans a search afresh, so only these counters
+    show which path the measured searches took."""
+    import asyncpg
+
+    await asyncio.sleep(STATS_WAIT_S)
+    conn = await asyncpg.connect(DSN)
+    try:
+        rows = await conn.fetch(
+            "SELECT indexrelname AS name, idx_scan AS n FROM pg_stat_user_indexes"
+            " WHERE relname = 'chunks' UNION ALL"
+            " SELECT 'seq_scan', seq_scan FROM pg_stat_user_tables WHERE relname = 'chunks'"
+        )
+    finally:
+        await conn.close()
+    return {r["name"]: r["n"] for r in rows}
 
 
 async def explain_case(
@@ -515,7 +600,14 @@ async def explain_case(
     share: dict[str, int] = {}
     for f in facts:
         share[f["path"]] = share.get(f["path"], 0) + 1
-    return {"plans": len(plans), "path_counts": share, "first": facts[0]}
+    pages = [f["pages"]["total"] for f in facts]
+    return {
+        "plans": len(plans),
+        "path_counts": share,
+        "pages": {"median": percentile(pages, 0.5), "min": min(pages), "max": max(pages)},
+        "pages_from_outside_cache": sum(f["pages"]["read"] for f in facts),
+        "first": facts[0],
+    }
 
 
 # ---------------------------------------------------------------- the cases
@@ -544,10 +636,12 @@ def seq_report(calls: list[dict]) -> dict:
     return rep
 
 
-async def case_abc(st, c, searcher, cap, tuned, n_books, seconds, step) -> dict:
-    """Cases A to C at a step: one combined latency run, EXPLAIN, then the forced shortcut (E)."""
+async def case_abc(st, c, searcher, cap, tuned, n_books, seconds, step, out: dict) -> None:
+    """Cases A to C at a step: one combined latency run, EXPLAIN, then the forced shortcut (E).
+
+    Fills `out` as it goes, so a stop at a limit keeps the cases already measured.
+    """
     a = st.args
-    out = {}
     for case in ("A", "B", "C"):
         guard(st)
         rng = random.Random(f"{a.seed}-{case}-{step}")
@@ -556,30 +650,37 @@ async def case_abc(st, c, searcher, cap, tuned, n_books, seconds, step) -> dict:
         warm = make_specs(case, 30, random.Random(f"warm-{case}"), c, n_books)
         await run_rate(searcher, warm, 20)  # discarded
         say(f"case {case}: {n_calls} calls at {a.qps}/s")
+        before = await scan_counts()
         calls = await run_rate(searcher, specs, a.qps)
+        scans = scans_between(before, await scan_counts())
+        save_latencies(st, f"{step}-{case}", calls)
         t = time.perf_counter()
-        res = {"n_calls": n_calls, **latency_report(calls)}
+        res = {"n_calls": n_calls, **latency_report(calls), "scans": scans}
         res.update(recall_report(c, specs, calls))
         res["recall_s"] = round(time.perf_counter() - t, 1)
         res["explain_vec"] = await explain_case(st, cap, tuned, specs, f"{step}-{case}-vec")
         res["explain_kw"] = await explain_case(st, cap, tuned, specs, f"{step}-{case}-kw", "kw")
-        # E: the same case with the shortcut forced (sort disabled), three scan limits
-        forced = {}
-        e_specs = specs[: a.n_queries]
-        for limit in (20_000, 100_000, 1_000_000):
-            tune = ["SET LOCAL enable_sort = off", f"SET LOCAL hnsw.max_scan_tuples = {limit}"]
+        # E: the same case with the shortcut forced (sort disabled), two scan limits
+        out[case] = res
+        res["E_forced_shortcut"] = forced = {}
+        e_specs = specs[: min(a.n_queries, FORCED_QUERIES)]
+        for arm, limits in FORCED_ARMS.items():
+            save(st)
+            guard(st)
+            tune = [*FORCE_INDEX, *limits]
             forced_tuned = Tuned(searcher_sessions(searcher), tune)
+            before = await scan_counts()
             calls_e = await sequential(forced_tuned.searcher, e_specs)
+            scans = scans_between(before, await scan_counts())
+            save_latencies(st, f"{step}-{case}-E{arm}", calls_e)
             row = seq_report(calls_e)
             row.update(recall_report(c, e_specs, calls_e))
+            row["scans"] = scans
             row["explain"] = await explain_case(
-                st, cap, forced_tuned, e_specs, f"{step}-{case}-E{limit}"
+                st, cap, forced_tuned, e_specs, f"{step}-{case}-E{arm}"
             )
-            forced[str(limit)] = row
-        res["E_forced_shortcut"] = forced
-        out[case] = res
+            forced[arm] = row
         save(st)
-    return out
 
 
 def searcher_sessions(searcher):
@@ -588,8 +689,11 @@ def searcher_sessions(searcher):
 
 async def case_d(st, c, searcher, cap, tuned, step) -> dict:
     specs = make_specs("D", st.args.n_queries, random.Random(f"{st.args.seed}-D-{step}"), c, 0)
+    before = await scan_counts()
     calls = await sequential(searcher, specs)
-    res = seq_report(calls)
+    scans = scans_between(before, await scan_counts())
+    save_latencies(st, f"{step}-D", calls)
+    res = {**seq_report(calls), "scans": scans}
     res.update(recall_report(c, specs, calls))
     res["explain"] = await explain_case(st, cap, tuned, specs, f"{step}-D-vec")
     return res
@@ -653,6 +757,7 @@ async def many_users(st, c, searcher, n_books, step) -> dict:
         )
         say(f"many users: case A at {qps}/s for {st.args.many_seconds}s")
         calls = await run_rate(searcher, specs, qps)
+        save_latencies(st, f"{step}-U{qps}", calls)
         out[str(qps)] = latency_report(calls)
     return out
 
@@ -711,10 +816,16 @@ async def run(st: State) -> None:
     need = rows_needed(books)
     say(f"layout: {len(books)} books, {sum(b.size for b in books)} chunks, {need} stream rows")
     t = time.time()
-    stream, texts = read_stream(need, a.cutoff)
+    stream, texts = read_stream(need + ADDED_BOOKS * a.small_size, a.cutoff)
     st.results["timings"]["download_read_s"] = round(time.time() - t, 1)
+    cleaned = [drop_overlong_words(x) for x in texts]
+    st.results["texts_with_overlong_words"] = sum(
+        x != y for x, y in zip(texts, cleaned, strict=True)
+    )
+    texts = cleaned
     c = build_corpus(stream, texts, books)
-    del stream, texts
+    added_vec, added_text = stream[need:].copy(), texts[need:]
+    del stream, texts, cleaned
     save(st)
 
     engine = create_async_engine(
@@ -738,6 +849,12 @@ async def run(st: State) -> None:
     st.results["pg_textsearch_extversion"] = await admin.fetchval(
         "SELECT extversion FROM pg_extension WHERE extname = 'pg_textsearch'"
     )
+    installed = {
+        "vector": st.results["pgvector_extversion"],
+        "pg_textsearch": st.results["pg_textsearch_extversion"],
+    }
+    if installed != APP_VERSIONS:
+        raise SystemExit(f"installed {installed}, but the app ships {APP_VERSIONS}")
     bm25_sql = await bm25_index_sql(admin)
     done = 0
     for si, n_small in enumerate(steps):
@@ -759,7 +876,8 @@ async def run(st: State) -> None:
         res["index_build"] = await build_indexes(admin, bm25_sql)
         res["sizes"] = await sizes(admin)
         save(st)
-        res["analyze_s"] = await timed(admin, "ANALYZE")
+        # VACUUM too, or the load would start autovacuum in the middle of a measurement
+        res["vacuum_analyze_s"] = await timed(admin, "VACUUM (ANALYZE)")
         res["ram"] = {"available_bytes": meminfo()["MemAvailable"], "postgres_rss": postgres_rss()}
         save(st)
         guard(st)
@@ -768,12 +886,17 @@ async def run(st: State) -> None:
             save(st)
             done = nb
             continue
-        res["cases"] = await case_abc(st, c, searcher, cap, tuned, nb, secs[si], step)
+        res["cases"] = {}
+        await case_abc(st, c, searcher, cap, tuned, nb, secs[si], step, res["cases"])
+        guard(st)
         res["D"] = await case_d(st, c, searcher, cap, tuned, step)
         save(st)
         res["F"] = await case_f(st, c, sessions, step, total)
         if si == len(steps) - 1:
             res["many_users"] = await many_users(st, c, searcher, nb, step)
+        # Last: a rolled-back insert leaves dead rows, which the next size's rebuild removes.
+        save(st)
+        res["add_book"] = await add_books(added_vec, added_text, books[-1].end, len(books))
         res["ram_after"] = {
             "available_bytes": meminfo()["MemAvailable"],
             "postgres_rss": postgres_rss(),

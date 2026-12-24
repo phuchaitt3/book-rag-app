@@ -60,10 +60,16 @@ template = "experiments/pgvector-scale/kaggle_bench.py.tmpl"
 vars = { __ARGS__ = "--small-size 100 --steps 75 --seconds 10 --n-queries 50 --many-seconds 5 --tag smoke20k" }
 
 # The full run: 200,000, 500,000 and 1,000,000 chunks (up to 5 hours, then it stops and keeps results).
-[kernels.pgvector-full]
-slug = "book-rag-pgvector-full"
+# Two copies at the same time with different query seeds: how much does a result move between runs?
+[kernels.pgvector-full-a]
+slug = "book-rag-pgvector-full-a"
 template = "experiments/pgvector-scale/kaggle_bench.py.tmpl"
-vars = { __ARGS__ = "--small-size 1000 --steps 75,375,875 --seconds 60,60,300 --n-queries 200 --many-seconds 60 --tag full" }
+vars = { __ARGS__ = "--small-size 1000 --steps 75,375,875 --seconds 60,60,300 --n-queries 200 --many-seconds 60 --seed 418 --tag full-a" }
+
+[kernels.pgvector-full-b]
+slug = "book-rag-pgvector-full-b"
+template = "experiments/pgvector-scale/kaggle_bench.py.tmpl"
+vars = { __ARGS__ = "--small-size 1000 --steps 75,375,875 --seconds 60,60,300 --n-queries 200 --many-seconds 60 --seed 419 --tag full-b" }
 
 # One-off check of the keyword leg at 20,000 chunks (no cases run); a diagnosis, not a result.
 [kernels.pgvector-kw-diag]
