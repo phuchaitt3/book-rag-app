@@ -113,6 +113,25 @@ def test_copies_that_disagree_or_are_missing_decide_nothing() -> None:
     assert _outcome(needed, {"steps": {}, "consistency": {"in_step": True}}) == "not decided"
 
 
+def test_cpu_list() -> None:
+    assert lib.cpu_list("0-1\n") == {0, 1}
+    assert lib.cpu_list("0,2") == {0, 2}
+    assert lib.cpu_list("0-1,4") == {0, 1, 4}
+
+
+def test_stores_and_senders_never_share_a_core() -> None:
+    neighbours = {0: "0-1", 1: "0-1", 2: "2-3", 3: "2-3"}
+    assert lib.split_processors(neighbours) == ({0, 1}, {2, 3})
+    apart = {0: "0,2", 1: "1,3", 2: "0,2", 3: "1,3"}
+    assert lib.split_processors(apart) == ({0, 2}, {1, 3})
+    single = {i: str(i) for i in range(4)}
+    assert lib.split_processors(single) == ({0, 1}, {2, 3})
+    # a processor this program may not use is left out
+    assert lib.split_processors({0: "0,4", 1: "1,5"}) == ({0}, {1})
+    with pytest.raises(ValueError, match="one physical core"):
+        lib.split_processors({0: "0-1", 1: "0-1"})
+
+
 def _row(qps: float, holds: bool, cpu: float = 0.5) -> dict:
     return {"qps": qps, "holds": holds, "driver_cpu": cpu}
 

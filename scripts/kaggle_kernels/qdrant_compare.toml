@@ -3,13 +3,15 @@ template = "experiments/qdrant-compare/kaggle_compare.py.tmpl"
 prompts_as = "unused.jsonl"
 gpu = false
 
-# The files of pgvector_scale.toml (a test compares them) plus this test's own four.
+# The files of pgvector_scale.toml (a test compares them) plus this test's own six.
 [files]
 "experiments/pgvector-scale/bench.py" = "bench.py"
 "experiments/pgvector-scale/bench_lib.py" = "bench_lib.py"
 "experiments/qdrant-compare/compare.py" = "compare.py"
 "experiments/qdrant-compare/compare_lib.py" = "compare_lib.py"
 "experiments/qdrant-compare/driver.py" = "driver.py"
+"experiments/qdrant-compare/app_search.py" = "app_search.py"
+"experiments/qdrant-compare/processors.py" = "processors.py"
 "experiments/qdrant-compare/qdrant_arm.py" = "qdrant_arm.py"
 "apps/api/alembic.ini" = "api/alembic.ini"
 "apps/api/migrations/env.py" = "api/migrations/env.py"

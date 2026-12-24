@@ -24,6 +24,7 @@ from uuid import UUID
 from qdrant_client import AsyncQdrantClient, models
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.orm import defer
 
 from book_rag.retrieval import RetrievedChunk
 from book_rag_api.models import Book, Chunk
@@ -220,12 +221,13 @@ class QdrantSearcher:
         if not ids:
             return []
         async with self._sessions() as session:
-            # Qdrant holds no owner: Postgres decides which of the points the caller may see. Like
-            # the app's own search, this reads whole rows, the unused vector included.
+            # Qdrant holds no owner: Postgres decides which of the points the caller may see. The
+            # unused vector stays behind, as in the Postgres arm (app_search.py).
             rows = await session.scalars(
                 select(Chunk)
                 .join(Book, Book.id == Chunk.book_id)
                 .where(Chunk.id.in_(ids), Book.owner_id == owner_id)
+                .options(defer(Chunk.embedding))
             )
             found = {
                 c.id: RetrievedChunk(

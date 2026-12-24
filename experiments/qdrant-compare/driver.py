@@ -2,7 +2,8 @@
 
 One Python process runs out of its processor core at 40 to 60 searches a second, before either
 store does, so several processes share a step: process `w` of `n` sends searches w, w + n, ...
-Each keeps the clock of the whole step, so a late process shows up in the times.
+Each keeps the clock of the whole step, so a late process shows up in the times. Each has one
+processor of its own, apart from those of the stores.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from typing import Any
 
 import bench
 from compare_lib import open_loop
+from processors import pin_self
 
 START_DELAY_S = 0.5  # time to hand every process its searches before the first is due
 
@@ -37,15 +39,14 @@ def make_engine(pool_size: int, max_overflow: int):
 
 
 async def _serve(pipe, arm: str, ef: int | None, collection: str, pool: tuple[int, int]) -> None:
+    from app_search import LightSearcher
     from sqlalchemy.ext.asyncio import async_sessionmaker
-
-    from book_rag_api.retrieval import SqlChunkSearcher
 
     engine = make_engine(*pool)
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     client = None
     if arm == "postgres":
-        searcher: Any = SqlChunkSearcher(sessions)
+        searcher: Any = LightSearcher(sessions)
     else:
         from qdrant_arm import URL, QdrantIndex, QdrantSearcher
         from qdrant_client import AsyncQdrantClient
@@ -73,21 +74,26 @@ async def _serve(pipe, arm: str, ef: int | None, collection: str, pool: tuple[in
         await engine.dispose()
 
 
-def _main(*args) -> None:
+def _main(cpu: int, *args) -> None:
+    pin_self({cpu})
     asyncio.run(_serve(*args))
 
 
 class Drivers:
-    """`n` processes that together send one rate step. Linux only: they share one clock."""
+    """One process per processor in `cpus`; together they send one rate step. Linux only: they
+    share one clock."""
 
-    def __init__(self, n: int, arm: str, ef: int | None, collection: str) -> None:
+    def __init__(self, cpus: set[int], arm: str, ef: int | None, collection: str) -> None:
         ctx = multiprocessing.get_context("spawn")
         self.pipes, self.processes = [], []
-        for _ in range(n):
+        n = len(cpus)
+        for cpu in sorted(cpus):
             mine, theirs = ctx.Pipe()
             # Together at most 90 connections, as many as the single driver may open.
             process = ctx.Process(
-                target=_main, args=(theirs, arm, ef, collection, (30 // n, 60 // n)), daemon=True
+                target=_main,
+                args=(cpu, theirs, arm, ef, collection, (30 // n, 60 // n)),
+                daemon=True,
             )
             process.start()
             theirs.close()

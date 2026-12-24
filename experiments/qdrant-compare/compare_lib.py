@@ -72,6 +72,27 @@ async def open_loop(
     return result
 
 
+def cpu_list(text: str) -> set[int]:
+    """Linux's way to write processors: "0-1", "0,2" or "0-1,4"."""
+    out: set[int] = set()
+    for part in text.strip().split(","):
+        first, _, last = part.partition("-")
+        out |= set(range(int(first), int(last or first) + 1))
+    return out
+
+
+def split_processors(siblings: dict[int, str]) -> tuple[set[int], set[int]]:
+    """(senders, stores): half of the physical cores each, never a core shared by both.
+
+    `siblings` gives for each usable processor the ones on the same core, itself included.
+    """
+    cores = sorted({tuple(sorted(cpu_list(s) & siblings.keys())) for s in siblings.values()})
+    if len(cores) < 2:
+        raise ValueError(f"one physical core cannot be shared out: {siblings}")
+    half = len(cores) // 2
+    return {c for core in cores[:half] for c in core}, {c for core in cores[half:] for c in core}
+
+
 def rate_row(
     qps: float, planned: int, finished_ms: list[float], cut_ms: list[float], errors: int, cpu: float
 ) -> dict:

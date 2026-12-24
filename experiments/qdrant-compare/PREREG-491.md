@@ -63,10 +63,16 @@ Made on 2026-12-24 after the first smoke run (2,000 chunks, Qdrant arm only), be
 3. **Processor time per search is recorded for each store**, with the cores in use on the whole machine, because drivers and stores share four virtual processors. It is reported, not judged.
 4. Repairs without effect on the plan: Postgres's memory is read as its own user (it came out as 0), the tool for the file cache is installed, and the rebuild step no longer fails on a vector type.
 
+Added the same day after both smoke runs (2,000 and 20,000 chunks, both arms), again before any full run and without knowing a result of #418. Same author, not checked by anyone else. No case, target or part of the rule changed.
+
+5. **Neither arm loads the unused vector any more** (this replaces the line on whole rows above). Reading it took over half of the sender's time per vector search (17.1 ms with it, 7.6 ms without, at 20,000 chunks). It is the same cost in both arms, hides the difference between the stores, and is to be fixed in the app anyway.
+6. **In the rate steps the stores and the senders run on separate physical cores**, two virtual processors each, with one sender per virtual processor, so two senders instead of three. Before, the whole machine was full in nearly every step that failed (3.2 to 3.8 of 4), so the rates measured the shared machine, not a store: both arms stopped at the same or the next rate, and three times could not have shown whatever Qdrant does. "Above 90% of one core" now again tells when a sender is the limit. Each step also records how busy the stores' processors are. The stores get all four back for index builds and the 5 searches a second runs. Rates are therefore lower than a server with four processors for its store would reach. Rejected: marking a step "at least" when the machine is full, which would leave R2 undecided nearly always; and judging by processor time per search, which changes the rule.
+7. **Unbroken strings of more than 1,000 bytes are removed from the texts**, as #418 does since its load for the largest size failed on one. No row or vector changes.
+
 ## Limits known in advance
 
 - Queries are passages, not user questions, which is easier for a vector index.
-- Driver and stores share the processor, so rates are lower than on separate machines.
+- Driver and stores share the machine, and in the rate steps the stores have half of it, so rates are lower than on separate machines.
 - Both stores fit in memory; a small server would read more from disk.
 - Qdrant runs without compression and on one machine, two of its strengths at much larger sizes.
 - Postgres runs with safe-write settings off, Qdrant does not, so load times favour Postgres. They are reported, not judged.

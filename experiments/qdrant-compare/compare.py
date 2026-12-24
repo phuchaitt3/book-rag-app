@@ -34,6 +34,7 @@ from bench_lib import (
     Book,
     K,
     cpu_info,
+    drop_overlong_words,
     kth_scores,
     layout,
     recall_from_kth,
@@ -56,6 +57,7 @@ from compare_lib import (
     split_held,
 )
 from driver import Drivers, make_engine
+from processors import apart, halves
 
 COLLECTION = "chunks"
 TUNING_PER_BOOK = 5  # held-back queries of each book kept for tuning and warm-up
@@ -80,6 +82,8 @@ class Run:
     books: list[Book]
     sessions: Any
     engine: Any
+    sender_cpus: set[int]
+    store_cpus: set[int]
 
 
 # ---------------------------------------------------------------- memory, disk, processes
@@ -122,13 +126,14 @@ def store_memory() -> dict[str, dict[str, int]]:
 
 
 class CpuClock:
-    """Processor time since the start, in seconds: per store, and of the whole machine."""
+    """Processor time since the start, in seconds: per store, of the whole machine, and of the
+    processors `cpus`."""
 
-    def __init__(self) -> None:
+    def __init__(self, cpus: set[int] = frozenset()) -> None:
+        self.cpus = cpus
         self.start, self.t = self._read(), time.perf_counter()
 
-    @staticmethod
-    def _read() -> dict[str, float]:
+    def _read(self) -> dict[str, float]:
         tick = os.sysconf("SC_CLK_TCK")
         out: dict[str, float] = {}
         for name, pids in store_pids().items():
@@ -141,18 +146,27 @@ class CpuClock:
                 # utime, stime, and the same two of ended children.
                 total += sum(int(v) for v in stat.rpartition(")")[2].split()[11:15])
             out[name] = total / tick
-        cpu = [int(v) for v in Path("/proc/stat").read_text().split("\n")[0].split()[1:9]]
+        lines = Path("/proc/stat").read_text().split("\n")
+        cpu = [int(v) for v in lines[0].split()[1:9]]
         out["machine"] = (sum(cpu) - cpu[3] - cpu[4]) / tick  # without idle and waiting for disk
+        for i in self.cpus:
+            line = next(x for x in lines if x.startswith(f"cpu{i} "))
+            cpu = [int(v) for v in line.split()[1:9]]
+            out["cpus"] = out.get("cpus", 0) + (sum(cpu) - cpu[3] - cpu[4]) / tick
         return out
 
     def used(self, searches: int) -> dict[str, float]:
-        """`..._ms`: per search. `machine_cores`: processor cores in use, on average."""
+        """`..._ms`: per search. `machine_cores` and `store_cpus_busy`: processors in use, on
+        average, of the whole machine and of those given to the stores."""
         now, wall = self._read(), time.perf_counter() - self.t
         ms = {
             f"{name}_ms": round((now[name] - self.start[name]) * 1000 / max(1, searches), 2)
             for name in ("postgres", "qdrant")
         }
-        return {**ms, "machine_cores": round((now["machine"] - self.start["machine"]) / wall, 2)}
+        ms["machine_cores"] = round((now["machine"] - self.start["machine"]) / wall, 2)
+        if self.cpus:
+            ms["store_cpus_busy"] = round((now["cpus"] - self.start["cpus"]) / wall, 2)
+        return ms
 
 
 def file_cache(folder: str) -> int | None:
@@ -246,6 +260,16 @@ Paths = Callable[[], Awaitable[dict[str, int]]]
 async def rates(
     r: Run, drivers: Drivers, case: str, n_books: int, step: str, base_passed: bool
 ) -> dict:
+    """The rate steps of one case, with the stores and the senders on separate processors."""
+    with apart(store_pids, r.sender_cpus, r.store_cpus):
+        out = await rate_steps(r, drivers, case, n_books, step, base_passed)
+    # `apart` raises when a store does not get all processors back.
+    return {**out, "processors_given_back": True}
+
+
+async def rate_steps(
+    r: Run, drivers: Drivers, case: str, n_books: int, step: str, base_passed: bool
+) -> dict:
     a, rows = r.st.args, []
     limit_s = a.rate_seconds + RATE_GRACE_S
     # The drivers open their connections in a discarded step.
@@ -256,7 +280,7 @@ async def rates(
         planned = int(qps * a.rate_seconds)
         rng = random.Random(f"{a.seed}-rate-{case}-{qps}-{step}")
         specs = bench.make_specs(case, planned, rng, r.corpus, n_books)
-        clock = CpuClock()
+        clock = CpuClock(r.store_cpus)
         done, cut, errors, shares = await drivers.step(specs, qps, limit_s)
         # The busiest driver counts: its searches are the ones that wait.
         row = rate_row(qps, planned, done, cut, errors, max(shares))
@@ -272,16 +296,11 @@ async def rates(
 async def probe(r: Run, n_books: int) -> dict:
     """Where the processor time of one search goes (case B, one after the other). Smoke runs only:
     it tells whether the driver's own work hides the stores."""
-    from sqlalchemy.orm import defer
+    from app_search import LightSearcher
 
-    from book_rag_api.models import Chunk
     from book_rag_api.retrieval import SqlChunkSearcher
 
-    class WithoutVector(SqlChunkSearcher):
-        async def _fetch(self, stmt, setup=()):
-            return await super()._fetch(stmt.options(defer(Chunk.embedding)), setup)
-
-    plain, light = SqlChunkSearcher(r.sessions), WithoutVector(r.sessions)
+    plain, light = SqlChunkSearcher(r.sessions), LightSearcher(r.sessions)
     specs = bench.make_specs("B", PROBE_CALLS, random.Random("probe"), r.tuning, n_books)
     out = {}
     for name, fn, field in (
@@ -339,7 +358,7 @@ async def measure(
     step: str,
     res: dict,
 ) -> None:
-    drivers = Drivers(r.st.args.drivers, arm, ef, COLLECTION)
+    drivers = Drivers(r.sender_cpus, arm, ef, COLLECTION)
     try:
         await measure_with(r, arm, searcher, drivers, paths, n_books, step, res)
     finally:
@@ -461,7 +480,7 @@ async def add_books(r: Run, searcher, index) -> dict:
 
 
 async def postgres_arm(r: Run, n_books: int, step: str, total: int, res: dict) -> None:
-    from book_rag_api.retrieval import SqlChunkSearcher
+    from app_search import LightSearcher
 
     res.update(await fresh_postgres(r))
     conn = await connect()
@@ -469,7 +488,7 @@ async def postgres_arm(r: Run, n_books: int, step: str, total: int, res: dict) -
     res["disk"] = await disk(conn)
     res["memory_loaded"] = memory(r, None)
     bench.save(r.st)
-    searcher = SqlChunkSearcher(r.sessions)
+    searcher = LightSearcher(r.sessions)
     if r.st.args.probe:
         res["probe"] = await probe(r, n_books)
     await measure(r, "postgres", searcher, None, bench.scan_counts, n_books, step, res)
@@ -677,14 +696,22 @@ async def run(st: State) -> None:
 
     a = st.args
     steps = [int(x) for x in a.steps.split(",")]
+    senders, stores = halves()
+    st.results["processors"] = {"senders": sorted(senders), "stores": sorted(stores)}
+    say(f"processors {st.results['processors']}")
     books = layout(a.small_size, steps[-1], a.held_small)
     need = rows_needed(books)
     t = time.time()
     stream, texts = bench.read_stream(need + ADDED_BOOKS * a.small_size, a.cutoff)
     st.results["timings"]["download_read_s"] = round(time.time() - t, 1)
+    cleaned = [drop_overlong_words(x) for x in texts]  # as `run` of the scale test does
+    st.results["texts_with_overlong_words"] = sum(
+        x != y for x, y in zip(texts, cleaned, strict=True)
+    )
+    texts = cleaned
     corpus = bench.build_corpus(stream, texts, books)
     added_vec, added_text = stream[need:].copy(), texts[need:]
-    del stream, texts
+    del stream, texts, cleaned
     tuning, measured = split_held(corpus.held_by_book, TUNING_PER_BOOK)
     engine = make_engine(30, 60)
     r = Run(
@@ -696,6 +723,8 @@ async def run(st: State) -> None:
         books,
         async_sessionmaker(engine, expire_on_commit=False),
         engine,
+        senders,
+        stores,
     )
     admin = await connect()
     installed = {
@@ -760,7 +789,6 @@ def main() -> None:
     p.add_argument("--pgdata", default="/tmp/pgdata")
     p.add_argument("--qdrant-bin", required=True)
     p.add_argument("--qdrant-root", default="/tmp/qdrant-data")
-    p.add_argument("--drivers", type=int, default=3, help="programs sending the rate steps")
     p.add_argument("--probe", action="store_true", help="where the processor time goes")
     p.add_argument("--no-setup", action="store_true", help="Postgres is already running")
     args = p.parse_args()
