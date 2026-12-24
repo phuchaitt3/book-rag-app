@@ -1,0 +1,57 @@
+
+
+  █ THRESHOLDS 
+
+    checks{kind:upload}
+    ✓ 'rate>=0.99' rate=100.00%
+
+    dropped_iterations
+    ✓ 'count==0' count=0
+
+    ingest_failed
+    ✓ 'count==0' count=0
+
+    ingest_s
+    ✓ 'p(95)<=90' p(95)=6.072
+
+    ingest_timeout
+    ✓ 'count==0' count=0
+
+    upload_dur
+    ✓ 'p(95)<=3000' p(95)=63.67ms
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 480     7.278715/s
+    checks_succeeded...: 100.00% 480 out of 480
+    checks_failed......: 0.00%   0 out of 480
+
+    ✓ upload 201
+
+    CUSTOM
+    ingest_failed..................: 0      0/s
+    ingest_s.......................: avg=3.428671 min=2.036   med=2.077  p(90)=6.063   p(95)=6.072   p(99)=6.09021 max=6.118    count=480 
+    ingest_timeout.................: 0      0/s
+    upload_dur.....................: avg=38.32ms  min=28.73ms med=34.8ms p(90)=48.8ms  p(95)=63.67ms p(99)=84.04ms max=173.61ms count=480 
+
+    HTTP
+    http_req_duration..............: avg=19.01ms  min=4.63ms  med=7.96ms p(90)=38.05ms p(95)=42.52ms p(99)=68.29ms max=173.61ms count=1290
+      { expected_response:true }...: avg=19.01ms  min=4.63ms  med=7.96ms p(90)=38.05ms p(95)=42.52ms p(99)=68.29ms max=173.61ms count=1290
+    http_req_failed................: 0.00%  0 out of 1290
+    http_reqs......................: 1290   19.561546/s
+
+    EXECUTION
+    dropped_iterations.............: 0      0/s
+    iteration_duration.............: avg=3.42s    min=2.03s   med=2.07s  p(90)=6.06s   p(95)=6.07s   p(99)=6.09s   max=6.11s    count=480 
+    iterations.....................: 480    7.278715/s
+    vus............................: 1      min=1         max=49 
+    vus_max........................: 500    min=500       max=500
+
+    NETWORK
+    data_received..................: 604 kB 9.2 kB/s
+    data_sent......................: 10 MB  155 kB/s
+
+
+
+k6 exit=0
