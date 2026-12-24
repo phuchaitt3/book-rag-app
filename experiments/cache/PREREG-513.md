@@ -62,6 +62,16 @@ These hold for every option; one that cannot meet them is out whatever it saves.
 - **The model server has a cache of its own.** Seen in the trial (6 to 8 questions, no result): the server inside Ollama keeps finished prompts in memory, about 30 MB each, up to 8 GB. A repeated question whose prompt it still holds got its first token after about 0.05 s instead of 0.7 s, without any cache in the app. So there are two cases: the server has *forgotten* the prompt (many other questions since, a restart, another copy) or still *remembers* it. The *forgotten* case comes from runs 1, 2 and 4, made with that memory switched off, so run 4 checks the computation cleanly. For the *remembered* case a new run 4b sends the same 200 requests with no cache in the app and 2 GB of that memory (8 GB does not fit beside the rest on this PC), and takes the mean first-token time of the repeats whose prompt was read in under 0.1 s. A cache is built now only if it pays at 10% or less in **both** cases; otherwise the ADR names both rates.
 - **Order.** Run 5 goes first: it times nothing, and if similar wording fails its limit, the nearest-question lookup needs no store timing.
 
+## Changed after a check against published practice
+
+2026-12-24, still with no time measured (run 5 was done and its result known). The plan was compared with published guidance and with the code of five open-source question-answering apps; the notes are in the comment on #513. The runs and the pass rules stay as they are.
+
+- **What the 10% repeat rate rests on.** Published figures: 5 to 15% of repeated questions for conversation-like and specialised use (one paper, no trace published), and 31% of a user's questions *similar*, not identical, to one of their own earlier ones (20 people, 27,000 queries). None is an app for questions about documents, so our own repeats still have to be counted. The 5% and 100 ms limits have no published counterpart and stay our own guess.
+- **Model time saved per request is reported too.** A whole-answer hit also frees one of the few answer places, which is what limits this app under load. It is computed from run 1 and does not change the pass rule.
+- **Similar wording: a narrower conclusion.** Run 5 shows that a similarity cut-off *alone* is unsafe. It does not show that similar wording can never work: the usual repair is a loose cut-off plus a yes-or-no check by a model. Whether our 0.5B model can do that check is not tested, and as run 5 has been seen, such a run would be exploratory.
+- **Safeguards added for the build issue:** several identical questions at once cause one computation; hits, misses and errors are counted; the store has a size limit; the stored format has a version; the load is tested with the cache off.
+- **Confirmed by practice, and cited on the page:** the document version and the owner in the key, no answer cache when there are earlier turns, cut-off answers never stored, a store error counted as a miss, exact wording before similar wording. Of the five apps two cache question vectors, one caches whole answers, and none was found to cache search results.
+
 ## Hardware
 
 The PC (GTX 1060 6 GB, capped at 90 W), models in containers. The script writes processor, card, cap and memory into the raw results. Times from the laptop pages are not mixed in.
