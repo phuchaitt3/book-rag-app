@@ -1,7 +1,7 @@
 [project]
 name = "book-rag-app"
 version = "0.1.0"
-description = "Question answering over Vietnamese books, with citations"
+description = "Ask questions about PDFs and get answers with citations to the section and page."
 requires-python = ">=3.12,<3.13"
 
 [tool.uv.workspace]
