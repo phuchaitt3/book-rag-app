@@ -1,0 +1,59 @@
+{
+ "args": {
+  "kind": "capacity",
+  "out": "/out/capacity-gpu-2",
+  "in_flight": "2",
+  "seconds": "40.0",
+  "at_least": "40",
+  "rate": "1",
+  "burst": "0",
+  "every": "30",
+  "seed": "1",
+  "questions": "capacity-gpu-2-1"
+ },
+ "elapsed_s": 62.0,
+ "all": {
+  "questions": 41,
+  "outcomes": {
+   "done": 41
+  },
+  "answers_per_s": 0.662,
+  "useful_per_s": 0.662,
+  "first_word_p50": 2.911,
+  "first_word_p95": 3.297,
+  "first_word_max": 3.44,
+  "answer_total_p50": 3.045,
+  "words_p50": 17,
+  "refusal_p95": null,
+  "sent_late_p95": 0.0
+ },
+ "steady": {
+  "questions": 41,
+  "outcomes": {
+   "done": 41
+  },
+  "answers_per_s": 0.662,
+  "useful_per_s": 0.662,
+  "first_word_p50": 2.911,
+  "first_word_p95": 3.297,
+  "first_word_max": 3.44,
+  "answer_total_p50": 3.045,
+  "words_p50": 17,
+  "refusal_p95": null,
+  "sent_late_p95": 0.0
+ },
+ "refused_without_retry_after": 0,
+ "in_progress_max": 2,
+ "in_progress_highest": [
+  [
+   2,
+   233
+  ],
+  [
+   1,
+   7
+  ]
+ ],
+ "in_progress_readings": 240,
+ "in_progress_unread": 0
+}

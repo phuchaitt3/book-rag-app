@@ -1,0 +1,7 @@
+# Gives the Ollama of compose.answers.yaml the graphics card. Start it through the GPU lock.
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices: [{driver: nvidia, count: all, capabilities: [gpu]}]

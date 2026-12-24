@@ -1,0 +1,24 @@
+2026-12-24T17:44:24+07:00
+12 CPUs, 4107026432 bytes for Docker
+name, clocks.max.graphics [MHz], clocks.current.graphics [MHz], power.limit [W]
+NVIDIA GeForce GTX 1660 Ti, 2100 MHz, 1005 MHz, [N/A]
+GPU clock cap is ON (1000-1500 MHz)
+Name                                     MaxClockSpeed CurrentClockSpeed
+----                                     ------------- -----------------
+Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz          2592              2592
+NAME                     ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL   
+qwen2.5:0.5b-instruct    a8b0c5157701    583 MB    100% GPU     8192       llamacpp    Forever    
+bge-m3:latest            790764642607    689 MB    100% GPU     4096       llamacpp    Forever    
+OLLAMA_MAX_QUEUE:512
+OLLAMA_NUM_PARALLEL:0
+NAME                     ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL   
+bge-m3:latest            790764642607    689 MB    100% GPU     4096       llamacpp    Forever    
+qwen2.5:0.5b-instruct    a8b0c5157701    583 MB    100% GPU     8192       llamacpp    Forever    
+bookrag-load-lb-1 79.69MiB / 256MiB
+bookrag-load-api-1 119.7MiB / 1.5GiB
+bookrag-load-api-2 119.5MiB / 1.5GiB
+bookrag-load-worker-1 52.69MiB / 768MiB
+bookrag-load-db-1 137.5MiB / 1GiB
+bookrag-load-redis-1 4.164MiB / 128MiB
+bookrag-load-s3-1 95.45MiB / 512MiB
+bookrag-load-ollama-1 1.895GiB / 2.5GiB

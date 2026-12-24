@@ -1,0 +1,33 @@
+{"planned": 5.0, "sent": 5.000944400999288, "group": "burst1", "words": 16, "status": 200, "first": 1.7970756939994317, "outcome": "done", "total": 1.9405962939999881}
+{"planned": 5.0, "sent": 5.013184900999477, "group": "burst1", "words": 0, "status": 503, "retry_after": "5", "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"too many people are asking right now; try again in a few seconds\",\"request_id\":\"7d6683b7e1614106aa1e5a519dce0c01\"}", "outcome": "refused", "total": 3.0381091889994423}
+{"planned": 5.0, "sent": 5.01051470099992, "group": "burst1", "words": 17, "status": 200, "first": 3.3994039879999036, "outcome": "done", "total": 3.558970387000045}
+{"planned": 5.0, "sent": 5.0031586009999955, "group": "burst1", "words": 22, "status": 200, "first": 4.686533782999504, "outcome": "done", "total": 4.890835881999919}
+{"planned": 5.0, "sent": 5.007795000999977, "group": "burst1", "words": 17, "status": 200, "first": 6.2445627769993735, "outcome": "done", "total": 6.417071875999682}
+{"planned": 5.0, "sent": 5.0163263009999355, "group": "burst1", "words": 17, "status": 200, "first": 7.7754957709994414, "outcome": "done", "total": 7.934165666999434}
+{"planned": 15.940534975219707, "sent": 15.941614332999961, "group": "steady", "words": 17, "status": 200, "first": 1.456210747779478, "outcome": "done", "total": 1.6364016217802781}
+{"planned": 31.007879336441466, "sent": 31.00980653699935, "group": "steady", "words": 17, "status": 200, "first": 1.8660964255581796, "outcome": "done", "total": 2.013475919558413}
+{"planned": 31.30488627244784, "sent": 31.305746324999745, "group": "steady", "words": 17, "status": 200, "first": 3.0416315295518146, "outcome": "done", "total": 3.205804422551701}
+{"planned": 31.75739304535585, "sent": 31.759571606999998, "group": "steady", "words": 16, "status": 200, "first": 4.524470978643482, "outcome": "done", "total": 4.664506472644067}
+{"planned": 35.0, "sent": 35.00128267499986, "group": "burst2", "words": 17, "status": 200, "first": 2.715964561999499, "outcome": "done", "total": 2.8729013550000673}
+{"planned": 35.0, "sent": 35.010817675, "group": "burst2", "words": 0, "status": 503, "retry_after": "5", "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"too many people are asking right now; try again in a few seconds\",\"request_id\":\"5553120eba924db485cfa0ae9c8f5b45\"}", "outcome": "refused", "total": 3.0324355479997394}
+{"planned": 35.0, "sent": 35.00383057499948, "group": "burst2", "words": 17, "status": 200, "first": 4.347576388999187, "outcome": "done", "total": 4.4962551819999135}
+{"planned": 35.0, "sent": 35.00752147499952, "group": "burst2", "words": 16, "status": 200, "first": 5.6489067309994425, "outcome": "done", "total": 5.784316524999667}
+{"planned": 35.0, "sent": 35.006037974999344, "group": "burst2", "words": 32, "status": 200, "first": 6.857540475999485, "outcome": "done", "total": 7.115675664999799}
+{"planned": 35.0, "sent": 35.002548374999606, "group": "burst2", "words": 15, "status": 200, "first": 8.237163613999655, "outcome": "done", "total": 8.36895450799966}
+{"planned": 40.965749621469115, "sent": 40.96684501599975, "group": "steady", "words": 17, "status": 200, "first": 3.6285779315307423, "outcome": "done", "total": 3.7761370255306588}
+{"planned": 47.76009913435638, "sent": 47.761080550999395, "group": "steady", "words": 17, "status": 200, "first": 1.6025506676430155, "outcome": "done", "total": 1.7553517626435564}
+{"planned": 53.41237460743535, "sent": 53.414812386999984, "group": "steady", "words": 14, "status": 200, "first": 1.4970608655642224, "outcome": "done", "total": 1.6249779645643372}
+{"planned": 55.29179570874897, "sent": 55.29224986999998, "group": "steady", "words": 17, "status": 200, "first": 1.3786740482504385, "outcome": "done", "total": 1.522905747250995}
+{"planned": 60.043135852873164, "sent": 60.04383932699966, "group": "steady", "words": 15, "status": 200, "first": 1.7213059991262725, "outcome": "done", "total": 1.8674373061266323}
+{"planned": 64.80559146396956, "sent": 64.80660498699945, "group": "steady", "words": 17, "status": 200, "first": 1.9331036090301268, "outcome": "done", "total": 2.10080361703001}
+{"planned": 65.0, "sent": 65.01298079599928, "group": "burst3", "words": 0, "status": 503, "retry_after": "5", "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"too many people are asking right now; try again in a few seconds\",\"request_id\":\"28cd6476eb444f8c932c82fb011ff5ae\"}", "outcome": "refused", "total": 3.0489335309994203}
+{"planned": 65.0, "sent": 65.02440279699931, "group": "burst3", "words": 0, "status": 503, "retry_after": "5", "detail": "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"too many people are asking right now; try again in a few seconds\",\"request_id\":\"579c6f15fad443b3aece03fcb7cb4423\"}", "outcome": "refused", "total": 3.052234430999306}
+{"planned": 65.0, "sent": 65.00791089599988, "group": "burst3", "words": 17, "status": 200, "first": 3.412289446999239, "outcome": "done", "total": 3.567715853999289}
+{"planned": 65.0, "sent": 65.00094979599999, "group": "burst3", "words": 16, "status": 200, "first": 5.229347832999338, "outcome": "done", "total": 5.4633839250000165}
+{"planned": 65.0, "sent": 65.0047030959995, "group": "burst3", "words": 15, "status": 200, "first": 7.153667467999185, "outcome": "done", "total": 7.301229262999186}
+{"planned": 65.0, "sent": 65.01956519699979, "group": "burst3", "words": 16, "status": 200, "first": 8.485727821999717, "outcome": "done", "total": 8.630407317999925}
+{"planned": 69.24626183126416, "sent": 69.24732826599939, "group": "steady", "words": 15, "status": 200, "first": 5.821696337735048, "outcome": "done", "total": 5.963545832735363}
+{"planned": 70.1260071548414, "sent": 70.12661703699996, "group": "steady", "words": 17, "status": 200, "first": 6.49314056115864, "outcome": "done", "total": 6.792902051158222}
+{"planned": 72.99995825846081, "sent": 73.01707023799918, "group": "steady", "words": 17, "status": 200, "first": 5.174221747539107, "outcome": "done", "total": 5.333394334538482}
+{"planned": 75.55150426497052, "sent": 75.55289255199932, "group": "steady", "words": 17, "status": 200, "first": 3.926596332029348, "outcome": "done", "total": 4.073173020029444}
+{"planned": 82.10140930742782, "sent": 82.1030457779998, "group": "steady", "words": 16, "status": 200, "first": 1.3953344535715644, "outcome": "done", "total": 1.5363042415714574}

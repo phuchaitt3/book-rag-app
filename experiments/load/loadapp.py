@@ -25,16 +25,20 @@ if os.environ.get("LOAD_POOL_SIZE"):
         max_overflow=int(os.environ["LOAD_MAX_OVERFLOW"]),
     )
 
-app = create_app(
-    llm=FakeLLM(
-        REPLY,
-        first_token_delay=float(os.environ["FAKE_FIRST_TOKEN_DELAY"]),
-        token_delay=float(os.environ["FAKE_TOKEN_DELAY"]),
-    ),
-    embedder=FakeEmbedder(
-        EMBEDDING_DIM, batch_delay=float(os.environ["FAKE_QUESTION_EMBED_DELAY"])
-    ),
-)
+# The answer-limit test (#408) needs the queue of a real model server: then the app builds its own.
+if os.environ.get("LOAD_REAL_MODELS"):
+    app = create_app()
+else:
+    app = create_app(
+        llm=FakeLLM(
+            REPLY,
+            first_token_delay=float(os.environ["FAKE_FIRST_TOKEN_DELAY"]),
+            token_delay=float(os.environ["FAKE_TOKEN_DELAY"]),
+        ),
+        embedder=FakeEmbedder(
+            EMBEDDING_DIM, batch_delay=float(os.environ["FAKE_QUESTION_EMBED_DELAY"])
+        ),
+    )
 
 stats: dict[str, list[float]] = {"lag": [], "pool_wait": [], "checked_out": []}
 _original = app.router.lifespan_context
@@ -91,3 +95,10 @@ async def load_stats(reset: bool = False) -> dict[str, float]:
         for v in stats.values():
             v.clear()
     return out
+
+
+@app.get("/in-progress", include_in_schema=False)
+async def in_progress() -> int:
+    """This container's answers in progress, without the database query that /metrics makes."""
+    count: int = app.state.answer_slots.in_progress
+    return count
