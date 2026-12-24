@@ -97,7 +97,7 @@ Why accept it: vector search with bge-m3 is multilingual, understands Vietnamese
 
 Roughly 10 million chunks, 40 GB of raw vectors, tens of queries per second. What breaks first, in order:
 
-1. **Memory.** HNSW is fast when the graph fits in RAM. At 40 GB of vectors plus a similar index, a small Neon instance cannot hold it, queries read from disk, and latency jumps from milliseconds to hundreds of milliseconds. Up to about 100x (1 million chunks, 4 GB of vectors) one mid-sized instance is comfortable.
+1. **Memory.** HNSW is fast when the graph fits in RAM. At 40 GB of vectors plus a similar index, a small Neon instance cannot hold it, queries read from disk, and latency jumps from milliseconds to hundreds of milliseconds. The estimate here was that one mid-sized instance is comfortable up to about 100x (1 million chunks, 4 GB of vectors). Measured on 2026-12-24, it is not: table and indexes take 18.8 GB there, and searches stalled with a 10 GB cache ([pgvector-scale.md](../benchmarks/pgvector-scale.md)).
 2. **Index build and ingestion.** Building or rebuilding the HNSW index over millions of rows takes hours and a lot of memory, and inserting into a large graph slows down.
 3. **Query concurrency.** Search shares CPU and connections with everything else. Connection pooling and a read replica are the first, cheap steps.
 

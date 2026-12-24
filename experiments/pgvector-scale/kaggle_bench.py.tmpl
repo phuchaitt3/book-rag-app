@@ -25,8 +25,13 @@ def sh(cmd, timeout=1800):
 sh("apt-get update -y")
 sh("DEBIAN_FRONTEND=noninteractive apt-get install -y postgresql-common")
 sh("/usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y")
-sh("DEBIAN_FRONTEND=noninteractive apt-get install -y postgresql-17 postgresql-17-pgvector "
-   "postgresql-17-pg-textsearch")
+# The current repository moved on to pgvector 1.0.0; the version the app ships (infra/db/Dockerfile) is
+# in the archive. bench.py stops if the installed versions differ from the app's.
+sh("""echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] """
+   """https://apt-archive.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg-archive main" """
+   """> /etc/apt/sources.list.d/pgdg-archive.list && apt-get update -y""")
+sh("DEBIAN_FRONTEND=noninteractive apt-get install -y postgresql-17 "
+   "postgresql-17-pgvector='0.8.7-*' postgresql-17-pg-textsearch='1.6.1*'")
 sh(f"{sys.executable} -m pip install -q 'sqlalchemy[asyncio]' asyncpg alembic pgvector "
    "pydantic-settings numpy pyarrow huggingface_hub")
 
