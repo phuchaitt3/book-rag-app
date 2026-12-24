@@ -31,9 +31,9 @@ services:
     build: {context: ../.., dockerfile: apps/api/Dockerfile}
     # Same app as production, built with fake providers that have latency (loadapp.py).
     # The LOAD_* variables are for contrast runs; unset, it is one process on one CPU.
-    command: ["sh", "-c", "exec uvicorn loadapp:app --host 0.0.0.0 --port 8080 --workers $${LOAD_API_WORKERS:-1}"]
+    command: ["sh", "-c", "exec uvicorn loadapp:app --host 0.0.0.0 --port 8080"]
     environment:
-      LOAD_API_WORKERS: ${LOAD_API_WORKERS:-1}
+      WEB_CONCURRENCY: ${LOAD_API_WORKERS:-1}  # the product's own setting, read by uvicorn
       LOAD_POOL_SIZE: ${LOAD_POOL_SIZE:-}
       LOAD_MAX_OVERFLOW: ${LOAD_MAX_OVERFLOW:-0}
       PYTHONPATH: /load
@@ -55,7 +55,7 @@ services:
       s3: {condition: service_started}
       migrate: {condition: service_completed_successfully}
     cpus: ${LOAD_API_CPUS:-1}
-    mem_limit: 768m
+    mem_limit: ${LOAD_API_MEM:-768m}
   worker:
     build: {context: ../.., dockerfile: apps/worker/Dockerfile}
     command: ["sh", "-c", "python -m book_rag_worker init && exec python /load/loadworker.py"]

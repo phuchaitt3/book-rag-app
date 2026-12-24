@@ -107,3 +107,20 @@ At 8/s the API also reached its CPU limit: about 500 clients were polling job st
 - Steps are 60 s and were run once, apart from the repeat above; p99 rests on few samples at the low steps. Nothing about long runs, memory growth or a managed database.
 - Pool waits are those of the API's SQLAlchemy pool; the queue library's own connections were not sampled.
 
+## API processes: 1, 2 and 4 (#466)
+
+### Fixed before the runs (2026-12-24)
+
+**Question.** What can one API process carry, does adding processes keep helping, and what runs out next?
+
+**Setup.** The stack, data and SLOs of section 2, except: the process count is set with `WEB_CONCURRENCY`, the setting the product now has; the API gets one CPU per process and 1536 MB in every configuration (four processes would not fit in 768 MB); k6 gets 1 GB; one seeded database serves all configurations, and only the API container is replaced between them. Before each configuration a warm-up (40 + 40 users, 15 s hold) is discarded. Steps of 160, 320 and 640 users, two rounds, the second in reverse order (4, 2, 1) so that drift does not favour one side. Same power mode as the first test. Database connections are read from `pg_stat_activity` every 5 s.
+
+**Criteria.**
+
+1. *Capacity* of a configuration: the highest step that passes every chat and read SLO in **both** rounds. A step that passes once is reported as "on the edge", not as capacity.
+2. *More processes keep helping* from N to 2N when, at the lowest step that N fails, requests per second rise by at least 25% or start p95 falls by at least 25%, in both rounds (two identical runs in the first test differed by about 25%, so less is noise).
+3. *Connections*: a count is acceptable when the measured peak **and** the worst case (every pool full: API processes, worker and web app) stay under the database's limit for ordinary users (`max_connections` minus the reserved ones), and no request fails for lack of a connection.
+4. *Next bottleneck*: named only if a container is at 90% or more of its CPU limit at the failing step; otherwise "not found".
+5. The default stays one process per container, whatever the result (decided beforehand, from FastAPI's, Cloud Run's and Kubernetes' documentation: the platform adds copies). The runs decide what the documentation says about raising it.
+
+**Expected.** One process: 160, as before. Two: 320 is missed narrowly. Four: 320 passes; 640 fails, with the database or the connection total as the next limit.
