@@ -894,6 +894,8 @@ def main() -> None:
     Path(args.out).mkdir(parents=True, exist_ok=True)
     try:
         if args.qdrant_probe:
+            # No Postgres here, but `guard` reads the free space of its folder.
+            Path(args.pgdata).mkdir(parents=True, exist_ok=True)
             asyncio.run(probe_settings(st))
             st.results["finished"] = True
             return
