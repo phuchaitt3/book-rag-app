@@ -29,6 +29,7 @@ Answer model (user's decision, 2026-11-28): the app's default is `qwen2.5:0.5b-i
 
 Agents open pull requests for their own branches without asking, and review and merge them as the `workflow:pr-review` skill says (review from a pool, depth by risk, auto-merge when the review finds no blocking issue and the pull request is not a user-merge item). This project adds:
 
+- A pull request that changes how a flow works (upload, question, running or scaling) updates its page in [docs/how-it-works/](docs/how-it-works/README.md) in the same pull request.
 - When the reviewer enables auto-merge, it also adds one line to `.handoff/DONE.md` with the PR number and the undo (`git revert <merge commit>` by pull request).
 - Merging follows the preset's `user-merge=notice` (user's decision, 2026-12-01: a testing deployment with no real users; replaces the user-merge items of 2026-10-29 to 2026-11-15). An agent may merge a pull request that touches a listed path after its check, then writes one line in its reply or run summary naming each path and how to revert. [.github/CODEOWNERS](.github/CODEOWNERS) holds the path list. Secret files and `.claude/settings*.json` are never merged by an agent.
 - Ask the user before the work, not at the merge, for anything that spends money or adds a secret value, a change to `LICENSE` or `SECURITY.md`, publishing a port for a service without authentication, and a `.claude/` change that adds a permission allow rule, removes or disables a hook, or makes a hook refuse less.

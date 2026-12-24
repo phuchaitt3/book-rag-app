@@ -1,0 +1,82 @@
+# Ask a question
+
+Part of [how it works](README.md). The answer is streamed: its sources appear first, then the text as it is written.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant A as API
+    participant M as Embedder and reranker
+    participant D as Postgres
+    participant L as Answer model
+    B->>A: question, chosen books, recent messages
+    A->>A: limits: this user, all answers in progress
+    A->>D: are the books this user's, and ready?
+    A->>M: question
+    M-->>A: its vector
+    par
+        A->>D: search by meaning
+    and
+        A->>D: search by keyword
+    end
+    A->>A: merge the two lists
+    opt reranker is on
+        A->>M: question and the best 20 chunks
+        M-->>A: scores
+    end
+    alt best chunk scores too low
+        A-->>B: fixed "not found" reply
+    else
+        A-->>B: citations
+        A->>L: instructions, chunks, recent messages, question
+        L-->>A: words
+        A-->>B: words, as they arrive
+    end
+```
+
+## Before the search
+
+1. **Limits.** A user may ask 30 questions a minute; beyond that the reply is 429. All users together may have 4 answers in progress; when those places are taken a question waits up to 3 seconds, then gets 503 "try again" ([why both](running-and-scaling.md#two-limits)).
+2. **The books.** A question covers 1 to 10 books. Each must belong to the user, and its latest upload job must have succeeded.
+
+## Finding the chunks
+
+1. **The search text.** The previous question is joined to the new one, so "and in chapter 3?" still finds something. Earlier answers are left out, because a long one would drown the question. A model that rewrites the question is still to be measured ([#347](https://github.com/phuchaitt3/book-rag-app/issues/347)).
+2. **Two searches at once**, both in Postgres, each returning up to 30 chunks over all chosen books:
+   - **By meaning:** the chunks whose vectors are nearest the question's. It finds passages that say the same thing in other words.
+   - **By keyword:** *BM25*, a formula in which a rare query word counts for more than a common one. It finds names, numbers and exact phrases. Pairs of neighbouring words count too, because a Vietnamese word is often two syllables ([ADR 0012](../adr/0012-bm25-design-comparison.md)).
+3. **Merge.** The two searches score on different scales, so only positions are used: a chunk earns 1 / (60 + its rank) from each list it is in (*Reciprocal Rank Fusion*). A chunk that both searches like beats one that only a single search likes.
+4. **Rerank**, if a reranker is running. It reads the question together with each of the top 20 chunks and puts them in a new order. That is slower than comparing vectors, but finds the right chunk more often ([results](../benchmarks/e2e-real-model.md)). If it fails or takes over 10 seconds, the merged order is used ([ADR 0009](../adr/0009-reranker-local-tei-service.md)).
+5. **Keep the best 6.** They become both the model's evidence and the citations.
+
+## Answer, or say "not found"
+
+If nothing was found, or the best chunk scores below a cut-off, the app sends a fixed reply without citations and does not call the model. This keeps the model from inventing an answer the book does not hold.
+
+Reranked and merged scores are on different scales, so each has its own cut-off. How often it refuses rightly and wrongly: [abstain, "Current default"](../benchmarks/abstain.md).
+
+## Writing the answer
+
+- **What the model gets:** the instructions, the numbered chunks with section and page, the recent messages, and the question. It is told to use only the chunks and to cite them by number.
+- **Book text and earlier messages are not trusted.** A PDF could contain "ignore your instructions", and a browser could send a made-up earlier answer. Both go in as marked data, with anything that imitates the app's own markers changed ([prompt injection](../security/prompt-injection.md)).
+- **How it arrives:** one ordinary request whose reply stays open (*server-sent events*): `citations` once, `token` many times, then `done`. A one-way stream is enough, since the browser has nothing to add until the answer ends. *Stop* closes the connection, which also stops the model.
+
+## Chat history
+
+The server keeps no conversation. The browser tab holds it and sends the newest 6 messages, each cut to 1,500 characters, with every question.
+
+- **Gained:** any copy of the API can answer any question, and an API restart loses no chat.
+- **Lost:** a reload, another device or a different choice of books starts an empty chat, and a long chat forgets its beginning. Saved chats are [#397](https://github.com/phuchaitt3/book-rag-app/issues/397).
+
+## When something fails
+
+| What is down | What the reader sees |
+|---|---|
+| Embedder | 503, "search is unavailable". There is no fallback to keyword search alone |
+| Reranker | An answer, from the merged order |
+| Answer model | The citations, then an error. The same happens if the model sends nothing for 30 seconds or takes over 180 in all |
+| Redis | An answer. Each API process counts its own limits until Redis is back |
+
+## Where to look in the code
+
+`apps/api/src/book_rag_api/routers/chat.py`, `retrieval.py`, `lexical.py`, `prompts.py`, `rate_limit.py`, `answer_slots.py` and `config.py` (the settings above); `packages/rag/src/book_rag/retrieval/`; `apps/web/src/app/chat.tsx`. The search and rerank numbers have not been tuned as a set ([#417](https://github.com/phuchaitt3/book-rag-app/issues/417)).

@@ -1,0 +1,68 @@
+# Upload a book
+
+Part of [how it works](README.md). The upload request ends within moments; the slow work happens afterwards in the worker.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant A as API
+    participant S as File store
+    participant D as Postgres
+    participant W as Worker
+    participant E as Embedder
+    B->>A: PDF
+    A->>S: save the file
+    A->>D: record the book, queue a job
+    A-->>B: book and job number
+    W->>D: take the job
+    W->>S: read the PDF
+    W->>W: read pages, cut into chunks
+    W->>D: store chunks (no vectors yet)
+    loop each batch of chunks
+        W->>E: chunk texts
+        E-->>W: vectors
+        W->>D: store vectors
+    end
+    W->>D: mark the job succeeded
+    loop every 2 seconds
+        B->>A: how far is the job?
+    end
+```
+
+## In the API
+
+1. **Check the file.** It must be a readable PDF of at most 50 MB and 1,000 pages.
+2. **Save it, record it, queue it.** The PDF goes to the file store; the book and an ingestion job go to Postgres. The queue is also in Postgres today; [ADR 0014](../adr/0014-ingestion-queue-in-redis.md) moves it to Redis ([#502](https://github.com/phuchaitt3/book-rag-app/issues/502), not built).
+3. **Reply at once.** Processing takes minutes, so a request that waited for it could time out, and an API restart would lose the work.
+
+The page then asks for progress every two seconds and shows pages read and chunks embedded.
+
+## In the worker
+
+1. **Take the job.** Each job goes to one worker. A lock per book keeps two jobs for the same book from running together.
+2. **Read the text.** Sections come from the PDF's bookmarks; without bookmarks the whole book is one section ([#403](https://github.com/phuchaitt3/book-rag-app/issues/403)).
+3. **Read scanned pages.** A page counts as a scan when it has under 50 characters of text *and* images cover more than half of it. Both must hold, so a nearly blank page is not mistaken for a scan.
+   - Tesseract, inside the worker, reads those pages by default. A vision model or no reader are the other settings ([comparison](../benchmarks/page-readers.md)).
+   - Each page is saved as soon as it is read, so a retry does not read it again.
+   - A page that cannot be read is skipped and the book continues. The reader is not told yet ([#406](https://github.com/phuchaitt3/book-rag-app/issues/406)).
+4. **Cut into chunks.** Whole sentences are added until the next would pass 1,200 characters. A longer single sentence is cut between words.
+   - A chunk never crosses into another section, and it remembers its section and page. That is what makes citations possible.
+   - The next chunk repeats the last whole sentences that fit in 150 characters, so "This is why it failed" keeps the sentence before it. If the last sentence is longer than that, nothing is repeated ([how often](../benchmarks/chunk-overlap.md)).
+5. **Store the chunks.** They replace whatever an earlier attempt left, so a rerun makes no duplicates. The keyword index covers them from this moment.
+6. **Embed them.** Chunks go to the embedder in batches of 32, and each batch of vectors is saved before the next is sent.
+7. **Mark the job succeeded.** Only now can the book be asked about.
+
+## When something fails
+
+| What happens | Result |
+|---|---|
+| A model server or the database is briefly unreachable | The job returns to the queue and is retried up to twice, waiting longer each time |
+| The PDF is unreadable, or has no text and no reader is set | The job fails at once with the reason |
+| The worker is asked to stop | It has 20 seconds to finish; after that the job goes back to the queue |
+| The worker is killed | The job stays "running" until a check, made every five minutes, fails it after an hour without progress. The book must be uploaded again |
+
+Until its latest job succeeds, a book is refused for questions. Without that check a half-embedded book would be searched as if it were complete, and could answer "not found" about something it contains. The tests behind this table are in [failure modes](../operations/failure-modes.md).
+
+## Where to look in the code
+
+`apps/api/src/book_rag_api/books.py` and `jobs.py`; `apps/worker/src/book_rag_worker/ingest.py` and `worker.py`; `packages/rag/src/book_rag/parsing/pdf.py`, `reading/` and `chunking/chunker.py`; `apps/web/src/app/upload-form.tsx`.
