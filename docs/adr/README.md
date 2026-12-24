@@ -18,6 +18,7 @@ Agents decide the architecture and record it here, following the `workflow:adr` 
 | [0010](0010-metrics-endpoint-prometheus.md) | The API serves Prometheus metrics at /metrics; retrieval reports through an observer | Accepted | agents |
 | [0011](0011-bm25-in-postgres-stored-statistics.md) | The full-text leg ranks with BM25 computed in Postgres from stored per-book statistics | Superseded by 0012 | agents |
 | [0012](0012-bm25-design-comparison.md) | The keyword leg ranks with pg_textsearch, in one shared index over all books | Accepted | owner, agents |
+| [0013](0013-hosted-answer-model-first.md) | The first deployment pays a vendor per question for the answer model | Accepted | agents (vendor and spending: owner) |
 
 ## Template for new records
 
