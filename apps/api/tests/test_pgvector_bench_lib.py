@@ -169,3 +169,65 @@ def test_recall_from_kth_agrees_with_recall_one() -> None:
     assert lib.recall_from_kth(vectors, q, returned, float(kth)) == pytest.approx(
         lib.recall_one(vectors, [(0, 300)], q, returned)
     )
+
+
+def test_p99_is_left_out_below_a_thousand_calls() -> None:
+    assert lib.summarize([1.0] * 999, 0)["p99_ms"] is None
+    assert lib.summarize([1.0] * 1000, 0)["p99_ms"] == 1.0
+
+
+def test_percentile_interval_brackets_the_percentile_and_narrows_with_more_calls() -> None:
+    values = [float(v) for v in range(300)]
+    low, high = lib.percentile_interval(values, 0.95)
+    assert (low, high) == (277.0, 293.0)  # rank 285 plus or minus 1.96 * sqrt(300 * .95 * .05)
+    many = [v / 10 for v in range(3000)]
+    low_many, high_many = lib.percentile_interval(many, 0.95)
+    assert high_many - low_many < high - low
+    assert lib.percentile_interval([7.0], 0.95) == (7.0, 7.0)
+
+
+PLAN = """Limit  (cost=1.00..2.00 rows=30 width=24) (actual time=9.1..9.2 rows=30 loops=1)
+  Buffers: shared hit=1200 read=34, temp read=5 written=6
+  ->  Sort  (cost=1.00..2.00 rows=1000 width=24) (actual time=9.1..9.1 rows=30 loops=1)
+        Buffers: shared hit=1100 read=30
+Planning:
+  Buffers: shared hit=77
+Planning Time: 0.5 ms
+Execution Time: 9.4 ms"""
+
+
+def test_pages_of_counts_the_whole_search_and_not_the_planning() -> None:
+    assert lib.pages_of(PLAN) == {"hit": 1200, "read": 34, "total": 1234}
+    no_execution_pages = "Result  (actual rows=0)\nPlanning:\n  Buffers: shared hit=77"
+    assert lib.pages_of(no_execution_pages)["total"] == 0
+
+
+def _copy(recall: float = 0.99, p95: float = 100.0, errors: int = 0, cases: str = "ABC") -> dict:
+    case = {
+        "recall_mean": recall,
+        "total": {"p95_ms": p95},
+        "vec": {"errors": errors},
+        "kw": {"errors": 0},
+    }
+    return {"steps": {"200000": {"cases": {c: case for c in cases}}}}
+
+
+@pytest.mark.parametrize(
+    ("second", "verdict"),
+    [
+        (_copy(recall=0.95, p95=300.0), "pass"),  # exactly on both limits
+        (_copy(recall=0.9499), "borderline"),
+        (_copy(p95=300.1), "borderline"),
+        (_copy(errors=1), "borderline"),
+        (_copy(cases="AB"), "not measured"),
+        ({"steps": {}}, "not measured"),
+    ],
+)
+def test_judge_needs_both_copies_to_pass(second: dict, verdict: str) -> None:
+    assert lib.judge([_copy(), second], ["200000"])["200000"]["verdict"] == verdict
+
+
+def test_judge_fails_a_size_that_misses_in_both_copies() -> None:
+    out = lib.judge([_copy(p95=400.0), _copy(recall=0.5)], ["200000"])["200000"]
+    assert out["verdict"] == "fail"
+    assert out["misses"][0] == ["A: p95 400.0 ms", "B: p95 400.0 ms", "C: p95 400.0 ms"]

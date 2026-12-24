@@ -7,6 +7,8 @@ functions that need it (it is not a dependency of the repository, only of the Ka
 
 from __future__ import annotations
 
+import math
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -21,6 +23,12 @@ MID_FACTOR = 2.5  # the ten mid books
 MID_BOOKS = 10
 HELD_MID = 20  # held-back rows per mid book
 HELD_BIG = 200  # held-back rows of the big book (case D draws its queries from them)
+P99_MIN_CALLS = 1000  # under this, p99 rests on a handful of calls and is not reported
+
+# The targets of PREREG-418.md, for each of the cases A, B and C
+MIN_RECALL = 0.95
+MAX_P95_MS = 300.0
+JUDGED_CASES = ("A", "B", "C")
 
 
 def cpu_info(text: str | None = None) -> dict[str, str | int | None]:
@@ -91,6 +99,20 @@ def percentile(values: list[float], q: float) -> float:
     return ordered[min(len(ordered) - 1, int(q * len(ordered)))]
 
 
+def percentile_interval(values: list[float], q: float, z: float = 1.96) -> tuple[float, float]:
+    """95% interval of a percentile: the values at the ranks `z` binomial deviations either side.
+
+    It assumes independent calls. Calls that overlap slow each other down, so the true interval is
+    somewhat wider; two copies of the run show how much results move between machines.
+    """
+    ordered = sorted(values)
+    n = len(ordered)
+    half = z * math.sqrt(n * q * (1 - q))
+    low = max(0, math.floor(n * q - half))
+    high = min(n - 1, math.ceil(n * q + half))
+    return ordered[low], ordered[high]
+
+
 def summarize(latencies: list[float], errors: int) -> dict:
     if not latencies:
         return {"calls": 0, "errors": errors}
@@ -99,8 +121,60 @@ def summarize(latencies: list[float], errors: int) -> dict:
         "errors": errors,
         "p50_ms": round(percentile(latencies, 0.5), 1),
         "p95_ms": round(percentile(latencies, 0.95), 1),
-        "p99_ms": round(percentile(latencies, 0.99), 1),
+        "p95_interval_ms": [round(v, 1) for v in percentile_interval(latencies, 0.95)],
+        "p99_ms": round(percentile(latencies, 0.99), 1)
+        if len(latencies) >= P99_MIN_CALLS
+        else None,
     }
+
+
+def pages_of(plan: str) -> dict[str, int]:
+    """8 kB pages one search touched, from the text of EXPLAIN (ANALYZE, BUFFERS).
+
+    A plan node counts its children's pages, so the first `Buffers:` line of the execution part is
+    the whole search. `read` pages came from outside Postgres's own cache.
+    """
+    execution = re.split(r"^\s*Planning:\s*$", plan, maxsplit=1, flags=re.M)[0]
+    line = re.search(r"Buffers: (.*)", execution)
+    shared = re.search(r"shared ([^,]*)", line.group(1)) if line else None
+    counts = dict(re.findall(r"(hit|read)=(\d+)", shared.group(1))) if shared else {}
+    hit, read = int(counts.get("hit", 0)), int(counts.get("read", 0))
+    return {"hit": hit, "read": read, "total": hit + read}
+
+
+def misses(step: dict) -> list[str]:
+    """The targets one copy misses at one size; empty means the size passes in that copy."""
+    out = []
+    for case in JUDGED_CASES:
+        res = step.get("cases", {}).get(case)
+        if res is None:
+            out.append(f"{case}: not measured")
+            continue
+        errors = sum(res[leg]["errors"] for leg in ("vec", "kw"))
+        if errors:
+            out.append(f"{case}: {errors} errors")
+        if res["recall_mean"] < MIN_RECALL:
+            out.append(f"{case}: recall {res['recall_mean']}")
+        if res["total"]["p95_ms"] > MAX_P95_MS:
+            out.append(f"{case}: p95 {res['total']['p95_ms']} ms")
+    return out
+
+
+def judge(copies: list[dict], sizes: list[str]) -> dict[str, dict]:
+    """Verdict per size over the copies of the full run, by the rule of PREREG-418.md."""
+    out = {}
+    for size in sizes:
+        steps = [c["steps"].get(size, {}) for c in copies]
+        found = [misses(s) for s in steps]
+        measured = all(all(k in s.get("cases", {}) for k in JUDGED_CASES) for s in steps)
+        if not measured:
+            verdict = "not measured"
+        elif not any(found):
+            verdict = "pass"
+        else:
+            verdict = "fail" if all(found) else "borderline"
+        out[size] = {"verdict": verdict, "misses": found}
+    return out
 
 
 def recall_one(
