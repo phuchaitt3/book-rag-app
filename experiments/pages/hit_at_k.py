@@ -10,6 +10,14 @@ input files for one text source, reads each question's ranking from it and score
   python experiments/pages/hit_at_k.py run tesseract <pages_dir> <work_dir>
   python experiments/pages/hit_at_k.py score <work_dir> <out_json>
 
+#273 adds a third source, a vision model's text:
+
+  python experiments/pages/hit_at_k.py run vlm <pages_dir> <work_dir> <outputs.jsonl>
+  python experiments/pages/hit_at_k.py score <work_dir> <out_json> vlm
+
+`score ... vlm` writes `vlm` minus ground truth where the plain form writes Tesseract's, with the
+same target rule, and needs only the `truth` and `vlm` runs.
+
 `run` needs the packages of bench.py (see its docstring) and, for speed, a GPU. `work_dir`
 holds page text, so keep it outside the repository.
 """
@@ -33,7 +41,7 @@ from book_rag.parsing import PageText, ParsedBook, Section
 HERE = Path(__file__).parent
 BENCH = HERE.parent / "book-testset" / "bench.py"
 TESSERACT = HERE / "results" / "tesseract-vie-eng-UNCHECKED.json"
-SOURCES = ("truth", "tesseract")
+SOURCES = ("truth", "tesseract", "vlm")
 ARMS = {
     "4_bge_m3_bm25_rrf": "hybrid (app default, primary)",
     "5_rrf_plus_bge_reranker_top20": "hybrid + reranker",
@@ -55,16 +63,19 @@ def jsonl(path: Path) -> list[dict[str, Any]]:
     return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
 
 
-def page_texts(source: str, pages_dir: Path) -> dict[str, str]:
+def page_texts(source: str, pages_dir: Path, outputs: Path | None = None) -> dict[str, str]:
     ids = [m["id"] for m in jsonl(pages_dir / "manifest.jsonl")]
     if source == "truth":
         return {i: norm((pages_dir / "text" / f"{i}.txt").read_text(encoding="utf-8")) for i in ids}
+    if outputs:  # the model read all 50 pages, so its index is its own text, like Tesseract's
+        read = {r["id"]: norm(r.get("text", "")) for r in jsonl(outputs)}
+        return {i: read[i] for i in ids}
     rows = json.loads(TESSERACT.read_text(encoding="utf-8"))["pages"]
     hyp = {r["id"]: norm(r["hyp"]) for r in rows}
     return {i: hyp[i] for i in ids}
 
 
-def write_inputs(source: str, pages_dir: Path, out: Path) -> None:
+def write_inputs(source: str, pages_dir: Path, out: Path, outputs: Path | None = None) -> None:
     """chunks.jsonl and questions.jsonl in bench.py's format.
 
     Each page is its own section, so no chunk crosses a page: the sampled pages are not
@@ -72,7 +83,7 @@ def write_inputs(source: str, pages_dir: Path, out: Path) -> None:
     """
     chunks: list[dict[str, Any]] = []
     of_page: dict[str, list[int]] = {}
-    for page_id, text in sorted(page_texts(source, pages_dir).items()):
+    for page_id, text in sorted(page_texts(source, pages_dir, outputs).items()):
         section = Section(page_id, page_id, 1, (PageText(1, text),))
         book = ParsedBook(page_id, 1, (section,))
         for chunk in chunk_book(book):
@@ -98,9 +109,9 @@ def write_inputs(source: str, pages_dir: Path, out: Path) -> None:
         )
 
 
-def run(source: str, pages_dir: Path, work: Path) -> None:
+def run(source: str, pages_dir: Path, work: Path, outputs: Path | None = None) -> None:
     out = work / source
-    write_inputs(source, pages_dir, out)
+    write_inputs(source, pages_dir, out, outputs)
     os.environ.update(
         OUT_DIR=str(out),
         QUESTIONS=str(out / "questions.jsonl"),
@@ -152,14 +163,15 @@ def stat(values: dict[str, float]) -> dict[str, Any]:
 
 
 def verdict(difference: float, lower: float) -> str:
-    """The target rule: Tesseract's Hit@5 within MARGIN of the ground-truth ceiling."""
+    """The target rule: a reader's Hit@5 within MARGIN of the ground-truth ceiling."""
     if difference < -MARGIN - 1e-9:
         return "fail"
     return "pass" if lower >= -MARGIN - 1e-9 else "pass, interval reaches past the margin"
 
 
-def score(work: Path, out_json: Path) -> None:
-    runs = {s: json.loads((work / s / "ranks.json").read_text(encoding="utf-8")) for s in SOURCES}
+def score(work: Path, out_json: Path, other: str = "tesseract") -> None:
+    sources = ("truth", other)
+    runs = {s: json.loads((work / s / "ranks.json").read_text(encoding="utf-8")) for s in sources}
     arms: dict[str, Any] = {}
     for arm in ARMS:
         if arm not in runs["truth"]["ranks"]:
@@ -168,27 +180,27 @@ def score(work: Path, out_json: Path) -> None:
         for k in (1, 5):
             hits = {
                 s: {q: float(1 <= r <= k) for q, r in runs[s]["ranks"][arm].items()}
-                for s in SOURCES
+                for s in sources
             }
-            diff = {q: hits["tesseract"][q] - hits["truth"][q] for q in hits["truth"]}
+            diff = {q: hits[other][q] - hits["truth"][q] for q in hits["truth"]}
             arms[arm][f"hit@{k}"] = {
                 "truth": stat(hits["truth"]),
-                "tesseract": stat(hits["tesseract"]),
-                "tesseract_minus_truth": stat(diff),
+                other: stat(hits[other]),
+                f"{other}_minus_truth": stat(diff),
             }
-    d5 = arms[PRIMARY]["hit@5"]["tesseract_minus_truth"]
+    d5 = arms[PRIMARY]["hit@5"][f"{other}_minus_truth"]
     result = {
         "status": "PROVISIONAL (owner checked 3 of 50 pages and 10 of 40 questions, #288)",
-        "issue": 340,
+        "issue": 340 if other == "tesseract" else 273,
         "questions": len(runs["truth"]["ranks"][PRIMARY]),
-        "chunks": {s: runs[s]["n_chunks"] for s in SOURCES},
+        "chunks": {s: runs[s]["n_chunks"] for s in sources},
         "bootstrap": {"seed": SEED, "resamples": RESAMPLES},
         "hardware": runs["truth"]["hardware"],
         "primary_arm": PRIMARY,
         "target": f"hit@5 difference >= -{MARGIN}",
         "verdict": verdict(d5["mean"], d5["ci95_books"][0]),
         "arms": arms,
-        "ranks": {s: runs[s]["ranks"] for s in SOURCES},  # 0 = not in the top 10
+        "ranks": {s: runs[s]["ranks"] for s in sources},  # 0 = not in the top 10
     }
     out_json.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({k: v for k, v in result.items() if k != "ranks"}, indent=1))
@@ -196,9 +208,10 @@ def score(work: Path, out_json: Path) -> None:
 
 def main() -> None:
     if sys.argv[1] == "run" and sys.argv[2] in SOURCES:
-        run(sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4]))
+        outputs = Path(sys.argv[5]) if len(sys.argv) > 5 else None
+        run(sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4]), outputs)
     elif sys.argv[1] == "score":
-        score(Path(sys.argv[2]), Path(sys.argv[3]))
+        score(Path(sys.argv[2]), Path(sys.argv[3]), *sys.argv[4:5])
     else:
         raise SystemExit(__doc__)
 
