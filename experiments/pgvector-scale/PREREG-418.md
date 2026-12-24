@@ -67,3 +67,12 @@ A copy stops, keeping its results, after 5 hours, under 2 GB of available memory
 ## Changed before any full run
 
 2026-12-24, after the smoke runs: the app's pgvector version (the first smoke runs had 1.0.0); case E plans every search again, because with cached plans the forced searches went back to the exact read after a few calls; the index counters. No target, case or rule changed.
+
+## Added after the first full runs stopped (2026-12-24)
+
+Written after the results of copy a at 200,000 and 500,000 chunks had been read, before those of copy b were read and before any result at 1,000,000 existed.
+
+- **What happened:** the load for the largest size failed in copy a after 41 minutes: `word is too long (9668 bytes, max 2047 bytes)`. One Wikipedia passage holds an unbroken string of 9,668 bytes, and the app's `bigram_tsvector` cannot make a word pair of it. The two smaller sizes were complete.
+- **Change:** unbroken strings of more than 1,000 bytes are removed from the text (`drop_overlong_words`). No row or vector changes, so the smaller sizes keep their data. The number of changed texts is recorded. No target, case, seed or rule changes.
+- **Second run:** both copies run again in full. The largest size is judged on this second run only, the first one that measures it.
+- **The two smaller sizes** then have up to four copies. The rule stays as strict as before: a size passes only if every copy that measured it passes, fails if every copy misses a target, and is borderline otherwise. All copies are reported.

@@ -23,6 +23,7 @@ MID_FACTOR = 2.5  # the ten mid books
 MID_BOOKS = 10
 HELD_MID = 20  # held-back rows per mid book
 HELD_BIG = 200  # held-back rows of the big book (case D draws its queries from them)
+MAX_WORD_BYTES = 1000  # two such words and a space stay under Postgres's limit of 2,046
 P99_MIN_CALLS = 1000  # under this, p99 rests on a handful of calls and is not reported
 
 # The targets of PREREG-418.md, for each of the cases A, B and C
@@ -181,6 +182,19 @@ def judge(copies: list[dict], sizes: list[str]) -> dict[str, dict]:
             verdict = "fail" if all(found) else "borderline"
         out[size] = {"verdict": verdict, "misses": found}
     return out
+
+
+def drop_overlong_words(text: str, max_bytes: int = MAX_WORD_BYTES) -> str:
+    """The text without unbroken strings of more than `max_bytes` bytes, and without NUL characters.
+
+    The app's `bigram_tsvector` fails on a pair of adjacent words over 2,046 bytes (Postgres's
+    limit for one tsvector word), and one such passage stops the load. The row and its vector
+    stay, so every size keeps the data it had.
+    """
+    text = text.replace("\x00", "")
+    if len(text.encode()) <= max_bytes:
+        return text
+    return re.sub(r"\S+", lambda m: "" if len(m[0].encode()) > max_bytes else m[0], text)
 
 
 def recall_one(

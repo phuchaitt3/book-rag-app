@@ -31,6 +31,19 @@ def _load() -> ModuleType:
 lib = _load()
 
 
+def test_overlong_words_are_dropped_and_the_rest_of_the_text_stays() -> None:
+    short = "một câu bình thường"
+    assert lib.drop_overlong_words(short) == short
+    edge = "a" * lib.MAX_WORD_BYTES
+    assert lib.drop_overlong_words(f"x {edge} y") == f"x {edge} y"
+    assert lib.drop_overlong_words(f"x {edge}a y") == "x  y"
+    # bytes count, not characters: 'ế' is three bytes
+    assert lib.drop_overlong_words("x " + "ế" * 400 + " y") == "x  y"
+    assert lib.drop_overlong_words("a\x00b") == "ab"
+    # two of the longest words that stay make a pair the app's function accepts
+    assert 2 * lib.MAX_WORD_BYTES + 1 <= 2046
+
+
 @pytest.mark.parametrize(("n_small", "chunks"), [(75, 200_000), (375, 500_000), (875, 1_000_000)])
 def test_layout_totals_at_the_three_steps(n_small: int, chunks: int) -> None:
     books = lib.layout(1000, n_small)
