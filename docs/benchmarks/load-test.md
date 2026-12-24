@@ -167,3 +167,26 @@ Same laptop and mode as the first test: processor limited to 3.0 GHz, GPU clock 
 - With one process at 640 users, 13 to 16% of chats failed: the search ran out of time waiting for a connection from the full pool.
 - What to do with these numbers: [api-processes.md](../operations/api-processes.md), which also has the shutdown check.
 - These are processes in one container, without a load balancer. Several containers are #472. The limits of the first test apply too.
+
+## API containers: 1 and 2 behind a load balancer (#472)
+
+### Fixed before the runs (2026-12-24)
+
+**Question.** Do two API containers behind a load balancer carry about twice the load of one, and can one be stopped without cutting off answers? One process per container stays the default whatever the result.
+
+**Setup.** As for "API processes" above (same laptop, power mode, data, SLOs, 1536 MB per API container, k6 1 GB, warm-up, 60 s hold), except: each API container runs one process on one CPU, and all requests go through a load balancer with one CPU and 256 MB, also with one container, so its cost is in both sides. Steps: 160 and 320 users with one container; 160, 320 and 640 with two. Two rounds, the second in reverse order of container count. Nothing else runs on the laptop.
+
+**Load balancer: HAProxy 3.2, in this test stack only.** It checks `/readyz` itself every second, passes a response on as it arrives, finds containers through Docker's DNS, and can send a request to another container when a connection fails. nginx's free version has no active health checks and buffers responses unless told not to. Traefik and Caddy would also do; HAProxy needs no access to the Docker socket and its retry rule is explicit. A hosting platform usually brings its own.
+
+**Criteria.**
+
+1. *Capacity*: the highest step that passes every chat and read SLO in **both** rounds, as above.
+2. *About twice*: two containers at 640 users against one at 320 (the same users per container, both expected past their limit) handle at least 1.8 times the requests per second, in both rounds. From 1.5 to 1.8 is reported as "more, but not twice".
+3. *Against two processes in one container* (the runs above, not repeated): a difference under 25% in requests per second or start p95 counts as none.
+4. *Streaming*: in 10 of 10 answers through the load balancer the first word arrives at least 1.5 s before the last (59 gaps of 0.03 s make 1.77 s).
+5. *Stopping one of two* under 80 + 80 users, which one container carries: no failed chat or read in the whole run, the container exits with status 0, and every latency SLO holds. Two runs, a different container each time. The container is started again 10 s later and must get new chats.
+6. *Connections*: as criterion 3 above.
+7. *Load balancer*: under 90% of its CPU at every step, otherwise the step says nothing about the API.
+8. *Metrics*: chats counted by each container's own `/metrics` are within 10% of an equal split.
+
+**Expected.** One container: 160 on the edge. Two: 160 passes, 320 on the edge, and 1.6 to 1.7 times the requests at 640 (two processes gave that), so criterion 2 is narrowly missed. On a stop, new requests do not see the 503 from `/readyz`: the API closes its port first (#466), so the switch rests on the retry.
