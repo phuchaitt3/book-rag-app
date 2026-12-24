@@ -1,0 +1,57 @@
+# What should the app cache, and where? Rules written before any run (#513)
+
+Written 2026-12-24 on commit `b450cac`, before any timing or similarity was measured. Plan: Claude Opus 5.6, 2026-12-24, not checked. A rule changed after a result is seen makes that result exploratory, and the page will say so.
+
+## Question
+
+Which of these saves enough to be worth its risk: question vectors, search results, whole answers for the same wording, whole answers for similar wording? And where does it live: process memory, Postgres or Redis? The baseline is no cache, which is what the app does today.
+
+Nobody knows how often real questions repeat, so the result is **the repeat rate from which each cache pays**, not a claimed hit rate.
+
+**Repeat rate:** the share of requests that ask a question asked before by the same owner, over the same books, with none of those books indexed again in between.
+
+## Targets
+
+| Rule | Value | Why |
+|---|---|---|
+| A cache **pays** at a repeat rate when it cuts the mean time to the first answer token by at least | 10% **and** 100 ms | 100 ms is about the smallest delay people notice; 10% is a guess |
+| A cache is **built now** when it pays at a repeat rate of | 10% or less | a guess: there is no traffic. Above that, the ADR names the rate as the trigger; the cache is not rejected |
+| Similar wording: wrong answers among different questions, at the chosen cut-off | at most 1% seen, and the upper end of the 95% interval at most 5% | a confident wrong answer is worse than a slow right one; the app now wrongly refuses 4.8%. Judgement, not a standard |
+| Similar wording: same-meaning questions recognised at that cut-off | at least 50% | below that, plain same-wording matching gives most of the gain without the risk; a guess |
+| Store: one read, p95 | at most 10 ms | a tenth of the smallest saving that counts |
+
+**Median and p95 are reported but decide nothing.** Below a 50% repeat rate most requests are still misses, so the median hardly moves, and p95 moves only above 95%. The mean, and the seconds of model work saved, show the gain.
+
+## Runs
+
+1. **Time per step, no cache.** The 208 `blind` questions of `experiments/book-testset/questions.jsonl`, one at a time, warm, on the real book: embed the question (bge-m3), search, rerank (bge-reranker-v2-m3, depth 20), first token and whole answer (`qwen2.5:0.5b-instruct`, the model the app ships with). Reranker off (the default) and on. Each question's times are saved.
+2. **Time and memory per store.** Read, write and miss for process memory, Postgres and Redis, with entries of the real size for each option: at least 1,000 operations each with 10,000 entries stored. Bytes per entry come from the store's own count.
+3. **Traffic.** 1,000 requests at repeat rates of 0, 10, 30 and 50%, seed 513, repeats drawn from earlier questions. Times are **computed** from runs 1 and 2: a hit costs the read plus the steps left, a miss costs every step plus the read and the write. The page says they are computed.
+4. **Check of the computation.** One real replay of 200 requests at 30% with the search-result cache in Redis and the reranker on. If its mean differs from the computed one by more than 10%, the computed table is not used and the replays are run for real.
+5. **Similar wording.** Similarity of bge-m3 question vectors, cut-offs 0.80 to 0.99 in steps of 0.01.
+   - *Same meaning:* each `blind` question against its `seen` partner (208 pairs).
+   - *Different, ordinary:* each `blind` question against its nearest `seen` question other than its partner (208). If a neighbour turns out to ask the same thing, it is listed and left out, decided from the texts without looking at the similarity.
+   - *Different, hard:* 104 or more questions made by changing one detail (person, reign, place, year) of a test question so that the answer changes. The set has only one question per passage, so the "different questions about the same passage" of the issue do not exist in it. These are written before any similarity is computed, and are written by a model.
+   - *Choice:* the lowest cut-off that meets the 1% on half the source questions (split by a hash of `source_id`); both error rates are reported on the other half, with Wilson 95% intervals. The hard set must pass by itself, not only averaged with the ordinary one.
+
+## Safety rules, each with a test
+
+These hold for every option; one that cannot meet them is out whatever it saves.
+
+- **Owner:** the owner is part of every key, also for question vectors, because a fast answer would show that somebody else asked the same thing.
+- **Book changed or deleted:** the key holds the book set and the latest successful ingestion job of each book, read from Postgres on every request. The app already makes that read, so a deleted or re-indexed book misses by itself and nothing has to be cleared in time.
+- **Settings:** the key holds every setting that changes the result (embedding model, reranker, depth, number of passages, cut-off, and for answers the answer model and the prompt).
+- **Earlier turns:** a whole answer is cached only for a question without history. Search results use the string really searched for, which includes the previous question.
+- **What is never stored:** an answer that failed or was cut off.
+- **Store down or slow:** reads and writes give up after 50 ms, and the question is answered without the cache.
+- **Lifetime:** 24 hours at most. A deleted book's text would otherwise stay in the store unseen; the ADR says whether deletion must also clear it at once.
+
+## Hardware
+
+The PC (GTX 1060 6 GB, capped at 90 W), models in containers. The script writes processor, card, cap and memory into the raw results. Times from the laptop pages are not mixed in.
+
+## What each outcome means
+
+- One option pays at 10% or less and passes the safety tests: the ADR picks it, with the store that meets the read target at the least cost, and a new issue builds it. If that store is Redis, the build waits for #502.
+- None does: the ADR says nothing is cached yet and names the rate that changes this, and a new issue counts the real repeat rate.
+- Similar wording fails its error limit: it is not offered, however much it saves.
