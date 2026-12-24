@@ -6,6 +6,10 @@ are in PREREG-491.md; `bench_lib.py` of the pgvector scale test (#418) supplies 
 
 from __future__ import annotations
 
+import asyncio
+import time
+from collections.abc import Awaitable, Callable
+
 from bench_lib import JUDGED_CASES, MAX_P95_MS, MIN_RECALL, misses, percentile
 
 BASE_QPS = 5  # the rate of the judged latency run
@@ -17,6 +21,52 @@ DRIVER_LIMIT = 0.9  # of one core: above it the driver, not the store, may set t
 EF_CHOICES = (64, 128, 256, 512)
 CAPACITY_FACTOR = 3.0
 ARMS = ("postgres", "qdrant")
+# The app's vector index, as `build_indexes` of the pgvector scale test makes it; a test compares.
+HNSW_SQL = (
+    "CREATE INDEX ix_chunks_embedding_hnsw ON chunks USING hnsw "
+    "(embedding vector_cosine_ops) WITH (m = 16, ef_construction = 64)"
+)
+
+
+async def open_loop(
+    call: Callable[[int], Awaitable[bool]], planned: int, qps: float, limit_s: float
+) -> tuple[list[float], list[float], int]:
+    """Start search `i` at `i / qps` seconds, whether or not earlier ones are done.
+
+    Returns the times of the finished searches, the ages of those cut at `limit_s`, and the errors;
+    `call` returns False for a failed search. Times count from the planned start.
+    """
+    start = time.perf_counter()
+    finished: list[float] = []
+    errors = 0
+
+    async def one(i: int) -> None:
+        nonlocal errors
+        good = await call(i)
+        if good:
+            finished.append((time.perf_counter() - start - i / qps) * 1000)
+        else:
+            errors += 1
+
+    tasks: list[asyncio.Task[None]] = []
+    for i in range(planned):
+        now = time.perf_counter() - start
+        if now >= limit_s:
+            break
+        # Also when late: gives the running searches a turn.
+        await asyncio.sleep(max(0.0, i / qps - now))
+        tasks.append(asyncio.create_task(one(i)))
+    pending = set(tasks)
+    left = limit_s - (time.perf_counter() - start)
+    if pending and left > 0:
+        _, pending = await asyncio.wait(pending, timeout=left)
+    done = {i for i, task in enumerate(tasks) if task.done()}
+    cut = [(limit_s - i / qps) * 1000 for i in range(planned) if i not in done]
+    result = list(finished), cut, errors
+    for task in pending:
+        task.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)
+    return result
 
 
 def rate_row(

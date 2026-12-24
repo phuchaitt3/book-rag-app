@@ -1,0 +1,68 @@
+# Pre-registration: Qdrant against pgvector at up to 1 million chunks (#491)
+
+Written 2026-12-24, before any run of this test. The plan, the cases, the targets and the switching rule are the text of [issue #491](https://github.com/phuchaitt3/book-rag-app/issues/491), filed the same day before its author had read a result of #418. This file repeats what decides the outcome and fixes the details the issue leaves open. Smoke runs (2,000 and 20,000 chunks) only look for bugs and give the expected run time; nothing from them is a result. A target, case or rule changed after a full run of this test has been seen, or because of what #418 shows, makes the affected result exploratory, and the result page says so.
+
+Plan: Opus 5.6, 2026-12-24, not checked by anyone else.
+
+## Question
+
+Should vector search move from Postgres (pgvector) to Qdrant, and from what size? Qdrant would hold vectors, chunk ids and book ids; Postgres keeps everything else. No result changes the app by itself: the owner decides.
+
+## Setup
+
+- **Shared with #418** (`experiments/pgvector-scale`, imported, not copied): data, books, held-back queries, cases, 30 results per search, Postgres and extension versions, machine type (Kaggle CPU, 4 virtual processors, about 32 GB). Sizes: 200,000, 500,000 and 1,000,000 chunks.
+- **Both stores in one session, one after the other**, because Kaggle's processor differs between sessions. Two copies: seed 418 measures Postgres first, seed 419 Qdrant first.
+- **Postgres arm:** the app's own search code and settings, HNSW index with m 16 and ef_construction 64.
+- **Qdrant arm:** v1.20.0, official release, checksum verified, no compression, the same two index values plus the per-book (tenant) index. Text and the owner check come from Postgres, whose vector index is dropped; its vector column stays. Keyword search is the same Postgres code in both arms.
+- **Search effort:** Qdrant's `hnsw_ef` is the first of 64, 128, 256 and 512 with mean recall 0.95 in A, B and C on the tuning queries, fixed per size. Postgres keeps what the app ships.
+
+## Cases and measurements
+
+A (one normal book), B (ten normal books) and C (ten books of 2,500 chunks) are judged. D (one book of 100,000 chunks) and F (every book, no filter) are reported only.
+
+Per store and size: recall@30 against an exact scan; p50, p95 and p99 at 5 searches a second for 300 s; the highest rate sustained; memory, file cache and disk; build time; the time until a new 1,000-chunk book is found. At 200,000 chunks also whether the two stores can be kept in step.
+
+A rate step (10, 14, 20, 28, 40, 57, 80, 113, 160, 226, 320 searches a second, 30 s each) holds when p95 of the whole search is at most 300 ms, there are no errors, and at least 95% of the planned searches finish within 31 s. The steps end at the first rate that fails. If 10 fails, the rate is 5 when the run at 5 passed, otherwise 0.
+
+## Targets, for each of A, B and C
+
+Mean recall at least 0.95, p95 of the whole search at most 300 ms at 5 searches a second, no errors.
+
+## Switching rule
+
+Applied per size by `judge_switch` in `compare_lib.py`. A condition counts only if it holds in both copies.
+
+1. **Qdrant qualifies** when it meets all targets and, after the repairs, both stores hold exactly the same ids.
+2. **R1, need:** Postgres misses a target that Qdrant meets, in the same case.
+3. **R2, capacity:** Qdrant's highest rate is at least 3 times that of Postgres, in the case where Postgres is slowest.
+4. If Qdrant qualifies and a reason holds, the cheapest Postgres step for that limit is measured first (smaller vectors, partitioning by book, or index settings). A switch is recommended only if the reason survives it.
+5. If the copies disagree, or a size was not measured, that size is not decided.
+
+A faster p95 with both under 300 ms, and less memory or disk alone, are not reasons. The issue explains why, and why 3 times.
+
+## Details fixed here, before any run
+
+- R1 needs the same case in both copies. When two cases tie as slowest for Postgres in R2, the one with the higher Postgres p95 at 5 searches a second counts.
+- In the rate steps a search's time counts from its planned start, so a late driver is not hidden. A search still running at 31 s is cancelled and counts in p95 with its age at that moment. After each step the run waits until Postgres is idle.
+- "Driver" is the program that sends the searches. Above 90% of one core, measured as its processor time, the rate is "at least". Where that is true of Postgres, R2 is not decided.
+- The first 5 held-back queries of each book are for tuning (100 queries per case) and the warm-up (300 searches at 20 a second, discarded); the measured cases use the rest. Case F draws from all held-back queries, as in #418.
+- If no search effort reaches 0.95, 512 is used, and the measured recall decides.
+- Postgres is restarted before each arm, so that its cache and memory hold only that arm's work, then `VACUUM (ANALYZE)` runs in both arms.
+- Qdrant starts empty at each size and is loaded from the program's memory, 500 points at a time, 8 writes at once, each confirmed.
+- The client uses gRPC. Both arms read whole chunk rows from Postgres, the unused vector included, because the app does.
+- Memory is each store's private memory plus shared memory counted once; the file cache is given next to it.
+- Added books are written for real and deleted again, in both arms, as the last step of the arm.
+- The kill comes during the last of six writes of a book, after five confirmed ones. Confirmed points that are missing after the restart are reported.
+
+## Limits known in advance
+
+- Queries are passages, not user questions, which is easier for a vector index.
+- Driver and stores share the processor, so rates are lower than on separate machines.
+- Both stores fit in memory; a small server would read more from disk.
+- Qdrant runs without compression and on one machine, two of its strengths at much larger sizes.
+- Postgres runs with safe-write settings off, Qdrant does not, so load times favour Postgres. They are reported, not judged.
+- Both stores may read a whole book exactly instead of using the approximate index. The path used is reported.
+
+## Stop
+
+A copy stops and keeps its results after 10 hours, under 2 GB of available memory or under 5 GB of free disk.
