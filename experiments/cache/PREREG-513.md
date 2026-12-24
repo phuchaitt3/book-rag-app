@@ -71,3 +71,7 @@ The PC (GTX 1060 6 GB, capped at 90 W), models in containers. The script writes 
 - One option pays at 10% or less and passes the safety tests: the ADR picks it, with the store that meets the read target at the least cost, and a new issue builds it. If that store is Redis, the build waits for #502.
 - None does: the ADR says nothing is cached yet and names the rate that changes this, and a new issue counts the real repeat rate.
 - Similar wording fails its error limit: it is not offered, however much it saves.
+
+## Judged before the similarities were read
+
+2026-12-24: the 208 nearest `seen` questions were read next to their `blind` question, from the texts only (by Claude Opus 5.6). None asks the same thing, so no pair is left out.
