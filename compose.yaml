@@ -103,6 +103,8 @@ services:
       PAGE_READER: ${PAGE_READER:-tesseract}
       PAGE_READER_MODEL: ${PAGE_READER_MODEL:-qwen3.5:0.8b}
       PAGE_READER_TIMEOUT: ${PAGE_READER_TIMEOUT:-300}
+    # Longer than SHUTDOWN_TIMEOUT (20 s), so running jobs return to the queue; Docker's default is 10 s.
+    stop_grace_period: 30s
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:

@@ -335,4 +335,6 @@ Ollama loaded the model with one slot, so it embeds one text at a time and the o
 - Ollama ran with default settings; a server set to several slots, or a hosted embedding service, was not tested. Rate limits of a hosted service would also count.
 - The stop and kill check ran with four jobs, not eight.
 
+What to do with these numbers: [worker-concurrency.md](../operations/worker-concurrency.md).
+
 Raw output: `experiments/load/results/` (`drain-r*`, `upload-*-r*`, `big-r1`, `embed-parallel`).
