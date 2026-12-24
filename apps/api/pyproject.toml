@@ -25,6 +25,7 @@ dependencies = [
     "opentelemetry-instrumentation-sqlalchemy>=0.49b0",
     "pyjwt[crypto]>=2.10",
     "httpx>=0.28",
+    "redis>=5.2",
 ]
 
 [build-system]
