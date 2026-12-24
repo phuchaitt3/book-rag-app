@@ -1,5 +1,6 @@
 # Dev image for compose. Build context: the repository root (the pnpm workspace lives there).
-FROM node:24-slim
+# trixie named on purpose: node:24-slim is still bookworm, whose zlib has CVE-2023-45853 and will get no fix (#346).
+FROM node:24-trixie-slim
 RUN npm install -g pnpm@12.16.1
 WORKDIR /app
 
