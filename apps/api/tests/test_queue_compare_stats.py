@@ -114,18 +114,20 @@ def test_limits_fail_when_a_part_is_missing() -> None:
 
 
 @pytest.mark.parametrize(
-    ("send_late", "search_late", "driver_cpu", "busy"),
+    ("rate", "send_late", "search_late", "driver_cpu", "busy"),
     [
-        (0.99, 2.57, 0.42, True),  # the aborted run of 2026-12-24
-        (0.001, 0.2, 0.42, True),
-        (0.002, 0.002, 0.81, False),
-        (0.78, 0.002, 1.98, False),  # the driver's own limit is a result
+        (10, 0.99, 2.57, 0.42, True),  # the aborted run of 2026-12-24
+        (100, 0.001, 0.2, 0.42, True),
+        (100, 0.002, 0.002, 0.81, False),
+        (1600, 0.78, 0.002, 1.98, False),  # the driver's own limit is a result
+        (100, 2.44, 6.31, 1.80, True),  # no queue needs that much at 100 jobs per second
     ],
 )
 def test_lateness_without_driver_load_means_a_busy_machine(
-    send_late: float, search_late: float, driver_cpu: float, busy: bool
+    rate: float, send_late: float, search_late: float, driver_cpu: float, busy: bool
 ) -> None:
     step = {
+        "rate": rate,
         "producer": {"send_late_s": {"p95": send_late}},
         "probe": {"late_s": {"p95": search_late}},
         "cpu": {"driver": driver_cpu},
