@@ -19,7 +19,7 @@ SAMP=$!
 CONNS=$!
 if [ "$KIND" = chat ]; then SCRIPT=chat_reads.js; ENVV="VUS=$LEVEL"; else SCRIPT=upload.js; ENVV="RATE=$LEVEL"; fi
 MSYS_NO_PATHCONV=1 docker run --rm --name "k6-$NAME" --network $NET --memory "${K6_MEM:-512m}" \
-  -v "$HERE:/load:ro" -v "$OUT:/out" -e "$ENVV" -e "HOLD=${HOLD:-60s}" -e "API=${LOAD_API_URL:-http://api:8080}" grafana/k6:latest run \
+  -v "$HERE:/load:ro" -v "$OUT:/out" -e "$ENVV" -e "HOLD=${HOLD:-60s}" -e "API=${LOAD_API_URL:-http://api:8080}" grafana/k6:latest run --quiet \
   --summary-export "/out/$NAME.summary.json" "/load/k6/$SCRIPT" > "$OUT/$NAME.k6.txt" 2>&1
 echo "k6 exit=$?" >> "$OUT/$NAME.k6.txt"
 kill $SAMP $CONNS 2>/dev/null
