@@ -15,7 +15,7 @@ sleep "${STOP_AT:-35}"
   sleep 10
   echo "start $(date +%s.%N)"; docker start "bookrag-load-api-$I" > /dev/null
   wait "$RUN" || true
-  docker logs -t --since "$since" bookrag-load-lb-1 2>&1 | grep -v 'Proxy ' || true
+  docker logs -t --since "$since" bookrag-load-lb-1 2>&1 | grep -E 'Health check|is UP|going DOWN|is DOWN' | grep -v WARNING || true
   docker logs --since "$since" "bookrag-load-api-$I" 2>&1 | grep -E 'streams|Cancel|ERROR|Traceback' || true
   ./chats_per_container.sh
   python - "results/$NAME.summary.json" <<'P'

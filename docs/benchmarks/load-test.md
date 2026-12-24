@@ -190,3 +190,5 @@ Same laptop and mode as the first test: processor limited to 3.0 GHz, GPU clock 
 8. *Metrics*: chats counted by each container's own `/metrics` are within 10% of an equal split.
 
 **Expected.** One container: 160 on the edge. Two: 160 passes, 320 on the edge, and 1.6 to 1.7 times the requests at 640 (two processes gave that), so criterion 2 is narrowly missed. On a stop, new requests do not see the 503 from `/readyz`: the API closes its port first (#466), so the switch rests on the retry.
+
+**Changed after the smoke test, before the first measured run.** The streaming check showed the load balancer holding the first words back for about 0.2 s (longest gap 216 to 220 ms, 32 ms without it), so `option http-no-delay` was added. The check now runs inside the stack, because Windows port forwarding added about 2 s. No criterion changed.
