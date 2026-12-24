@@ -8,6 +8,8 @@ from statistics import median
 MAX_WAIT_P95_S = 1.0
 MAX_LAG_S = 5.0
 P99_MIN = 1000
+MAX_LATE_P95_S = 0.05
+DRIVER_BUSY = 1.5  # of the driver's 2 processors
 
 
 def percentile(values: list[float], q: float) -> float:
@@ -118,3 +120,13 @@ def limits(steps: list[dict], repeats: int) -> dict:
         and pg <= redis + max(0.2 * redis, 0.010),
         "limit_3_history": len(history) == repeats and all(history),
     }
+
+
+def machine_busy(step: dict) -> bool:
+    """The PC, not the queue, held the step back: the driver was late without using its processors.
+
+    Lateness is taken before a send or a search starts, so no queue or database can cause it. A
+    driver near its own limit is late for its own reasons, which is a result and not repeated.
+    """
+    late = [step["producer"]["send_late_s"], step["probe"]["late_s"]]
+    return step["cpu"]["driver"] < DRIVER_BUSY and max(x["p95"] for x in late) > MAX_LATE_P95_S

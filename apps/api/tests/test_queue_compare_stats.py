@@ -111,3 +111,23 @@ def test_limits_fail_when_a_part_is_missing() -> None:
     assert out["limit_1_rate"] is True
     assert out["limit_2_search"] is False
     assert out["limit_3_history"] is False
+
+
+@pytest.mark.parametrize(
+    ("send_late", "search_late", "driver_cpu", "busy"),
+    [
+        (0.99, 2.57, 0.42, True),  # the aborted run of 2026-12-24
+        (0.001, 0.2, 0.42, True),
+        (0.002, 0.002, 0.81, False),
+        (0.78, 0.002, 1.98, False),  # the driver's own limit is a result
+    ],
+)
+def test_lateness_without_driver_load_means_a_busy_machine(
+    send_late: float, search_late: float, driver_cpu: float, busy: bool
+) -> None:
+    step = {
+        "producer": {"send_late_s": {"p95": send_late}},
+        "probe": {"late_s": {"p95": search_late}},
+        "cpu": {"driver": driver_cpu},
+    }
+    assert stats.machine_busy(step) is busy

@@ -100,7 +100,7 @@ def main() -> None:
     out = f"results/{OUT}.jsonl"
     if part == "report":
         rows = [json.loads(x) for x in (HERE / "results" / f"{OUT}.jsonl").open()]
-        steps = [r for r in rows if r["part"] in ("ramp", "history")]
+        steps = [r for r in rows if r["part"] in ("ramp", "history") and not r["machine_busy"]]
         print(json.dumps(stats.limits(steps, 1 if SMOKE else 3), indent=2))
         return
     if part == "setup":
@@ -111,7 +111,8 @@ def main() -> None:
         rates, seconds, history = (
             ("10,100,1600", 5, 20_000) if SMOKE else ("10,50,100,200,400,800,1600", 30, 500_000)
         )
-        for repeat in range(1, 2 if SMOKE else 4):
+        only = [int(a) for a in sys.argv[2:] if a.isdigit()]  # e.g. `measure 2 3` to go on
+        for repeat in only or range(1, 2 if SMOKE else 4):
             driver("measure", rates, seconds, repeat, history, out)
     elif part == "failures-postgres":
         driver("overlap", "postgres", 0, out)

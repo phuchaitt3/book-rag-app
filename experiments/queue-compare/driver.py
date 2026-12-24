@@ -322,12 +322,17 @@ async def probe(seconds: float, start: float, out: str) -> None:
 
 
 def baseline(seconds: float, repeat: int, out: str) -> None:
-    with tempfile.TemporaryDirectory() as tmp:
-        start = time.time() + 6
-        p = spawn("probe", str(seconds), str(start), f"{tmp}/probe.json")
-        assert p.wait() == 0
-        found = json.loads(Path(f"{tmp}/probe.json").read_text())
-        save(out, {"part": "baseline", "repeat": repeat, "probe": found})
+    for _ in range(3):
+        with tempfile.TemporaryDirectory() as tmp:
+            start = time.time() + 6
+            p = spawn("probe", str(seconds), str(start), f"{tmp}/probe.json")
+            assert p.wait() == 0
+            found = json.loads(Path(f"{tmp}/probe.json").read_text())
+        busy = found["late_s"]["p95"] > stats.MAX_LATE_P95_S
+        save(out, {"part": "baseline", "repeat": repeat, "probe": found, "machine_busy": busy})
+        if not busy:
+            return
+    raise SystemExit("baseline: the PC was busy three times in a row; run it later")
 
 
 def warm_up(queue: str, folder: Path) -> Rows:
@@ -361,6 +366,17 @@ def warm_up(queue: str, folder: Path) -> Rows:
 
 
 def step(
+    queue: str, rate: float, seconds: float, repeat: int, history: int, out: str
+) -> dict[str, Any]:
+    """One rate, taken again (at most three times in all) while the PC was busy with other work."""
+    for _ in range(3):
+        result = step_once(queue, rate, seconds, repeat, history, out)
+        if not result["machine_busy"]:
+            return result
+    raise SystemExit(f"{queue} at {rate}: the PC was busy three times in a row; run it later")
+
+
+def step_once(
     queue: str, rate: float, seconds: float, repeat: int, history: int, out: str
 ) -> dict[str, Any]:
     asyncio.run(reset(queue))
@@ -405,6 +421,7 @@ def step(
         "probe": found,
         "cpu": cpu_share(before, after),
     }
+    result["machine_busy"] = stats.machine_busy(result)
     if queue == "postgres":
         result["tables"] = table_size()
     save(out, result)
