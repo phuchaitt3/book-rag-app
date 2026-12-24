@@ -1,0 +1,73 @@
+# Qdrant against pgvector at up to 1 million chunks (#491). CPU only.
+template = "experiments/qdrant-compare/kaggle_compare.py.tmpl"
+prompts_as = "unused.jsonl"
+gpu = false
+
+# The files of pgvector_scale.toml (a test compares them) plus this test's own six.
+[files]
+"experiments/pgvector-scale/bench.py" = "bench.py"
+"experiments/pgvector-scale/bench_lib.py" = "bench_lib.py"
+"experiments/qdrant-compare/compare.py" = "compare.py"
+"experiments/qdrant-compare/compare_lib.py" = "compare_lib.py"
+"experiments/qdrant-compare/driver.py" = "driver.py"
+"experiments/qdrant-compare/app_search.py" = "app_search.py"
+"experiments/qdrant-compare/processors.py" = "processors.py"
+"experiments/qdrant-compare/qdrant_arm.py" = "qdrant_arm.py"
+"apps/api/alembic.ini" = "api/alembic.ini"
+"apps/api/migrations/env.py" = "api/migrations/env.py"
+"apps/api/migrations/script.py.mako" = "api/migrations/script.py.mako"
+"apps/api/migrations/versions/0001_initial_schema.py" = "api/migrations/versions/0001_initial_schema.py"
+"apps/api/migrations/versions/0002_unique_ordinals.py" = "api/migrations/versions/0002_unique_ordinals.py"
+"apps/api/migrations/versions/0003_bm25_statistics.py" = "api/migrations/versions/0003_bm25_statistics.py"
+"apps/api/migrations/versions/0004_book_owner.py" = "api/migrations/versions/0004_book_owner.py"
+"apps/api/migrations/versions/0005_job_pages_flagged.py" = "api/migrations/versions/0005_job_pages_flagged.py"
+"apps/api/migrations/versions/0006_page_reads.py" = "api/migrations/versions/0006_page_reads.py"
+"apps/api/migrations/versions/0007_syllable_bigrams.py" = "api/migrations/versions/0007_syllable_bigrams.py"
+"apps/api/migrations/versions/0008_job_progress_at.py" = "api/migrations/versions/0008_job_progress_at.py"
+"apps/api/migrations/versions/0009_pg_textsearch.py" = "api/migrations/versions/0009_pg_textsearch.py"
+"apps/api/src/book_rag_api/__init__.py" = "api/src/book_rag_api/__init__.py"
+"apps/api/src/book_rag_api/config.py" = "api/src/book_rag_api/config.py"
+"apps/api/src/book_rag_api/db.py" = "api/src/book_rag_api/db.py"
+"apps/api/src/book_rag_api/lexical.py" = "api/src/book_rag_api/lexical.py"
+"apps/api/src/book_rag_api/models.py" = "api/src/book_rag_api/models.py"
+"apps/api/src/book_rag_api/retrieval.py" = "api/src/book_rag_api/retrieval.py"
+"packages/rag/src/book_rag/__init__.py" = "rag/src/book_rag/__init__.py"
+"packages/rag/src/book_rag/tracing.py" = "rag/src/book_rag/tracing.py"
+"packages/rag/src/book_rag/retrieval/__init__.py" = "rag/src/book_rag/retrieval/__init__.py"
+"packages/rag/src/book_rag/retrieval/fusion.py" = "rag/src/book_rag/retrieval/fusion.py"
+"packages/rag/src/book_rag/retrieval/hybrid.py" = "rag/src/book_rag/retrieval/hybrid.py"
+"packages/rag/src/book_rag/providers/__init__.py" = "rag/src/book_rag/providers/__init__.py"
+"packages/rag/src/book_rag/providers/base.py" = "rag/src/book_rag/providers/base.py"
+"packages/rag/src/book_rag/providers/fake.py" = "rag/src/book_rag/providers/fake.py"
+"packages/rag/src/book_rag/providers/ollama.py" = "rag/src/book_rag/providers/ollama.py"
+"packages/rag/src/book_rag/providers/openai_compat.py" = "rag/src/book_rag/providers/openai_compat.py"
+"packages/rag/src/book_rag/providers/tei.py" = "rag/src/book_rag/providers/tei.py"
+
+# Smoke runs: every step on a tiny corpus, to find bugs. Nothing from them is a result.
+[kernels.qdrant-smoke-2k]
+slug = "book-rag-qdrant-smoke-2k"
+vars = { __ARGS__ = "--small-size 10 --steps 75 --first qdrant --seconds 10 --rate-seconds 3 --n-queries 50 --probe --tag smoke2k" }
+
+[kernels.qdrant-smoke-20k]
+slug = "book-rag-qdrant-smoke-20k"
+vars = { __ARGS__ = "--small-size 100 --steps 75 --first postgres --seconds 20 --rate-seconds 10 --n-queries 50 --probe --tag smoke20k" }
+
+# The 20,000-chunk smoke run with the senders' first connection setting (30 kept, 60 opened on demand),
+# to show whether that is what stops the rate steps early.
+[kernels.qdrant-smoke-pool]
+slug = "book-rag-qdrant-smoke-pool"
+vars = { __ARGS__ = "--small-size 100 --steps 75 --first postgres --seconds 20 --rate-seconds 10 --n-queries 50 --sender-overflow 60 --tag smokepool" }
+
+# Qdrant's settings at the real sizes, on the tuning queries only. It chooses the settings of the full runs.
+[kernels.qdrant-probe]
+slug = "book-rag-qdrant-probe"
+vars = { __ARGS__ = "--small-size 1000 --steps 75,875 --qdrant-probe --tag probe" }
+
+# The two copies: other query seeds and the other store first.
+[kernels.qdrant-full-a]
+slug = "book-rag-qdrant-full-a"
+vars = { __ARGS__ = "--small-size 1000 --steps 75,375,875 --first postgres --seed 418 --tag full-a" }
+
+[kernels.qdrant-full-b]
+slug = "book-rag-qdrant-full-b"
+vars = { __ARGS__ = "--small-size 1000 --steps 75,375,875 --first qdrant --seed 419 --tag full-b" }
