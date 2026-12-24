@@ -1,0 +1,187 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /load/k6/chat_reads.js
+        output: -
+
+     scenarios: (100.00%) 2 scenarios, 160 max VUs, 1m45s max duration (incl. graceful stop):
+              * chat: Up to 80 looping VUs for 1m15s over 2 stages (gracefulRampDown: 30s, exec: chat, gracefulStop: 30s)
+              * reads: Up to 80 looping VUs for 1m15s over 2 stages (gracefulRampDown: 30s, exec: reads, gracefulStop: 30s)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+chat  ↓ [ 100% ] 80/80 VUs  1m15s
+reads ↓ [ 100% ] 80/80 VUs  1m15s
+
+chat  ↓ [ 100% ] 80/80 VUs  1m15s
+reads ↓ [ 100% ] 80/80 VUs  1m15s
+
+chat  ↓ [ 100% ] 80/80 VUs  1m15s
+reads ↓ [ 100% ] 80/80 VUs  1m15s
+
+chat  ↓ [ 100% ] 80/80 VUs  1m15s
+reads ✓ [ 100% ] 00/80 VUs  1m15s
+
+chat  ↓ [ 100% ] 80/80 VUs  1m15s
+reads ✓ [ 100% ] 00/80 VUs  1m15s
+
+chat  ↓ [ 100% ] 80/80 VUs  1m15s
+reads ✓ [ 100% ] 00/80 VUs  1m15s
+
+chat  ↓ [ 100% ] 80/80 VUs  1m15s
+reads ✓ [ 100% ] 00/80 VUs  1m15s
+
+chat  ↓ [ 100% ] 80/80 VUs  1m15s
+reads ✓ [ 100% ] 00/80 VUs  1m15s
+
+chat  ↓ [ 100% ] 80/80 VUs  1m15s
+reads ✓ [ 100% ] 00/80 VUs  1m15s
+
+chat  ↓ [ 100% ] 80/80 VUs  1m15s
+reads ✓ [ 100% ] 00/80 VUs  1m15s
+
+chat  ↓ [ 100% ] 80/80 VUs  1m15s
+reads ✓ [ 100% ] 00/80 VUs  1m15s
+
+chat  ↓ [ 100% ] 80/80 VUs  1m15s
+reads ✓ [ 100% ] 00/80 VUs  1m15s
+
+
+  █ THRESHOLDS 
+
+    chat_start{phase:hold}
+    ✓ 'p(95)<=1000' p(95)=165.65ms
+
+    chat_total{phase:hold}
+    ✓ 'p(95)<=6000' p(95)=3.41s
+
+    checks{kind:chat,phase:hold}
+    ✓ 'rate>=0.99' rate=100.00%
+
+    checks{kind:read,phase:hold}
+    ✓ 'rate>=0.99' rate=100.00%
+
+    read_dur{phase:hold}
+    ✓ 'p(95)<=300' p(95)=71.61ms
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 4061    46.34358/s
+    checks_succeeded...: 100.00% 4061 out of 4061
+    checks_failed......: 0.00%   0 out of 4061
+
+    ✓ list ok
+    ✓ get ok
+    ✓ chat ok
+
+    CUSTOM
+    chat_start.....................: avg=102.4ms  min=66.25ms med=73.66ms p(90)=95.46ms  p(95)=144.33ms p(99)=976.29ms max=1.15s  count=461 
+      { phase:hold }...............: avg=109.06ms min=66.25ms med=73.75ms p(90)=106.25ms p(95)=165.65ms p(99)=1.04s    max=1.15s  count=370 
+    chat_total.....................: avg=2.75s    min=2.65s   med=2.68s   p(90)=2.88s    p(95)=3.35s    p(99)=3.57s    max=3.75s  count=461 
+      { phase:hold }...............: avg=2.77s    min=2.65s   med=2.68s   p(90)=3.03s    p(95)=3.41s    p(99)=3.66s    max=3.75s  count=370 
+    read_dur.......................: avg=19.68ms  min=3.87ms  med=6.05ms  p(90)=18.08ms  p(95)=49.13ms  p(99)=405.34ms max=1.03s  count=3600
+      { phase:hold }...............: avg=21.6ms   min=3.87ms  med=6.14ms  p(90)=19.67ms  p(95)=71.61ms  p(99)=445.43ms max=1.03s  count=3130
+
+    HTTP
+    http_req_duration..............: avg=330.17ms min=3.87ms  med=6.43ms  p(90)=2.67s    p(95)=2.68s    p(99)=2.91s    max=3.75s  count=4061
+      { expected_response:true }...: avg=330.17ms min=3.87ms  med=6.43ms  p(90)=2.67s    p(95)=2.68s    p(99)=2.91s    max=3.75s  count=4061
+    http_req_failed................: 0.00%  0 out of 4061
+    http_reqs......................: 4061   46.34358/s
+
+    EXECUTION
+    iteration_duration.............: avg=5.02s    min=3s      med=3.01s   p(90)=12.68s   p(95)=12.71s   p(99)=13.37s   max=13.75s count=2261
+    iterations.....................: 2261   25.802225/s
+    vus............................: 4      min=4         max=160
+    vus_max........................: 160    min=160       max=160
+
+    NETWORK
+    data_received..................: 5.9 MB 67 kB/s
+    data_sent......................: 623 kB 7.1 kB/s
+
+
+
+
+chat  ✓ [ 100% ] 00/80 VUs  1m15s
+reads ✓ [ 100% ] 00/80 VUs  1m15s
+k6 exit=0

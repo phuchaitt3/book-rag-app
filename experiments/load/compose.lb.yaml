@@ -1,0 +1,11 @@
+# Adds a load balancer in front of the API containers (#472):
+#   docker compose -p bookrag-load -f compose.yaml -f compose.lb.yaml up -d --scale api=2
+services:
+  api:
+    ports: !reset []  # the load balancer takes the published port
+  lb:
+    image: haproxy:3.2-alpine
+    volumes: ["./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    ports: ["127.0.0.1:18000:8080"]
+    cpus: 1
+    mem_limit: 256m

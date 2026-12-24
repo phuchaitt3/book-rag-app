@@ -1,0 +1,42 @@
+2026-12-24T04:19:15.686242012Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 4ms, status: 2/2 UP.
+2026-12-24T04:19:15.686255912Z Server api/api-1 is UP. 1 active and 0 backup servers online. 0 sessions requeued, 0 total in queue.
+2026-12-24T04:20:28.087779787Z Health check for server api/api-1 failed, reason: Layer7 timeout, check duration: 1000ms, status: 1/2 UP.
+2026-12-24T04:20:29.211727439Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 123ms, status: 2/2 UP.
+2026-12-24T04:20:31.214124202Z Health check for server api/api-1 failed, reason: Layer7 timeout, check duration: 1001ms, status: 1/2 UP.
+2026-12-24T04:20:33.216054955Z Health check for server api/api-1 failed, reason: Layer7 timeout, check duration: 1000ms, status: 0/2 DOWN.
+2026-12-24T04:20:33.216090855Z Server api/api-1 is DOWN. 0 active and 0 backup servers left. 247 sessions active, 0 requeued, 0 remaining in queue.
+2026-12-24T04:20:34.374719162Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 158ms, status: 1/2 DOWN.
+2026-12-24T04:20:35.383585510Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 7ms, status: 2/2 UP.
+2026-12-24T04:20:35.383606111Z Server api/api-1 is UP. 1 active and 0 backup servers online. 0 sessions requeued, 0 total in queue.
+2026-12-24T04:20:37.385367762Z Health check for server api/api-1 failed, reason: Layer7 timeout, check duration: 1000ms, status: 1/2 UP.
+2026-12-24T04:20:39.388492636Z Health check for server api/api-1 failed, reason: Layer7 timeout, check duration: 1002ms, status: 0/2 DOWN.
+2026-12-24T04:20:39.388515337Z Server api/api-1 is DOWN. 0 active and 0 backup servers left. 77 sessions active, 0 requeued, 0 remaining in queue.
+2026-12-24T04:20:40.397169628Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 6ms, status: 1/2 DOWN.
+2026-12-24T04:20:41.403144161Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 5ms, status: 2/2 UP.
+2026-12-24T04:20:41.403150962Z Server api/api-1 is UP. 1 active and 0 backup servers online. 0 sessions requeued, 0 total in queue.
+2026-12-24T04:20:47.071681799Z Health check for server api/api-1 failed, reason: Layer7 timeout, check duration: 1001ms, status: 1/2 UP.
+2026-12-24T04:20:48.209917070Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 137ms, status: 2/2 UP.
+2026-12-24T04:20:51.339786584Z Health check for server api/api-1 failed, reason: Layer7 timeout, check duration: 999ms, status: 1/2 UP.
+2026-12-24T04:20:53.341720591Z Health check for server api/api-1 failed, reason: Layer7 timeout, check duration: 1001ms, status: 0/2 DOWN.
+2026-12-24T04:20:53.341740391Z Server api/api-1 is DOWN. 0 active and 0 backup servers left. 317 sessions active, 0 requeued, 0 remaining in queue.
+2026-12-24T04:20:54.613163518Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 269ms, status: 1/2 DOWN.
+2026-12-24T04:20:55.622615453Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 8ms, status: 2/2 UP.
+2026-12-24T04:20:55.622629653Z Server api/api-1 is UP. 1 active and 0 backup servers online. 0 sessions requeued, 0 total in queue.
+2026-12-24T04:21:02.144700513Z Health check for server api/api-1 failed, reason: Layer7 timeout, check duration: 1000ms, status: 1/2 UP.
+2026-12-24T04:21:04.108063731Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 961ms, status: 2/2 UP.
+2026-12-24T04:21:06.109933384Z Health check for server api/api-1 failed, reason: Layer7 timeout, check duration: 1000ms, status: 1/2 UP.
+2026-12-24T04:21:08.113390282Z Health check for server api/api-1 failed, reason: Layer7 timeout, check duration: 1001ms, status: 0/2 DOWN.
+2026-12-24T04:21:08.113408483Z Server api/api-1 is DOWN. 0 active and 0 backup servers left. 308 sessions active, 0 requeued, 0 remaining in queue.
+2026-12-24T04:21:09.236422779Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 121ms, status: 1/2 DOWN.
+2026-12-24T04:21:10.261438047Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 24ms, status: 2/2 UP.
+2026-12-24T04:21:10.261450547Z Server api/api-1 is UP. 1 active and 0 backup servers online. 0 sessions requeued, 0 total in queue.
+2026-12-24T04:21:12.262308015Z Health check for server api/api-1 failed, reason: Layer7 timeout, check duration: 1001ms, status: 1/2 UP.
+2026-12-24T04:21:14.122979636Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 859ms, status: 2/2 UP.
+2026-12-24T04:21:21.076420555Z Health check for server api/api-1 failed, reason: Layer7 timeout, check duration: 1001ms, status: 1/2 UP.
+2026-12-24T04:21:23.077815784Z Health check for server api/api-1 failed, reason: Layer7 timeout, check duration: 1000ms, status: 0/2 DOWN.
+2026-12-24T04:21:23.077831584Z Server api/api-1 is DOWN. 0 active and 0 backup servers left. 312 sessions active, 0 requeued, 0 remaining in queue.
+2026-12-24T04:21:24.238607886Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 159ms, status: 1/2 DOWN.
+2026-12-24T04:21:25.460589328Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 220ms, status: 2/2 UP.
+2026-12-24T04:21:25.460596328Z Server api/api-1 is UP. 1 active and 0 backup servers online. 0 sessions requeued, 0 total in queue.
+api-1 {'stot': '11357', 'hrsp_2xx': '11356', 'hrsp_5xx': '0', 'chkfail': '15', 'chkdown': '7', 'downtime': '13'}
+BACKEND {'stot': '13347', 'hrsp_2xx': '11356', 'hrsp_5xx': '1991', 'chkfail': '', 'chkdown': '7', 'downtime': '13'}

@@ -1,0 +1,10 @@
+answer 1: 60 word events, first 0.90 s, last 2.71 s, longest gap 32 ms, done=True
+answer 2: 60 word events, first 0.87 s, last 2.71 s, longest gap 33 ms, done=True
+answer 3: 60 word events, first 0.88 s, last 2.70 s, longest gap 32 ms, done=True
+answer 4: 60 word events, first 0.88 s, last 2.72 s, longest gap 32 ms, done=True
+answer 5: 60 word events, first 0.88 s, last 2.68 s, longest gap 32 ms, done=True
+answer 6: 60 word events, first 0.90 s, last 2.71 s, longest gap 32 ms, done=True
+answer 7: 60 word events, first 0.87 s, last 2.67 s, longest gap 32 ms, done=True
+answer 8: 60 word events, first 0.89 s, last 2.69 s, longest gap 32 ms, done=True
+answer 9: 60 word events, first 0.87 s, last 2.69 s, longest gap 32 ms, done=True
+answer 10: 60 word events, first 0.87 s, last 2.70 s, longest gap 32 ms, done=True
