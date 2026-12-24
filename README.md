@@ -38,7 +38,7 @@ infra/          database init and deploy configs
 
 ## Architecture
 
-Target design; see [Status](#status) for what exists today. Decisions behind it: [docs/adr/](docs/adr/).
+Target design; see [Status](#status) for what exists today. Decisions behind it: [docs/adr/](docs/adr/). How an upload and a question run through it, step by step: [how it works](docs/how-it-works/README.md).
 
 ```mermaid
 flowchart LR
