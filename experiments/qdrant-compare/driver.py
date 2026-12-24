@@ -20,6 +20,7 @@ from compare_lib import open_loop
 from processors import pin_self
 
 START_DELAY_S = 0.5  # time to hand every process its searches before the first is due
+CONNECTIONS = 90  # of all senders together, as many as the scale test's single driver may open
 
 
 def make_engine(pool_size: int, max_overflow: int):
@@ -38,12 +39,19 @@ def make_engine(pool_size: int, max_overflow: int):
     )
 
 
+async def open_all(engine, n: int) -> None:
+    """Open `n` connections now, so that no rate step pays for it."""
+    for connection in await asyncio.gather(*(engine.connect() for _ in range(n))):
+        await connection.close()  # back to the pool, still open
+
+
 async def _serve(pipe, arm: str, ef: int | None, collection: str, pool: tuple[int, int]) -> None:
     from app_search import LightSearcher
     from sqlalchemy.ext.asyncio import async_sessionmaker
 
     engine = make_engine(*pool)
     sessions = async_sessionmaker(engine, expire_on_commit=False)
+    await open_all(engine, pool[0])
     client = None
     if arm == "postgres":
         searcher: Any = LightSearcher(sessions)
@@ -83,16 +91,19 @@ class Drivers:
     """One process per processor in `cpus`; together they send one rate step. Linux only: they
     share one clock."""
 
-    def __init__(self, cpus: set[int], arm: str, ef: int | None, collection: str) -> None:
+    def __init__(
+        self, cpus: set[int], arm: str, ef: int | None, collection: str, overflow: int
+    ) -> None:
+        """`overflow`: how many of the connections are opened on demand and closed after use."""
         ctx = multiprocessing.get_context("spawn")
         self.pipes, self.processes = [], []
         n = len(cpus)
+        pool = ((CONNECTIONS - overflow) // n, overflow // n)
         for cpu in sorted(cpus):
             mine, theirs = ctx.Pipe()
-            # Together at most 90 connections, as many as the single driver may open.
             process = ctx.Process(
                 target=_main,
-                args=(cpu, theirs, arm, ef, collection, (30 // n, 60 // n)),
+                args=(cpu, theirs, arm, ef, collection, pool),
                 daemon=True,
             )
             process.start()

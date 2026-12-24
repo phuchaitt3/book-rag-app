@@ -22,6 +22,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
 from importlib.metadata import version
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import bench
@@ -63,7 +64,7 @@ COLLECTION = "chunks"
 TUNING_PER_BOOK = 5  # held-back queries of each book kept for tuning and warm-up
 TUNING_QUERIES = 100  # per case and search effort
 WARM_CALLS, WARM_QPS = 300, 20
-WARM_DRIVERS = 100  # searches sent by the driver processes before the first rate, discarded
+WARM_DRIVERS = 200  # searches sent by the driver processes before the first rate, discarded
 PROBE_CALLS = 100
 BATCH, AT_ONCE = 500, 8  # points per upsert, upserts at the same time
 F_EFS = (40, 100, 200)
@@ -252,6 +253,17 @@ async def idle(max_s: float = 120) -> float:
     return round(time.perf_counter() - t, 1)
 
 
+async def connections_opened() -> int:
+    """How many connections this database has accepted so far."""
+    conn = await connect()
+    try:
+        return await conn.fetchval(
+            "SELECT sessions FROM pg_stat_database WHERE datname = current_database()"
+        )
+    finally:
+        await conn.close()
+
+
 # ---------------------------------------------------------------- measuring one arm
 
 Paths = Callable[[], Awaitable[dict[str, int]]]
@@ -275,6 +287,7 @@ async def rate_steps(
     # The drivers open their connections in a discarded step.
     warm = bench.make_specs(case, WARM_DRIVERS, random.Random(f"wd-{case}"), r.tuning, n_books)
     await drivers.step(warm, WARM_QPS, 60)
+    opened = await connections_opened()
     for qps in RATES:
         bench.guard(r.st)
         planned = int(qps * a.rate_seconds)
@@ -286,6 +299,8 @@ async def rate_steps(
         row = rate_row(qps, planned, done, cut, errors, max(shares))
         row["cpu"] = {**clock.used(planned), "drivers": shares}
         row["wait_idle_s"] = await idle()
+        before, opened = opened, await connections_opened()
+        row["connections_opened"] = opened - before  # about 2 of them are the test's own
         rows.append(row)
         say(f"{step} {case} {qps}/s: p95 {row['p95_ms']} {row['holds']} cpu {row['cpu']}")
         if not row["holds"]:
@@ -358,7 +373,7 @@ async def measure(
     step: str,
     res: dict,
 ) -> None:
-    drivers = Drivers(r.sender_cpus, arm, ef, COLLECTION)
+    drivers = Drivers(r.sender_cpus, arm, ef, COLLECTION, r.st.args.sender_overflow)
     try:
         await measure_with(r, arm, searcher, drivers, paths, n_books, step, res)
     finally:
@@ -691,15 +706,10 @@ async def in_step(r: Run, server, client, out: dict):
 # ---------------------------------------------------------------- main
 
 
-async def run(st: State) -> None:
-    from sqlalchemy.ext.asyncio import async_sessionmaker
-
+def load_corpus(st: State, n_small: int) -> tuple[list, Any, np.ndarray, list[str]]:
+    """(books, corpus, vectors and texts of the books added later)."""
     a = st.args
-    steps = [int(x) for x in a.steps.split(",")]
-    senders, stores = halves()
-    st.results["processors"] = {"senders": sorted(senders), "stores": sorted(stores)}
-    say(f"processors {st.results['processors']}")
-    books = layout(a.small_size, steps[-1], a.held_small)
+    books = layout(a.small_size, n_small, a.held_small)
     need = rows_needed(books)
     t = time.time()
     stream, texts = bench.read_stream(need + ADDED_BOOKS * a.small_size, a.cutoff)
@@ -711,7 +721,76 @@ async def run(st: State) -> None:
     texts = cleaned
     corpus = bench.build_corpus(stream, texts, books)
     added_vec, added_text = stream[need:].copy(), texts[need:]
-    del stream, texts, cleaned
+    return books, corpus, added_vec, added_text
+
+
+PROBE_FULL_SCAN_KB = (None, 500)  # 500 KB is 125 vectors of a book in one segment
+
+
+async def probe_settings(st: State) -> None:
+    """Which Qdrant settings find the chunks of cases A, B and C at the real sizes, and at what
+    processor time. Tuning queries only, no Postgres: it chooses the settings of the full runs."""
+    from qdrant_arm import QdrantIndex, QdrantServer
+
+    a = st.args
+    steps = [int(x) for x in a.steps.split(",")]
+    books, corpus, _, _ = load_corpus(st, steps[-1])
+    tuning, _ = split_held(corpus.held_by_book, TUNING_PER_BOOK)
+    r: Any = SimpleNamespace(tuning=replace(corpus, held_by_book=tuning))
+    server = QdrantServer(a.qdrant_bin, a.qdrant_root, Path(a.out) / f"qdrant-{a.tag}.log")
+    for n_small in steps:
+        n_books = MID_BOOKS + 1 + n_small
+        total = books[n_books - 1].end
+        for kb in PROBE_FULL_SCAN_KB:
+            bench.guard(st)
+            server.wipe()
+            server.start()
+            client = make_client()
+            try:
+                index = QdrantIndex(client, COLLECTION, DIM)
+                index.full_scan_kb = kb
+                await index.create()
+                t = time.perf_counter()
+                ids = [chunk_uuid(i) for i in range(total)]
+                owners = [book_uuid(int(b)) for b in corpus.book_of[:total]]
+                await upsert_all(index, ids, owners, corpus.vectors[:total])
+                info = await index.wait_indexed()
+                out = {
+                    "segments": info["segments"],
+                    "build_s": round(time.perf_counter() - t, 1),
+                    "disk_bytes": folder_bytes(server.storage),
+                }
+                st.results["steps"][f"{total}-{kb}"] = out
+                for index.acorn in (False, True):
+                    row = await tune(r, index, n_books)
+                    for case in JUDGED_CASES:
+                        specs = bench.make_specs(
+                            case, TUNING_QUERIES, random.Random(f"cost-{case}"), r.tuning, n_books
+                        )
+                        clock, t = CpuClock(), time.perf_counter()
+                        for spec in specs:
+                            wanted = [book_uuid(b) for b in spec.books]
+                            await index.search(wanted, spec.qvec.tolist(), K)
+                        wall = (time.perf_counter() - t) * 1000 / len(specs)
+                        row[case] = {"wall_ms": round(wall, 2), **clock.used(len(specs))}
+                    out["acorn" if index.acorn else "plain"] = row
+                    say(f"{total} full_scan_kb {kb} acorn {index.acorn}: {row}")
+                    bench.save(st)
+            finally:
+                await client.close()
+                server.stop()
+    server.wipe()
+
+
+async def run(st: State) -> None:
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+
+    a = st.args
+    steps = [int(x) for x in a.steps.split(",")]
+    senders, stores = halves()
+    st.results["processors"] = {"senders": sorted(senders), "stores": sorted(stores)}
+    say(f"processors {st.results['processors']}")
+    books, corpus, added_vec, added_text = load_corpus(st, steps[-1])
     tuning, measured = split_held(corpus.held_by_book, TUNING_PER_BOOK)
     engine = make_engine(30, 60)
     r = Run(
@@ -790,6 +869,13 @@ def main() -> None:
     p.add_argument("--qdrant-bin", required=True)
     p.add_argument("--qdrant-root", default="/tmp/qdrant-data")
     p.add_argument("--probe", action="store_true", help="where the processor time goes")
+    p.add_argument(
+        "--sender-overflow",
+        type=int,
+        default=0,
+        help="connections the senders open on demand and close after use, of 90 in all",
+    )
+    p.add_argument("--qdrant-probe", action="store_true", help="only `probe_settings`")
     p.add_argument("--no-setup", action="store_true", help="Postgres is already running")
     args = p.parse_args()
     st = State(args, time.time(), {"args": vars(args), "timings": {}, "steps": {}})
@@ -807,6 +893,10 @@ def main() -> None:
     }
     Path(args.out).mkdir(parents=True, exist_ok=True)
     try:
+        if args.qdrant_probe:
+            asyncio.run(probe_settings(st))
+            st.results["finished"] = True
+            return
         if not args.no_setup:
             st.results["postgres_settings"] = bench.setup_postgres(args)
         from alembic import command

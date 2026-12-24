@@ -104,6 +104,10 @@ class QdrantIndex:
     def __init__(self, client: AsyncQdrantClient, collection: str, dimension: int) -> None:
         self.client, self.collection, self.dimension = client, collection, dimension
         self.ef: int | None = None
+        # A book gets graph links of its own only in a segment that holds this many KB of its
+        # vectors; None: Qdrant's default of 10,000 KB, which is 2,500 vectors.
+        self.full_scan_kb: int | None = None
+        self.acorn = False  # also look at neighbours of neighbours when a filter drops many
 
     async def create(self) -> None:
         await self.client.create_collection(
@@ -111,7 +115,9 @@ class QdrantIndex:
             vectors_config=models.VectorParams(
                 size=self.dimension, distance=models.Distance.COSINE
             ),
-            hnsw_config=models.HnswConfigDiff(m=M, ef_construct=EF_CONSTRUCT),
+            hnsw_config=models.HnswConfigDiff(
+                m=M, ef_construct=EF_CONSTRUCT, full_scan_threshold=self.full_scan_kb
+            ),
         )
         # The tenant index keeps the vectors of one book together, so a filtered search touches one
         # book's points.
@@ -174,7 +180,10 @@ class QdrantIndex:
             self.collection,
             query=list(embedding),
             query_filter=None if book_ids is None else _books_filter(book_ids),
-            search_params=models.SearchParams(hnsw_ef=self.ef),
+            search_params=models.SearchParams(
+                hnsw_ef=self.ef,
+                acorn=models.AcornSearchParams(enable=True) if self.acorn else None,
+            ),
             limit=limit,
             with_payload=False,
         )

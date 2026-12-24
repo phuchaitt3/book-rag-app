@@ -52,6 +52,17 @@ vars = { __ARGS__ = "--small-size 10 --steps 75 --first qdrant --seconds 10 --ra
 slug = "book-rag-qdrant-smoke-20k"
 vars = { __ARGS__ = "--small-size 100 --steps 75 --first postgres --seconds 20 --rate-seconds 10 --n-queries 50 --probe --tag smoke20k" }
 
+# The 20,000-chunk smoke run with the senders' first connection setting (30 kept, 60 opened on demand),
+# to show whether that is what stops the rate steps early.
+[kernels.qdrant-smoke-pool]
+slug = "book-rag-qdrant-smoke-pool"
+vars = { __ARGS__ = "--small-size 100 --steps 75 --first postgres --seconds 20 --rate-seconds 10 --n-queries 50 --sender-overflow 60 --tag smokepool" }
+
+# Qdrant's settings at the real sizes, on the tuning queries only. It chooses the settings of the full runs.
+[kernels.qdrant-probe]
+slug = "book-rag-qdrant-probe"
+vars = { __ARGS__ = "--small-size 1000 --steps 75,875 --qdrant-probe --tag probe" }
+
 # The two copies: other query seeds and the other store first.
 [kernels.qdrant-full-a]
 slug = "book-rag-qdrant-full-a"
