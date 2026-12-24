@@ -19,6 +19,7 @@ Measured with fake models on one laptop ([load test](../benchmarks/load-test.md)
 
 - **Database connections.** Each process has its own pools, up to 19 connections. The table adds the worker (19) and the web app (5). Postgres allows 97 to ordinary users by default, so three processes is the most with the default settings. Above that, raise `max_connections` or make the pools smaller first.
 - **Chat limit.** `CHAT_RATE_LIMIT` counts questions per signed-in user. Set `REDIS_URL` (Compose does) and all processes and containers share one count. Without it, or while Redis does not answer, each process counts by itself and a user gets up to that many times the number of processes; the API logs a warning when it falls back and a line when the shared count is back. A Redis outage does not stop the chat, but one that hangs adds up to about 0.25 s to each question.
+- **Answer limit.** `ANSWER_LIMIT` (4) caps the answers in progress over all processes together, also through `REDIS_URL`, because they share one model server ([ADR 0015](../adr/0015-shared-limit-on-answers-in-progress.md)). Do not raise it when you add processes; raise it when the model server can work on more answers at once, after measuring ([load test](../benchmarks/load-test.md), "Answers in progress"). Without Redis each process counts alone, so the total can reach the limit times the number of processes. `ANSWER_MAX_WAITING` is per process.
 - **Metrics.** `/metrics` answers from whichever process takes the request, so counters jump between processes and rates are wrong. The way out is one process per container, or the Prometheus client's multiprocess mode ([ADR 0010](../adr/0010-metrics-endpoint-prometheus.md)), which is not set up.
 
 ## Shutdown
@@ -39,5 +40,6 @@ The way to grow on a platform. Checked on 2026-12-24 with two containers behind 
 - **Connections.** The table above holds for containers too: at most three with the default pools, including the extra one a rolling update starts.
 - **Metrics.** Scrape every container, not the load balancer. Prometheus can find them through DNS (`dns_sd_configs`) or the platform; the local `prometheus.yml` still names one address.
 - **Chat limit.** Point every container at the same Redis (`REDIS_URL`), as above. The count is per signed-in user because behind a load balancer all requests come from the balancer's address.
+- **Answer limit.** The same Redis also holds the one count of answers in progress (`ANSWER_LIMIT`), so adding containers does not send more to the model server.
 
 Expect less than twice the load from two containers on one machine: about 1.5 times was measured on one laptop.

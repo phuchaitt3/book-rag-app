@@ -72,6 +72,9 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:8081}
       # Off here; compose.reranker.yaml adds the reranker service and turns it on (ADR 0009).
       RERANKER_PROVIDER: ${RERANKER_PROVIDER:-none}
+      # Answers in progress at once, all API copies together (ADR 0015). 4 was measured with Ollama on
+      # a laptop graphics card; another model server needs its own number (docs/operations/api-processes.md).
+      ANSWER_LIMIT: ${ANSWER_LIMIT:-4}
       # Who signs the login tokens: the web app, under the address the browser uses. Its public
       # keys are fetched over the Compose network, where that address does not work.
       AUTH_ISSUER: http://localhost:3000
