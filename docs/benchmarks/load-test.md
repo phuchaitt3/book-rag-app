@@ -194,3 +194,49 @@ Same laptop and mode as the first test: processor limited to 3.0 GHz, GPU clock 
 **Changed after the smoke test, before the first measured run.** The streaming check showed the load balancer holding the first words back for about 0.2 s (longest gap 216 to 220 ms, 32 ms without it), so `option http-no-delay` was added. The check now runs inside the stack, because Windows port forwarding added about 2 s. No criterion changed.
 
 **Amendment after rounds 1 and 2, before rounds 3 and 4.** In rounds 1 and 2 the overloaded steps had errors the API did not make. A repeat of one container at 320 users with the log kept showed why: `/readyz` took longer than the 1 s the load balancer allowed, so it took the only container out of service 7 times in one step and answered 1,991 requests with 503 itself. Fast 503s also raise the requests per second, so criterion 2 cannot be judged from those rounds. The check now allows 5 s and three failures (`inter 2s fall 3`, `timeout check 5s`). All steps and both stop runs are repeated as rounds 3 and 4; rounds 1 and 2 are reported too. The criteria are unchanged, except that requests per second in criterion 2 counts only requests that succeeded.
+
+### Results (2026-12-24)
+
+**In short.** Two containers do **not** carry twice the load of one on this laptop: about 1.5 times the requests per second, and 160 + 160 users is the highest step both pass (two miss 320 + 320 narrowly). One of the two can be stopped under load without losing a request. A load balancer's health check must be patient, or it takes a busy container out of service.
+
+Same laptop and mode as above: middle mode, GPU clock capped at 1500 MHz (GPU not used). Code: rounds 1 and 2 at `f3c3a5c`, 3 and 4 at `f19933b`. Rerun: `up.sh`, `containers_chat.sh r3 1 2`, `containers_chat.sh r4 2 1`, `stop_one.sh 1 stop-3`, `stop_one.sh 2 stop-4`. Columns as in the table above; requests per second count only those that succeeded; API CPU is the sum over containers (100% each), the load balancer's limit is 100%. Rounds 1 and 2 used the impatient health check (see the amendment); **rounds 3 and 4 decide**.
+
+| Containers | Users (chat + readers, each) | Round | OK req/s | Start p95 (s) | Total p95 (s) | Reads p95 (ms) | Chat errors (%) | API CPU median / max (%) | DB CPU median / max (%) | LB CPU median / max (%) | Connections, max | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 160 | 1 | 93.0 | 0.33 | 3.10 | 100 | 0.0 | 62 / 94 | 24 / 68 | 10 / 18 | 25 | pass |
+| 1 | 160 | 2 | 92.5 | 0.70 | 3.47 | 128 | 0.0 | 70 / 93 | 23 / 49 | 11 / 16 | 25 | pass |
+| 1 | 160 | 3 | 92.7 | 0.35 | 3.13 | 126 | 0.0 | 60 / 94 | 21 / 49 | 10 / 17 | 25 | pass |
+| 1 | 160 | 4 | 92.7 | 0.38 | 3.23 | 123 | 0.0 | 66 / 93 | 25 / 79 | 10 / 16 | 25 | pass |
+| 1 | 320 | 1 | 123.1 | 5.65 | 8.71 | 2192 | 14.9 | 95 / 97 | 23 / 44 | 12 / 20 | 25 | **break** (start, total, reads, errors) |
+| 1 | 320 | 2 | 126.5 | 5.94 | 9.27 | 2507 | 7.1 | 95 / 96 | 22 / 33 | 15 / 28 | 25 | **break** (start, total, reads, errors) |
+| 1 | 320 | 3 | 130.0 | 6.37 | 9.67 | 3069 | 0.0 | 95 / 96 | 20 / 37 | 15 / 18 | 25 | **break** (start, total, reads) |
+| 1 | 320 | 4 | 130.2 | 7.10 | 10.22 | 2980 | 0.0 | 95 / 96 | 19 / 41 | 14 / 18 | 25 | **break** (start, total, reads) |
+| 2 | 160 | 1 | 94.1 | 0.10 | 2.75 | 18 | 0.0 | 67 / 100 | 13 / 30 | 11 / 19 | 24 | pass |
+| 2 | 160 | 2 | 94.1 | 0.09 | 2.74 | 16 | 0.0 | 69 / 90 | 13 / 32 | 11 / 18 | 24 | pass |
+| 2 | 160 | 3 | 94.1 | 0.09 | 2.74 | 15 | 0.0 | 68 / 88 | 14 / 39 | 11 / 19 | 25 | pass |
+| 2 | 160 | 4 | 93.9 | 0.09 | 2.75 | 17 | 0.0 | 68 / 95 | 12 / 27 | 11 / 18 | 24 | pass |
+| 2 | 320 | 1 | 178.5 | 1.22 | 4.49 | 337 | 0.0 | 157 / 195 | 42 / 80 | 23 / 35 | 44 | **break** (start, reads) |
+| 2 | 320 | 2 | 178.7 | 1.17 | 4.57 | 327 | 0.0 | 125 / 192 | 39 / 122 | 22 / 35 | 44 | **break** (start, reads) |
+| 2 | 320 | 3 | 177.9 | 1.17 | 4.38 | 377 | 0.0 | 141 / 196 | 49 / 91 | 22 / 36 | 44 | **break** (start, reads) |
+| 2 | 320 | 4 | 178.7 | 1.09 | 4.38 | 366 | 0.0 | 132 / 196 | 43 / 92 | 21 / 37 | 44 | **break** (start, reads) |
+| 2 | 640 | 1 | 187.1 | 13.58 | 17.22 | 7025 | 0.3 | 190 / 195 | 39 / 79 | 29 / 40 | 44 | **break** (start, total, reads) |
+| 2 | 640 | 2 | 187.0 | 11.46 | 14.92 | 5380 | 8.4 | 191 / 194 | 49 / 66 | 28 / 44 | 44 | **break** (start, total, reads, errors) |
+| 2 | 640 | 3 | 191.1 | 14.90 | 18.45 | 6943 | 0.3 | 191 / 196 | 45 / 53 | 30 / 40 | 44 | **break** (start, total, reads) |
+| 2 | 640 | 4 | 194.2 | 15.34 | 18.89 | 6963 | 0.3 | 191 / 194 | 34 / 46 | 29 / 38 | 44 | **break** (start, total, reads) |
+
+**Against the criteria.**
+
+1. *Capacity.* One container: 160 (passed in all four rounds). Two: 160. At 320 two containers miss the start limit by 9 to 17% and the reads limit by 22 to 26% in rounds 3 and 4.
+2. *About twice:* **no.** Two at 640 users handle 1.47 and 1.49 times the requests of one at 320 (1.52 and 1.48 in rounds 1 and 2), under the 1.8 set, and under the 1.5 for "more, but not twice".
+3. *Against two processes in one container:* requests per second are the same within 25% (178 and 179 against 180 and 182 at 320 users). Start p95 is worse: 1.17 and 1.09 s against 0.97 and 0.70 s at 320, and 14.9 and 15.3 s against 11.5 and 9.4 s at 640, about 35% and 45% on average. The two sets ran about two hours apart and only this one has a load balancer in the path, so the cause is not isolated.
+4. *Streaming:* pass, 10 of 10 answers; the first word came 1.8 s before the last, longest gap 33 ms.
+5. *Stopping one of two:* pass, in all four runs (two per health check setting): no failed request out of about 4,100 per run, exit status 0, all latency limits held, and the restarted container got new chats. As expected, the load balancer never saw the 503 from `/readyz`: the port was already closed, and its checks reported "connection refused". The retry on a failed connection is what keeps new requests safe.
+6. *Connections:* at most 44 measured. The worst case is 62 for two containers, 81 for three and 100 for four, against 97 allowed: three containers at most with the default pools, counting an extra one a rolling update starts.
+7. *Load balancer:* at most 44% of its CPU. It was not the limit.
+8. *Metrics:* pass, each container answered 49 to 51% of the chats.
+
+**Why not twice?** Not found. At 640 users both API containers sit at their CPU limit (191 of 200%) while the database and the load balancer do not, so the API's CPU is still what runs out, but each container gets less done than one alone. Everything, k6 included, shares one laptop's processor, which may make each CPU slower when more are busy (hypothesis, not tested). A run on separate machines would tell.
+
+**The 160-user doubt from #466.** One process failed at 160 users in one of two rounds there and passed four of four here, which supports the guess that the round was disturbed.
+
+**Limits.** One laptop, fake models, 60 s per step, two deciding rounds. Four containers, a rolling update and a platform's own load balancer were not tested.

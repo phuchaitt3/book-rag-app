@@ -1,0 +1,24 @@
+2026-12-24T04:27:08.123232196Z Health check for server api/api-2 succeeded, reason: Layer7 check passed, code: 200, check duration: 4ms, status: 3/3 UP.
+2026-12-24T04:27:08.123269697Z Server api/api-2 is UP. 2 active and 0 backup servers online. 0 sessions requeued, 0 total in queue.
+2026-12-24T04:31:43.721729237Z Health check for server api/api-1 failed, reason: Layer7 wrong status, code: 503, info: "Service Unavailable", check duration: 3050ms, status: 2/3 UP.
+2026-12-24T04:31:45.859858498Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 136ms, status: 3/3 UP.
+2026-12-24T04:31:53.640102377Z Health check for server api/api-2 failed, reason: Layer7 wrong status, code: 503, info: "Service Unavailable", check duration: 3122ms, status: 2/3 UP.
+2026-12-24T04:31:55.503303569Z Health check for server api/api-1 failed, reason: Layer7 wrong status, code: 503, info: "Service Unavailable", check duration: 3069ms, status: 2/3 UP.
+2026-12-24T04:31:55.930011007Z Health check for server api/api-2 succeeded, reason: Layer7 check passed, code: 200, check duration: 288ms, status: 3/3 UP.
+2026-12-24T04:31:59.502355749Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 1998ms, status: 3/3 UP.
+2026-12-24T04:32:09.647766975Z Health check for server api/api-2 failed, reason: Layer7 wrong status, code: 503, info: "Service Unavailable", check duration: 3097ms, status: 2/3 UP.
+2026-12-24T04:32:11.815149850Z Health check for server api/api-2 succeeded, reason: Layer7 check passed, code: 200, check duration: 166ms, status: 3/3 UP.
+2026-12-24T04:32:21.282604373Z Health check for server api/api-2 failed, reason: Layer7 wrong status, code: 503, info: "Service Unavailable", check duration: 3124ms, status: 2/3 UP.
+2026-12-24T04:32:23.435854318Z Health check for server api/api-2 succeeded, reason: Layer7 check passed, code: 200, check duration: 151ms, status: 3/3 UP.
+2026-12-24T04:32:30.677758733Z Health check for server api/api-2 failed, reason: Layer7 wrong status, code: 503, info: "Service Unavailable", check duration: 3077ms, status: 2/3 UP.
+2026-12-24T04:32:35.872635264Z Health check for server api/api-2 failed, reason: Layer7 wrong status, code: 503, info: "Service Unavailable", check duration: 3194ms, status: 1/3 UP.
+2026-12-24T04:32:40.933853434Z Health check for server api/api-2 failed, reason: Layer7 wrong status, code: 503, info: "Service Unavailable", check duration: 3060ms, status: 0/2 DOWN.
+2026-12-24T04:32:40.933876435Z Server api/api-2 is DOWN. 1 active and 0 backup servers left. 324 sessions active, 0 requeued, 0 remaining in queue.
+2026-12-24T04:32:43.180957524Z Health check for server api/api-2 succeeded, reason: Layer7 check passed, code: 200, check duration: 246ms, status: 1/2 DOWN.
+2026-12-24T04:32:44.384315511Z Health check for server api/api-1 failed, reason: Layer7 wrong status, code: 503, info: "Service Unavailable", check duration: 3160ms, status: 2/3 UP.
+2026-12-24T04:32:45.188765250Z Health check for server api/api-2 succeeded, reason: Layer7 check passed, code: 200, check duration: 6ms, status: 3/3 UP.
+2026-12-24T04:32:45.188781050Z Server api/api-2 is UP. 2 active and 0 backup servers online. 0 sessions requeued, 0 total in queue.
+2026-12-24T04:32:46.635767449Z Health check for server api/api-1 succeeded, reason: Layer7 check passed, code: 200, check duration: 249ms, status: 3/3 UP.
+api-1 {'stot': '21319', 'hrsp_2xx': '21317', 'hrsp_5xx': '2', 'chkfail': '4', 'chkdown': '2', 'downtime': '5'}
+api-2 {'stot': '21163', 'hrsp_2xx': '21157', 'hrsp_5xx': '5', 'chkfail': '7', 'chkdown': '3', 'downtime': '10'}
+BACKEND {'stot': '42485', 'hrsp_2xx': '42474', 'hrsp_5xx': '11', 'chkfail': '', 'chkdown': '2', 'downtime': '4'}
