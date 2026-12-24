@@ -1,0 +1,7 @@
+{"book": "book.json", "chunks": 358, "boundaries": 330, "duplicate_chunks": 0, "no_overlap": 70, "no_overlap_last_sentence_median_chars": 209.5, "no_overlap_last_sentence_fits_with_next": 67}
+{"book": "vsl.pdf", "chunks": 390, "boundaries": 355, "duplicate_chunks": 0, "no_overlap": 89, "no_overlap_last_sentence_median_chars": 207, "no_overlap_last_sentence_fits_with_next": 84}
+{"book": "customs.pdf", "chunks": 551, "boundaries": 449, "duplicate_chunks": 0, "no_overlap": 110, "no_overlap_last_sentence_median_chars": 194.0, "no_overlap_last_sentence_fits_with_next": 110}
+{"book": "ip.pdf", "chunks": 557, "boundaries": 473, "duplicate_chunks": 0, "no_overlap": 203, "no_overlap_last_sentence_median_chars": 222, "no_overlap_last_sentence_fits_with_next": 201}
+{"book": "law.pdf", "chunks": 818, "boundaries": 34, "duplicate_chunks": 0, "no_overlap": 12, "no_overlap_last_sentence_median_chars": 261.5, "no_overlap_last_sentence_fits_with_next": 11}
+{"book": "novel.pdf", "chunks": 163, "boundaries": 136, "duplicate_chunks": 0, "no_overlap": 8, "no_overlap_last_sentence_median_chars": 176.5, "no_overlap_last_sentence_fits_with_next": 8}
+{"book": "textbook-vi.pdf", "chunks": 518, "boundaries": 271, "duplicate_chunks": 0, "no_overlap": 82, "no_overlap_last_sentence_median_chars": 194.0, "no_overlap_last_sentence_fits_with_next": 79}

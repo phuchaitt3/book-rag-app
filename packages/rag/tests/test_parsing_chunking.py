@@ -272,3 +272,25 @@ def test_chunks_of_sections_sharing_a_path_keep_their_own_section_index() -> Non
 
     chunks = chunk_book(ParsedBook("Sách", 2, (section(1), section(2))))
     assert [c.section_index for c in chunks] == [0, 1]
+
+
+def test_no_chunk_only_repeats_the_one_before() -> None:
+    from book_rag.parsing import PageText, Section
+
+    # The 100-character sentence fits the overlap, but not beside the 1,150-character one.
+    text = " ".join(
+        letter * (size - 1) + "." for letter, size in [("a", 1000), ("b", 100), ("c", 1150)]
+    )
+    section = Section("Mục", "Mục", 1, (PageText(1, text),))
+    chunks = chunk_book(ParsedBook("Sách", 1, (section,)), max_chars=1200, overlap=150)
+    assert [len(c.text) for c in chunks] == [1101, 1150]
+
+
+def test_overlap_is_cut_only_as_far_as_the_next_sentence_needs() -> None:
+    from book_rag.parsing import PageText, Section
+
+    sizes = [("a", 1000), ("b", 60), ("c", 60), ("d", 1100)]
+    text = " ".join(letter * (size - 1) + "." for letter, size in sizes)
+    section = Section("Mục", "Mục", 1, (PageText(1, text),))
+    chunks = chunk_book(ParsedBook("Sách", 1, (section,)), max_chars=1200, overlap=150)
+    assert [c.text[0] for c in chunks] == ["a", "c"]  # "b c d" is too long, "c d" fits
