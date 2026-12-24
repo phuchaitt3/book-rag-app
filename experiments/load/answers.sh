@@ -4,7 +4,8 @@
 #   ./answers.sh capacity <tag> 1 2 4 8 16 32  answers per second by answers in flight, no limit
 #   ./answers.sh round <r1|r2> <limit> <capacity per second>   overload and bursts, every arm
 #   ./answers.sh down
-# Start:  gpu_run.py hold --wait --purpose 408-answers -- bash answers.sh up gpu
+# Start:  gpu_run.py hold --wait --purpose 408-answers -- "C:/Program Files/Git/bin/bash.exe" answers.sh up gpu
+#         (on Windows a plain `bash` started by Python is the WSL one, which has no docker)
 # Criteria and rules: docs/benchmarks/load-test.md. HOLD=5 AT_LEAST=2 makes a smoke run.
 set -eu
 cd "$(dirname "$0")"; OUT="$PWD/results/answers"; mkdir -p "$OUT"
@@ -24,7 +25,8 @@ drive() {  # <name> <driver arguments...>; repeated up to 3 times when the drive
   local name=$1 try; shift
   for try in 1 2 3 4; do
     MSYS_NO_PATHCONV=1 docker run --rm --name "answers-$name" --network bookrag-load_default \
-      -v "$PWD:/load:ro" -v "$OUT:/out" bookrag-load-api python /load/answer_load.py "$@" --out "/out/$name"
+      -v "$PWD:/load:ro" -v "$OUT:/out" bookrag-load-api python /load/answer_load.py "$@" \
+      --out "/out/$name" --questions "$name-$try"
     python -c "import json,sys; sys.exit(json.load(open(sys.argv[1]))['all']['sent_late_p95'] > 0.1)" \
       "results/answers/$name.json" && return 0
     echo "$name: disturbed, the driver was late (try $try)"

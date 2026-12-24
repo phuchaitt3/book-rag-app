@@ -368,6 +368,11 @@ Plan: Opus 5.6, 2026-12-24, not checked by anyone else.
 6. *The wait stays* only if it at least halves the refused questions in the bursts of step 3, and criterion 2 holds. Otherwise its default becomes 0.
 7. *Disturbance:* a step in which p95 of the driver's own delay in sending is over 0.1 s is repeated, at most three times; the disturbed one stays in the results, marked.
 
+**Changed after the trial, before any measured run (2026-12-24).** The criteria are untouched; two things in the setup changed.
+
+- *Questions.* Ollama keeps many old prompts, not only the last one, and a repeated question took it 1 token of reading instead of about 2,300. The first driver drew the same questions in every step, so later steps would have looked too fast. Now every step draws its own, from a million numbers.
+- *Memory.* Ollama may keep up to 8 GB of old prompts by default, about 27 MB for each question here, and Docker has 4 GB on this laptop. In the trial, answers slowed down over a few dozen questions until Docker stopped responding (memory running out is the likely cause; it was not read at the time). The test caps this at 256 MB (`LLAMA_ARG_CACHE_RAM`) and the container at 2.5 GB. So "Ollama's own defaults" above no longer holds for this one setting.
+
 **Expected.** Ollama works on one answer at a time, so answers per second stay about flat from 1 in flight and the first word waits longer with each one added. Without a limit the queue in step 2 grows by about 2 s every second, so errors start after about 15 s, and the model goes on working on answers nobody waits for. The wait should pass criterion 6: in 3 s a few places come free.
 
 **Known in advance.** With one answer at a time in Ollama, most of the limit is itself a queue in front of the model, so the short wait and a higher limit do nearly the same thing here. They differ with a server that works on many answers at once (vLLM, llama.cpp with slots), which this laptop cannot test. Synthetic books, one laptop, the GPU clock capped.

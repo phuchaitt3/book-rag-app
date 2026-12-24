@@ -32,16 +32,17 @@ def pct(values: list[float], q: float) -> float | None:
 
 
 class Step:
-    def __init__(self, client: httpx.AsyncClient, out: Path, seed: int) -> None:
+    def __init__(self, client: httpx.AsyncClient, out: Path, questions: str) -> None:
         self.client = client
-        self.rng = random.Random(seed)
+        # Its own questions in every step: Ollama keeps old prompts and skips the work of a repeat.
+        self.rng = random.Random(questions)
         self.rows: list[dict[str, Any]] = []
         self.file = out.with_suffix(".jsonl").open("w", encoding="utf-8")
         self.start = time.perf_counter()
         self.in_progress: list[int] = []
 
     async def ask(self, planned: float, group: str) -> None:
-        topic, number = self.rng.choice(TOPICS), self.rng.randrange(30)
+        topic, number = self.rng.choice(TOPICS), self.rng.randrange(1_000_000)
         question = f"Người dân vùng {topic} sống bằng nghề gì, theo ghi chép số {number}?"
         url = f"{API}/books/{self.rng.choice(BOOKS)}/chat"
         sent = time.perf_counter() - self.start
@@ -155,17 +156,27 @@ async def main() -> None:
     parser.add_argument("--rate", type=float, default=1)
     parser.add_argument("--burst", type=int, default=0)
     parser.add_argument("--every", type=float, default=30)
-    parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument("--seed", type=int, default=1, help="draws the moments, not the questions")
+    parser.add_argument("--questions", required=True, help="any text; draws the questions")
     args = parser.parse_args()
     async with httpx.AsyncClient(
         headers={"X-Dev-User": "load-user"},
         timeout=httpx.Timeout(GIVE_UP_S + 5),
         limits=httpx.Limits(max_connections=None, max_keepalive_connections=20),
     ) as client:
-        # Both models loaded and every container's connections open; not recorded.
-        warm_up = Step(client, args.out.with_name("warmup"), seed=0)
-        await asyncio.gather(*(warm_up.ask(0.0, "warmup") for _ in range(4)))
-        step = Step(client, args.out, args.seed)
+        # Both models loaded and every container's connections open; not recorded. A cold model
+        # takes longer to load than the app waits for it, so repeat until four answers complete.
+        # One at a time, so that no limit refuses them.
+        for attempt in range(6):
+            name = f"warmup-{args.questions}-{attempt}"
+            warm_up = Step(client, args.out.with_name("warmup"), name)
+            for _ in range(4):
+                await warm_up.ask(0.0, "warmup")
+            if all(r["outcome"] == "done" for r in warm_up.rows):
+                break
+        else:
+            raise SystemExit("warm-up: no complete answers after 6 tries")
+        step = Step(client, args.out, args.questions)
         watcher = asyncio.create_task(step.watch())
         if args.kind == "capacity":
             await capacity(step, args.in_flight, args.seconds, args.at_least)
