@@ -1,0 +1,62 @@
+# Pre-registration: Postgres job queue against a Redis queue (#419)
+
+Written 2026-12-24, before any measured run. Short trial runs (`--smoke`) only look for bugs. A limit, step or rule changed after a measured run has been seen makes the affected result exploratory, and the result page says so.
+
+Plan: Opus 5.6, 2026-12-24, re-analysed from the issue text; not checked by anyone else.
+
+## Question and decision
+
+Up to which job rate does ingestion stay in Postgres ([ADR 0004](../../docs/adr/0004-ingestion-queue-in-postgres.md)), and is Redis the next step after that? The answer also says whether the app gets a Redis at all (#399 and #408 would then use it).
+
+## What is compared
+
+| | Postgres | Redis |
+|---|---|---|
+| Library | Procrastinate 3.10.0, the version the app ships | Taskiq 0.13.0 with taskiq-redis 1.2.4, streams |
+| One job per book | the library's lock, as the app uses it | none in the library; a Redis lock written here |
+| Saved to disk | every commit | once per second (Redis's usual setting, its faster case) |
+| Finished jobs | kept, as in the app | removed from the stream's pending list, stream kept |
+
+Taskiq was chosen over arq (its authors now only maintain it), Celery (its workers do not run the app's asynchronous code directly) and a hand-written queue (ADR 0004 already rejects that for Postgres). Of Taskiq's Redis brokers only the streams one gives an unfinished job to another worker.
+
+Both use two worker processes with up to 20 jobs each, on the same machine and in the same container image. A job waits 10 ms and does nothing else, so the queue is the limit. Each job has its own book. The app's own job row in Postgres is needed with either queue and is left out.
+
+Containers: database 1 processor and 1 GB; Redis 1 processor and 1 GB; the driver (producer, workers, search probe) 2 processors.
+
+## Load
+
+- **Rates:** 10, 50, 100, 200, 400, 800 and 1,600 jobs per second, 30 s each, so 300 to 48,000 jobs per step. Jobs are sent at fixed times whether or not earlier ones have finished, and the wait is counted from the planned send time.
+- **Stop rule:** a queue **keeps up** at a rate if all jobs were sent and started, p95 from planned send to start is at most 1 s, and the last job starts at most 5 s after the last planned send. After the first rate it does not keep up with, higher rates are skipped for that queue in that repeat.
+- **Repeats:** three, with the order of the two queues alternating. A rate counts as held only if it is held in all three.
+- **Search probe:** during every step the app's own search (vector and keyword together, one book) runs 5 times per second on the same Postgres, over 20,000 made-up chunks in 50 books. Before each repeat the probe runs 30 s with no jobs.
+- **History:** after the ramp, one step at 100 jobs per second with 500,000 finished jobs already in the Postgres queue's tables, because the app never deletes them.
+
+## Limits, with their reasons
+
+1. **Rate:** Postgres holds at least 100 jobs per second. The study note's largest case is thousands of uploads per day, about 0.1 per second on average. Ten times that covers a busy hour, and another hundred times is headroom. The two factors are judgements.
+2. **Search:** at 100 jobs per second, p95 of the probe with the Postgres queue is at most 20% or 10 ms (whichever is larger) above p95 with the Redis queue at the same rate, comparing medians of the three repeats. 20% is a judgement.
+3. **History:** limit 1's definition of keeping up also holds with 500,000 finished jobs.
+4. **Failure cases:** no job is lost, and two jobs for one book never run at the same time.
+
+## Failure cases, both queues
+
+- **Worker killed** with jobs running and waiting, then a new worker started: which jobs finish, which stay stuck, and how long until a job that was running is run again.
+- **Queue server killed** with jobs waiting, then started again: how many of them still run.
+- **Two jobs for one book** sent together, 50 books: how many pairs overlap; for Redis without and with the added lock.
+- **A job longer than Redis's re-delivery time** (10 minutes by default; 5 s here, with a 15 s job): how many times it runs. Ingestion takes minutes, so this case is real for the app.
+
+## Decision rule
+
+- Postgres meets all four limits: **keep** ADR 0004, add the measured rate as the point to revisit, no Redis for the queue.
+- Postgres misses limit 1, 2 or 3 and Redis does not: **supersede**, unless a setting that Postgres lacks today (deleting old jobs, a separate database) fixes it; that is then measured first.
+- Postgres misses limit 4: report it as a defect with its own issue; it supersedes only if Redis passes the same case without code of our own.
+- Both miss a limit: keep, and state the rate.
+
+## Reported without a limit
+
+Jobs per second completed, p50, p95 and p99 of the wait (p99 only from 1,000 jobs), processor use of Postgres and of Redis, table size, and how much code the Redis version needed.
+
+## Known in advance
+
+- Producer, workers and database share one 4-processor virtual machine on the PC, so the highest rates may be limited by the driver. The driver's own processor use is recorded, and a rate it limits is not reported as the queue's limit.
+- 20,000 made-up chunks with random vectors: the probe shows a change in search time, not a realistic search time.

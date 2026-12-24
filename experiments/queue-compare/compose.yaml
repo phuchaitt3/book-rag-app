@@ -1,0 +1,38 @@
+# Throw-away stack of the queue comparison (#419). No ports are published.
+name: queue-compare
+services:
+  db:
+    build: ../../infra/db
+    image: queue-compare-db
+    environment:
+      POSTGRES_PASSWORD: bench
+      POSTGRES_DB: bench
+    command: ["postgres", "-c", "shared_preload_libraries=pg_textsearch", "-c", "shared_buffers=256MB"]
+    shm_size: 256mb
+    cpus: 1
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1", "-d", "bench"]
+      interval: 2s
+      retries: 30
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    cpus: 1
+    mem_limit: 1g
+  driver:
+    build:
+      context: .
+      args:
+        API_IMAGE: queue-compare-api
+    image: queue-compare-driver
+    cpus: 2
+    mem_limit: 2g
+    environment:
+      DATABASE_URL: postgresql://postgres:bench@db:5432/bench
+      REDIS_URL: redis://redis:6379
+    volumes:
+      - ./results:/exp/results
+    depends_on:
+      db:
+        condition: service_healthy
