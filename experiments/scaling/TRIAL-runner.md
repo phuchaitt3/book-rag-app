@@ -93,6 +93,6 @@ Run 51738773787 at commit 065fab7, three jobs of about 27 minutes (`results/runn
 - Start: `python ~/claude-config/scripts/gpu_run.py hold --resource ram --wait --purpose scale512 --max-minutes 90 -- "C:/Program Files/Git/usr/bin/bash.exe" -lc "cd <this folder> && bash up.sh && echo SEEDED"`. Plain `bash` there is Windows' own Linux shell, which does not reach Docker.
 - Run: `python ~/claude-config/scripts/gpu_run.py quiet --wait --purpose "scale512 PC comparison" --max-minutes 45 -- uv run --no-project --with psutil python trial.py pc`. The result is `results/trial.json`; copy it to `results/pc/`.
 - Stop: `docker compose -p scale512 down -v` (all volumes are this test's own).
-- A push that changes `run.py`, `trial.py` or the workflow file starts three jobs on the runner. Put `[skip ci]` in the commit message to prevent it.
+- The runner's jobs are started by hand (workflow "Scaling trial"); a push starts nothing.
 
 **Also measured on the runner:** its disk showed 145 GB with 85 GB free in the first short job, where the documentation says 14 GB.

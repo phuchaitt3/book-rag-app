@@ -1,0 +1,63 @@
+{
+ "run": 51762892365,
+ "commit": "e925bc7",
+ "hardware": {
+  "processor": "AMD EPYC 7763 64-Core Processor",
+  "cpus": 4,
+  "from": "job log"
+ },
+ "checks": {
+  "whole-app": {
+   "page": 200,
+   "without_login": 401,
+   "book": "succeeded",
+   "read_s": 1.0,
+   "answered": true,
+   "pass": true,
+   "took_s": 19
+  },
+  "workers": {
+   "books": 100,
+   "seconds": 92,
+   "unread": 0,
+   "failed": 0,
+   "most_workers": 3,
+   "last_added_s": 17,
+   "pass": true,
+   "took_s": 101
+  },
+  "idle-cost": {
+   "k3s_container": "7.72% 1.045GiB / 4GiB",
+   "pods": [
+    "keda keda-metrics-apiserver-6ff5f95c7-lzq5c 2m 31Mi",
+    "keda keda-operator-778fd7f9cf-22rp5 2m 33Mi",
+    "kube-system coredns-967bdb7cf-84g2j 2m 13Mi",
+    "kube-system metrics-server-5cf8b8b795-bn7gn 4m 22Mi",
+    "kube-system svclb-traefik-117a3460-wrl95 0m 0Mi",
+    "kube-system traefik-84556486f9-xlddp 10m 30Mi"
+   ],
+   "pass": true,
+   "took_s": 29
+  },
+  "worker-stop": {
+   "while_starting": {
+    "told_at": "2026-12-25T09:32:43.749517+00:00",
+    "gone_s": 32.0,
+    "log": [
+     "2026-12-25T09:32:45.823972317Z 2026-12-25 09:32:45,823 INFO procrastinate.blueprints Adding tasks from blueprint",
+     "2026-12-25T09:32:46.093974276Z 2026-12-25 09:32:46,093 INFO procrastinate.periodic Registering task fail_stuck_jobs with periodic id '' to run periodically with cron */5 * * * *"
+    ]
+   },
+   "after_20_s": {
+    "told_at": "2026-12-25T09:33:38.118894+00:00",
+    "gone_s": 1.7,
+    "log": [
+     "2026-12-25T09:33:20.082799454Z 2026-12-25 09:33:20,082 INFO procrastinate.blueprints Adding tasks from blueprint",
+     "2026-12-25T09:33:20.359455788Z 2026-12-25 09:33:20,359 INFO procrastinate.periodic Registering task fail_stuck_jobs with periodic id '' to run periodically with cron */5 * * * *"
+    ]
+   },
+   "pass": true,
+   "took_s": 58
+  }
+ }
+}

@@ -42,15 +42,8 @@ After the short trial (2026-12-25, run 51758076762, eight of ten checks passed),
 - **Added, not judged:** how long a worker takes to go when told to stop while it starts, and after 20 s (at the end of the part "app"). It confirms or rejects the probable cause above.
 - The limits are unchanged.
 
-## State, 2026-12-25 16:35
+## Result, 2026-12-25
 
-- **Short trial (not a result):** run 51758076762, one repeat with short holds. Passed: grow on both rules, shrink, stop, crash, update, bad update. The killed copy cost 40 failed requests in about 3 s and was ready again after 6 s. Kubernetes with the scaling add-on and no copy of the app used about 1 GiB of memory (the container's figure). Failed through the test itself: whole app, waiting books.
-- **Second short trial of the part "app"** (run 51759533063): whole app and waiting books pass.
-- **Full run:** started by the commit that adds this line. Then judge by "Reading", and write the result page.
-- **Read results** from the artifacts: `gh run download <run> -D <folder>`, then each `results/checks.json`.
+Full run 51762892365 (commit e925bc7): all ten checks passed in all three repeats, so by "Reading" the app is **feasible on Kubernetes as it is**. Figures, open findings and the recommendation: [docs/benchmarks/kubernetes.md](../../docs/benchmarks/kubernetes.md). The unjudged worker measurement showed that a worker ignores a stop signal while it starts (#543).
 
-**Found on the way, not checked further**
-
-- The web image starts the development server (`next dev`); a production image is missing.
-- The worker's start command (`sh -c "... init && exec ..."`) probably ignores a stop signal that comes while it is still starting; Kubernetes then kills it after the grace period. To confirm before an issue is filed.
-- An update at three copies with one extra copy could open 80 + 19 + 5 = 104 database connections, over the 97 allowed (calculated).
+Short trials before it, not results: run 51758076762 (eight of ten passed; two failed through the test itself) and run 51759533063 (both fixes, passed).

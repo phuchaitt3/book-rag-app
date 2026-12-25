@@ -1,12 +1,19 @@
 # Can the app run on Kubernetes (#512)? Pass/fail checks, plan and limits in
-# experiments/scaling/FEASIBILITY.md. It starts on a push to the task's branch, because a manual
-# start needs the file on main.
+# experiments/scaling/FEASIBILITY.md, result in docs/benchmarks/kubernetes.md. Started by hand.
 name: Kubernetes check
 
 on:
-  push:
-    branches: [task/512-where-to-run]
-    paths: [.github/workflows/kubernetes-check.yml, experiments/scaling/checks.py]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: smoke runs each part once, short; full runs it three times
+        type: choice
+        options: [full, smoke]
+        default: full
+      part:
+        type: choice
+        options: [all, app, scale, failure]
+        default: all
 
 permissions:
   contents: read
@@ -18,13 +25,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # "[smoke]" in the commit message runs a part once, short; otherwise three times. "[app]"
-        # runs only that part.
-        part: ${{ fromJSON(contains(github.event.head_commit.message, '[app]') && '["app"]' || '["app","scale","failure"]') }}
-        job: ${{ fromJSON(contains(github.event.head_commit.message, '[smoke]') && '[1]' || '[1,2,3]') }}
+        part: ${{ fromJSON(inputs.part == 'all' && '["app","scale","failure"]' || format('["{0}"]', inputs.part)) }}
+        job: ${{ fromJSON(inputs.mode == 'smoke' && '[1]' || '[1,2,3]') }}
     env:
       WEB: ${{ matrix.part == 'app' && '1' || '' }}
-      MODE: ${{ contains(github.event.head_commit.message, '[smoke]') && 'smoke' || 'full' }}
+      MODE: ${{ inputs.mode }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
