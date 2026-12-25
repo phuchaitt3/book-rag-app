@@ -45,6 +45,11 @@ class Settings(BaseSettings):
     s3_region: str = "auto"
     max_upload_bytes: int = 50 * 1024 * 1024
     max_upload_pages: int = 1000
+    # Books one user may have queued or in work at once (#550); 0 turns the limit off. Counted from
+    # the job rows in Postgres, so it holds over all API copies and with any queue. 3 is a
+    # judgement, not a measurement: a few books in one go, and nobody waits behind more than three
+    # books of the same person.
+    max_unfinished_books: int = Field(default=3, ge=0)
     # Chat: "ollama", "openai" (an OpenAI-compatible server such as llama.cpp, see llm_base_url) or
     # "fake" (no model, for tests and load tests). The embedding model must
     # match the one the worker used to embed the chunks.

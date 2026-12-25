@@ -10,6 +10,7 @@ data:
   # High, so it never refuses here, but above 0: only then is the shared count kept in Redis.
   ANSWER_LIMIT: "500"
   CHAT_RATE_LIMIT: "0"
+  MAX_UNFINISHED_BOOKS: "0"
   ENVIRONMENT: development
   ABSTAIN_BELOW_FUSED: "0"
   FAKE_FIRST_TOKEN_DELAY: "0.8"

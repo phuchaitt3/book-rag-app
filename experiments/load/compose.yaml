@@ -41,6 +41,7 @@ services:
       DATABASE_URL: "postgresql+asyncpg://bookrag:bookrag@db:5432/bookrag"
       S3_ENDPOINT_URL: http://s3:8333
       CHAT_RATE_LIMIT: "0"
+      MAX_UNFINISHED_BOOKS: "0"  # the scripts here upload every book as one user
       # k6 names its user in the X-Dev-User header; only this environment accepts it.
       ENVIRONMENT: development
       # No abstaining (amendment 2026-12-23): hashed fake embeddings score at random, and a
