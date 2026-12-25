@@ -7,7 +7,7 @@ from typing import Annotated
 import procrastinate
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from book_rag_api.auth import Owner
@@ -16,6 +16,10 @@ from book_rag_api.models import Book, Chunk, IngestionJob
 
 # The task the worker registers under this name; the API defers it without importing the worker.
 INGEST_TASK = "ingest_book"
+
+# First half of the lock key for one user's uploads. Any fixed number does, as long as no other
+# two-part lock in this database uses it (Postgres keeps these apart from one-part locks).
+UPLOAD_LOCK_KEY = 550
 
 
 def to_libpq_dsn(database_url: str) -> str:
@@ -31,18 +35,45 @@ def create_queue(database_url: str) -> procrastinate.App:
     return procrastinate.App(connector=connector)
 
 
+async def lock_uploads(session: AsyncSession, owner: str) -> None:
+    """Let one upload of `owner` at a time pass, over all API copies, until the session's
+    transaction ends. Users whose ids share a hash wait for each other, which is harmless."""
+    await session.execute(
+        text("SELECT pg_advisory_xact_lock(CAST(:key AS int), hashtext(:owner))"),
+        {"key": UPLOAD_LOCK_KEY, "owner": owner},
+    )
+
+
+async def count_unfinished_books(session: AsyncSession, owner: str) -> int:
+    """Books of `owner` that wait for a worker or are in work."""
+    return (
+        await session.scalar(
+            select(func.count(IngestionJob.book_id.distinct()))
+            .join(Book, Book.id == IngestionJob.book_id)
+            .where(Book.owner_id == owner, IngestionJob.status.in_(("queued", "running")))
+        )
+        or 0
+    )
+
+
+async def hand_to_worker(queue: procrastinate.App, book_id: uuid.UUID, job_id: uuid.UUID) -> None:
+    """Put a committed job in the queue, which must be open."""
+    # One lock per book: two jobs for the same book never run at the same time.
+    await queue.configure_task(INGEST_TASK, lock=str(book_id)).defer_async(job_id=str(job_id))
+
+
 async def enqueue_ingestion(
     engine: AsyncEngine, queue: procrastinate.App, book_id: uuid.UUID
 ) -> uuid.UUID:
-    """Record a queued job for `book_id` and hand it to the worker. The queue must be open."""
+    """Record a queued job for a book that is already stored and hand it to the worker. The queue
+    must be open. Does not look at the limit on unfinished books."""
     async with AsyncSession(engine) as session:
         job = IngestionJob(book_id=book_id)
         session.add(job)
         await session.flush()
         job_id = job.id
         await session.commit()
-    # One lock per book: two jobs for the same book never run at the same time.
-    await queue.configure_task(INGEST_TASK, lock=str(book_id)).defer_async(job_id=str(job_id))
+    await hand_to_worker(queue, book_id, job_id)
     return job_id
 
 

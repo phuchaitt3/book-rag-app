@@ -1,0 +1,108 @@
+{
+ "hardware": {
+  "cpu": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+  "cores": 12,
+  "docker": "12 CPUs, 4107030528 bytes",
+  "commit": "11b6c94",
+  "uncommitted": false,
+  "cpu_max_percent": 99
+ },
+ "chunk_delay_s": 0.1,
+ "median_s": {
+  "alone": 1.03,
+  "no limit": 15.99,
+  "limit": 3.23
+ },
+ "runs": [
+  {
+   "arm": "alone",
+   "round": 1,
+   "limit": 3,
+   "sent_by_a": 0,
+   "accepted_from_a": 0,
+   "refused_from_a": 0,
+   "b_waited_s": 1.05,
+   "chunks_per_book": 2
+  },
+  {
+   "arm": "no limit",
+   "round": 1,
+   "limit": 0,
+   "sent_by_a": 20,
+   "accepted_from_a": 20,
+   "refused_from_a": 0,
+   "b_waited_s": 15.25,
+   "chunks_per_book": 2
+  },
+  {
+   "arm": "limit",
+   "round": 1,
+   "limit": 3,
+   "sent_by_a": 20,
+   "accepted_from_a": 3,
+   "refused_from_a": 17,
+   "b_waited_s": 3.05,
+   "chunks_per_book": 2
+  },
+  {
+   "arm": "limit",
+   "round": 2,
+   "limit": 3,
+   "sent_by_a": 20,
+   "accepted_from_a": 3,
+   "refused_from_a": 17,
+   "b_waited_s": 3.23,
+   "chunks_per_book": 2
+  },
+  {
+   "arm": "no limit",
+   "round": 2,
+   "limit": 0,
+   "sent_by_a": 20,
+   "accepted_from_a": 20,
+   "refused_from_a": 0,
+   "b_waited_s": 15.99,
+   "chunks_per_book": 2
+  },
+  {
+   "arm": "alone",
+   "round": 2,
+   "limit": 3,
+   "sent_by_a": 0,
+   "accepted_from_a": 0,
+   "refused_from_a": 0,
+   "b_waited_s": 0.95,
+   "chunks_per_book": 2
+  },
+  {
+   "arm": "alone",
+   "round": 3,
+   "limit": 3,
+   "sent_by_a": 0,
+   "accepted_from_a": 0,
+   "refused_from_a": 0,
+   "b_waited_s": 1.03,
+   "chunks_per_book": 2
+  },
+  {
+   "arm": "no limit",
+   "round": 3,
+   "limit": 0,
+   "sent_by_a": 20,
+   "accepted_from_a": 20,
+   "refused_from_a": 0,
+   "b_waited_s": 17.78,
+   "chunks_per_book": 2
+  },
+  {
+   "arm": "limit",
+   "round": 3,
+   "limit": 3,
+   "sent_by_a": 20,
+   "accepted_from_a": 3,
+   "refused_from_a": 17,
+   "b_waited_s": 3.61,
+   "chunks_per_book": 2
+  }
+ ]
+}

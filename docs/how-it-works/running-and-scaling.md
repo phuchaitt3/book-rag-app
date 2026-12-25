@@ -23,14 +23,17 @@ Commands and settings are in the [README](../../README.md#run-locally).
 | File store | one | Locally a single container. Any S3-compatible service can replace it by changing settings |
 | Model servers | one of each | Every question and every upload uses the embedder; every answer uses the answer model |
 
-## Two limits
+## Two limits on questions, one on uploads
 
 - **Per user, 30 questions a minute:** stops one person taking more than their share.
 - **For everyone, 4 answers in progress:** protects the model server, which works on a fixed number of answers and queues the rest. A hundred people asking once each pass the first limit and would still flood it ([ADR 0015](../adr/0015-shared-limit-on-answers-in-progress.md)).
+- **Per user, 3 unfinished books:** a book counts while it waits or is being processed. The next upload is refused with the reason, and there is room again when one of the three finishes, fails or is deleted. Workers take books in the order they came, so without this limit everyone waits behind one person's fifty books. In a test with fake models, a second user waited 16.0 s behind a user who sent 20 books, 3.2 s with the limit, and 1.0 s with nobody in front (medians of 3 runs, [results](../benchmarks/upload-limit.md)).
 
 The 4 was measured for Ollama on one laptop graphics card. Another model server needs its own number.
 
-Uploads have no such limit. One user can queue any number of books, each within the [size limits](upload.md#in-the-api), and everyone else's uploads wait behind them ([#550](https://github.com/phuchaitt3/book-rag-app/issues/550)).
+The 3 is a judgement, because there is no real traffic to derive it from; `MAX_UNFINISHED_BOOKS` changes it. The count is read from the job records in Postgres and not from the queue, so it holds for several API copies and will hold when the queue moves to Redis. Uploads per hour were not limited instead, because that does not shorten a queue that is already long. Taking turns between users would refuse nobody, but depends on the queue that [#502](https://github.com/phuchaitt3/book-rag-app/issues/502) replaces.
+
+Two things it does not do. Many users with a few books each still make a long queue; that needs more workers. And a book that has waited over an hour is marked as failed although it is still in the queue, so it stops counting ([#555](https://github.com/phuchaitt3/book-rag-app/issues/555)).
 
 ## What gives way first
 
@@ -69,4 +72,4 @@ Both signals were compared with others under a jump in load ([measured](../bench
 
 ## Where to look in the code
 
-`compose.yaml` and the other `compose.*.yaml` files; `apps/api/src/book_rag_api/config.py`, `rate_limit.py` and `answer_slots.py`; `apps/worker/src/book_rag_worker/config.py`.
+`compose.yaml` and the other `compose.*.yaml` files; `apps/api/src/book_rag_api/config.py`, `rate_limit.py`, `answer_slots.py`, `books.py` and `jobs.py` (the upload limit); `apps/worker/src/book_rag_worker/config.py`.

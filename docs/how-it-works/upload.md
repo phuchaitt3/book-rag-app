@@ -31,8 +31,8 @@ sequenceDiagram
 
 ## In the API
 
-1. **Check the file.** It must be a readable PDF of at most 50 MB and 1,000 pages.
-2. **Save it, record it, queue it.** The PDF goes to the file store; the book and an ingestion job go to Postgres. The queue is also in Postgres today; [ADR 0014](../adr/0014-ingestion-queue-in-redis.md) moves it to Redis ([#502](https://github.com/phuchaitt3/book-rag-app/issues/502), not built).
+1. **Check the user and the file.** A user with 3 books waiting or being processed is refused with 429 ([why](running-and-scaling.md#two-limits-on-questions-one-on-uploads)). The file must be a readable PDF of at most 50 MB and 1,000 pages.
+2. **Save it, record it, queue it.** The PDF goes to the file store; the book and an ingestion job go to Postgres together. At this point the user's unfinished books are counted once more, one upload per user at a time, so uploads sent at the same moment cannot share the last place; a PDF refused here is deleted again. The queue is also in Postgres today; [ADR 0014](../adr/0014-ingestion-queue-in-redis.md) moves it to Redis ([#502](https://github.com/phuchaitt3/book-rag-app/issues/502), not built).
 3. **Reply at once.** Processing takes minutes, so a request that waited for it could time out, and an API restart would lose the work.
 
 The page then asks for progress every two seconds and shows pages read and chunks embedded.
@@ -65,7 +65,7 @@ The page then asks for progress every two seconds and shows pages read and chunk
 | The reader deletes the book while it is processed | The worker stops at its next write to the database, such as the next page read or chunk embedded. Nothing of the book is left |
 | The worker is killed | Another worker notices after about a minute without a sign of life and returns the job to the queue. It starts again from the beginning, and the pages already read are kept |
 | The job loses its worker again and again | It fails after three starts, so one bad book cannot take down worker after worker |
-| Nothing works on the job | A check, made every five minutes, fails it after an hour without progress |
+| Nothing works on the job | A check, made every five minutes, fails it after an hour without progress. It also fails a book that has only waited that long in the queue ([#555](https://github.com/phuchaitt3/book-rag-app/issues/555)) |
 
 **After a failed upload** the book stays in the list, but it cannot be asked about. There is no "try again" button: the reader deletes it and uploads the PDF again ([#552](https://github.com/phuchaitt3/book-rag-app/issues/552)).
 

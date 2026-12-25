@@ -16,8 +16,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from book_rag.pdfium_lock import PDFIUM_LOCK
 from book_rag_api.auth import Owner
 from book_rag_api.config import Settings
-from book_rag_api.jobs import enqueue_ingestion
-from book_rag_api.models import Book
+from book_rag_api.jobs import count_unfinished_books, hand_to_worker, lock_uploads
+from book_rag_api.models import Book, IngestionJob
 from book_rag_api.storage import ObjectStorage
 
 router = APIRouter(prefix="/books", tags=["books"])
@@ -87,6 +87,18 @@ async def _read_capped(file: UploadFile, limit: int) -> bytes:
     return b"".join(parts)
 
 
+async def _refuse_over_limit(session: AsyncSession, owner: str, limit: int) -> None:
+    """429 when `owner` already has `limit` unfinished books. No Retry-After header: how long
+    a book takes depends on its pages and on the queue."""
+    if limit and await count_unfinished_books(session, owner) >= limit:
+        books = "1 book" if limit == 1 else f"{limit} books"
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            f"you can have {books} waiting or in progress at a time; "
+            "upload this one again when one of them has finished",
+        )
+
+
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def upload_book(
     owner: Owner,
@@ -100,6 +112,10 @@ async def upload_book(
     language: Annotated[str, Form(max_length=8)] = "vi",
 ) -> UploadedBook:
     """Store the PDF, create the book and queue its ingestion."""
+    limit = settings.max_unfinished_books
+    # A first look, without the lock: a refused upload is not opened, counted or stored.
+    async with AsyncSession(engine) as session:
+        await _refuse_over_limit(session, owner, limit)
     data = await _read_capped(file, settings.max_upload_bytes)
     if not data.startswith(b"%PDF-"):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "file is not a PDF")
@@ -115,6 +131,15 @@ async def upload_book(
     await storage.put(key, data)
     fallback = (file.filename or "Untitled").removesuffix(".pdf")
     async with AsyncSession(engine) as session:
+        # The look that decides. Counting and adding the job are one transaction under a lock per
+        # user, so uploads sent at the same moment cannot all see the last free place.
+        await lock_uploads(session, owner)
+        try:
+            await _refuse_over_limit(session, owner, limit)
+        except HTTPException:
+            await session.rollback()  # let go of the lock before the slower call to the store
+            await storage.delete(key)
+            raise
         book = Book(
             id=book_id,
             owner_id=owner,
@@ -124,11 +149,14 @@ async def upload_book(
             storage_key=key,
             page_count=pages,
         )
-        session.add(book)
+        job = IngestionJob(book_id=book_id)
+        session.add_all([book, job])
+        await session.flush()
+        job_id = job.id
         await session.commit()
         await session.refresh(book)
         out = BookOut.model_validate(book, from_attributes=True)
-    job_id = await enqueue_ingestion(engine, queue, book_id)
+    await hand_to_worker(queue, book_id, job_id)
     return UploadedBook(book=out, job_id=job_id)
 
 
