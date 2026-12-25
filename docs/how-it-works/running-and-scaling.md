@@ -44,10 +44,23 @@ Uploads have no such limit. One user can queue any number of books, each within 
 
 **Not measured:** the whole app with many users and real models, and the answer quality of the default 0.5B model.
 
+## Where it runs, and when it grows
+
+<!-- numcheck: ok: 60% is a setting, not a result -->
+
+Decided, not deployed yet ([ADR 0018](../adr/0018-one-fixed-copy-on-one-server.md)):
+
+1. **First: one copy of each part on one server.** Nothing adds copies by itself. One API copy carries more than the model side does.
+2. **More API copies when the processor is busy:** above 60% of a copy's limit through a busy hour, while few questions are refused for lack of an answer place. Three copies are the most before the database's connection limit has to change.
+3. **More workers when books wait,** and only once the embedder can serve several requests at once.
+4. **Then a managed platform** that adds copies on processor use: when the peak is short, or when one lost server may no longer stop the app. Kubernetes only if such a platform lacks something; the app does run on it ([checked](../benchmarks/kubernetes.md) with fake models).
+
+Both signals were compared with others under a jump in load ([measured](../benchmarks/scaling.md)).
+
 ## Open choices
 
 - Moving the upload queue to Redis: decided, not built ([#502](https://github.com/phuchaitt3/book-rag-app/issues/502)).
-- Where the app runs as it grows ([#512](https://github.com/phuchaitt3/book-rag-app/issues/512); it does run on Kubernetes, [checked](../benchmarks/kubernetes.md) with fake models), and the first deployment ([#23](https://github.com/phuchaitt3/book-rag-app/issues/23)).
+- The first deployment: which server, at what price ([#23](https://github.com/phuchaitt3/book-rag-app/issues/23)).
 - Who runs the answer model once the app is hosted: a paid vendor first, because a rented graphics card costs money even when idle. Which vendor is not chosen. Book text would then leave our servers ([ADR 0013](../adr/0013-hosted-answer-model-first.md)).
 
 ## Watching and stopping it

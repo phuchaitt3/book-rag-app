@@ -22,6 +22,7 @@ Measured results for retrieval and answering. Each note links the script that pr
 - [set-local-cost.md](set-local-cost.md): the extra `SET LOCAL` statement in vector search costs one round trip (#93).
 - [scan-e2e.md](scan-e2e.md): a PDF with text and scanned pages through upload, Tesseract, ingestion and chat (#341): all 6 scanned pages read; a citation gives the page where its passage starts. Not an accuracy measurement.
 - [kubernetes.md](kubernetes.md): does the app run on Kubernetes (#512)? Yes: ten checks (growing, shrinking, a lost copy, updates, waiting books), each passed three times, with fake models on one machine. Not needed now.
+- [scaling.md](scaling.md): which signal should add a copy (#512): processor use for the API (recovered 5 to 55 s after an eightfold jump, with fewer copies than a rule on answers in progress), waiting books for the worker. Fake models, three repeats.
 
 ## Local Ollama (#304)
 

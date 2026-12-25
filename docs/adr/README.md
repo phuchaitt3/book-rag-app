@@ -23,6 +23,7 @@ Agents decide the architecture and record it here, following the `workflow:adr` 
 | [0015](0015-shared-limit-on-answers-in-progress.md) | One shared limit on answers in progress, with a short wait before refusing | Accepted | agents |
 | [0016](0016-no-cache-in-the-app-yet.md) | The app caches nothing yet; a measured repeat rate reopens the question | Accepted | agents (no stored answers: owner) |
 | [0017](0017-one-chunk-per-embedding-request.md) | Uploads and questions keep sharing one embedding server; an upload sends one chunk per request | Accepted | owner |
+| [0018](0018-one-fixed-copy-on-one-server.md) | One fixed copy of each part on one server first; a busy processor is the signal for more API copies, waiting books for workers | Accepted | agents (host and spending: owner) |
 
 ## Template for new records
 
