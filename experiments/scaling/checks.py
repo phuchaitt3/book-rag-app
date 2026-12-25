@@ -149,21 +149,25 @@ def under_load(action: str) -> dict:
     return out
 
 
-def workers() -> dict:
-    """Waiting books: the rule on their number must add workers, and every book must be read."""
+def workers(rule: str = "queue", target: str = "", first: int = 0) -> dict:
+    """Waiting books: the rule on their number must add workers, and every book must be read.
+
+    `first` numbers the books, so that a second run in the same database uploads new ones.
+    """
     books = 30 if SMOKE else 100
+    target = target or ("5" if SMOKE else "20")
     run.set_copies("api", 1)
     run.set_copies("worker", 0)  # so that all books wait before the first worker starts
     jobs, most = [], 0
     with httpx.Client(base_url=URL, headers=setup_data.HEADERS, timeout=60) as c:
-        for i in range(books):
+        for i in range(first, first + books):
             pdf = setup_data.make_pdf(5, seed=1000 + i, start=10_000 + 5 * i)
             r = c.post("/books", files={"file": (f"w{i}.pdf", pdf, "application/pdf")},
                        data={"title": f"W{i}"})  # fmt: skip
             r.raise_for_status()
             jobs.append(r.json()["job_id"])
         run.set_copies("worker", 1)
-        run.apply_rule("worker", "queue", "5" if SMOKE else "20")
+        run.apply_rule("worker", rule, target)
         begin, left, failed, added = time.time(), set(jobs), 0, None
         while left and time.time() - begin < 600:
             ready = sum(run.ready_at(p) is not None for p in run.pods("worker"))
@@ -217,7 +221,7 @@ def worker_stop() -> dict:
 PARTS: dict[str, list[tuple[str, Callable[[], dict]]]] = {
     "app": [
         ("whole-app", whole),
-        ("workers", workers),
+        ("workers", lambda: workers()),
         ("idle-cost", idle_cost),
         ("worker-stop", worker_stop),
     ],
