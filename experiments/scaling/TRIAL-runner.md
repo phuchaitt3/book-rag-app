@@ -1,6 +1,6 @@
 # Trial: the scaling test's stack on a GitHub-hosted runner (#512)
 
-**Status:** limits written before the first run; the first three jobs are invalid for limit 2 (below); the repeat follows this commit.
+**Status:** finished 2026-12-25. **The stack runs there (limit 1 held); the 95th percentile of equal runs is not within 25% (limit 2 missed).** By the rule below, the user decides whether the longer runs go there. See "Result".
 
 Plan: Claude Opus 5.6, 2026-12-25, not checked.
 
@@ -48,3 +48,28 @@ Run 51734815479 (`results/runner/first-job*.json`). Limit 1 held in all three jo
 - **It shows in the figures:** at the same 80 users the machine's processor use rose from run to run in every job (19 to 26%, 19 to 25%, 18 to 28%), while the fixed work stayed within about 1% and no processor time was taken by other virtual machines.
 - **Fixed:** each loop now ends when its own file is removed, and the run stops with an error if it does not.
 - **Repeat:** the same three jobs, sizes and limits. If limit 2 is missed again, that counts.
+
+Before the repeat ended, a third short job (run 51739462762) did the equal run four times: no loop left behind, no climb (10 to 11% processor each time).
+
+## Result
+
+Run 51738773787 at commit 065fab7, three jobs of about 27 minutes (`results/runner/second-job*.json`). Each job got another processor model.
+
+**Limit 1, it runs: held in all three.** No change by hand; k3s with full system rights works. Three copies at 300 users: the machine was 43 to 53% busy (median; 71% at most), no failed request, no restart, no kill for memory. The database reached its own limit of one processor for a moment in two jobs, so in the longer steps it can become the bottleneck before the API does.
+
+**Limit 2, equal runs within 25%: missed in all three.** Spread = (largest - smallest) / median.
+
+| | Job 1 (Xeon 8573C) | Job 2 (Xeon 8370C) | Job 3 (EPYC 9V74) |
+|---|---|---|---|
+| App's own part of the start, 95th percentile, 80 users | **71%** (22 to 41 ms) | **95%** (26 to 54 ms) | **41%** (20 to 31 ms) |
+| Read requests, 95th percentile, 80 users | **29%** (12 to 16 ms) | 7.5% (14 to 15 ms) | **29%** (10 to 14 ms) |
+| App's own part, median, 80 users | 2.6% | 4.4% | 14% |
+| Requests per second, 80 users | 0.2% | 0.2% | 0.3% |
+| App's own part, 95th percentile, 120 users | 115% (184 to 1030 ms) | 41% (868 to 1344 ms) | 13% (569 to 643 ms) |
+| One copy carries (two rising loads) | 120, 120 | 120, 120 | 150, 150 |
+| Fixed work, 80-user runs | 34.8 to 35.6 ms | 38.4 to 38.6 ms | 27.6 ms |
+
+- **What is steady:** throughput, the median, the number of users one copy carries, and the machine itself (fixed work within about 2%, no processor time taken by other virtual machines, other programs under 1%).
+- **What is not:** the slowest requests. At 80 users the difference is 10 to 30 ms against a limit of 1 s. Near a copy's capacity it is several hundred ms and can decide whether a run passes.
+- **Probable cause** (inference, not tested): the test itself. Users arrive at random, and a copy that has used up its 0.5 processor for a moment has to wait, so a few requests decide the 95th percentile. Then the PC would show the same. The equal runs have not been made on the PC, so this does not show that the runner is as steady as the PC, or steadier.
+- **For the longer steps, wherever they run:** at least three jumps per setup in rotating order (as planned), and no conclusion from the 95th percentile of a single run near capacity.
