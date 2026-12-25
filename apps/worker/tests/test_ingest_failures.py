@@ -170,7 +170,7 @@ async def kill_mid_embedding(
         await session.execute(
             update(IngestionJob)
             .where(IngestionJob.id == job_id)
-            .values(status="running", stage="embed", error=None)
+            .values(status="running", stage="embed", error=None, progress_at=None)
         )
         await session.commit()
 

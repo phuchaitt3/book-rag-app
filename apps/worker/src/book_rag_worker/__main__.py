@@ -13,6 +13,7 @@ from book_rag_api.observability import configure_logging
 from book_rag_api.tracing import OtelTracer, build_tracing, instrument_engine
 from book_rag_worker import ingest
 from book_rag_worker.config import get_worker_settings
+from book_rag_worker.recovery import recover_forever
 from book_rag_worker.worker import Worker, build_worker
 
 log = logging.getLogger(__name__)
@@ -73,7 +74,8 @@ async def run(worker: Worker, stop: asyncio.Event | None = None) -> None:
 
     Stopping takes no new job and gives the running ones `worker.shutdown_timeout` seconds; one
     still running then is cancelled and returned to the queue (see `ingest`), so it is runnable
-    again. Then the pools are closed and `run` returns, so the process exits 0.
+    again. Then the pools are closed and `run` returns, so the process exits 0. Meanwhile the
+    jobs of killed workers are returned to the queue (see `recovery`).
     """
     own_stop = stop is None
     if stop is None:
@@ -86,8 +88,11 @@ async def run(worker: Worker, stop: asyncio.Event | None = None) -> None:
                     concurrency=worker.concurrency,
                     install_signal_handlers=False,
                     shutdown_graceful_timeout=worker.shutdown_timeout,
+                    update_heartbeat_interval=worker.heartbeat_interval,
+                    stalled_worker_timeout=worker.dead_after,
                 )
             )
+            recovery = asyncio.create_task(recover_forever(worker))
             stopper = asyncio.create_task(stop.wait())
             try:
                 await asyncio.wait({queue, stopper}, return_when=asyncio.FIRST_COMPLETED)
@@ -101,6 +106,8 @@ async def run(worker: Worker, stop: asyncio.Event | None = None) -> None:
                         raise
             finally:
                 stopper.cancel()
+                recovery.cancel()
+                await asyncio.wait({recovery})  # it uses the pools that are closed next
     finally:
         if undo is not None:
             undo()

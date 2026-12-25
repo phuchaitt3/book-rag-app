@@ -68,6 +68,18 @@ class RetryStrategy(procrastinate.RetryStrategy):
         return super().get_retry_decision(exception=exception, job=job)
 
 
+HEARTBEAT_INTERVAL = 10.0  # seconds between two signs of life in the database
+
+
+def dead_after(shutdown_timeout: float) -> float:
+    """Seconds without a sign of life after which a worker counts as dead.
+
+    A stopping worker sends none while its last jobs finish, so a healthy one can be silent for
+    the shutdown time plus one interval. The other interval is margin.
+    """
+    return shutdown_timeout + 2 * HEARTBEAT_INTERVAL
+
+
 @dataclass(frozen=True, slots=True)
 class Worker:
     app: procrastinate.App
@@ -75,6 +87,10 @@ class Worker:
     # Seconds the running jobs may take to finish after a stop request.
     shutdown_timeout: float = 20.0
     concurrency: int = 1  # jobs at once
+    # Finding the jobs of killed workers (`recovery`). All in seconds; tests shorten them.
+    heartbeat_interval: float = HEARTBEAT_INTERVAL
+    dead_after: float = dead_after(20.0)
+    recovery_interval: float = 15.0  # longer than a heartbeat, so a live worker shows up between
 
 
 def build_worker(
@@ -113,4 +129,10 @@ def build_worker(
     async def sweep_stuck_jobs(timestamp: int) -> None:
         await fail_stuck_jobs(engine, timedelta(minutes=settings.stuck_job_minutes))
 
-    return Worker(app, engine, settings.shutdown_timeout, settings.worker_concurrency)
+    return Worker(
+        app,
+        engine,
+        settings.shutdown_timeout,
+        settings.worker_concurrency,
+        dead_after=dead_after(settings.shutdown_timeout),
+    )

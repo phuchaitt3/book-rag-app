@@ -27,6 +27,6 @@ Keep the platform's grace period above `SHUTDOWN_TIMEOUT` plus a few seconds. Do
 
 Another worker (or the restarted one) picks the job up and runs it again; a re-run replaces what the interrupted run stored, so nothing is duplicated, and the book stays unsearchable until the latest job succeeds. A shutdown retry does not count as a failure.
 
-SIGKILL, an out-of-memory kill or a power loss gives the worker no chance to do this. Its jobs stay `running` until the stuck-job sweep fails them after `STUCK_JOB_MINUTES` (60 minutes; ADR 0004), and the user uploads the books again.
+SIGKILL, an out-of-memory kill or a power loss gives the worker no chance to do this. Another worker notices after about a minute and returns its jobs to the queue ([failure modes](failure-modes.md)). With no other worker, that happens when the next one starts.
 
 On Windows only Ctrl+C reaches the worker (SIGTERM is not delivered to Python there); the same code path runs. Tests set the stop event directly and send no signal.
