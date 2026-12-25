@@ -1,6 +1,6 @@
 # Do uploads slow down questions? (#515)
 
-**Status:** plan fixed, nothing run yet.
+**Status:** step 1 done, step 2 not run yet, no conclusion.
 
 ## Fixed before the runs (2026-12-24)
 
@@ -66,3 +66,22 @@ It picks the sizes for step 2 and gives no final number: the largest size whose 
 **Disturbance.** A run in which p95 of the driver's own delay in sending is over 0.1 s is repeated, at most three times, and stays in the results, marked.
 
 **Known in advance.** Synthetic books, one laptop in night mode (processor turbo off, graphics card at most 1350 MHz; #408 ran at up to 1500 MHz, so its times are not compared with these), one upload at a time in step 2. With a hosted answer model (ADR 0013) the graphics card would not be shared with answers, so only the embedding part of the result carries over.
+
+## Results
+
+### Step 1: the embedding server alone (2026-12-25)
+
+| Chunks per request | Uploads at once | Questions | Wait p50 (s) | Wait p95 (s) | Longest (s) | Chunks per second |
+|---|---|---|---|---|---|---|
+| no upload | 0 | 54 | 0.12 | 0.17 | 0.22 | - |
+| 32 | 1 | 69 | 7.75 | 12.22 | 12.56 | 2.51 |
+| 8 | 1 | 74 | 1.72 | 3.19 | 3.66 | 2.46 |
+| 4 | 1 | 72 | 1.15 | 1.64 | 1.92 | 2.45 |
+| 2 | 1 | 68 | 0.46 | 0.92 | 1.07 | 2.46 |
+| 1 | 1 | 56 | 0.27 | 0.60 | 0.64 | 2.47 |
+| 32 | 4 | 57 | 42.02 | 47.92 | 49.26 | 2.62 |
+| 1 | 4 | 65 | 1.73 | 2.03 | 2.33 | 2.47 |
+
+One minute per row, `bge-m3` in Ollama 0.40.17 on the graphics card, laptop on mains in night mode (GTX 1660 Ti at 1350 MHz, processor turbo off). Questions arrived at random, one a second. Raw: [embed-wait.json](../../experiments/load/results/uploads/embed-wait.json).
+
+By the rule above, only **1 chunk per request** goes to step 2: it is the only size with a p95 wait of at most 0.7 s, and no size lost more than 25% of the speed. There is no smaller size to try after it.
