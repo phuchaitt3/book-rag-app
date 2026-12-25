@@ -39,6 +39,8 @@ The default models are `bge-m3` as the embedder and `qwen2.5:0.5b-instruct` as t
 
 - The web app signs a reader in and gives the browser a signed token that lasts 15 minutes. The browser sends it with every API request, and the API checks the signature against the web app's public keys ([ADR 0006](../adr/0006-better-auth.md)).
 - Every book has one owner, and every query is filtered by the owner in the token. Someone else's book gives the same "not found" as one that does not exist, so ids cannot be probed.
+- Wrong passwords are limited per account: after 10 failed tries there is a wait of 10 minutes. A browser that has signed in to the account before is counted separately, so a stranger who keeps guessing does not lock the owner out there.
+- There is no password reset or email check yet ([#443](https://github.com/phuchaitt3/book-rag-app/issues/443)).
 - In development mode only, a request without a token may name its user in a header.
 
 ## What is stored
@@ -48,6 +50,18 @@ The default models are `bge-m3` as the embedder and `qwen2.5:0.5b-instruct` as t
 - **Accounts** are in the same Postgres, in a separate schema (a named group of tables) that the web app manages.
 
 Deleting a book removes its database record first, and everything Postgres holds for that book goes with it. The PDF is deleted from the file store after that. The reader does this with the "Delete" button beside the book, which asks first and cannot be undone. It also works while the book is being processed ([what the worker does then](upload.md#when-something-fails)).
+
+## The choices that shape it
+
+The [decision records](../adr/README.md) hold the options and trade-offs. These are the ones to read first:
+
+- **One database for almost everything.** Books, vectors, keyword search and the upload queue are all in Postgres, so there is one system to run and back up, and a book and its chunks cannot drift apart ([ADR 0002](../adr/0002-postgres-pgvector-hybrid-search.md)).
+  - A separate vector database, Qdrant, was tested and not adopted. Postgres fell short only in chats over ten large books, and better index settings are tried first ([comparison](../benchmarks/qdrant-compare.md), [#521](https://github.com/phuchaitt3/book-rag-app/issues/521)).
+  - The queue is the part that will leave: it moves to Redis ([ADR 0014](../adr/0014-ingestion-queue-in-redis.md), not built).
+- **Slow work has its own process.** Turning a PDF into chunks takes minutes, so the worker does it and the API stays free to answer ([ADR 0004](../adr/0004-ingestion-queue-in-postgres.md)).
+- **The API remembers nothing between requests.** The browser holds the chat, the token says who is asking, and Redis holds the shared counts. Any copy of the API can therefore take any request ([chat history](question.md#chat-history), [ADR 0015](../adr/0015-shared-limit-on-answers-in-progress.md)).
+- **Accounts live in the app's own database,** not with a sign-in company: no fee per user, and nothing to move later ([ADR 0006](../adr/0006-better-auth.md)).
+- **No answer is better than an invented one.** A question whose best chunk fits badly is refused before the model is called ([how](question.md#answer-or-say-not-found)).
 
 ## Another way in
 

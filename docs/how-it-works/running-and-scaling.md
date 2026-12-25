@@ -18,6 +18,9 @@ Commands and settings are in the [README](../../README.md#run-locally).
 | API | yes, behind a load balancer | It keeps no conversation, and the limits are counted in Redis, so any copy can take any request ([how](../operations/api-processes.md)) |
 | Worker | yes, started side by side | The queue hands each job to one of them. They share one embedder, so more workers do not help once it is busy ([how](../operations/worker-concurrency.md)) |
 | Postgres | one | It accepts 97 connections by default, which caps the copies: at most three API processes with one worker, or three workers with one API process, before the pools or the limit are changed |
+| Web app | yes, not tested | Sign-in sessions and the counts of failed sign-ins are in Postgres, so copies share them. Each copy adds up to 5 database connections |
+| Redis | one | It holds only short-lived counts. If it stops, answers continue and each API process counts alone |
+| File store | one | Locally a single container. Any S3-compatible service can replace it by changing settings |
 | Model servers | one of each | Every question and every upload uses the embedder; every answer uses the answer model |
 
 ## Two limits
