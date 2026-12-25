@@ -4,7 +4,7 @@
 
 ## Why the default is 1
 
-A worker mostly waits for the embedding service, so several jobs at once help only if that service answers several requests at once. Ollama with default settings does not: with bge-m3 on one laptop graphics card it did 0.15 requests per second with 1, 2, 4 and 8 requests in flight, and one request already kept the card 98% busy. More jobs then finish no book sooner, make each request wait longer, and return more books to the queue at every stop.
+A worker mostly waits for the embedding service, so several jobs at once help only if that service answers several requests at once. Ollama with default settings does not: with bge-m3 on one laptop graphics card it did 0.15 requests per second with 1, 2, 4 and 8 requests in flight, and one request already kept the card 98% busy. More jobs then finish no book sooner, make each request wait longer, those of questions included ([measured](../benchmarks/uploads-and-questions.md)), and return more books to the queue at every stop.
 
 ## When to raise it
 
@@ -27,7 +27,7 @@ At 8 jobs the worker's CPU is nearly full, so more than 8 should gain little (no
 - **Memory.** Eight 500-page PDFs at once took 127 MB with 1 job, 168 MB with 4 and 207 MB with 8. Those test files are small in bytes; uploads may be 50 MB, so several large real files at once can need more.
 - **PDF reading takes turns.** The PDF library is not thread-safe, so only one job at a time reads a PDF; the others wait for it.
 - **Stopping.** All running jobs share the same `SHUTDOWN_TIMEOUT` (20 s). Those not finished by then go back to the queue and start again from the beginning. Checked with 4 jobs: the stop took 21 s, all 4 went back, and each then succeeded once. Docker kills a container after 10 s by default, so `compose.yaml` gives the worker 30 s (`stop_grace_period`); see [shutdown.md](shutdown.md).
-- **A kill.** Every running job stays `running` until the stuck-job sweep fails it, so more jobs mean more books to upload again.
+- **A kill.** Another worker returns every running job to the queue after about a minute ([failure modes](failure-modes.md)), and each starts again from the beginning, so more jobs mean more work repeated.
 
 ## More workers
 

@@ -36,7 +36,9 @@ services:
       ollama-pull: {condition: service_completed_successfully}
   worker:
     command: ["sh", "-c", "python -m book_rag_worker init && exec python -m book_rag_worker run"]
-    environment: {OLLAMA_URL: "http://ollama:11434"}
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      EMBED_BATCH_SIZE: ${LOAD_EMBED_BATCH_SIZE:-1}  # chunks per request of an upload; 1 is the product's default (#515)
     depends_on: {ollama-pull: {condition: service_completed_successfully}}
 volumes:
   ollama-models:  # the shared benchmark volume of docs/benchmarks/README.md: models are downloaded once

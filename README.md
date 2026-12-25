@@ -25,6 +25,8 @@ This project is also how its author is learning system design. Each architecture
 | Web | Next.js 16 (App Router), TypeScript, Tailwind CSS |
 | API | FastAPI, Pydantic settings, SQLAlchemy 2 (async) |
 | Data | PostgreSQL + pgvector |
+| Shared counts | Redis (questions per user, answers in progress) |
+| File store | any S3-compatible store, for the uploaded PDFs |
 | Tooling | uv workspace, pnpm workspace, ruff, mypy (strict), pytest, GitHub Actions |
 
 ## Layout
@@ -32,13 +34,14 @@ This project is also how its author is learning system design. Each architecture
 ```
 apps/web        Next.js frontend
 apps/api        FastAPI backend
+apps/worker     background worker: turns an uploaded PDF into searchable chunks
 packages/rag    RAG core (pure Python, unit-tested)
 infra/          database init and deploy configs
 ```
 
 ## Architecture
 
-Target design; see [Status](#status) for what exists today. Decisions behind it: [docs/adr/](docs/adr/). How an upload and a question run through it, step by step: [how it works](docs/how-it-works/README.md).
+Every part in the picture exists and runs locally; nothing is hosted yet ([Status](#status)). Decisions behind it: [docs/adr/](docs/adr/). How an upload and a question run through it, step by step: [how it works](docs/how-it-works/README.md).
 
 ```mermaid
 flowchart LR
@@ -51,14 +54,19 @@ flowchart LR
         K[Worker]
         DB[(PostgreSQL + pgvector, also the job queue)]
         S[(File store)]
+        Q[(Redis)]
     end
     subgraph models["Model servers"]
         E[Embedder]
         R[Reranker]
         L[LLM]
     end
-    U --> W
-    W -->|SSE stream| A
+    U -->|load page, sign in| W
+    U -->|upload, ask, with a signed token| A
+    A -.->|answer, streamed| U
+    W -->|accounts| DB
+    A -->|read public keys to check tokens| W
+    A -->|count questions and answers in progress| Q
     A -->|save book, enqueue job, search chunks| DB
     A -->|save PDF| S
     K -->|take job, store chunks and vectors| DB
@@ -69,7 +77,7 @@ flowchart LR
     K -->|embed chunks| E
 ```
 
-The diagram groups boxes by where they run. The worker is a separate process (`apps/worker`) that parses, chunks and embeds a book; one runs today and more can run. Each model sits behind a provider interface and is a fake, Ollama or a hosted service.
+The diagram groups boxes by where they run. The page's JavaScript calls the API directly: the web app serves the page and signs people in, but questions and answers do not pass through it. The worker is a separate process (`apps/worker`) that parses, chunks and embeds a book; one runs today and more can run. Each model sits behind a provider interface and is a fake, Ollama or a hosted service.
 
 An answer is built from hybrid retrieval (vector search plus BM25 keyword search, both in Postgres: [ADR 0012](docs/adr/0012-bm25-design-comparison.md)), a cross-encoder rerank step (bge-reranker-v2-m3 served by Hugging Face TEI; local runs only so far, [ADR 0009](docs/adr/0009-reranker-local-tei-service.md)), and a streamed LLM reply that cites book, section and page. Every model sits behind an interface, so local, test and production runs differ only in configuration.
 
@@ -85,7 +93,7 @@ An answer is built from hybrid retrieval (vector search plus BM25 keyword search
 | Abstain on questions the book does not answer (fixed reply, no model call, `abstained` flag, metric) | done; with the reranker, the default 0.6929 score threshold (F1-chosen on a dev half, #428) refuses 80.9% of 68 unanswerable questions (95% interval 70.0 to 88.5) and wrongly refuses 4.8% of 104 answerable ones (2.1 to 10.8) on a held-out test half ([results](docs/benchmarks/abstain.md)) |
 | LLM-as-judge for answer quality (local model, rubric, repeat consistency) | built; **unvalidated** until the 40-row human labelling sheet is filled in and compared ([note](docs/benchmarks/judge.md)) |
 | Web: upload with progress, streaming chat with citation chips | done; checked once by hand against the running Compose stack on 2026-12-09 (commit `7c031e3`, a laptop, bge-m3 and the default `qwen2.5:0.5b-instruct`, #370): a 10-page text PDF cut from a book (the cut file has no bookmarks) uploaded, the progress bar ran through ingestion, one question streamed a full answer, and six citation chips appeared, the first pointing to the page that holds the fact asked. One manual local run on a short PDF, not an automated test (#231); answer quality, speed and section names are not checked |
-| Evaluation set and CI eval job | CI job done (`.github/workflows/eval.yml`); **eval in CI:** deterministic harness with fake providers, no model, no paid API; plumbing/regression scores, not model quality; baseline (n=6 answerable, 7 questions): citation hit 100.0%, cited-answer hit 50.0%, citation validity 85.7% (n=7), token F1 0.8333 (n=6); the job fails when a score drops below `evals/baseline.json` ([note](docs/benchmarks/answer-eval.md)) |
+| Evaluation set and CI eval job | CI job done (`.github/workflows/eval.yml`); **eval in CI:** deterministic harness with fake providers, no model, no paid API; plumbing/regression scores, not model quality; baseline (n=6 answerable, 7 questions): citation hit 100.0%, cited-answer hit 50.0%, token F1 0.8333 (n=6); the job fails when a score drops below `evals/baseline.json` ([note](docs/benchmarks/answer-eval.md)) |
 | Sign-in with email and password, per-user libraries | built (Better Auth, [ADR 0006](docs/adr/0006-better-auth.md)); automated tests cover the tokens and that one user cannot reach another's books; checked with two users and real uploads in the running app on 2026-12-23 ([#410](https://github.com/phuchaitt3/book-rag-app/issues/410)); no password reset or email verification yet ([#443](https://github.com/phuchaitt3/book-rag-app/issues/443)) |
 | Hosted demo | planned |
 
@@ -189,6 +197,7 @@ Settings are read from environment variables. Copy [.env.example](.env.example) 
 | `WEB_CONCURRENCY` | `1` | API processes in one container. Keep 1 where a platform can add containers; before raising it, read [docs/operations/api-processes.md](docs/operations/api-processes.md) |
 | `SHUTDOWN_DRAIN_TIMEOUT` | `20` | Seconds the API waits at shutdown for answers still streaming before it closes its pools; see [docs/operations/shutdown.md](docs/operations/shutdown.md) |
 | `WORKER_CONCURRENCY` | `1` | Worker only: uploaded books one worker processes at once. More helps only when the embedding service answers several requests at once, which Ollama with default settings does not; read [docs/operations/worker-concurrency.md](docs/operations/worker-concurrency.md) |
+| `EMBED_BATCH_SIZE` | `1` | Worker only: chunks sent to the embedding service in one request. With Ollama a question waits for the whole request in front of it, and larger requests are no faster; measure again for another embedding service ([ADR 0017](docs/adr/0017-one-chunk-per-embedding-request.md)) |
 | `SHUTDOWN_TIMEOUT` | `20` | Worker only: seconds the running ingestion jobs may take to finish after SIGTERM; those still running are returned to the queue |
 | `CORS_ORIGINS` | `["http://localhost:3000"]` | Origins allowed to call the API (JSON list) |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | API address the web app calls (set in `apps/web/.env.local`) |

@@ -75,9 +75,9 @@ One entry per alert in [alerts.yml](alerts.yml). Targets: [slo.md](slo.md). The 
 ## IngestionStuck
 
 **Symptom.** Ticket. The oldest queued job has waited over 15 minutes (`ingestion_oldest_queued_age_seconds`), or a job has been running over an hour (`ingestion_oldest_running_age_seconds`). Dashboard panel "Ingestion queue depth" shows the counts by status.
-**Likely causes.** The procrastinate worker is not running or cannot reach the database; it crashed mid-job and left the row `running`; the embedding model is down so every job stalls; a very large book.
+**Likely causes.** The procrastinate worker is not running or cannot reach the database; it crashed mid-job and no other worker is running to take the job over; the embedding model is down so every job stalls; a very large book.
 **Checks.** `docker compose ps` and the worker logs; select the non-final rows of `ingestion_jobs` (status names in `apps/api/src/book_rag_api/models.py`) oldest first, or call `GET /ingestion-jobs/{job_id}`. If the gauges are missing from `/metrics`, the API could not read the table (see `ReadinessFailing`).
-**Fix.** Start the worker; restore the embedder. A job left `running` by a crash needs re-queuing by hand. A large book that is still progressing is not stuck: check its `stage` before acting.
+**Fix.** Start the worker; restore the embedder. A job left `running` by a crash returns to the queue about a minute after a worker runs again. A large book that is still progressing is not stuck: check its `stage` before acting.
 
 ## Upgrading a database to migration 0009 (keyword search on pg_textsearch)
 

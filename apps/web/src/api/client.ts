@@ -21,14 +21,18 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
 }
 
 // Route paths as the API declares them. `satisfies keyof paths` makes a route the API no longer
-// has fail to compile; the one with a parameter is filled in by the helper below.
+// has fail to compile; those with a parameter are filled in by the helpers below.
 export const routes = {
   healthz: "/healthz",
   readyz: "/readyz",
   books: "/books",
+  book: "/books/{book_id}",
   ingestionJob: "/ingestion-jobs/{job_id}",
   chat: "/chat",
 } as const satisfies Record<string, keyof paths>;
+
+export const bookPath = (bookId: string) =>
+  routes.book.replace("{book_id}", encodeURIComponent(bookId));
 
 export const ingestionJobPath = (jobId: string) =>
   routes.ingestionJob.replace("{job_id}", encodeURIComponent(jobId));

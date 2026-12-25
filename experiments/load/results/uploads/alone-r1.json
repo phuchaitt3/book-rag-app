@@ -1,0 +1,64 @@
+{
+ "args": {
+  "out": "/out/alone-r1",
+  "questions": "alone-r1-1",
+  "seed": "1",
+  "rate": "0.2",
+  "at_least": "70",
+  "book": "None"
+ },
+ "finished": "2026-12-25T03:23:18",
+ "elapsed_s": 324.5,
+ "all": {
+  "questions": 70,
+  "outcomes": {
+   "done": 70
+  },
+  "answers_per_s": 0.216,
+  "useful_per_s": 0.216,
+  "first_word_p50": 1.706,
+  "first_word_p95": 3.646,
+  "first_word_max": 5.397,
+  "answer_total_p50": 1.957,
+  "words_p50": 17,
+  "refusal_p95": null,
+  "sent_late_p95": 0.002
+ },
+ "enough_questions": true,
+ "embed_s": {
+  "p50": 0.158,
+  "p95": 0.3,
+  "max": 0.418
+ },
+ "search_s": {
+  "p50": 0.022,
+  "p95": 0.053,
+  "max": 0.117
+ },
+ "passages_to_first_word_s": {
+  "p50": 1.513,
+  "p95": 3.438,
+  "max": 4.972
+ },
+ "without_stage_times": 0,
+ "in_progress": [
+  [
+   0,
+   775
+  ],
+  [
+   1,
+   362
+  ],
+  [
+   2,
+   92
+  ],
+  [
+   3,
+   17
+  ]
+ ],
+ "in_progress_over_4_share": 0.0,
+ "in_progress_unread": 0
+}
