@@ -184,21 +184,57 @@ async def _fail(engine: AsyncEngine, job_id: uuid.UUID, error: str) -> None:
 async def _requeue(engine: AsyncEngine, job_id: uuid.UUID, error: str) -> None:
     async with AsyncSession(engine) as session:
         await session.execute(
-            update(IngestionJob)
-            .where(IngestionJob.id == job_id)
-            .values(status="queued", stage=None, error=error[:_MAX_ERROR_CHARS])
+            update(IngestionJob).where(IngestionJob.id == job_id).values(**_queued_again(error))
         )
         await session.commit()
 
 
+def _queued_again(error: str) -> dict[str, object]:
+    """Column values of a job that goes back to the queue. `progress_at` restarts the sweep's
+    clock: a job created over an hour ago would otherwise be failed while it waits its turn."""
+    return {
+        "status": "queued",
+        "stage": None,
+        "error": error[:_MAX_ERROR_CHARS],
+        "finished_at": None,
+        "progress_at": _now(),
+    }
+
+
+async def close_dead_run(engine: AsyncEngine, job_id: uuid.UUID, *, run_again: bool) -> bool:
+    """Record that the worker of this job was killed: `queued` to run again, else `failed`.
+
+    False when nothing is left to do, because the job had succeeded or its book was deleted.
+    """
+    if run_again:
+        values = _queued_again("the worker was killed; will run again")
+    else:
+        error = f"the worker was killed; not run again after {MAX_RETRIES + 1} starts"
+        values = {"status": "failed", "error": error, "finished_at": _now()}
+    async with AsyncSession(engine) as session:
+        result = await session.execute(
+            update(IngestionJob)
+            .where(IngestionJob.id == job_id, IngestionJob.status != "succeeded")
+            .values(**values)
+        )
+        await session.commit()
+        return bool(result.rowcount)  # type: ignore[attr-defined]
+
+
+async def _job_exists(engine: AsyncEngine, job_id: uuid.UUID) -> bool:
+    async with AsyncSession(engine) as session:
+        return await session.get(IngestionJob, job_id) is not None
+
+
 async def fail_stuck_jobs(engine: AsyncEngine, older_than: timedelta) -> int:
-    """Fail jobs left `queued` since creation, or `running` since start, longer than `older_than`.
+    """Fail jobs left `queued` or `running` without progress for longer than `older_than`.
 
     A running job counts from its last page read (`progress_at`) or its start, whichever is later,
     so a long scan that is still reading pages is not failed and one that stopped reading is.
-    Other jobs count from `started_at`. Covers a failed `defer_async` and a killed worker. If the
-    worker still picks such a job up later, `_run` sets it to `running` again, so the sweep never
-    blocks a live job for good.
+    Other running jobs count from `started_at`. A queued job counts from its creation, or from
+    its return to the queue. Covers a failed `defer_async` and a killed worker with no other to
+    take over. If a worker still picks such a job up later, `_run` sets it to `running` again, so
+    the sweep never blocks a live job for good.
     """
     cutoff = _now() - older_than
     async with AsyncSession(engine) as session:
@@ -206,7 +242,8 @@ async def fail_stuck_jobs(engine: AsyncEngine, older_than: timedelta) -> int:
             update(IngestionJob)
             .where(
                 or_(
-                    (IngestionJob.status == "queued") & (IngestionJob.created_at < cutoff),
+                    (IngestionJob.status == "queued")
+                    & (func.greatest(IngestionJob.created_at, IngestionJob.progress_at) < cutoff),
                     (IngestionJob.status == "running")
                     & (func.greatest(IngestionJob.started_at, IngestionJob.progress_at) < cutoff),
                 )
@@ -289,11 +326,13 @@ async def _run(
     # Replace what an earlier attempt stored, so a re-run never duplicates ordinals.
     with _tracer.span("ingest.store", book_id=str(book_id), chunks=len(chunk_rows)):
         async with AsyncSession(engine) as session:
-            await session.execute(delete(Chunk).where(Chunk.book_id == book_id))
-            await session.execute(delete(Section).where(Section.book_id == book_id))
+            # The book first: a delete by the reader locks it before its chunks, and taking the
+            # two in the other order would let a re-run and a delete block each other.
             await session.execute(
                 update(Book).where(Book.id == book_id).values(page_count=parsed.page_count)
             )
+            await session.execute(delete(Chunk).where(Chunk.book_id == book_id))
+            await session.execute(delete(Section).where(Section.book_id == book_id))
             session.add_all(sections)
             await session.flush()  # sections first: chunks reference them
             session.add_all(chunk_rows)
@@ -373,6 +412,11 @@ async def _run_and_record(
         await _requeue(engine, job_id, "interrupted by worker shutdown; will run again")
         raise
     except Exception as exc:
+        if not await _job_exists(engine, job_id):
+            # The reader deleted the book, and its job and chunks went with it (#537). Whichever
+            # write or read came next failed, which is what stops the work.
+            log.info("ingestion job %s stopped: its book was deleted", job_id)
+            return
         message = f"{type(exc).__name__}: {exc}"
         if is_transient(exc) and attempts < MAX_RETRIES:
             log.warning("ingestion job %s hit a transient error, will retry: %s", job_id, message)

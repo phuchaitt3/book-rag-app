@@ -61,10 +61,13 @@ The page then asks for progress every two seconds and shows pages read and chunk
 | A model server or the database is briefly unreachable | The job returns to the queue and is retried up to twice, waiting longer each time |
 | The PDF is unreadable, or has no text and no reader is set | The job fails at once with the reason |
 | The worker is asked to stop | It has 20 seconds to finish; after that the job goes back to the queue |
-| The worker is killed | The job stays "running" until a check, made every five minutes, fails it after an hour without progress. The book must be uploaded again |
+| The reader deletes the book while it is processed | The worker stops at its next write to the database, such as the next page read or chunk embedded. Nothing of the book is left |
+| The worker is killed | Another worker notices after about a minute without a sign of life and returns the job to the queue. It starts again from the beginning, and the pages already read are kept |
+| The job loses its worker again and again | It fails after three starts, so one bad book cannot take down worker after worker |
+| Nothing works on the job | A check, made every five minutes, fails it after an hour without progress |
 
-Until its latest job succeeds, a book is refused for questions. Without that check a half-embedded book would be searched as if it were complete, and could answer "not found" about something it contains. The tests behind this table are in [failure modes](../operations/failure-modes.md).
+Until its latest job succeeds, a book is refused for questions. Without that rule a half-embedded book would be searched as if it were complete, and could answer "not found" about something it contains. The tests behind this table are in [failure modes](../operations/failure-modes.md).
 
 ## Where to look in the code
 
-`apps/api/src/book_rag_api/books.py` and `jobs.py`; `apps/worker/src/book_rag_worker/ingest.py` and `worker.py`; `packages/rag/src/book_rag/parsing/pdf.py`, `reading/` and `chunking/chunker.py`; `apps/web/src/app/upload-form.tsx`.
+`apps/api/src/book_rag_api/books.py` and `jobs.py`; `apps/worker/src/book_rag_worker/ingest.py`, `worker.py` and `recovery.py`; `packages/rag/src/book_rag/parsing/pdf.py`, `reading/` and `chunking/chunker.py`; `apps/web/src/app/upload-form.tsx`.
