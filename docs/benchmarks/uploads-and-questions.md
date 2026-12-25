@@ -53,13 +53,15 @@ It picks the sizes for step 2 and gives no final number: the largest size whose 
 
 **Load.** Questions arrive at random moments, 0.2 a second (the light load of #408, 30% of what the answer model can do), whatever the answers do. In one round every arm gets the same moments but different questions.
 
-**Arms.** Questions alone; the same with one large upload in today's setup; the same upload with each size chosen in step 1. The book is synthetic, new for every run, and long enough to last at least 70 questions in today's setup. Questions go on until the upload ends. The book is deleted after the run.
+**Changed 2026-12-25, before any run (user's decision, to save machine time):** one round of three arms instead of three rounds of four, and more only by the rule under "Judging". The cost: one run per arm has about 70 questions, so its p95 rests on the three or four slowest answers. A battery smoke run had been seen by then (a question waited about 12 s behind requests of 32 chunks, 0.4 s behind requests of one); no reportable result had.
 
-**Rounds.** Three, at least 70 questions per arm in each, so at least 210 per arm. The order of the arms changes every round. The trial run comes first and is not reported.
+**Arms.** Questions alone; the same with one large upload in today's setup; the same upload with the largest size that fits in step 1. The next smaller size is run only if that one is over a reference line or fails limit 3. The book is synthetic, new for every run, and long enough to last at least 70 questions in today's setup. Questions go on until the upload ends. The book is deleted after the run.
+
+**Rounds.** One, with at least 70 questions per arm; two more when the rule under "Judging" asks for them, with the order of the arms changed every round. The trial run comes first and is not reported.
 
 **Where the time goes.** For every question: time to embed it, time to search, time from the passages to the first word. The cause is the part that grows most between "alone" and "today".
 
-**Judging.** Limit 1 is judged on the difference between the two p95 values, each over all questions of its arm; each round is also shown. If that difference is between 0.8 and 1.2 s, three more rounds are run for "alone" and that arm, and all six count. Limit 2 uses the median of the rounds.
+**Judging.** Limit 1 is judged on the difference between the two p95 values, each over all questions of its arm; each round is also shown. Two more rounds are run for the arms concerned, and all three count, when the first round is too close to call: an added delay between 0.5 and 2.0 s, or an upload between 12.5% and 50% longer than today's (half and twice each reference line). Limit 2 then uses the median of the rounds. A result outside those ranges is reported from one round and says so.
 
 **Disturbance.** A run in which p95 of the driver's own delay in sending is over 0.1 s is repeated, at most three times, and stays in the results, marked.
 
