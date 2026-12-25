@@ -57,6 +57,14 @@ def test_drop_fails(ce: ModuleType, baseline: dict) -> None:  # type: ignore[typ
     assert failed == ["citation_hit_pct"]
 
 
+def test_drop_of_the_citation_format_check_fails(ce: ModuleType, baseline: dict) -> None:  # type: ignore[type-arg]
+    # Left out of the report (#345), so this gate is what notices a regression.
+    scores = baseline_scores(baseline)
+    scores["citation_valid_pct"] -= 10
+    failed = [r["metric"] for r in ce.compare(scores, baseline) if not r["ok"]]
+    assert failed == ["citation_valid_pct"]
+
+
 def test_rise_of_a_lower_is_better_metric_fails(ce: ModuleType, baseline: dict) -> None:  # type: ignore[type-arg]
     scores = baseline_scores(baseline)
     scores["format_errors"] = 1
