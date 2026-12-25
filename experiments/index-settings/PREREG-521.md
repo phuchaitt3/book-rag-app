@@ -42,16 +42,34 @@ One copy, on Kaggle's free processors, 200,000 and 500,000 chunks as two runs si
 - **Inline candidate:** goes on if the exact read in C needs at most half the processor time of the storage as shipped, at both sizes (own guess: today's 237 to 368 ms must fall well under the 200 ms that one search may take of one core at 5 a second).
 - If neither goes on, there is no full run, and the owner chooses between partitions and Qdrant.
 
+### Outcome of the screening (2026-12-25, before any full run)
+
+Both candidates go on. Recall and Postgres processor time per search in case C; B points the same way ([200,000](results/results-screen-200k.json), [500,000](results/results-screen-500k.json)):
+
+| | 200,000 | 500,000 |
+|---|---|---|
+| Exact read, vectors outside the row (as shipped) | 1.0, 171 ms | 1.0, 146 ms |
+| Exact read, vectors in the row | 1.0, 55 ms | 1.0, 48 ms |
+| Index forced, `ef_search` 40, strict order (as shipped) | 0.944, 10 ms | 0.934, 16 ms |
+| Index forced, `ef_search` 40, relaxed order | 0.971, 10 ms | 0.973, 16 ms |
+| Index forced, `ef_search` 400, relaxed order | 0.982, 14 ms | 0.983, 18 ms |
+
+- **Index candidate:** `ef_search` 40 with relaxed order, the cheapest of the four settings that reach 0.97 everywhere (all four relaxed ones). Forced in B and C, where it costs less than the exact read at both sizes. Its margin over the 0.97 of the rule is 0.001 to 0.003.
+- **Inline candidate:** the exact read in C needs 0.32 and 0.33 of the processor time as shipped (limit 0.5). It reads 25,000 pages instead of 113,000, so the rewrite does move the vectors into the rows. It runs with the same `ef_search` and order, not forced. Postgres then picks the vector index by itself in C at both sizes, and in B at 200,000 only.
+- So the change that matters is the relaxed order. A longer candidate list adds about 0.01 to recall.
+
 ## Part 2: full run (after the owner's yes)
 
-Each candidate at 200,000, 500,000 and 1,000,000 chunks, two copies (query seeds 418 and 419, the second with the candidates in reverse order), one run per size and copy, side by side. Measured as in #491, with the same code: vector and keyword search together, cases A, B and C at 5 searches a second for 300 s, then the rate steps. Dropped: cases D and F and the Qdrant arm, which cannot change this decision. The shipped setting is not measured again: the targets are fixed numbers and it has two copies already.
+Each candidate at 200,000, 500,000 and 1,000,000 chunks, two copies (query seeds 418 and 419, the second with the candidates in reverse order), one run per size and copy, side by side. The app knows only how many books a chat covers, so the index is forced for every chat over more than one book. Measured as in #491, with the same code: vector and keyword search together, cases A, B and C at 5 searches a second for 300 s, then the rate steps. Dropped: cases D and F and the Qdrant arm, which cannot change this decision. The shipped setting is not measured again: the targets are fixed numbers and it has two copies already.
+
+**Smoke run (2026-12-25):** all steps ran on 20,000 chunks without an error, in 20 min. Each candidate took the intended path, and the rewrite moved the vectors into the rows and back out. Expected time per run, calculated from the build and step times of #491 and the screening: about 70, 80 and 110 min at 200,000, 500,000 and 1,000,000 chunks.
 
 **Targets** (those of #418 and #491), for each of A, B and C in both copies: mean recall@30 at least 0.95, p95 of the whole search at most 300 ms at 5 searches a second, no errors.
 
 **Rule**
 
 1. A candidate **fixes the need** when it meets every target at all three sizes.
-2. It **fixes the capacity** when Qdrant's highest rate in #491 is less than 3 times its own, in the case where it is slowest, at all three sizes. Compared only if the processor model is the one of #491; otherwise not decided.
+2. It **fixes the capacity** when Qdrant's highest rate in #491 is less than 3 times its own, in the case where it is slowest, at all three sizes. Each copy is compared with the #491 run of the same query seed. Compared only if the processor model is the one of #491; otherwise not decided.
 3. A candidate that fixes the need ships, as a change to the app and a note in [ADR 0002](../../docs/adr/0002-postgres-pgvector-hybrid-search.md). If both do, the one with less Postgres processor time per search at 1,000,000, averaged over A, B and C.
 4. If the need is fixed and the capacity is not, the setting ships and the owner is told the rate at which Qdrant would pay off.
 5. If no candidate fixes the need at every size, the result names the sizes it holds for, and the owner chooses between partitions per book and Qdrant.
