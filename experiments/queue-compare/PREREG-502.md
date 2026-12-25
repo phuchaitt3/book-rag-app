@@ -43,3 +43,9 @@ A second connection used at any moment shows up although connections are counted
 **Limits,** as in #467: no worker is killed for memory, and its highest memory stays under 90% of 768 MB with big books. The documentation states the largest number of jobs that meets both, and what each further job takes.
 
 **Not measured:** scanned books, whose pages are read by a separate program (tesseract) that needs memory of its own.
+
+## Added on 2026-12-25 after the first run
+
+**Part 1 stopped in repeat 3** through a fault of the measuring program: after a missed rate it emptied the tables while jobs were still writing, and the two blocked each other. The program now lets those jobs end first. The part is run again as a whole; no rate, limit or rule changed. The lines of the stopped run (two whole repeats) are kept in `results/shipped-stopped.jsonl` and reported next to the new ones.
+
+**Part 2:** no worker had more connections than jobs plus one, so each job process and the repair check now get one connection, and all runs are repeated with that, as planned above. The first runs are kept as `../load/results/*-celery-r*-pool15.json`.

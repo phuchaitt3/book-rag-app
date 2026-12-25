@@ -1,5 +1,6 @@
 """Reading image-only pages in the ingestion job (#272): a fake reader, no tesseract binary."""
 
+import asyncio
 import io
 import uuid
 from collections.abc import Iterator
@@ -18,6 +19,7 @@ from book_rag_api.auth import DEV_OWNER
 from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, IngestionJob, PageRead
 from book_rag_worker import ingest
 from book_rag_worker.ingest import run_ingestion
+from book_rag_worker.worker import create_job_engine
 
 BODY = "Người nông dân gieo hạt vào mùa xuân và gặt vào mùa thu. " * 12
 
@@ -105,6 +107,23 @@ async def test_scanned_book_is_read_and_chunked_with_page_numbers(engine: AsyncE
     assert "Trang quét 1 ệ ữ ơ." in by_page[1]
     second = [c for c in chunks if "Trang quét 2" in c.text]
     assert second and second[0].page in {1, 2}
+
+
+async def test_a_job_needs_one_database_connection(engine: AsyncEngine, database_url: str) -> None:
+    """Every stage of a job, on the engine of a job process: a second connection at the same time
+    would wait for the first until the time runs out."""
+    job_engine = create_job_engine(database_url)
+    try:
+        async with job_engine.connect():
+            with pytest.raises(TimeoutError):
+                async with asyncio.timeout(0.5), job_engine.connect():
+                    pass
+        book_id, _ = await add_job(engine)
+        async with asyncio.timeout(20):  # below the 30 s that a second connection waits
+            job = await ingest_once(job_engine, book_id, make_book_pdf("ts"), FakePageReader())
+    finally:
+        await job_engine.dispose()
+    assert (job.status, job.pages_read) == ("succeeded", 1)
 
 
 async def test_mixed_book_keeps_text_pages_and_reads_the_scan(engine: AsyncEngine) -> None:

@@ -1,5 +1,5 @@
 # The runs of experiments/queue-compare/PREREG-502.md: the queue as the app ships it, and memory and
-# database connections per job process. Started by hand.
+# database connections per job process. Started by hand; takes about 15 minutes.
 name: Queue measurements
 
 on:

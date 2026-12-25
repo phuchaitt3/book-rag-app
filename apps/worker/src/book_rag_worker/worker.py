@@ -40,6 +40,13 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 
+def create_job_engine(database_url: str) -> AsyncEngine:
+    """One connection, no more: a job does one thing in the database at a time. So a worker opens at
+    most one for each of its jobs and one for the repair pass. A job that asked for a second while
+    it holds the first would wait 30 s and fail (docs/operations/worker-concurrency.md)."""
+    return create_engine(database_url, pool_size=1, max_overflow=0)
+
+
 def create_reader(settings: WorkerSettings) -> ReadPdf:
     if settings.s3_endpoint_url:
         return S3Storage(
@@ -169,7 +176,7 @@ class Worker:
         provider = build_tracing(
             self.settings.otel_exporter_otlp_endpoint, service_name="book-rag-worker"
         )
-        engine = create_engine(self.settings.database_url)
+        engine = create_job_engine(self.settings.database_url)
         if provider is not None:
             ingest.set_tracer(OtelTracer.from_provider(provider))
             instrument_engine(engine, provider)
@@ -189,7 +196,7 @@ class Worker:
 
     async def _repair(self) -> list[uuid.UUID]:
         # Opened and closed here: a pool process is a copy of this one, open connections included.
-        engine = create_engine(self.settings.database_url)
+        engine = create_job_engine(self.settings.database_url)
         redis = short_timeout_redis(self.settings.redis_url)
         try:
             return await repair_within(

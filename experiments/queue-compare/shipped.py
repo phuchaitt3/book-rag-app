@@ -136,9 +136,27 @@ async def cpu(engine: AsyncEngine, redis: Redis) -> dict[str, float]:
     }
 
 
+async def settle(engine: AsyncEngine, redis: Redis) -> None:
+    """After a missed rate thousands of jobs wait and some run. Drop the first and let the others
+    end, or emptying the tables and a job's write block each other."""
+    redis.delete(QUEUE_NAME)
+    async with engine.begin() as conn:
+        await conn.execute(
+            text("UPDATE ingestion_jobs SET status = 'failed' WHERE status = 'queued'")
+        )
+    for _ in range(60):
+        async with engine.connect() as conn:
+            running = text("SELECT count(*) FROM ingestion_jobs WHERE status = 'running'")
+            if not await conn.scalar(running):
+                return
+        await asyncio.sleep(0.5)
+    raise SystemExit("jobs of the step before are still running")
+
+
 async def step(rate: float, seconds: float, repeat: int) -> dict[str, Any]:
     engine, redis = create_engine(DATABASE_URL), Redis.from_url(REDIS_URL)
-    redis.delete(QUEUE_NAME, CPU_KEY)
+    await settle(engine, redis)
+    redis.delete(CPU_KEY)
     planned = round(rate * seconds)
     await add_books(engine, planned)
     async with engine.connect() as conn:  # nothing before a step counts, the vacuum included

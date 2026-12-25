@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 if [ "${1:-}" = smoke ]; then
-  ramp="3 5 10,50" sizes=1000 out=results/shipped-smoke.jsonl
+  ramp="3 5 10,2000" sizes=1000 out=results/shipped-smoke.jsonl
 else
   ramp="3 30 10,50,100,200,400" sizes=1000,10000,100000 out=results/shipped.jsonl
 fi
