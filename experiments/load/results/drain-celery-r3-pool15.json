@@ -1,0 +1,99 @@
+{
+ "hardware": {
+  "machine": "GitHub-hosted runner",
+  "cpu": "AMD EPYC 7763 64-Core Processor",
+  "worker_limit": "1 CPU, 768 MB",
+  "docker": "4 CPUs, 16760315904 bytes, 28.0.4",
+  "commit": "5fc4c30"
+ },
+ "runs": [
+  {
+   "config": "1x1",
+   "jobs": 150,
+   "statuses": {
+    "succeeded": 150
+   },
+   "retried": 0,
+   "jobs_per_s": 2.55,
+   "window_s": 35.2,
+   "job_s_median": 0.38,
+   "worker_cpu_median_max": [
+    12.19,
+    101.23
+   ],
+   "worker_mem_mib_max": 149,
+   "db_cpu_median_max": [
+    25.61,
+    32.51
+   ],
+   "connections_per_worker_max": 1,
+   "oom_killed": false
+  },
+  {
+   "config": "1x4",
+   "jobs": 150,
+   "statuses": {
+    "succeeded": 150
+   },
+   "retried": 0,
+   "jobs_per_s": 9.78,
+   "window_s": 9.2,
+   "job_s_median": 0.4,
+   "worker_cpu_median_max": [
+    48.980000000000004,
+    100.3
+   ],
+   "worker_mem_mib_max": 370,
+   "db_cpu_median_max": [
+    64.83500000000001,
+    79.3
+   ],
+   "connections_per_worker_max": 4,
+   "oom_killed": false
+  },
+  {
+   "config": "1x8",
+   "jobs": 150,
+   "statuses": {
+    "succeeded": 150
+   },
+   "retried": 0,
+   "jobs_per_s": 16.75,
+   "window_s": 5.4,
+   "job_s_median": 0.46,
+   "worker_cpu_median_max": [
+    99.66,
+    101.25
+   ],
+   "worker_mem_mib_max": 666,
+   "db_cpu_median_max": [
+    111.44,
+    131.22
+   ],
+   "connections_per_worker_max": 8,
+   "oom_killed": false
+  },
+  {
+   "config": "4x1",
+   "jobs": 150,
+   "statuses": {
+    "succeeded": 150
+   },
+   "retried": 0,
+   "jobs_per_s": 9.73,
+   "window_s": 9.2,
+   "job_s_median": 0.4,
+   "worker_cpu_median_max": [
+    13.325,
+    97.34
+   ],
+   "worker_mem_mib_max": 149,
+   "db_cpu_median_max": [
+    65.33,
+    74.39
+   ],
+   "connections_per_worker_max": 1,
+   "oom_killed": false
+  }
+ ]
+}

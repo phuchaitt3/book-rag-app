@@ -16,6 +16,8 @@ class WorkerSettings(BaseSettings):
     )
 
     database_url: str = "postgresql+asyncpg://bookrag:bookrag@127.0.0.1:5432/bookrag"
+    # The upload queue and the leases of the running books (ADR 0019).
+    redis_url: str = "redis://127.0.0.1:6379/0"
     # Where uploaded PDFs live (Book.storage_key is a path below it).
     storage_dir: Path = Path("storage")
     # When set, uploads are read from this S3-compatible store instead of `storage_dir`.
@@ -31,9 +33,8 @@ class WorkerSettings(BaseSettings):
     # is better with Ollama, which gains nothing from larger ones. Measure again for another
     # embedding server (ADR 0017).
     embed_batch_size: int = Field(default=1, ge=1)
-    # Ingestion jobs this worker runs at once. They share one CPU's worth of Python and one PDF
-    # library (book_rag.pdfium_lock), so more jobs help while others wait for the embedder or OCR;
-    # beyond that, start more workers. docs/operations/worker-concurrency.md has the measurements.
+    # Ingestion jobs this worker runs at once, each in a process of its own (one at a time on
+    # Windows). docs/operations/worker-concurrency.md has the measurements.
     worker_concurrency: int = Field(default=1, ge=1)
     # On SIGTERM the worker takes no new job and lets the running ones finish for this many
     # seconds; after that the job goes back to the queue (#228). Keep it under the platform's
@@ -50,7 +51,8 @@ class WorkerSettings(BaseSettings):
     tesseract_command: str = "tesseract"
     # Tracing (#225): off unless set, for example http://localhost:4318.
     otel_exporter_otlp_endpoint: str | None = None
-    # A job queued or running longer than this is failed by the periodic sweep.
+    # A running job without progress for this long is failed by the repair loop. A waiting job may
+    # wait as long as it takes.
     stuck_job_minutes: int = 60
 
 

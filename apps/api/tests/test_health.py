@@ -1,11 +1,9 @@
 import asyncio
 from collections.abc import AsyncIterator, Iterator
 
-import procrastinate
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from procrastinate import testing
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from throwaway_db import postgres
 
@@ -65,8 +63,7 @@ async def fill_pool(engine: AsyncEngine) -> list[object]:
 
 
 def running_app(url: str) -> FastAPI:
-    queue = procrastinate.App(connector=testing.InMemoryConnector())
-    return create_app(Settings(database_url=url), storage=object(), queue=queue)  # type: ignore[arg-type]
+    return create_app(Settings(database_url=url), storage=object())  # type: ignore[arg-type]
 
 
 async def test_readyz_is_ok_while_requests_hold_every_connection(database: str) -> None:

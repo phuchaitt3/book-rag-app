@@ -6,6 +6,9 @@ worker-kill-redis-quiet, worker-kill-redis-arriving or report.
 The two failures parts may run at the same time, and so may the two worker-kill parts, but not with
 failures-redis, which kills the server they use. None may run during `measure`. Killing a server has
 to happen from outside its container.
+
+It no longer runs on today's code: the app's image has no Procrastinate since the queue moved to
+Redis (#502). To repeat it, check out commit fe797c0. The results stay valid for what they compared.
 """
 
 from __future__ import annotations

@@ -5,8 +5,8 @@ import uuid
 from datetime import datetime
 from typing import Annotated
 
-import procrastinate
 import pypdfium2 as pdfium
+from celery import Celery
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
 from fastapi.responses import Response
 from pydantic import BaseModel
@@ -49,8 +49,8 @@ def _storage(request: Request) -> ObjectStorage:
     return storage
 
 
-def _queue(request: Request) -> procrastinate.App:
-    queue: procrastinate.App = request.app.state.queue
+def _queue(request: Request) -> Celery | None:
+    queue: Celery | None = request.app.state.queue
     return queue
 
 
@@ -105,7 +105,7 @@ async def upload_book(
     file: Annotated[UploadFile, File()],
     engine: Annotated[AsyncEngine, Depends(_engine)],
     storage: Annotated[ObjectStorage, Depends(_storage)],
-    queue: Annotated[procrastinate.App, Depends(_queue)],
+    queue: Annotated[Celery | None, Depends(_queue)],
     settings: Annotated[Settings, Depends(_settings)],
     title: Annotated[str | None, Form()] = None,
     author: Annotated[str | None, Form()] = None,
@@ -156,7 +156,7 @@ async def upload_book(
         await session.commit()
         await session.refresh(book)
         out = BookOut.model_validate(book, from_attributes=True)
-    await hand_to_worker(queue, book_id, job_id)
+    await hand_to_worker(queue, job_id)
     return UploadedBook(book=out, job_id=job_id)
 
 

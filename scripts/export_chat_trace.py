@@ -13,13 +13,11 @@ import sys
 from pathlib import Path
 from uuid import uuid4
 
-import procrastinate
 from alembic import command
 from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
 from opentelemetry.sdk.trace import ReadableSpan
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
-from procrastinate import testing
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from book_rag.providers import FakeEmbedder, FakeLLM
@@ -74,7 +72,6 @@ async def chat_trace(database_url: str) -> list[dict[str, object]]:
     app = create_app(
         Settings(environment="test", database_url=database_url, reranker_provider="fake"),
         storage=object(),  # type: ignore[arg-type]
-        queue=procrastinate.App(connector=testing.InMemoryConnector()),
         llm=FakeLLM("Sông Hồng chảy qua Hà Nội [1]"),
         embedder=FakeEmbedder(EMBEDDING_DIM),
         span_exporter=exporter,
@@ -96,8 +93,6 @@ async def chat_trace(database_url: str) -> list[dict[str, object]]:
 
 
 def main() -> None:
-    if sys.platform == "win32":  # psycopg's async mode needs a selector loop
-        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
     with postgres() as pg:
         url = pg.get_connection_url()
         config = Config(str(ROOT / "apps" / "api" / "alembic.ini"))

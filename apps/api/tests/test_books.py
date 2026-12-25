@@ -1,16 +1,12 @@
-import asyncio
 import io
-import sys
 import threading
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
-import procrastinate
 import pytest
 from alembic import command
 from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
-from procrastinate import testing
 from reportlab.pdfgen import canvas
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
@@ -50,14 +46,6 @@ def make_pdf(pages: int) -> bytes:
     return buffer.getvalue()
 
 
-@pytest.fixture(scope="session")
-def event_loop_policy() -> asyncio.AbstractEventLoopPolicy:
-    # psycopg's async mode cannot run on Windows' default ProactorEventLoop.
-    if sys.platform == "win32":
-        return asyncio.WindowsSelectorEventLoopPolicy()
-    return asyncio.DefaultEventLoopPolicy()
-
-
 @pytest.fixture(scope="module")
 def database_url() -> Iterator[str]:
     with postgres() as pg:
@@ -81,8 +69,7 @@ async def client(database_url: str, storage: FakeStorage) -> AsyncIterator[Async
         max_upload_bytes=100_000,
         max_upload_pages=3,
     )
-    queue = procrastinate.App(connector=testing.InMemoryConnector())
-    app = create_app(settings, storage=storage, queue=queue)
+    app = create_app(settings, storage=storage)
     async with app.router.lifespan_context(app):
         transport = ASGITransport(app=app)
         async with AsyncClient(

@@ -1,6 +1,6 @@
 # 0014: The ingestion queue moves to Redis
 
-**Status:** Planned (built in [#502](https://github.com/phuchaitt3/book-rag-app/issues/502))   **Date:** 2026-12-24
+**Status:** Accepted (how it is built: [ADR 0019](0019-celery-and-the-job-row-decides.md))   **Date:** 2026-12-24
 **Decided by:** owner   **Confidence:** medium
 **Supersedes:** [ADR 0004](0004-ingestion-queue-in-postgres.md)
 
@@ -44,3 +44,4 @@ The answer would change if the work in #502 to make Redis safe turns out larger 
 ## Change log
 
 - 2026-12-24: written with the measurements of [#419](https://github.com/phuchaitt3/book-rag-app/issues/419).
+- 2026-12-25: status Accepted; the move is built, with library and saving to disk settled in ADR 0019 ([#502](https://github.com/phuchaitt3/book-rag-app/issues/502)).

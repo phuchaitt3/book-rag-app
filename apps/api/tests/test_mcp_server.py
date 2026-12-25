@@ -15,7 +15,7 @@ from mcp.client import Client
 from mcp.server.mcpserver import MCPServer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from test_chat import database_url, event_loop_policy  # noqa: F401
+from test_chat import database_url  # noqa: F401
 
 from book_rag.providers import FakeEmbedder, FakeReranker
 from book_rag.retrieval import HybridRetriever

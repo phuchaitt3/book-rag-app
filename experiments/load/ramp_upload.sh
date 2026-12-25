@@ -3,7 +3,7 @@
 cd "$(dirname "$0")"; broke=0
 pending() {
   docker exec bookrag-load-db-1 psql -U bookrag -d bookrag -tAc \
-    "select count(*) from procrastinate_jobs where status in ('todo','doing')"
+    "select count(*) from ingestion_jobs where status in ('queued','running')"
 }
 for r in 0.1 0.25 0.5 1 2; do
   until [ "$(pending)" = 0 ]; do sleep 10; done

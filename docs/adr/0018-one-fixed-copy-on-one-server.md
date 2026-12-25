@@ -38,7 +38,7 @@ The price of the processor rule is paid by readers: it reacts 15 to 30 s later t
 | A second and third fixed copy | The API copy uses more than 60% of its processor through a busy hour, **and** few questions are refused for lack of an answer place. If many are, the model side is the limit and a copy does not help |
 | A managed platform with the processor rule | The peak needs three copies but lasts only part of the day (under 50% if a copy costs 1.5 times as much there, 25% if twice; calculated), **or** real users depend on the app and one lost server may no longer stop it |
 | Kubernetes | A needed signal or a long enough stop time is missing on the platforms, or the model servers have to run in the same system |
-| A fourth API copy | First raise the database's connection limit or make the connection pools smaller, see below |
+| A sixth API copy (a fifth, if an update starts an extra one) | First raise the database's connection limit or make the connection pools smaller, see below |
 
 The busy hour is our own judgement. The 60% is the target that was tested.
 
@@ -47,7 +47,7 @@ The busy hour is our own judgement. The 60% is the target that was tested.
 - Good: the deployment is the setup we already run and test, and every later step changes the configuration, not the code.
 - Bad: a crash or an update of the only copy stops the app for some seconds and cuts off running answers. A killed copy was ready again after 4 to 6 s on Kubernetes; not measured on one server.
 - Bad: when the server fails, everything stops until somebody restores it. Backups are part of the deployment ([#23](https://github.com/phuchaitt3/book-rag-app/issues/23)).
-- **Three API copies are the most the database allows.** It accepts 97 connections. Three copies, a worker and the web app can open 84, four could open 104 (calculated). Copies and workers share this room, so three of each do not fit either. This question is opened again when a fourth copy is needed, not before.
+- **Five API copies are the most the database allows.** It accepts 97 connections. Five copies, a worker and the web app can open 87, six could open 103 (calculated). Copies and workers share this room. This question is opened again when a sixth copy is needed, not before.
 - The limit of 4 answers belongs to Ollama on a laptop. With a vendor's model ([0013](0013-hosted-answer-model-first.md)) it has to be set again, and one copy's own limit then comes closer: it carries about 26 short answers at once, or 65 long ones.
 - The app does not report its own processor use, so the host has to. Setting that up is part of the deployment, or the first trigger cannot be seen.
 - More workers help only when the embedder can serve several requests at once. Ollama with default settings cannot, so there is one worker until the embedder's place is decided ([#187](https://github.com/phuchaitt3/book-rag-app/issues/187)).
@@ -60,3 +60,4 @@ Fake models, one machine at a time, half a processor per copy. The choice of sig
 ## Change log
 
 - 2026-12-25: accepted with the measurements ([#512](https://github.com/phuchaitt3/book-rag-app/issues/512)).
+- 2026-12-25: five API copies fit the database's connection limit, not three: the upload queue moved to Redis and its connections to Postgres are gone ([0019](0019-celery-and-the-job-row-decides.md)). The decision is unchanged.

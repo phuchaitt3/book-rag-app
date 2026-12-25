@@ -3,10 +3,11 @@
   uv run python experiments/upload-limit/wait.py            # about a minute; needs Docker
   uv run python experiments/upload-limit/wait.py --smoke    # a few seconds, writes no result
 
-The product's own API and worker run in this process against a throw-away Postgres, with the
-product's queue and a fake embedder that takes a fixed time per chunk. In each run the worker is
+The product's own API runs in this process and its worker in one of its own, with a throw-away
+Postgres and Redis and a fake embedder that takes a fixed time per chunk. In each run the worker is
 off while user A sends BOOKS uploads and user B then sends one; it starts right after, so B's wait
-holds every book in front of it. "Alone" is B with nobody in front.
+holds every book in front of it. The wait is counted from the start of the worker's first job, so
+that the start of its process is left out. "Alone" is B with nobody in front.
 """
 
 import argparse
@@ -19,30 +20,30 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from alembic import command
 from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
+from redis import Redis
 
 ROOT = Path(__file__).parents[2]
 sys.path[:0] = [str(ROOT / "infra" / "db"), str(ROOT / "experiments" / "load")]
 
 from setup_data import make_pdf  # noqa: E402
-from throwaway_db import postgres  # noqa: E402
+from throwaway_db import postgres, redis_container, redis_url  # noqa: E402
 
-from book_rag.providers import FakeEmbedder  # noqa: E402
 from book_rag_api.auth import DEV_USER_HEADER  # noqa: E402
 from book_rag_api.config import Settings  # noqa: E402
 from book_rag_api.main import create_app  # noqa: E402
-from book_rag_api.models import EMBEDDING_DIM  # noqa: E402
-from book_rag_worker.__main__ import init_schema  # noqa: E402
-from book_rag_worker.config import WorkerSettings  # noqa: E402
-from book_rag_worker.worker import build_worker  # noqa: E402
 
 LIMIT = Settings.model_fields["max_unfinished_books"].default
 CHUNK_DELAY = 0.1  # seconds per chunk; a real embedder and a real book take far longer
+RUN_LIMIT = 180  # seconds for one run; the longest takes about 20
 
 
 class Folder:
@@ -63,19 +64,42 @@ class Folder:
         (self.root / key).unlink(missing_ok=True)
 
 
-async def one_run(url: str, root: Path, pdf: bytes, *, limit: int, books: int) -> dict[str, Any]:
-    worker = build_worker(
-        WorkerSettings(database_url=url, storage_dir=root, page_reader="none"),
-        embedder=FakeEmbedder(EMBEDDING_DIM, batch_delay=CHUNK_DELAY),
-    )
-    await init_schema(worker)
+@contextmanager
+def worker(url: str, broker: str, root: Path) -> Iterator[subprocess.Popen[bytes]]:
+    """The worker of the load test, killed at the end; its output goes to a file in `root`."""
+    env = {
+        "DATABASE_URL": url,
+        "REDIS_URL": broker,
+        "STORAGE_DIR": str(root),
+        "PAGE_READER": "none",
+        "EMBED_BATCH_SIZE": "1",
+        "FAKE_BATCH_DELAY": str(CHUNK_DELAY),
+    }
+    with (root / "worker.log").open("wb") as log:
+        process = subprocess.Popen(
+            [sys.executable, str(ROOT / "experiments" / "load" / "loadworker.py")],
+            env={**os.environ, **env}, stdout=log, stderr=subprocess.STDOUT,
+        )  # fmt: skip
+        try:
+            yield process
+        finally:
+            process.kill()
+            process.wait()
+
+
+async def one_run(
+    url: str, broker: str, root: Path, pdf: bytes, *, limit: int, books: int
+) -> dict[str, Any]:
+    with Redis.from_url(broker) as redis:
+        redis.flushall()  # the worker before this one was killed
     app = create_app(
-        Settings(environment="test", database_url=url, max_unfinished_books=limit),
+        Settings(
+            environment="test", database_url=url, redis_url=broker, max_unfinished_books=limit
+        ),
         storage=Folder(root),
     )
     name = f"{limit}-{time.time_ns()}"
     async with (
-        worker.app.open_async(),
         app.router.lifespan_context(app),
         AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as api,
     ):
@@ -87,30 +111,27 @@ async def one_run(url: str, root: Path, pdf: bytes, *, limit: int, books: int) -
                 headers={DEV_USER_HEADER: f"{user}-{name}"},
             )
 
-        codes = [(await upload("a")).status_code for _ in range(books)]
+        async def job_of(user: str, sent: Any) -> Any:
+            path = f"/ingestion-jobs/{sent.json()['job_id']}"
+            return (await api.get(path, headers={DEV_USER_HEADER: f"{user}-{name}"})).json()
+
+        answers = [await upload("a") for _ in range(books)]
+        codes = [answer.status_code for answer in answers]
         if set(codes) - {201, 429}:
             raise SystemExit(f"unexpected answers: {codes}")
         mine = await upload("b")
         mine.raise_for_status()
-        begin = time.perf_counter()
-        working = asyncio.create_task(
-            worker.app.run_worker_async(wait=False, install_signal_handlers=False)
-        )
-        while True:
-            job = (
-                await api.get(
-                    f"/ingestion-jobs/{mine.json()['job_id']}",
-                    headers={DEV_USER_HEADER: f"b-{name}"},
-                )
-            ).json()
-            if job["status"] == "succeeded":
-                break
-            if job["status"] == "failed":
-                raise SystemExit(f"B's book failed: {job}")
-            await asyncio.sleep(0.05)
-        waited = time.perf_counter() - begin
-        await working
-    await worker.engine.dispose()
+        with worker(url, broker, root) as process:
+            deadline = time.monotonic() + RUN_LIMIT
+            while (job := await job_of("b", mine))["status"] != "succeeded":
+                late = time.monotonic() > deadline
+                if late or job["status"] == "failed" or process.poll() is not None:
+                    print((root / "worker.log").read_text(encoding="utf-8", errors="replace"))
+                    raise SystemExit(f"B's book did not finish: {job}")
+                await asyncio.sleep(0.2)
+        jobs = [await job_of("a", answer) for answer in answers if answer.status_code == 201]
+    begin = min(datetime.fromisoformat(j["started_at"]) for j in [*jobs, job])
+    waited = (datetime.fromisoformat(job["finished_at"]) - begin).total_seconds()
     return {
         "limit": limit,
         "sent_by_a": books,
@@ -141,7 +162,7 @@ def hardware() -> dict[str, Any]:
     return info
 
 
-async def main(smoke: bool, url: str) -> None:
+async def main(smoke: bool, url: str, broker: str) -> None:
     pdf = make_pdf(1, seed=1)
     books, rounds = (5, 1) if smoke else (20, 3)
     runs = []
@@ -149,7 +170,7 @@ async def main(smoke: bool, url: str) -> None:
         for n in range(rounds):
             arms = [("alone", LIMIT, 0), ("no limit", 0, books), ("limit", LIMIT, books)]
             for arm, limit, sent in arms if n % 2 == 0 else reversed(arms):
-                result = await one_run(url, Path(folder), pdf, limit=limit, books=sent)
+                result = await one_run(url, broker, Path(folder), pdf, limit=limit, books=sent)
                 runs.append({"arm": arm, "round": n + 1, **result})
                 print(runs[-1], flush=True)
     medians = {
@@ -168,11 +189,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--smoke", action="store_true")
     args = parser.parse_args()
-    if sys.platform == "win32":  # psycopg's async mode cannot run on the default loop there
-        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
-    with postgres() as pg:
+    with postgres() as pg, redis_container() as redis:
         address = pg.get_connection_url()
         config = Config(str(ROOT / "apps" / "api" / "alembic.ini"))
         config.set_main_option("sqlalchemy.url", address)
         command.upgrade(config, "head")
-        asyncio.run(main(args.smoke, address))
+        asyncio.run(main(args.smoke, address, redis_url(redis)))

@@ -1,0 +1,58 @@
+# The runs of experiments/queue-compare/PREREG-502.md: the queue as the app ships it, and memory and
+# database connections per job process. Started by hand; takes about 15 minutes.
+name: Queue measurements
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [queue, drain, big]
+    env:
+      PART: ${{ matrix.part }}
+      JOBS: "150"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Build the images
+        run: docker compose -f experiments/load/compose.yaml build
+      - name: Measure the queue
+        if: matrix.part == 'queue'
+        run: bash experiments/queue-compare/shipped.sh
+      - name: Measure one job process
+        if: matrix.part != 'queue'
+        working-directory: experiments/load
+        run: |
+          bash up.sh
+          if [ "$PART" = drain ]; then
+            uv run --frozen python worker_bench.py drain celery-r1 1x1 1x4 1x8 4x1
+            uv run --frozen python worker_bench.py drain celery-r2 4x1 1x8 1x4 1x1
+            uv run --frozen python worker_bench.py drain celery-r3 1x1 1x4 1x8 4x1
+          else
+            uv run --frozen python worker_bench.py big celery-r1 1x1 1x4 1x6 1x8
+            uv run --frozen python worker_bench.py big celery-r2 1x8 1x6 1x4 1x1
+            uv run --frozen python worker_bench.py big celery-r3 1x1 1x4 1x6 1x8
+          fi
+      - name: State at the end
+        if: always()
+        run: |
+          docker ps -a; free -m; df -h /
+          sudo dmesg | grep -i 'out of memory' || echo "no out-of-memory kill"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: queue-${{ matrix.part }}
+          path: |
+            experiments/queue-compare/results/shipped.jsonl
+            experiments/load/results/*-celery-*.json
+          if-no-files-found: ignore

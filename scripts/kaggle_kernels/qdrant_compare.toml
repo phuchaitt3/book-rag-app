@@ -25,6 +25,7 @@ gpu = false
 "apps/api/migrations/versions/0007_syllable_bigrams.py" = "api/migrations/versions/0007_syllable_bigrams.py"
 "apps/api/migrations/versions/0008_job_progress_at.py" = "api/migrations/versions/0008_job_progress_at.py"
 "apps/api/migrations/versions/0009_pg_textsearch.py" = "api/migrations/versions/0009_pg_textsearch.py"
+"apps/api/migrations/versions/0010_queue_in_redis.py" = "api/migrations/versions/0010_queue_in_redis.py"
 "apps/api/src/book_rag_api/__init__.py" = "api/src/book_rag_api/__init__.py"
 "apps/api/src/book_rag_api/config.py" = "api/src/book_rag_api/config.py"
 "apps/api/src/book_rag_api/db.py" = "api/src/book_rag_api/db.py"
