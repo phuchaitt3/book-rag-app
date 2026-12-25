@@ -1,0 +1,26 @@
+# Trial: the scaling test's stack on a GitHub-hosted runner (#512)
+
+**Status:** limits written before the first run; nothing run.
+
+Plan: Claude Opus 5.6, 2026-12-25, not checked.
+
+**Question.** Can the longer runs of `PREREG-512.md` go to a free GitHub-hosted runner (4 processors, 16 GB of memory) instead of the PC? That needs two answers: does the stack run there, and how far apart are equal runs?
+
+**What runs** (`trial.py`, started by `.github/workflows/scaling-trial.yml`): one short job that exercises every step and is not a result, then three equal jobs side by side, each on its own machine. Per job:
+
+- *Fit:* three copies, 15 then 120 chat + 120 read users, held for 90 s. This is step A of the plan.
+- *Capacity:* one copy, 20, 40, 60, 80 users, 30 s each, twice. This is step B with fast answers.
+- *Equal runs:* one copy, 40 users for 75 s, five times. If 40 is not below the capacity seen in the short job, the number is lowered before the three jobs start.
+
+**What is compared.** The fake model waits 850 ms before its first word, so whole response times look equal in any two runs. The app's own part is the start time minus 850 ms.
+
+**Limits, set before any run** (own judgement unless named)
+
+1. *It runs:* in all three jobs the stack starts without a change by hand, and the fit run passes step A's rules: the machine is not above 90% processor for the whole hold, no container is killed for memory, no copy restarts, at most 1% failed requests.
+2. *It is steady enough:* in every job, the five equal runs lie within 25% ((largest - smallest) / median) for the 95th percentile of the app's own part and of the read requests. 25% is the difference between two setups that counts in `PREREG-512.md`; noise as large as that would hide it.
+
+Both hold: the longer runs go there. Only the first: the user decides, with the numbers. The first fails: they stay on the PC.
+
+Reported without a limit: the spread between jobs, the processor models, processor time taken by other virtual machines on the host, and the time of a fixed piece of work before each run. Setups that are compared always run in one job, so the spread between jobs does not decide.
+
+**Not covered:** the autoscaler rules and recovery times (steps C to F), which the user decides on after this; other hours of the day.

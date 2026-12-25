@@ -10,6 +10,7 @@ Writes results/NAME.json (summary, committed) and raw/NAME.log (one line per req
 import argparse
 import itertools
 import json
+import os
 import platform
 import subprocess
 import threading
@@ -112,12 +113,30 @@ class Sampler:
         self.t.join(5)
 
 
+def in_docker(pid: int) -> bool:
+    """Linux only: containers are ordinary processes there, told apart by their control group."""
+    try:
+        return "docker" in Path(f"/proc/{pid}/cgroup").read_text()
+    except OSError:
+        return False
+
+
+def processor() -> str:
+    info = Path("/proc/cpuinfo")
+    if info.exists():
+        for ln in info.read_text().splitlines():
+            if ln.startswith("model name"):
+                return ln.split(":", 1)[1].strip()
+    return platform.processor()
+
+
 def other_programs() -> dict[int, float]:
-    """Processor seconds used so far by programs outside Docker's virtual machine."""
+    """Processor seconds used so far by programs outside Docker (and its virtual machine)."""
     out = {}
     for p in psutil.process_iter(["name", "cpu_times"]):
         name, t = (p.info["name"] or "").lower(), p.info["cpu_times"]
-        if t and p.pid and not name.startswith(("vmmem", "com.docker", "docker", "wsl")):
+        ours = name.startswith(("vmmem", "com.docker", "docker", "wsl", "containerd"))
+        if t and p.pid and not ours and not in_docker(p.pid):
             out[p.pid] = t.user + t.system
     return out
 
@@ -186,6 +205,7 @@ def main() -> None:
     stats: list[str] = []
     k6 = subprocess.Popen(
         ["docker", "run", "--rm", "--name", "k6-scale512", "--network", "scale512_default",
+         *(["--user", f"{os.getuid()}"] if hasattr(os, "getuid") else []),
          "--memory", "1g", "-v", f"{HERE.parent / 'load'}:/load:ro", "-v", f"{HERE}:/s",
          "-e", f"STEPS={args.steps}", "-e", "API=http://172.30.12.20", K6, "run", "--quiet",
          f"--console-output=/s/raw/{log.name}", "/s/load.js"],
@@ -234,11 +254,13 @@ def main() -> None:
     ]  # fmt: skip
     db, k3s = samplers["scale512-db-1"].rows, samplers["scale512-k3s-1"].rows
     cpu = [(t, [int(x) for x in w[1:9]]) for t, w in db if w[0] == "cpu"]
-    vm = []
+    vm, steal = [], []
     for (_, b), (t, c) in itertools.pairwise(cpu):
         d = [y - x for x, y in zip(b, c, strict=True)]
         vm.append((t, round(100 * (1 - (d[3] + d[4]) / max(1, sum(d))))))
+        steal.append((t, round(100 * d[7] / max(1, sum(d)), 1)))
     held = [v for t, v in vm if jump + RISE <= t <= end]
+    stolen = [v for t, v in steal if jump + RISE <= t <= end]
     peak: dict[str, dict[str, float]] = {}
     for block in stats:
         for ln in block.splitlines():
@@ -281,6 +303,8 @@ def main() -> None:
         "db_connections_max": max((int(w[1]) for _, w in db if w[0] == "conns"), default=None),
         "machine_cpu_pct_hold": {"median": pct(held, 0.5), "max": max(held, default=None),
                                  "min": min(held, default=None)},
+        # Taken by other virtual machines on the same host (always 0 on the PC).
+        "steal_pct_hold": {"median": pct(stolen, 0.5), "max": max(stolen, default=None)},
         "other_programs_cpu_pct": round(
             100 * sum(max(0, t - others.get(p, 0)) for p, t in after.items() if p in others)
             / spent / (psutil.cpu_count() or 1), 1),
@@ -288,7 +312,7 @@ def main() -> None:
         "hpa": [[round(t - jump), " ".join(w[2:7])] for t, w in k3s if w[0] == "hpa"],
         "top": [[round(t - jump), w[2], w[3]] for t, w in k3s if w[0] == "top"],
         "windows": ws, "k6_exit": k6.returncode, "k6_out": k6_out[-600:],
-        "hardware": {"machine": platform.node(), "processor": platform.processor(),
+        "hardware": {"machine": platform.node(), "processor": processor(),
                      "cpus": psutil.cpu_count(),
                      "memory_gb": round(psutil.virtual_memory().total / 2**30, 1),
                      "docker": sh("docker", "info", "--format",
@@ -300,7 +324,7 @@ def main() -> None:
     )
     short = {k: result[k] for k in ("name", "recovery_s", "copy_minutes_after_jump", "rescales",
                                     "copies", "db_connections_max", "machine_cpu_pct_hold",
-                                    "other_programs_cpu_pct", "containers_peak",
+                                    "steal_pct_hold", "other_programs_cpu_pct", "containers_peak",
                                     "k6_exit")}  # fmt: skip
     print(json.dumps(short))
     for lv in levels:
