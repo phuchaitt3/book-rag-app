@@ -22,6 +22,7 @@ Agents decide the architecture and record it here, following the `workflow:adr` 
 | [0014](0014-ingestion-queue-in-redis.md) | The ingestion queue moves to Redis | Planned | owner |
 | [0015](0015-shared-limit-on-answers-in-progress.md) | One shared limit on answers in progress, with a short wait before refusing | Accepted | agents |
 | [0016](0016-no-cache-in-the-app-yet.md) | The app caches nothing yet; a measured repeat rate reopens the question | Accepted | agents (no stored answers: owner) |
+| [0017](0017-one-chunk-per-embedding-request.md) | Uploads and questions keep sharing one embedding server; an upload sends one chunk per request | Accepted | owner |
 
 ## Template for new records
 

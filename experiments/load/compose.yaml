@@ -64,6 +64,7 @@ services:
       DATABASE_URL: "postgresql+asyncpg://bookrag:bookrag@db:5432/bookrag"
       S3_ENDPOINT_URL: http://s3:8333
       FAKE_BATCH_DELAY: ${FAKE_BATCH_DELAY:-0.3}
+      EMBED_BATCH_SIZE: 32  # the delay above is per request; 32 keeps uploads as in the recorded runs
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-1}  # jobs at once; more workers: --scale worker=N (#467)
     volumes: ["./:/load:ro"]
     depends_on:

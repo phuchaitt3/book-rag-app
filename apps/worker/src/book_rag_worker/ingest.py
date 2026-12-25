@@ -332,7 +332,7 @@ async def run_ingestion(
     job_id: uuid.UUID,
     read_pdf: ReadPdf,
     embedder: Embedder,
-    batch_size: int = 32,
+    batch_size: int = 1,
     attempts: int = MAX_RETRIES,
     page_reader: PageReader | None = None,
 ) -> None:

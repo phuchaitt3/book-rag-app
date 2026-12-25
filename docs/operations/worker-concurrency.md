@@ -4,7 +4,7 @@
 
 ## Why the default is 1
 
-A worker mostly waits for the embedding service, so several jobs at once help only if that service answers several requests at once. Ollama with default settings does not: with bge-m3 on one laptop graphics card it did 0.15 requests per second with 1, 2, 4 and 8 requests in flight, and one request already kept the card 98% busy. More jobs then finish no book sooner, make each request wait longer, and return more books to the queue at every stop.
+A worker mostly waits for the embedding service, so several jobs at once help only if that service answers several requests at once. Ollama with default settings does not: with bge-m3 on one laptop graphics card it did 0.15 requests per second with 1, 2, 4 and 8 requests in flight, and one request already kept the card 98% busy. More jobs then finish no book sooner, make each request wait longer, those of questions included ([measured](../benchmarks/uploads-and-questions.md)), and return more books to the queue at every stop.
 
 ## When to raise it
 

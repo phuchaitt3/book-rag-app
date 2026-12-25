@@ -27,7 +27,10 @@ class WorkerSettings(BaseSettings):
     embedding_provider: str = "ollama"  # "ollama", or "fake" (no model, for tests)
     embedding_model: str = "bge-m3"
     ollama_url: str = "http://127.0.0.1:11434"
-    embed_batch_size: int = 32
+    # Chunks per embedding request. A question waits for the whole request in front of it, so small
+    # is better with Ollama, which gains nothing from larger ones. Measure again for another
+    # embedding server (ADR 0017).
+    embed_batch_size: int = Field(default=1, ge=1)
     # Ingestion jobs this worker runs at once. They share one CPU's worth of Python and one PDF
     # library (book_rag.pdfium_lock), so more jobs help while others wait for the embedder or OCR;
     # beyond that, start more workers. docs/operations/worker-concurrency.md has the measurements.

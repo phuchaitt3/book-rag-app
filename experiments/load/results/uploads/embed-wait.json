@@ -1,0 +1,105 @@
+{
+ "started": "2026-12-25T09:42:14",
+ "hardware": {
+  "machine": "laptop",
+  "cpu": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+  "docker": "12 CPUs, 4107018240 bytes, 29.10.1",
+  "cpu_max_mhz_hex": "0x00000000",
+  "commit": "26fa4af",
+  "mains_power": "yes",
+  "cpu_max_percent_hex": "0x00000063",
+  "gpu": "NVIDIA GeForce GTX 1660 Ti, 2100 MHz, 1350 MHz",
+  "gpu_cap": "GPU clock cap is ON (1000-1350 MHz)"
+ },
+ "ollama": "0.40.17",
+ "on_gpu": [
+  true
+ ],
+ "chunk_chars_mean": 810,
+ "seconds_per_step": 60,
+ "rows": [
+  {
+   "chunks_per_request": 0,
+   "uploads_at_once": 0,
+   "questions": 54,
+   "wait_p50_s": 0.121,
+   "wait_p95_s": 0.175,
+   "wait_max_s": 0.223,
+   "chunks_per_s": 0,
+   "sent_late_p95_s": 0.022
+  },
+  {
+   "chunks_per_request": 32,
+   "uploads_at_once": 1,
+   "questions": 69,
+   "wait_p50_s": 7.746,
+   "wait_p95_s": 12.219,
+   "wait_max_s": 12.556,
+   "chunks_per_s": 2.51,
+   "sent_late_p95_s": 0.019
+  },
+  {
+   "chunks_per_request": 8,
+   "uploads_at_once": 1,
+   "questions": 74,
+   "wait_p50_s": 1.723,
+   "wait_p95_s": 3.185,
+   "wait_max_s": 3.657,
+   "chunks_per_s": 2.46,
+   "sent_late_p95_s": 0.02
+  },
+  {
+   "chunks_per_request": 4,
+   "uploads_at_once": 1,
+   "questions": 72,
+   "wait_p50_s": 1.146,
+   "wait_p95_s": 1.64,
+   "wait_max_s": 1.92,
+   "chunks_per_s": 2.45,
+   "sent_late_p95_s": 0.022
+  },
+  {
+   "chunks_per_request": 2,
+   "uploads_at_once": 1,
+   "questions": 68,
+   "wait_p50_s": 0.463,
+   "wait_p95_s": 0.923,
+   "wait_max_s": 1.068,
+   "chunks_per_s": 2.46,
+   "sent_late_p95_s": 0.023
+  },
+  {
+   "chunks_per_request": 1,
+   "uploads_at_once": 1,
+   "questions": 56,
+   "wait_p50_s": 0.268,
+   "wait_p95_s": 0.6,
+   "wait_max_s": 0.642,
+   "chunks_per_s": 2.47,
+   "sent_late_p95_s": 0.022
+  },
+  {
+   "chunks_per_request": 32,
+   "uploads_at_once": 4,
+   "questions": 57,
+   "wait_p50_s": 42.016,
+   "wait_p95_s": 47.92,
+   "wait_max_s": 49.261,
+   "chunks_per_s": 2.62,
+   "sent_late_p95_s": 0.021
+  },
+  {
+   "chunks_per_request": 1,
+   "uploads_at_once": 4,
+   "questions": 65,
+   "wait_p50_s": 1.729,
+   "wait_p95_s": 2.029,
+   "wait_max_s": 2.335,
+   "chunks_per_s": 2.47,
+   "sent_late_p95_s": 0.022
+  }
+ ],
+ "fits_the_rule": [
+  1
+ ]
+}
