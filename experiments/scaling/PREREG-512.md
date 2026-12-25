@@ -1,6 +1,6 @@
 # Where the app runs as it grows (#512): plan
 
-**Status:** draft, nothing run. The fit check (step A) and the one-copy ramp (step B) settle the sizes marked *to set*. After that this file is frozen, with a commit, before the first measured jump. Later changes go under "Changes".
+**Status:** draft, nothing run. The fit check (step A) and the one-copy ramp (step B) settle the sizes marked *to set*. After that this file is frozen, with a commit, before the first measured jump. Later changes go under "Changes". **Open until:** [#512](https://github.com/phuchaitt3/book-rag-app/issues/512)
 
 Plan: Claude Opus 5.6, 2026-12-25, not checked. It replaces the plan in the issue; "What changed" says why.
 
@@ -16,7 +16,7 @@ Plan: Claude Opus 5.6, 2026-12-25, not checked. It replaces the plan in the issu
 - **A second load shape, with slow answers.** The issue used one shape, where the fake model is fast and the API's processor is always the limit. There, both signals rise together and the test cannot tell them apart. With slow answers, many are in progress while the processor is nearly idle.
 - **The jump is set from the measured capacity of one copy,** not fixed at 40 to 320 users. The copies here are smaller than in the earlier tests.
 - **The model server is part of the answer.** All copies share one limit of 4 answers in progress (ADR 0015). In the earlier test one copy carried 160 chatting users, which is about 34 answers in progress (calculated: 160 users, 2.7 s of every 12.7 s). So with the shipped setup the model server is full long before a second copy helps. The decision record must say this next to any scaling rule.
-- **The desktop PC runs it** (4 processors, about 8 GB for Docker). Every setup is compared with a baseline from the same runs. Do not mix the figures with the laptop's.
+- **A free GitHub-hosted runner runs it** (4 processors, 16 GB of memory), not the desktop PC as first planned: equal runs on the PC were no closer together (52% against 41 to 95%; [trial](TRIAL-runner.md), "Result on the PC"). Every setup that is compared runs in one job, because each job can get another processor model. The sizes come from the runner: one copy carries 120 to 150 users there.
 - **All setups run on the same local Kubernetes,** also the fixed ones, so only the rule differs.
 
 ## Setup
