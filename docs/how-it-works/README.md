@@ -12,7 +12,7 @@ A pull request that changes one of these flows updates its page.
 
 ## In short
 
-A reader uploads a book as a PDF. The app cuts its text into passages (*chunks*) and stores each one with a *vector*: a list of numbers that captures its meaning. For a question, it searches the chunks by meaning and by keyword, keeps the best few, and has a language model answer from them, citing book, section and page. If no chunk fits well enough, it says so and does not call the model.
+A reader uploads a book as a PDF. The app cuts its text into passages (*chunks*) and stores each one with a *vector*: a list of numbers that captures its meaning. For a question, it searches the chunks by meaning and by keyword, keeps the best few, and has a language model answer from them, citing book, section and page. If no chunk fits well enough, it says so and does not call the model; with the default settings this check [catches few such questions](question.md#answer-or-say-not-found).
 
 ## The parts
 
@@ -61,7 +61,8 @@ The [decision records](../adr/README.md) hold the options and trade-offs. These 
 - **Slow work has its own process.** Turning a PDF into chunks takes minutes, so the worker does it and the API stays free to answer ([ADR 0004](../adr/0004-ingestion-queue-in-postgres.md)).
 - **The API remembers nothing between requests.** The browser holds the chat, the token says who is asking, and Redis holds the shared counts. Any copy of the API can therefore take any request ([chat history](question.md#chat-history), [ADR 0015](../adr/0015-shared-limit-on-answers-in-progress.md)).
 - **Accounts live in the app's own database,** not with a sign-in company: no fee per user, and nothing to move later ([ADR 0006](../adr/0006-better-auth.md)).
-- **No answer is better than an invented one.** A question whose best chunk fits badly is refused before the model is called ([how](question.md#answer-or-say-not-found)).
+- **No answer is better than an invented one.** A question whose best chunk fits badly is refused before the model is called. This works well only with the reranker, which is off by default ([how, and how often](question.md#answer-or-say-not-found)).
+- **Nothing is cached.** Every question is computed from the start, even one asked a minute ago. A cache pays only when questions repeat, and without real readers nobody knows how often they do ([ADR 0016](../adr/0016-no-cache-in-the-app-yet.md)).
 
 ## Another way in
 

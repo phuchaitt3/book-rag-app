@@ -50,6 +50,7 @@ The page then asks for progress every two seconds and shows pages read and chunk
    - The next chunk repeats the last whole sentences that fit in 150 characters, so "This is why it failed" keeps the sentence before it. If the last sentence is longer than that, nothing is repeated ([how often](../benchmarks/chunk-overlap.md)).
 5. **Store the chunks.** They replace whatever an earlier attempt left, so a rerun makes no duplicates. The keyword index covers them from this moment.
 6. **Embed them.** Chunks go to the embedder one per request, and each vector is saved before the next chunk is sent. Questions use the same embedder and wait for the request in front of them, so a request is kept short ([ADR 0017](../adr/0017-one-chunk-per-embedding-request.md)).
+   - Changing the embedder means embedding every stored book again, because vectors from two models cannot be compared. The app has no command for that and does not notice a mix: today each book must be uploaded again.
 7. **Mark the job succeeded.** Only now can the book be asked about.
 
 ## When something fails
@@ -59,12 +60,16 @@ The page then asks for progress every two seconds and shows pages read and chunk
 | What happens | Result |
 |---|---|
 | A model server or the database is briefly unreachable | The job returns to the queue and is retried up to twice, waiting longer each time |
-| The PDF is unreadable, or has no text and no reader is set | The job fails at once with the reason |
+| The PDF is unreadable, or no text is found in it, also after its scanned pages were read | The job fails at once with the reason |
 | The worker is asked to stop | It has 20 seconds to finish; after that the job goes back to the queue |
 | The reader deletes the book while it is processed | The worker stops at its next write to the database, such as the next page read or chunk embedded. Nothing of the book is left |
 | The worker is killed | Another worker notices after about a minute without a sign of life and returns the job to the queue. It starts again from the beginning, and the pages already read are kept |
 | The job loses its worker again and again | It fails after three starts, so one bad book cannot take down worker after worker |
 | Nothing works on the job | A check, made every five minutes, fails it after an hour without progress |
+
+**After a failed upload** the book stays in the list, but it cannot be asked about. There is no "try again" button: the reader deletes it and uploads the PDF again.
+
+**After a page reload** the progress display is gone, while the work goes on. The book list does not mark which books are ready; the reader finds out by asking, because the reply then says the book is not ready.
 
 Until its latest job succeeds, a book is refused for questions. Without that rule a half-embedded book would be searched as if it were complete, and could answer "not found" about something it contains. The tests behind this table are in [failure modes](../operations/failure-modes.md).
 
