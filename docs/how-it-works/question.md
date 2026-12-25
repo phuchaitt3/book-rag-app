@@ -36,7 +36,7 @@ sequenceDiagram
 
 ## Before the search
 
-1. **Limits.** A user may ask 30 questions a minute; beyond that the reply is 429. All users together may have 4 answers in progress; when those places are taken a question waits up to 3 seconds, then gets 503 "try again" ([why both](running-and-scaling.md#two-limits)).
+1. **Limits.** A user may ask 30 questions a minute; beyond that the reply is 429. All users together may have 4 answers in progress; when those places are taken a question waits up to 3 seconds, then gets 503 "try again" ([why both](running-and-scaling.md#two-limits-on-questions-one-on-uploads)).
 2. **The books.** A question covers 1 to 10 books. Each must belong to the user, and its latest upload job must have succeeded.
 
 ## Finding the chunks
