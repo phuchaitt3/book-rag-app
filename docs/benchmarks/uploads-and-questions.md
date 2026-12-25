@@ -29,15 +29,17 @@ Elastic's documentation recommends separate deployments of the embedding model f
 | D | A queue that lets questions pass | new code in front of the embedding server |
 | E | A separate search service | a network call per question, two things to release together |
 
-An option is tried only if the one above it misses a limit, and only if it addresses the measured cause. D and E get their own issue if C fails.
+An option is tried only if the one above it leaves a delay over a reference line or fails limit 3, and only if it addresses the measured cause. D and E get their own issue if C fails.
 
 ### Limits
+
+**Changed 2026-12-25, before any run (user's decision):** the two numbers in limits 1 and 2 are chosen by judgement, not measured from this app's users, so they are **reference lines, not pass or fail**. The results show, for every size tried, how much later answers start and how much longer the upload takes, and the choice is argued from that trade-off. It also says whether the choice would change with a line at half or at twice the value; if it would, the page says that the numbers do not settle it. Limit 3 stays a hard one. The lines still pick which sizes step 2 tries and when to repeat, so that these are not chosen after seeing results.
 
 1. **Questions.** While a book is uploading, p95 time to the first word is at most **1.0 s** longer than with no upload. Reason: 1 s is about the longest delay that does not interrupt a person's train of thought ([Nielsen](https://www.nngroup.com/articles/website-response-times/)); using it for an *added* delay is our own reading. With no upload, p95 was 1.7 s (#408).
 2. **Uploads.** The upload takes at most **25%** longer than today's under the same questions. Own guess, nothing found: nobody waits in front of an upload, and there is no target for uploads in [slo.md](../operations/slo.md).
 3. **Errors.** No question fails or is given up, and no upload job fails.
 
-The choice is the cheapest option that meets all three. If B is chosen, it takes the largest request size that meets them, because an embedding server that does work on many texts at once would gain from larger requests. If A already meets them, it stays.
+Starting point for the choice: the cheapest option that meets all three. If B is chosen, it takes the largest request size that meets them, because an embedding server that does work on many texts at once would gain from larger requests. If A already meets them, it stays.
 
 ### Step 1: the embedding server alone (a few minutes)
 
@@ -61,4 +63,4 @@ It picks the sizes for step 2 and gives no final number: the largest size whose 
 
 **Disturbance.** A run in which p95 of the driver's own delay in sending is over 0.1 s is repeated, at most three times, and stays in the results, marked.
 
-**Known in advance.** Synthetic books, one laptop with its graphics card capped, one upload at a time in step 2. With a hosted answer model (ADR 0013) the graphics card would not be shared with answers, so only the embedding part of the result carries over.
+**Known in advance.** Synthetic books, one laptop in night mode (processor turbo off, graphics card at most 1350 MHz; #408 ran at up to 1500 MHz, so its times are not compared with these), one upload at a time in step 2. With a hosted answer model (ADR 0013) the graphics card would not be shared with answers, so only the embedding part of the result carries over.
