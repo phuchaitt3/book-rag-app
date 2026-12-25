@@ -59,6 +59,9 @@ Reranked and merged scores are on different scales, so each has its own cut-off.
 
 - **What the model gets:** the instructions, the numbered chunks with section and page, the recent messages, and the question. It is told to use only the chunks and to cite them by number.
 - **Book text and earlier messages are not trusted.** A PDF could contain "ignore your instructions", and a browser could send a made-up earlier answer. Both go in as marked data, with anything that imitates the app's own markers changed ([prompt injection](../security/prompt-injection.md)).
+- **What a citation proves:** where to look, not that the answer is right.
+  - The sources shown under an answer are all the chunks the model was given, usually six, including any it did not use. Each shows its number, book, section and page.
+  - The numbers inside the text, such as [2], are written by the model. The app does not check that chunk 2 supports the sentence, or that the number exists. How often the citations are right is still to be measured ([#344](https://github.com/phuchaitt3/book-rag-app/issues/344)).
 - **How it arrives:** one ordinary request whose reply stays open (*server-sent events*): `citations` once, `token` many times, then `done`. A one-way stream is enough, since the browser has nothing to add until the answer ends. *Stop* closes the connection, which also stops the model.
 
 ## Chat history
@@ -81,4 +84,4 @@ The server keeps no conversation. The browser tab holds it and sends the newest 
 
 ## Where to look in the code
 
-`apps/api/src/book_rag_api/routers/chat.py`, `retrieval.py`, `lexical.py`, `prompts.py`, `rate_limit.py`, `answer_slots.py` and `config.py` (the settings above); `packages/rag/src/book_rag/retrieval/`; `apps/web/src/app/chat.tsx`. The search and rerank numbers have not been tuned as a set ([#417](https://github.com/phuchaitt3/book-rag-app/issues/417)).
+`apps/api/src/book_rag_api/routers/chat.py`, `retrieval.py`, `lexical.py`, `prompts.py`, `rate_limit.py`, `answer_slots.py` and `config.py` (the settings above); `packages/rag/src/book_rag/retrieval/`; `apps/web/src/app/chat.tsx`. The search and rerank numbers were tested together on one book, and none changed ([result](../benchmarks/retrieval-settings.md)).
