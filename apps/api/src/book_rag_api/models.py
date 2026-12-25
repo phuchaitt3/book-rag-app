@@ -151,7 +151,11 @@ class IngestionJob(Base):
     pages_flagged: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # Flagged pages whose text a reader has stored (stage "read"); never above pages_flagged.
     pages_read: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Runs started, without the ones a worker's own shutdown cut off. At 3 the job is given up.
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Start of the latest run. It also names that run: a run writes its end only while this is its
+    # own start, so an older run cannot overwrite a newer one.
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Last time a page was read (stage "read"); the stuck-job sweep counts from here when set.
     progress_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
