@@ -40,3 +40,16 @@ After the short trial (2026-12-25, run 51758076762, eight of ten checks passed),
 - **Whole app:** the test called the web app within a second of "ready", before the ingress knew it (503). It now waits until both addresses answer.
 - **Waiting books:** all books are uploaded before the first worker starts, and the worker of the whole-app check must be gone first. It was told to stop while still starting, went on, and read the books without the test's delay. Probable cause, from the start command: the shell that runs the set-up step passes no stop signal on.
 - The limits are unchanged.
+
+## State, 2026-12-25 16:10
+
+- **Short trial (not a result):** run 51758076762, one repeat with short holds. Passed: grow on both rules, shrink, stop, crash, update, bad update. The killed copy cost 40 failed requests in about 3 s and was ready again after 6 s. Kubernetes with the scaling add-on and no copy of the app used about 1 GiB of memory (the container's figure). Failed through the test itself: whole app, waiting books.
+- **Running:** the short trial of the part "app" with both fixes, run 51759533063.
+- **Next:** if it passes, the full run: push a change to `checks.py` or to the workflow file with neither "[smoke]" nor "[app]" in the commit message. Nine jobs side by side. Then judge by "Reading", and write the result page and the decision text.
+- **Read results** from the artifacts: `gh run download <run> -D <folder>`, then each `results/checks.json`.
+
+**Found on the way, not checked further**
+
+- The web image starts the development server (`next dev`); a production image is missing.
+- The worker's start command (`sh -c "... init && exec ..."`) probably ignores a stop signal that comes while it is still starting; Kubernetes then kills it after the grace period. To confirm before an issue is filed.
+- An update at three copies with one extra copy could open 80 + 19 + 5 = 104 database connections, over the 97 allowed (calculated).
