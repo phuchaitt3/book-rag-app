@@ -77,6 +77,7 @@ This rules out a cut-off *alone*. The usual repair is a loose cut-off followed b
 
 ## How far to trust this
 
+- **The rates belong to a local model on one PC.** With a vendor's model they have to be calculated again: the first token takes another time, and a stored answer also saves the price of the question.
 - **One PC, one book, one question at a time.** Under load a hit also frees a place for another question; the page shows the model time saved, but no load test was run.
 - **The runs without a reranker decide**, because that is the app's default.
 - **The changed-detail questions were written by a model**, before any similarity was computed.

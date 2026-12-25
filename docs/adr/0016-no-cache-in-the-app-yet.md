@@ -38,6 +38,12 @@ Nine tenths of the wait is the model reading the prompt. Only a stored answer sk
 
 The whole-answer result is close: it depends on the 100 ms limit. With the 5% limit alone it would pay from 5.1%. We still wait, because no repeat has been counted and a stored answer carries the largest risk.
 
+## Which figures move with the setup
+
+- **Only for this setup:** every time, and so every break-even rate (12.5%, 65%, 5.1%, 6%). They come from Ollama and Redis in containers on one PC with the 0.5B model. The 2.7 s for the reranker comes from the local reranker on a laptop.
+- **With a vendor's answer model** ([ADR 0013](0013-hosted-answer-model-first.md)) the rates have to be calculated again before they are compared with a counted one. The first token takes another time, and a stored answer also saves the price of the question, which these limits do not count.
+- **Anywhere:** the safety rules below, and that a cache cannot save more than the share of questions that repeat.
+
 ## Consequences
 
 - Repeated questions keep costing full model time. At 10% repeats that is about 0.15 s of model time per request that a cache would save.
