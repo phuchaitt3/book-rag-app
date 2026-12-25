@@ -1,6 +1,6 @@
 # Trial: the scaling test's stack on a GitHub-hosted runner (#512)
 
-**Status:** limits written before the first run; two short jobs set the sizes; the measured jobs follow this commit.
+**Status:** limits written before the first run; the first three jobs are invalid for limit 2 (below); the repeat follows this commit.
 
 Plan: Claude Opus 5.6, 2026-12-25, not checked.
 
@@ -39,3 +39,12 @@ After the second short job (run 51733619860), the final sizes:
 - *Fit:* 30, then 300 users, a little over twice one copy's capacity. The short job held 500 users on three copies at 72% processor at most, with no failed request, but far over the 1 s limit, so 500 is more than the test needs.
 - *Capacity:* 60, 90, 120, 150, 180. *Equal runs:* 80 users for 60 s, five times (about 60% of 120 to 150).
 - *Added, reported without a limit:* three equal runs at 120 users, because small disturbances show most near the limit.
+
+## First three jobs: invalid for limit 2, repeated
+
+Run 51734815479 (`results/runner/first-job*.json`). Limit 1 held in all three jobs. Limit 2 was missed in all three: the five equal runs were 49 to 86% apart in the app's own part and 22 to 54% in read requests.
+
+- **Cause, a fault in `run.py`:** the loops that sample the database and the cluster every 5 s were stopped with `pkill`, which neither container has (checked in both images), and the failure was ignored. So every run left its loops running, and the last of the eleven runs carried ten extra sets.
+- **It shows in the figures:** at the same 80 users the machine's processor use rose from run to run in every job (19 to 26%, 19 to 25%, 18 to 28%), while the fixed work stayed within about 1% and no processor time was taken by other virtual machines.
+- **Fixed:** each loop now ends when its own file is removed, and the run stops with an error if it does not.
+- **Repeat:** the same three jobs, sizes and limits. If limit 2 is missed again, that counts.

@@ -73,14 +73,15 @@ def ready_at(pod: dict) -> float | None:
     return None
 
 
-# Printed every 5 s into one stream per container, so that sampling costs little.
-DB_LOOP = """while :; do echo "t $(date +%s)"; head -1 /proc/stat
+# Printed every 5 s into one stream per container, so that sampling costs little. A loop runs while
+# its own file FLAG exists: neither container has pkill, and killing `docker exec` leaves the loop.
+DB_LOOP = """touch FLAG; while [ -e FLAG ]; do echo "t $(date +%s)"; head -1 /proc/stat
 psql -U bookrag -d bookrag -tAc "select 'conns ' || count(*) from pg_stat_activity
 where backend_type = 'client backend' and client_addr is not null"
 psql -U bookrag -d bookrag -tAc "select 'jobs ' || status || ' ' || count(*)
 from procrastinate_jobs group by status"
 sleep 5; done"""
-K3S_LOOP = """while :; do echo "t $(date +%s)"
+K3S_LOOP = """touch FLAG; while [ -e FLAG ]; do echo "t $(date +%s)"
 kubectl get hpa --no-headers 2>/dev/null | sed 's/^/hpa /'
 kubectl top pod -l app=APP --no-headers 2>/dev/null | sed 's/^/top /'
 sleep 5; done"""
@@ -91,8 +92,11 @@ class Sampler:
 
     def __init__(self, container: str, loop: str) -> None:
         self.rows: list[tuple[int, list[str]]] = []
+        self.flag = f"/tmp/sample-{time.time_ns()}"
         self.p = subprocess.Popen(
-            ["docker", "exec", container, "sh", "-c", loop], stdout=subprocess.PIPE, text=True
+            ["docker", "exec", container, "sh", "-c", loop.replace("FLAG", self.flag)],
+            stdout=subprocess.PIPE,
+            text=True,
         )
         self.t = threading.Thread(target=self._read, daemon=True)
         self.t.start()
@@ -108,8 +112,9 @@ class Sampler:
                 self.rows.append((now, words))
 
     def stop(self, container: str) -> None:
-        self.p.kill()  # ends the client only; the loop inside is stopped by its own name
-        sh("docker", "exec", container, "pkill", "-f", "while :; do echo", check=False)
+        """Raises if the loop does not end: one left behind loads every later run."""
+        sh("docker", "exec", container, "rm", self.flag)
+        self.p.wait(30)
         self.t.join(5)
 
 
