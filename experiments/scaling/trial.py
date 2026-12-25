@@ -21,11 +21,8 @@ RAMP = "60:30,90:30,120:30,150:30,180:30"
 STEADY = "80:60"
 NEAR = "120:60"  # close to what one copy carries; reported, no limit
 PLAN = {
-    "smoke": [
-        ("fit", "60:10,500:30", 3),
-        ("ramp1", "120:20,180:20,240:20,300:20,360:20", 1),
-        ("steady1", "150:20", 1),
-    ],
+    # Repeats on purpose: a fault that builds up from run to run shows only between equal runs.
+    "smoke": [("fit", "30:10,300:20", 3)] + [(f"steady{i}", "80:20", 1) for i in range(1, 5)],
     "full": [("fit", FIT, 3), ("ramp1", RAMP, 1), ("ramp2", RAMP, 1)]
     + [(f"steady{i}", STEADY, 1) for i in range(1, 6)]
     + [(f"near{i}", NEAR, 1) for i in range(1, 4)],
@@ -48,6 +45,15 @@ def spread(xs: list[float]) -> float | None:
     return round(100 * (max(xs) - min(xs)) / mid, 1) if mid else None
 
 
+def left_behind() -> dict[str, int]:
+    """Processes in the containers that sample; the same number before and after every run."""
+    return {
+        c: len(subprocess.check_output(["docker", "top", c, "-eo", "pid,args"], text=True)
+               .split("/tmp/sample-")) - 1
+        for c in ("scale512-db-1", "scale512-k3s-1")
+    }  # fmt: skip
+
+
 def main() -> None:
     out: dict = {"runs": []}
     for name, steps, copies in PLAN[sys.argv[1]]:
@@ -57,6 +63,8 @@ def main() -> None:
             cwd=HERE,
             check=True,
         )
+        if any(left := left_behind().values()):
+            raise SystemExit(f"{name} left sampling loops behind: {left}")
         r = json.loads((HERE / "results" / f"{name}.json").read_text(encoding="utf-8"))
         out["hardware"] = r["hardware"]
         out["runs"].append(
