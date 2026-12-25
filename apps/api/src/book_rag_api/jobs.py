@@ -30,14 +30,16 @@ QUEUE_NAME = "ingestion"
 JOB_ID_HEADER = "ingestion_job_id"
 
 # How long an upload may wait for Redis before it is accepted without a message.
-SEND_TIMEOUT_S = 2.0
+SEND_LIMIT_S = 2.0
+# The same for one answer of Redis. The libraries try several times, which the limit above cuts off.
+_SOCKET_TIMEOUT_S = 0.5
 
 # First half of the lock key for one user's uploads. Any fixed number does, as long as no other
 # two-part lock in this database uses it (Postgres keeps these apart from one-part locks).
 UPLOAD_LOCK_KEY = 550
 
 
-def create_queue(redis_url: str, *, socket_timeout: float = SEND_TIMEOUT_S) -> Celery:
+def create_queue(redis_url: str, *, socket_timeout: float = _SOCKET_TIMEOUT_S) -> Celery:
     """The Celery app, used by the API to send jobs and by the worker to take them."""
     queue = Celery("book-rag", broker=redis_url, set_as_current=False)
     queue.conf.update(
@@ -90,11 +92,13 @@ async def count_unfinished_books(session: AsyncSession, owner: str) -> int:
 
 async def hand_to_worker(queue: Celery | None, job_id: uuid.UUID) -> None:
     """Send the message of a committed job. Never raises: when Redis is away (or `queue` is None)
-    the job waits until a worker's repair loop finds it, so the upload is accepted all the same."""
+    the job waits until a worker's repair loop finds it, so the upload is accepted all the same.
+    A send that is cut off may still arrive later, which does no harm."""
     if queue is None:
         return
     try:
-        await asyncio.to_thread(send_ingestion, queue, job_id)
+        async with asyncio.timeout(SEND_LIMIT_S):
+            await asyncio.to_thread(send_ingestion, queue, job_id)
     except Exception as error:  # whatever the reason, the row is committed: do not fail here
         log.warning("job %s has no message yet, a worker will find it: %r", job_id, error)
 

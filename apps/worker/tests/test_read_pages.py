@@ -2,7 +2,7 @@
 
 import io
 import uuid
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import Iterator
 
 import pytest
 from PIL import Image
@@ -15,7 +15,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from book_rag.providers import FakeEmbedder
 from book_rag.reading import FakePageReader, RenderedPage
 from book_rag_api.auth import DEV_OWNER
-from book_rag_api.db import create_engine
 from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, IngestionJob, PageRead
 from book_rag_worker import ingest
 from book_rag_worker.ingest import run_ingestion
@@ -40,13 +39,6 @@ def make_book_pdf(kinds: str) -> bytes:
         canvas.showPage()
     canvas.save()
     return buffer.getvalue()
-
-
-@pytest.fixture
-async def engine(database_url: str) -> AsyncIterator[AsyncEngine]:
-    engine = create_engine(database_url)
-    yield engine
-    await engine.dispose()
 
 
 async def add_job(engine: AsyncEngine) -> tuple[uuid.UUID, uuid.UUID]:

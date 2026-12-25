@@ -69,7 +69,7 @@ async def _unfinished(engine: AsyncEngine) -> list[JobState]:
             .where(IngestionJob.status.in_(("queued", "running")))
             .order_by(IngestionJob.created_at)
         )
-        return [JobState(*row) for row in rows.tuples()]
+        return [JobState(*row) for row in rows]
 
 
 async def _change(engine: AsyncEngine, job: JobState, values: dict[str, object]) -> bool:

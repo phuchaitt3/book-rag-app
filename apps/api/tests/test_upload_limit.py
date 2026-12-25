@@ -6,13 +6,11 @@ from contextlib import AsyncExitStack
 from typing import Any
 from uuid import uuid4
 
-import procrastinate
 import pytest
 from httpx import ASGITransport, AsyncClient, Response
-from procrastinate import testing
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
-from test_books import FakeStorage, database_url, event_loop_policy, make_pdf  # noqa: F401
+from test_books import FakeStorage, database_url, make_pdf  # noqa: F401
 
 from book_rag_api.auth import DEV_USER_HEADER
 from book_rag_api.config import Settings
@@ -45,7 +43,6 @@ async def open_api(database_url: str) -> AsyncIterator[OpenApi]:  # noqa: F811
             app = create_app(
                 Settings(environment="test", database_url=database_url, max_unfinished_books=limit),
                 storage=storage,
-                queue=procrastinate.App(connector=testing.InMemoryConnector()),
             )
             await stack.enter_async_context(app.router.lifespan_context(app))
             return await stack.enter_async_context(

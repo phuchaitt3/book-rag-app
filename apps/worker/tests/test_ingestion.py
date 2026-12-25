@@ -1,61 +1,40 @@
 import uuid
-from collections.abc import AsyncIterator, Sequence
-from datetime import UTC, datetime, timedelta
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select, text
-from sqlalchemy.ext.asyncio import (
-    AsyncEngine,
-    AsyncSession,
-    async_sessionmaker,
-)
+from jobs_in_db import add_book, add_job, chunk_state, job_of
+from redis.asyncio import Redis
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from book_rag.providers import FakeEmbedder
 from book_rag_api.auth import DEV_OWNER, DEV_USER_HEADER
 from book_rag_api.config import Settings
-from book_rag_api.jobs import enqueue_ingestion
 from book_rag_api.main import create_app
-from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, IngestionJob, Section
+from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, Section
 from book_rag_api.retrieval import SqlChunkSearcher
-from book_rag_worker.__main__ import init_schema
 from book_rag_worker.config import WorkerSettings
-from book_rag_worker.ingest import MAX_RETRIES, fail_stuck_jobs
+from book_rag_worker.ingest import MAX_ATTEMPTS
 from book_rag_worker.storage import LocalStorage
 from book_rag_worker.worker import Worker, build_worker
 
 
+def make_worker(storage: Path, embedder: FakeEmbedder) -> Worker:
+    return build_worker(WorkerSettings(storage_dir=storage, embed_batch_size=4), embedder=embedder)
+
+
 @pytest.fixture
-async def worker(database_url: str, storage: Path) -> AsyncIterator[Worker]:
-    settings = WorkerSettings(database_url=database_url, storage_dir=storage, embed_batch_size=4)
-    w = build_worker(settings, embedder=FakeEmbedder(EMBEDDING_DIM))
-    await init_schema(w)
-    await init_schema(w)  # a second call must be a no-op
-    async with w.app.open_async():
-        yield w
-    await w.engine.dispose()
-
-
-async def add_book(engine: AsyncEngine, storage_key: str) -> uuid.UUID:
-    async with AsyncSession(engine) as session:
-        book = Book(title="Sách thử", storage_key=storage_key, owner_id=DEV_OWNER)
-        session.add(book)
-        await session.flush()
-        book_id = book.id
-        await session.commit()
-        return book_id
-
-
-async def run_queue(w: Worker) -> None:
-    await w.app.run_worker_async(wait=False, install_signal_handlers=False)
+def worker(storage: Path) -> Worker:
+    return make_worker(storage, FakeEmbedder(EMBEDDING_DIM))
 
 
 async def test_job_runs_and_progress_is_readable_through_the_api(
-    worker: Worker, database_url: str
+    worker: Worker, engine: AsyncEngine, redis: Redis, database_url: str
 ) -> None:
-    book_id = await add_book(worker.engine, "book.pdf")
-    job_id = await enqueue_ingestion(worker.engine, worker.app, book_id)
+    book_id = await add_book(engine)
+    job_id = await add_job(engine, book_id)
 
     app = create_app(Settings(environment="test", database_url=database_url))
     transport = ASGITransport(app=app)
@@ -68,7 +47,7 @@ async def test_job_runs_and_progress_is_readable_through_the_api(
         queued = (await client.get(f"/ingestion-jobs/{job_id}")).json()
         assert queued["status"] == "queued"
 
-        await run_queue(worker)
+        await worker.run_job(engine, redis, job_id)
 
         done = (await client.get(f"/ingestion-jobs/{job_id}")).json()
         missing = await client.get(f"/ingestion-jobs/{uuid.uuid4()}")
@@ -79,7 +58,7 @@ async def test_job_runs_and_progress_is_readable_through_the_api(
     assert done["chunks_total"] >= 3
     assert done["chunks_embedded"] == done["chunks_total"]
 
-    async with AsyncSession(worker.engine) as session:
+    async with AsyncSession(engine) as session:
         book = await session.get(Book, book_id)
         assert book is not None
         assert book.page_count == 3
@@ -98,8 +77,8 @@ async def test_job_runs_and_progress_is_readable_through_the_api(
     assert sorted(c.ordinal for c in chunks) == list(range(len(chunks)))
     assert all(c.embedding is not None and c.section_id is not None for c in chunks)
     # The keyword index holds the new chunks at once: no step after the upload fills it.
-    searcher = SqlChunkSearcher(async_sessionmaker(worker.engine))
-    async with AsyncSession(worker.engine) as session:
+    searcher = SqlChunkSearcher(async_sessionmaker(engine))
+    async with AsyncSession(engine) as session:
         owner = await session.scalar(select(Book.owner_id).where(Book.id == book_id))
     assert owner is not None
     found = await searcher.text_search([book_id], chunks[0].text, 30, owner_id=owner)
@@ -111,40 +90,29 @@ async def test_job_runs_and_progress_is_readable_through_the_api(
     }
 
 
-async def test_rerun_replaces_chunks_instead_of_duplicating(worker: Worker) -> None:
-    book_id = await add_book(worker.engine, "book.pdf")
+async def test_rerun_replaces_chunks_instead_of_duplicating(
+    worker: Worker, engine: AsyncEngine, redis: Redis
+) -> None:
+    book_id = await add_book(engine)
     for _ in range(2):
-        await enqueue_ingestion(worker.engine, worker.app, book_id)
-        await run_queue(worker)
+        await worker.run_job(engine, redis, await add_job(engine, book_id))
 
-    async with AsyncSession(worker.engine) as session:
-        ordinals = (
-            (await session.execute(select(Chunk.ordinal).where(Chunk.book_id == book_id)))
-            .scalars()
-            .all()
-        )
-    assert sorted(ordinals) == list(range(len(ordinals)))
+    ordinals, missing = await chunk_state(engine, book_id)
+    assert ordinals == list(range(len(ordinals))) and missing == 0
 
 
-async def test_a_bad_file_marks_the_job_failed(worker: Worker) -> None:
-    book_id = await add_book(worker.engine, "broken.pdf")
-    job_id = await enqueue_ingestion(worker.engine, worker.app, book_id)
-    await run_queue(worker)
-
-    async with AsyncSession(worker.engine) as session:
-        job = await session.get(IngestionJob, job_id)
-        assert job is not None
-        assert job.status == "failed"
-        assert job.error
-        assert job.finished_at is not None
-
-
-async def test_queue_tables_live_in_the_same_database(worker: Worker) -> None:
-    async with worker.engine.connect() as conn:
-        found = (
-            await conn.execute(text("SELECT to_regclass('public.procrastinate_jobs')"))
-        ).scalar()
-    assert found is not None
+async def test_a_finished_job_does_not_run_again(
+    engine: AsyncEngine, redis: Redis, storage: Path
+) -> None:
+    """A message may come twice, for example when it is delivered again during a long run."""
+    embedder = FlakyEmbedder(failures=0)
+    worker = make_worker(storage, embedder)
+    job_id = await add_job(engine)
+    await worker.run_job(engine, redis, job_id)
+    calls = embedder.calls
+    assert await worker.run_job(engine, redis, job_id) is None
+    assert embedder.calls == calls > 0
+    assert (await job_of(engine, job_id)).attempts == 1
 
 
 def test_storage_refuses_keys_outside_its_directory(tmp_path: Path) -> None:
@@ -153,27 +121,6 @@ def test_storage_refuses_keys_outside_its_directory(tmp_path: Path) -> None:
     storage = LocalStorage(tmp_path / "root")
     with pytest.raises(ValueError, match="outside"):
         storage.read("../secret.txt")
-
-
-async def test_two_jobs_for_one_book_both_finish(worker: Worker) -> None:
-    book_id = await add_book(worker.engine, "book.pdf")
-    first = await enqueue_ingestion(worker.engine, worker.app, book_id)
-    second = await enqueue_ingestion(worker.engine, worker.app, book_id)
-    await run_queue(worker)
-    await run_queue(worker)  # the lock may defer the second job to a later pass
-
-    async with AsyncSession(worker.engine) as session:
-        statuses = [
-            (await session.get(IngestionJob, job_id)).status  # type: ignore[union-attr]
-            for job_id in (first, second)
-        ]
-        ordinals = (
-            (await session.execute(select(Chunk.ordinal).where(Chunk.book_id == book_id)))
-            .scalars()
-            .all()
-        )
-    assert statuses == ["succeeded", "succeeded"]
-    assert sorted(ordinals) == list(range(len(ordinals)))
 
 
 class FlakyEmbedder(FakeEmbedder):
@@ -191,143 +138,52 @@ class FlakyEmbedder(FakeEmbedder):
         return await super().embed(texts)
 
 
-@pytest.fixture
-async def flaky_worker(
-    database_url: str, storage: Path, request: pytest.FixtureRequest
-) -> AsyncIterator[tuple[Worker, FlakyEmbedder]]:
-    embedder = FlakyEmbedder(failures=request.param)
-    settings = WorkerSettings(database_url=database_url, storage_dir=storage, embed_batch_size=4)
-    w = build_worker(settings, embedder=embedder)
-    await init_schema(w)
-    async with w.app.open_async():
-        yield w, embedder
-    await w.engine.dispose()
-
-
-async def run_with_retries(w: Worker, passes: int) -> None:
-    """Run the queue, making any job waiting out its backoff due again before each pass."""
-    for _ in range(passes):
-        await w.app.connector.execute_query_async(
-            "UPDATE procrastinate_jobs SET scheduled_at = now() WHERE status = 'todo'"
-        )
-        await run_queue(w)
-
-
-@pytest.mark.parametrize("flaky_worker", [1], indirect=True)
 async def test_a_transient_embedder_error_is_retried_and_succeeds(
-    flaky_worker: tuple[Worker, FlakyEmbedder],
+    engine: AsyncEngine, redis: Redis, storage: Path
 ) -> None:
-    w, embedder = flaky_worker
-    book_id = await add_book(w.engine, "book.pdf")
-    job_id = await enqueue_ingestion(w.engine, w.app, book_id)
+    worker = make_worker(storage, FlakyEmbedder(failures=1))
+    book_id = await add_book(engine)
+    job_id = await add_job(engine, book_id)
 
-    await run_queue(w)  # first run fails; the job goes back to the queue with a note
-    async with AsyncSession(w.engine) as session:
-        job = await session.get(IngestionJob, job_id)
-        assert job is not None
-        assert (job.status, job.error) == (
-            "queued",
-            "retrying after ConnectionRefusedError: ollama is down",
-        )
-
-    await run_with_retries(w, 1)
-    async with AsyncSession(w.engine) as session:
-        job = await session.get(IngestionJob, job_id)
-        assert job is not None
-        assert (job.status, job.error) == ("succeeded", None)
-        embedded = (
-            await session.execute(
-                select(Chunk.embedding).where(Chunk.book_id == book_id, Chunk.embedding.is_(None))
-            )
-        ).all()
-    assert embedded == []
-    assert embedder.calls > 1
-
-
-@pytest.mark.parametrize("flaky_worker", [100], indirect=True)
-async def test_a_transient_error_that_never_clears_fails_after_the_retries(
-    flaky_worker: tuple[Worker, FlakyEmbedder],
-) -> None:
-    w, embedder = flaky_worker
-    book_id = await add_book(w.engine, "book.pdf")
-    job_id = await enqueue_ingestion(w.engine, w.app, book_id)
-
-    await run_with_retries(w, MAX_RETRIES + 2)
-
-    async with AsyncSession(w.engine) as session:
-        job = await session.get(IngestionJob, job_id)
-        assert job is not None
-        assert job.status == "failed"
-        assert job.error and "ConnectionRefusedError" in job.error
-    assert embedder.calls == MAX_RETRIES + 1
-
-
-@pytest.mark.parametrize("flaky_worker", [0], indirect=True)
-async def test_a_bad_pdf_fails_at_once_without_retrying(
-    flaky_worker: tuple[Worker, FlakyEmbedder],
-) -> None:
-    w, _ = flaky_worker
-    book_id = await add_book(w.engine, "broken.pdf")
-    job_id = await enqueue_ingestion(w.engine, w.app, book_id)
-
-    await run_queue(w)
-
-    async with AsyncSession(w.engine) as session:
-        job = await session.get(IngestionJob, job_id)
-        assert job is not None
-        assert job.status == "failed"
-    rows = await w.app.connector.execute_query_all_async(
-        "SELECT attempts, status FROM procrastinate_jobs WHERE args->>'job_id' = %(id)s",
-        id=str(job_id),
+    # The first run fails; the job goes back to the queue with a note.
+    assert await worker.run_job(engine, redis, job_id) == 3.0
+    job = await job_of(engine, job_id)
+    assert (job.status, job.error, job.stage) == (
+        "queued",
+        "retrying after ConnectionRefusedError: ollama is down",
+        None,
     )
-    assert [(r["attempts"], r["status"]) for r in rows] == [(1, "succeeded")]  # one run, no retry
+
+    assert await worker.run_job(engine, redis, job_id) is None
+    job = await job_of(engine, job_id)
+    assert (job.status, job.error, job.attempts) == ("succeeded", None, 2)
+    ordinals, missing = await chunk_state(engine, book_id)
+    assert ordinals and missing == 0
 
 
-async def test_the_sweep_fails_old_unfinished_jobs_only(worker: Worker) -> None:
-    book_id = await add_book(worker.engine, "book.pdf")
-    old = datetime.now(UTC) - timedelta(hours=3)
-    async with AsyncSession(worker.engine) as session:
-        stuck_queued = IngestionJob(book_id=book_id, status="queued", created_at=old)
-        stuck_running = IngestionJob(book_id=book_id, status="running", started_at=old)
-        fresh_queued = IngestionJob(book_id=book_id, status="queued")
-        fresh_running = IngestionJob(
-            book_id=book_id, status="running", started_at=datetime.now(UTC)
-        )
-        old_done = IngestionJob(book_id=book_id, status="succeeded", created_at=old, started_at=old)
-        jobs = [stuck_queued, stuck_running, fresh_queued, fresh_running, old_done]
-        session.add_all(jobs)
-        await session.flush()
-        ids = [j.id for j in jobs]
-        await session.commit()
+async def test_a_transient_error_that_never_clears_fails_after_the_retries(
+    engine: AsyncEngine, redis: Redis, storage: Path
+) -> None:
+    embedder = FlakyEmbedder(failures=100)
+    worker = make_worker(storage, embedder)
+    job_id = await add_job(engine)
 
-    assert await fail_stuck_jobs(worker.engine, timedelta(hours=1)) == 2
+    waits = [await worker.run_job(engine, redis, job_id) for _ in range(MAX_ATTEMPTS + 2)]
 
-    async with AsyncSession(worker.engine) as session:
-        statuses = [(await session.get(IngestionJob, i)).status for i in ids]  # type: ignore[union-attr]
-        error = (await session.get(IngestionJob, ids[0])).error  # type: ignore[union-attr]
-    assert statuses == ["failed", "failed", "queued", "running", "succeeded"]
-    assert error and "stuck" in error
+    assert waits == [3.0, 9.0, None, None, None]
+    job = await job_of(engine, job_id)
+    assert job.status == "failed" and job.finished_at is not None
+    assert job.error and "ConnectionRefusedError" in job.error
+    assert embedder.calls == MAX_ATTEMPTS
 
 
-async def test_the_sweep_follows_page_progress_of_running_jobs(worker: Worker) -> None:
-    book_id = await add_book(worker.engine, "book.pdf")
-    now = datetime.now(UTC)
-    old = now - timedelta(hours=3)
-    async with AsyncSession(worker.engine) as session:
-        reading = IngestionJob(book_id=book_id, status="running", started_at=old, progress_at=now)
-        stalled = IngestionJob(
-            book_id=book_id,
-            status="running",
-            started_at=old,
-            progress_at=now - timedelta(hours=2),
-        )
-        session.add_all([reading, stalled])
-        await session.flush()
-        reading_id, stalled_id = reading.id, stalled.id
-        await session.commit()
+async def test_a_bad_pdf_fails_at_once_without_retrying(
+    worker: Worker, engine: AsyncEngine, redis: Redis
+) -> None:
+    job_id = await add_job(engine, await add_book(engine, "broken.pdf"))
 
-    assert await fail_stuck_jobs(worker.engine, timedelta(hours=1)) == 1
+    assert await worker.run_job(engine, redis, job_id) is None
 
-    async with AsyncSession(worker.engine) as session:
-        assert (await session.get(IngestionJob, reading_id)).status == "running"  # type: ignore[union-attr]
-        assert (await session.get(IngestionJob, stalled_id)).status == "failed"  # type: ignore[union-attr]
+    job = await job_of(engine, job_id)
+    assert (job.status, job.attempts) == ("failed", 1)
+    assert job.error and job.finished_at is not None
