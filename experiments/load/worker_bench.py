@@ -14,6 +14,7 @@ Limits and pass criteria: docs/benchmarks/load-test.md, "Jobs per worker against
 import json
 import os
 import platform
+import re
 import statistics
 import subprocess
 import sys
@@ -148,9 +149,11 @@ def sampling() -> Iterator[dict[str, list[float]]]:
 
 def hardware() -> dict[str, str]:
     """Read at run time, so a result names the laptop state it was made in."""
+    cpuinfo = Path("/proc/cpuinfo")  # on Linux `platform` only knows the architecture
+    models = re.findall(r"model name\s*: (.+)", cpuinfo.read_text()) if cpuinfo.exists() else []
     info = {
         "machine": platform.node(),
-        "cpu": platform.processor(),
+        "cpu": models[0] if models else platform.processor(),
         "worker_limit": "1 CPU, 768 MB",
     }
     info["docker"] = sh(
