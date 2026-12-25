@@ -2,6 +2,8 @@
 
 What the app does from an uploaded PDF to a cited answer, checked against the code on `main`. These pages say **how**. For **why**, see the [decision records](../adr/README.md); for measured results, the [benchmarks](../benchmarks/README.md); for running it, [docs/operations](../operations/).
 
+Nothing is hosted yet: the app runs only on a developer's own machine.
+
 1. [Upload a book](upload.md): slow work, done in the background.
 2. [Ask a question](question.md): answered while the reader watches.
 3. [Running and scaling](running-and-scaling.md): what is shared, what is limited, and what gives way first.
@@ -14,13 +16,13 @@ A reader uploads a book as a PDF. The app cuts its text into passages (*chunks*)
 
 ## The parts
 
-The picture is in the [README](../../README.md#architecture).
+The picture is in the [README](../../README.md#architecture). "Server" below means the server side; today it is all one machine.
 
 | Part | What it does | Runs | Talks to |
 |---|---|---|---|
 | Browser | Shows the page, holds the open chat, sends requests | reader's machine | web app, API |
 | Web app | Serves the page and signs people in | server | Postgres (accounts) |
-| API | Checks who is asking, takes uploads, answers questions | server, one process by default | Postgres, file store, Redis, models |
+| API | Checks who is asking, takes uploads, answers questions | server, one process by default | Postgres, file store, Redis, models, web app (public keys) |
 | Worker | Turns a PDF into searchable chunks. It has no web address: work reaches it only through the queue | server, one by default | Postgres, file store, embedder |
 | Postgres | Books, chunks, vectors, both search indexes, accounts and the upload queue | server | |
 | File store | The uploaded PDFs (S3 API) | server | |
@@ -31,12 +33,30 @@ The picture is in the [README](../../README.md#architecture).
 
 The page's JavaScript calls the API directly from the browser, not through the web app. Every model sits behind an interface, so a fake, a local server or another machine can stand in ([ADR 0003](../adr/0003-model-provider-interfaces.md)).
 
+The default models are `bge-m3` as the embedder and `qwen2.5:0.5b-instruct` as the answer model, both served by Ollama. The reranker, when it is switched on, is `bge-reranker-v2-m3`.
+
 ## Who may see what
 
 - The web app signs a reader in and gives the browser a signed token that lasts 15 minutes. The browser sends it with every API request, and the API checks the signature against the web app's public keys ([ADR 0006](../adr/0006-better-auth.md)).
 - Every book has one owner, and every query is filtered by the owner in the token. Someone else's book gives the same "not found" as one that does not exist, so ids cannot be probed.
 - In development mode only, a request without a token may name its user in a header.
 
+## What is stored
+
+- **In Postgres, for each book:** its owner, its sections, its chunks (text, page, section and vector), its upload jobs, and the text read from scanned pages.
+- **In the file store:** the PDF itself.
+- **Accounts** are in the same Postgres, in a separate schema (a named group of tables) that the web app manages.
+
+Deleting a book removes its database record first, and everything Postgres holds for that book goes with it. The PDF is deleted from the file store after that. The API can do this, but the web page has no delete button yet.
+
 ## Another way in
 
-An agent or editor can search the same books through a local [MCP server](../mcp.md). It uses the same search as the chat, and leaves writing the answer to the agent.
+An agent or editor can search books through a local [MCP server](../mcp.md), a small program that offers the search as a tool. It uses the same search as the chat, and leaves writing the answer to the agent.
+
+It has no sign-in, so it searches the books of one fixed user. By default that is `dev-user`, not your account: your own books are not found until `MCP_OWNER_ID` is set to your user id ([how to find it](../../README.md#books-from-before-accounts)).
+
+## How quality is checked
+
+- **On code changes:** a CI job asks a small set of questions using fake models. It catches a broken search or citation step, but says nothing about how good a real model's answers are ([answer evaluation](../benchmarks/answer-eval.md)).
+- **With the real search models:** separate runs measure whether the right passage is found, and whether the app refuses questions the book does not answer ([benchmarks](../benchmarks/README.md), [refusing](../benchmarks/abstain.md)).
+- **Not measured yet:** how good the default answer model's answers are ([#287](https://github.com/phuchaitt3/book-rag-app/issues/287)).

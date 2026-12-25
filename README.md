@@ -25,6 +25,8 @@ This project is also how its author is learning system design. Each architecture
 | Web | Next.js 16 (App Router), TypeScript, Tailwind CSS |
 | API | FastAPI, Pydantic settings, SQLAlchemy 2 (async) |
 | Data | PostgreSQL + pgvector |
+| Shared counts | Redis (questions per user, answers in progress) |
+| File store | any S3-compatible store, for the uploaded PDFs |
 | Tooling | uv workspace, pnpm workspace, ruff, mypy (strict), pytest, GitHub Actions |
 
 ## Layout
@@ -32,13 +34,14 @@ This project is also how its author is learning system design. Each architecture
 ```
 apps/web        Next.js frontend
 apps/api        FastAPI backend
+apps/worker     background worker: turns an uploaded PDF into searchable chunks
 packages/rag    RAG core (pure Python, unit-tested)
 infra/          database init and deploy configs
 ```
 
 ## Architecture
 
-Target design; see [Status](#status) for what exists today. Decisions behind it: [docs/adr/](docs/adr/). How an upload and a question run through it, step by step: [how it works](docs/how-it-works/README.md).
+Every part in the picture exists and runs locally; nothing is hosted yet ([Status](#status)). Decisions behind it: [docs/adr/](docs/adr/). How an upload and a question run through it, step by step: [how it works](docs/how-it-works/README.md).
 
 ```mermaid
 flowchart LR
@@ -51,14 +54,19 @@ flowchart LR
         K[Worker]
         DB[(PostgreSQL + pgvector, also the job queue)]
         S[(File store)]
+        Q[(Redis)]
     end
     subgraph models["Model servers"]
         E[Embedder]
         R[Reranker]
         L[LLM]
     end
-    U --> W
-    W -->|SSE stream| A
+    U -->|load page, sign in| W
+    U -->|upload, ask, with a signed token| A
+    A -.->|answer, streamed| U
+    W -->|accounts| DB
+    A -->|read public keys to check tokens| W
+    A -->|count questions and answers in progress| Q
     A -->|save book, enqueue job, search chunks| DB
     A -->|save PDF| S
     K -->|take job, store chunks and vectors| DB
@@ -69,7 +77,7 @@ flowchart LR
     K -->|embed chunks| E
 ```
 
-The diagram groups boxes by where they run. The worker is a separate process (`apps/worker`) that parses, chunks and embeds a book; one runs today and more can run. Each model sits behind a provider interface and is a fake, Ollama or a hosted service.
+The diagram groups boxes by where they run. The page's JavaScript calls the API directly: the web app serves the page and signs people in, but questions and answers do not pass through it. The worker is a separate process (`apps/worker`) that parses, chunks and embeds a book; one runs today and more can run. Each model sits behind a provider interface and is a fake, Ollama or a hosted service.
 
 An answer is built from hybrid retrieval (vector search plus BM25 keyword search, both in Postgres: [ADR 0012](docs/adr/0012-bm25-design-comparison.md)), a cross-encoder rerank step (bge-reranker-v2-m3 served by Hugging Face TEI; local runs only so far, [ADR 0009](docs/adr/0009-reranker-local-tei-service.md)), and a streamed LLM reply that cites book, section and page. Every model sits behind an interface, so local, test and production runs differ only in configuration.
 
