@@ -143,7 +143,7 @@ DB_LOOP = """touch FLAG; while [ -e FLAG ]; do echo "t $(date +%s)"; head -1 /pr
 psql -U bookrag -d bookrag -tAc "select 'conns ' || count(*) from pg_stat_activity
 where backend_type = 'client backend' and client_addr is not null"
 psql -U bookrag -d bookrag -tAc "select 'jobs ' || status || ' ' || count(*)
-from procrastinate_jobs group by status"
+from ingestion_jobs group by status"
 sleep 5; done"""
 K3S_LOOP = """touch FLAG; while [ -e FLAG ]; do echo "t $(date +%s)"
 kubectl get hpa --no-headers 2>/dev/null | sed 's/^/hpa /'

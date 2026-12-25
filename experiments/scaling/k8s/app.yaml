@@ -75,7 +75,7 @@ spec:
         - name: worker
           image: docker.io/library/scale512-worker:1
           imagePullPolicy: Never
-          command: ["sh", "-c", "python -m book_rag_worker init && exec python /load/loadworker.py"]
+          command: ["python", "/load/loadworker.py"]
           envFrom: [{configMapRef: {name: app}}]
           resources: {requests: {cpu: 500m, memory: 256Mi}, limits: {cpu: 500m, memory: 768Mi}}
           volumeMounts: [{name: load, mountPath: /load, readOnly: true}]

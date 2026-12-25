@@ -157,7 +157,8 @@ class IngestionJob(Base):
     # Start of the latest run. It also names that run: a run writes its end only while this is its
     # own start, so an older run cannot overwrite a newer one.
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # Last time a page was read (stage "read"); the stuck-job sweep counts from here when set.
+    # Last sign of progress: a page read, or chunks embedded (written at most every 10 s). The
+    # repair loop's check for a stuck run counts from here when set.
     progress_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
