@@ -6,7 +6,7 @@ name: Scaling trial
 on:
   push:
     branches: [task/512-where-to-run]
-    paths: [.github/workflows/scaling-trial.yml, experiments/scaling/run.py, experiments/scaling/trial.py]
+    paths: [experiments/scaling/trial.py]
 
 permissions:
   contents: read

@@ -15,6 +15,7 @@ import platform
 import subprocess
 import threading
 import time
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
@@ -60,6 +61,69 @@ def set_copies(app: str, copies: int) -> None:
 def apply_rule(app: str, rule: str, target: str) -> None:
     text = (HERE / "k8s" / f"rule-{rule}.yaml").read_text(encoding="utf-8")
     kube("apply", "-f", "-", stdin=text.replace("APP", app).replace("TARGET", target))
+
+
+class Action:
+    """What happens to the API's copies in the middle of a run, in a thread of its own."""
+
+    def __init__(self, kind: str) -> None:
+        self.kind, self.at = kind, time.time()
+        self.old = {p["metadata"]["name"] for p in pods("api")}
+        self.back_s: float | None = None
+        self.error: str | None = None
+        self.t = threading.Thread(target=self._run, daemon=True)
+        self.t.start()
+
+    def _run(self) -> None:
+        try:
+            getattr(self, "_" + self.kind.replace("-", "_"))()
+        except (Exception, SystemExit) as e:
+            self.error = str(e)[-800:]
+
+    def _when(self, test: Callable[[], bool]) -> None:
+        while time.time() - self.at < 180:
+            if test():
+                self.back_s = round(time.time() - self.at, 1)
+                return
+            time.sleep(1)
+
+    def ready(self, old: bool) -> int:
+        return sum(
+            1 for p in pods("api")
+            if (p["metadata"]["name"] in self.old) == old
+            and ready_at(p) and "deletionTimestamp" not in p["metadata"]
+        )  # fmt: skip
+
+    def _stop(self) -> None:
+        """A normal stop: the copy may finish its answers."""
+        kube("delete", "pod", min(self.old), "--wait=false")
+        self._when(lambda: self.ready(True) + self.ready(False) == len(self.old))
+
+    def _crash(self) -> None:
+        """The process is killed at once, as by a fault or the memory limit."""
+        name = min(self.old)
+
+        def state() -> dict:
+            got = json.loads(kube("get", "pod", name, "-o", "json"))
+            return got["status"]["containerStatuses"][0]
+
+        cid = state()["containerID"].split("//")[1]
+        k3s = ("docker", "exec", "scale512-k3s-1")
+        pid = json.loads(sh(*k3s, "crictl", "inspect", cid))["info"]["pid"]
+        self.at = time.time()
+        sh(*k3s, "sh", "-c", f"kill -9 {pid}")
+        self._when(lambda: (c := state())["restartCount"] > 0 and c["ready"])
+
+    def _update(self) -> None:
+        """A new version of the same app, one copy at a time."""
+        kube("rollout", "restart", "deploy/api")
+        kube("rollout", "status", "deploy/api", "--timeout=180s")
+        self.back_s = round(time.time() - self.at, 1)
+
+    def _bad_update(self) -> None:
+        """A new version that cannot reach the database, so it never becomes ready."""
+        url = "postgresql+asyncpg://bookrag:wrong@172.30.12.10:5432/bookrag"
+        kube("set", "env", "deploy/api", f"DATABASE_URL={url}")
 
 
 def ts(text: str) -> float:
@@ -192,12 +256,24 @@ def main() -> None:
     a.add_argument("--copies", type=int, default=1, help="at the start")
     a.add_argument("--rule", choices=["cpu", "answers"])
     a.add_argument("--target", default="60")
-    a.add_argument("--stop-one-at", type=int, help="seconds after the last step's rise began")
+    a.add_argument("--do", choices=["stop", "crash", "update", "bad-update"])
+    a.add_argument("--at", type=int, default=30, help="seconds after the last step's rise began")
+    a.add_argument("--shrink-after", type=int, help="s of low load before copies go (default 300)")
     args = a.parse_args()
     steps = [tuple(map(int, s.split(":"))) for s in args.steps.split(",")]
     set_copies("api", args.copies)
     if args.rule:
         apply_rule("api", args.rule, args.target)
+        if args.shrink_after is not None:
+            down = {"scaleDown": {"stabilizationWindowSeconds": args.shrink_after}}
+            kube(
+                "patch",
+                "hpa",
+                "api",
+                "--type=merge",
+                "-p",
+                json.dumps({"spec": {"behavior": down}}),
+            )
     (HERE / "raw").mkdir(exist_ok=True)
     (HERE / "results").mkdir(exist_ok=True)
     log = HERE / "raw" / f"{args.name}.log"
@@ -217,12 +293,10 @@ def main() -> None:
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
     )  # fmt: skip
     jump_after = sum(RISE + hold for _, hold in steps[:-1])
-    stopped = None
+    action: Action | None = None
     while k6.poll() is None:
-        if args.stop_one_at and not stopped and time.time() - wall > jump_after + args.stop_one_at:
-            name = pods("api")[0]["metadata"]["name"]
-            kube("delete", "pod", name, "--wait=false")
-            stopped = {"copy": name, "at": time.time()}
+        if args.do and not action and time.time() - wall > jump_after + args.at:
+            action = Action(args.do)
         stats.append(sh("docker", "stats", "--no-stream", "--format",
                         "{{.Name}},{{.CPUPerc}},{{.MemUsage}}", check=False))  # fmt: skip
         time.sleep(3)
@@ -239,6 +313,14 @@ def main() -> None:
     jump, end = t_start + jump_after, t_start + sum(RISE + h for _, h in steps)
     ws = windows(rows, jump, t_start, end)
 
+    done = None
+    if action:
+        if args.do != "bad-update":
+            action.t.join(200)
+        done = {"kind": args.do, "s": round(action.at - jump), "back_s": action.back_s,
+                "old_ready": action.ready(True), "new_ready": action.ready(False),
+                "error": action.error}  # fmt: skip
+
     copies = []
     for p in pods("api"):
         state = p["status"]["containerStatuses"][0]
@@ -246,6 +328,7 @@ def main() -> None:
             {
                 "created": round(ts(p["metadata"]["creationTimestamp"]) - jump),
                 "ready": round(r - jump) if (r := ready_at(p)) else None,
+                "leaving": "deletionTimestamp" in p["metadata"],
                 "restarts": state["restartCount"],
                 "last_state": state.get("lastState") or None,
             }
@@ -304,7 +387,10 @@ def main() -> None:
         "started": datetime.fromtimestamp(t_start).isoformat(timespec="seconds"),
         "recovery_s": recovery(ws) if len(steps) > 1 else None,
         "copy_minutes_after_jump": round(sum(alive) / 60, 2),
-        "levels": levels, "rescales": rescales, "copies": copies, "stopped": stopped,
+        "levels": levels, "rescales": rescales, "copies": copies, "action": done,
+        "requests_all": len(rows), "failed_requests": sum(r[4] != "1" for r in rows),
+        "failed_at_s": sorted(round(int(r[1]) / 1000 - jump) for r in rows if r[4] != "1")[:200],
+        "failed_status": sorted({r[5] for r in rows if r[4] != "1"}),
         "db_connections_max": max((int(w[1]) for _, w in db if w[0] == "conns"), default=None),
         "machine_cpu_pct_hold": {"median": pct(held, 0.5), "max": max(held, default=None),
                                  "min": min(held, default=None)},
@@ -332,6 +418,9 @@ def main() -> None:
                                     "steal_pct_hold", "other_programs_cpu_pct", "containers_peak",
                                     "k6_exit")}  # fmt: skip
     print(json.dumps(short))
+    if args.do == "bad-update":
+        kube("rollout", "undo", "deploy/api")
+        kube("rollout", "status", "deploy/api", "--timeout=180s")
     for lv in levels:
         print(json.dumps(lv))
     for w in ws:
