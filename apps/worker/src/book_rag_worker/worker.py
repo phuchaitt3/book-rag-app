@@ -197,7 +197,12 @@ class Worker:
     async def _repair(self) -> list[uuid.UUID]:
         # Opened and closed here: a pool process is a copy of this one, open connections included.
         engine = create_job_engine(self.settings.database_url)
-        redis = short_timeout_redis(self.settings.redis_url)
+        # Not `short_timeout_redis`: it reads the whole queue, and `repair_limit` ends a slow pass.
+        redis = Redis.from_url(
+            self.settings.redis_url,
+            socket_timeout=self.timing.broker_timeout,
+            socket_connect_timeout=self.timing.broker_timeout,
+        )
         try:
             return await repair_within(
                 engine,

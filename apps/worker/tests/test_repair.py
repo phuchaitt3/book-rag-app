@@ -1,5 +1,6 @@
 """One pass of the repair loop (#502, #503): what it sends, returns, fails and leaves alone."""
 
+import time
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -13,9 +14,11 @@ from throwaway_db import redis_url
 
 from book_rag_api.jobs import create_queue, send_ingestion
 from book_rag_api.models import Book, IngestionJob
+from book_rag_worker.config import WorkerSettings
 from book_rag_worker.ingest import MAX_ATTEMPTS
 from book_rag_worker.lease import take_lease
 from book_rag_worker.repair import TURN_KEY, repair
+from book_rag_worker.worker import build_worker
 
 HOUR = timedelta(hours=1)
 INTERVAL = 15.0
@@ -134,3 +137,20 @@ async def test_two_workers_share_one_pass_per_interval(engine: AsyncEngine, redi
     await add_job(engine)
     assert await one_pass(engine, redis) == []
     assert await repair(engine, redis, interval=INTERVAL, stuck_after=HOUR) == []
+
+
+async def test_the_worker_waits_for_a_redis_that_answers_slowly(
+    engine: AsyncEngine, redis: Redis, broker: RedisContainer, database_url: str
+) -> None:
+    """Reading a long queue takes Redis longer than a chat request may wait for it (0.25 s)."""
+    job_id = await add_job(engine)
+    settings = WorkerSettings(
+        database_url=database_url, redis_url=redis_url(broker), embedding_provider="fake"
+    )
+    worker = build_worker(settings)
+    assert await worker._repair() == []
+    await redis.delete(TURN_KEY)
+    await redis.execute_command("CLIENT", "PAUSE", "1000", "ALL")
+    begin = time.perf_counter()
+    assert await worker._repair() == [job_id]
+    assert time.perf_counter() - begin > 0.5  # Redis was slow indeed
