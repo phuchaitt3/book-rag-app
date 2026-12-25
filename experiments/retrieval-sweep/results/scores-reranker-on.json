@@ -1,0 +1,1410 @@
+{
+ "setup check, hit % at 5": 95.7,
+ "today": {
+  "value": 96.6,
+  "ci95": [
+   94.2,
+   99.0
+  ]
+ },
+ "cheaper values, all questions": {
+  "30 candidates, k 60, depth 20": {
+   "hit": {
+    "value": 96.6,
+    "ci95": [
+     94.2,
+     99.0
+    ]
+   },
+   "minus today": {
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "better": 0,
+    "worse": 0
+   },
+   "lost": 0,
+   "mrr@10": 0.901
+  },
+  "10 candidates, k 60, depth 20": {
+   "hit": {
+    "value": 96.6,
+    "ci95": [
+     94.2,
+     99.0
+    ]
+   },
+   "minus today": {
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "better": 0,
+    "worse": 0
+   },
+   "lost": 0,
+   "mrr@10": 0.901
+  },
+  "20 candidates, k 60, depth 20": {
+   "hit": {
+    "value": 96.2,
+    "ci95": [
+     93.3,
+     98.6
+    ]
+   },
+   "minus today": {
+    "diff": -0.5,
+    "ci95": [
+     -1.4,
+     0.0
+    ],
+    "better": 0,
+    "worse": 1
+   },
+   "lost": 1,
+   "mrr@10": 0.901
+  },
+  "30 candidates, k 60, depth 5": {
+   "hit": {
+    "value": 92.8,
+    "ci95": [
+     88.9,
+     96.2
+    ]
+   },
+   "minus today": {
+    "diff": -3.8,
+    "ci95": [
+     -6.7,
+     -1.0
+    ],
+    "better": 1,
+    "worse": 9
+   },
+   "lost": 9,
+   "mrr@10": 0.868
+  },
+  "30 candidates, k 60, depth 10": {
+   "hit": {
+    "value": 94.2,
+    "ci95": [
+     90.9,
+     97.1
+    ]
+   },
+   "minus today": {
+    "diff": -2.4,
+    "ci95": [
+     -4.8,
+     -0.5
+    ],
+    "better": 0,
+    "worse": 5
+   },
+   "lost": 5,
+   "mrr@10": 0.892
+  }
+ },
+ "candidates, k and depth: stop rule": {
+  "missed today": [
+   "c8-blind",
+   "c96-blind",
+   "c97-blind",
+   "c171-blind",
+   "c174-blind",
+   "c308-blind",
+   "c322-blind"
+  ],
+  "best case": {
+   "won at most": 1,
+   "lost at least": 0,
+   "ci95": [
+    0.0,
+    1.4
+   ],
+   "stop": true
+  },
+  "by option": {
+   "10 candidates, k 10, depth 5": {
+    "won, half A and B": [
+     3,
+     0
+    ],
+    "lost at least, half A and B": [
+     3,
+     6
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 10, depth 10": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     1,
+     2
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 10, depth 20": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 10, depth 30": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 10, depth 40": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 10, depth 60": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 30, depth 5": {
+    "won, half A and B": [
+     3,
+     0
+    ],
+    "lost at least, half A and B": [
+     3,
+     6
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 30, depth 10": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     1,
+     2
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 30, depth 20": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 30, depth 30": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 30, depth 40": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 30, depth 60": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 60, depth 5": {
+    "won, half A and B": [
+     3,
+     0
+    ],
+    "lost at least, half A and B": [
+     3,
+     6
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 60, depth 10": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     1,
+     2
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 60, depth 20": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 60, depth 30": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 60, depth 40": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 60, depth 60": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 100, depth 5": {
+    "won, half A and B": [
+     3,
+     0
+    ],
+    "lost at least, half A and B": [
+     3,
+     6
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 100, depth 10": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     1,
+     2
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 100, depth 20": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 100, depth 30": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 100, depth 40": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 0
+   },
+   "10 candidates, k 100, depth 60": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 0
+   },
+   "20 candidates, k 10, depth 5": {
+    "won, half A and B": [
+     2,
+     0
+    ],
+    "lost at least, half A and B": [
+     5,
+     1
+    ],
+    "not scored": 0
+   },
+   "20 candidates, k 10, depth 10": {
+    "won, half A and B": [
+     1,
+     0
+    ],
+    "lost at least, half A and B": [
+     1,
+     0
+    ],
+    "not scored": 0
+   },
+   "20 candidates, k 10, depth 20": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     1
+    ],
+    "not scored": 0
+   },
+   "20 candidates, k 10, depth 30": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "20 candidates, k 10, depth 40": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "20 candidates, k 10, depth 60": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "20 candidates, k 30, depth 5": {
+    "won, half A and B": [
+     2,
+     0
+    ],
+    "lost at least, half A and B": [
+     5,
+     2
+    ],
+    "not scored": 0
+   },
+   "20 candidates, k 30, depth 10": {
+    "won, half A and B": [
+     1,
+     0
+    ],
+    "lost at least, half A and B": [
+     1,
+     0
+    ],
+    "not scored": 0
+   },
+   "20 candidates, k 30, depth 20": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     1
+    ],
+    "not scored": 0
+   },
+   "20 candidates, k 30, depth 30": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "20 candidates, k 30, depth 40": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "20 candidates, k 30, depth 60": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "20 candidates, k 60, depth 5": {
+    "won, half A and B": [
+     2,
+     0
+    ],
+    "lost at least, half A and B": [
+     4,
+     2
+    ],
+    "not scored": 0
+   },
+   "20 candidates, k 60, depth 10": {
+    "won, half A and B": [
+     1,
+     0
+    ],
+    "lost at least, half A and B": [
+     1,
+     0
+    ],
+    "not scored": 0
+   },
+   "20 candidates, k 60, depth 20": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     1
+    ],
+    "not scored": 0
+   },
+   "20 candidates, k 60, depth 30": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "20 candidates, k 60, depth 40": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "20 candidates, k 60, depth 60": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "20 candidates, k 100, depth 5": {
+    "won, half A and B": [
+     2,
+     0
+    ],
+    "lost at least, half A and B": [
+     4,
+     2
+    ],
+    "not scored": 0
+   },
+   "20 candidates, k 100, depth 10": {
+    "won, half A and B": [
+     1,
+     0
+    ],
+    "lost at least, half A and B": [
+     1,
+     0
+    ],
+    "not scored": 0
+   },
+   "20 candidates, k 100, depth 20": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     1
+    ],
+    "not scored": 0
+   },
+   "20 candidates, k 100, depth 30": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "20 candidates, k 100, depth 40": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "20 candidates, k 100, depth 60": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "30 candidates, k 10, depth 5": {
+    "won, half A and B": [
+     1,
+     0
+    ],
+    "lost at least, half A and B": [
+     4,
+     2
+    ],
+    "not scored": 0
+   },
+   "30 candidates, k 10, depth 10": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     1,
+     0
+    ],
+    "not scored": 0
+   },
+   "30 candidates, k 10, depth 20": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 0
+   },
+   "30 candidates, k 10, depth 30": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "30 candidates, k 10, depth 40": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "30 candidates, k 10, depth 60": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "30 candidates, k 30, depth 5": {
+    "won, half A and B": [
+     1,
+     0
+    ],
+    "lost at least, half A and B": [
+     8,
+     2
+    ],
+    "not scored": 0
+   },
+   "30 candidates, k 30, depth 10": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     4,
+     1
+    ],
+    "not scored": 0
+   },
+   "30 candidates, k 30, depth 20": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 0
+   },
+   "30 candidates, k 30, depth 30": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "30 candidates, k 30, depth 40": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "30 candidates, k 30, depth 60": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "30 candidates, k 60, depth 5": {
+    "won, half A and B": [
+     1,
+     0
+    ],
+    "lost at least, half A and B": [
+     7,
+     2
+    ],
+    "not scored": 0
+   },
+   "30 candidates, k 60, depth 10": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     4,
+     1
+    ],
+    "not scored": 0
+   },
+   "30 candidates, k 60, depth 20": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 0
+   },
+   "30 candidates, k 60, depth 30": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "30 candidates, k 60, depth 40": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "30 candidates, k 60, depth 60": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "30 candidates, k 100, depth 5": {
+    "won, half A and B": [
+     1,
+     0
+    ],
+    "lost at least, half A and B": [
+     7,
+     2
+    ],
+    "not scored": 0
+   },
+   "30 candidates, k 100, depth 10": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     4,
+     1
+    ],
+    "not scored": 0
+   },
+   "30 candidates, k 100, depth 20": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 0
+   },
+   "30 candidates, k 100, depth 30": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "30 candidates, k 100, depth 40": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "30 candidates, k 100, depth 60": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "50 candidates, k 10, depth 5": {
+    "won, half A and B": [
+     2,
+     0
+    ],
+    "lost at least, half A and B": [
+     5,
+     1
+    ],
+    "not scored": 0
+   },
+   "50 candidates, k 10, depth 10": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     1,
+     0
+    ],
+    "not scored": 2
+   },
+   "50 candidates, k 10, depth 20": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 162
+   },
+   "50 candidates, k 10, depth 30": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "50 candidates, k 10, depth 40": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "50 candidates, k 10, depth 60": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "50 candidates, k 30, depth 5": {
+    "won, half A and B": [
+     2,
+     0
+    ],
+    "lost at least, half A and B": [
+     7,
+     2
+    ],
+    "not scored": 2
+   },
+   "50 candidates, k 30, depth 10": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     4,
+     0
+    ],
+    "not scored": 47
+   },
+   "50 candidates, k 30, depth 20": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 194
+   },
+   "50 candidates, k 30, depth 30": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "50 candidates, k 30, depth 40": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "50 candidates, k 30, depth 60": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "50 candidates, k 60, depth 5": {
+    "won, half A and B": [
+     2,
+     0
+    ],
+    "lost at least, half A and B": [
+     8,
+     2
+    ],
+    "not scored": 2
+   },
+   "50 candidates, k 60, depth 10": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     4,
+     0
+    ],
+    "not scored": 49
+   },
+   "50 candidates, k 60, depth 20": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     2,
+     0
+    ],
+    "not scored": 191
+   },
+   "50 candidates, k 60, depth 30": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "50 candidates, k 60, depth 40": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "50 candidates, k 60, depth 60": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "50 candidates, k 100, depth 5": {
+    "won, half A and B": [
+     2,
+     0
+    ],
+    "lost at least, half A and B": [
+     8,
+     2
+    ],
+    "not scored": 2
+   },
+   "50 candidates, k 100, depth 10": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     4,
+     0
+    ],
+    "not scored": 52
+   },
+   "50 candidates, k 100, depth 20": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     2,
+     0
+    ],
+    "not scored": 191
+   },
+   "50 candidates, k 100, depth 30": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "50 candidates, k 100, depth 40": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   },
+   "50 candidates, k 100, depth 60": {
+    "won, half A and B": [
+     0,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 201
+   }
+  }
+ },
+ "chunk sizes: stop rule": {
+  "missed today": [
+   "c8-blind",
+   "c96-blind",
+   "c97-blind",
+   "c171-blind",
+   "c174-blind",
+   "c308-blind",
+   "c322-blind"
+  ],
+  "best case": {
+   "won at most": 2,
+   "lost at least": 0,
+   "ci95": [
+    0.0,
+    2.4
+   ],
+   "stop": true
+  },
+  "by option": {
+   "1200/150": {
+    "won, half A and B": [
+     0,
+     0
+    ],
+    "lost at least, half A and B": [
+     0,
+     0
+    ],
+    "not scored": 0
+   },
+   "600/75": {
+    "won, half A and B": [
+     3,
+     2
+    ],
+    "lost at least, half A and B": [
+     2,
+     4
+    ],
+    "not scored": 195
+   },
+   "900/110": {
+    "won, half A and B": [
+     3,
+     1
+    ],
+    "lost at least, half A and B": [
+     1,
+     1
+    ],
+    "not scored": 199
+   },
+   "1200/150 always": {
+    "won, half A and B": [
+     2,
+     1
+    ],
+    "lost at least, half A and B": [
+     0,
+     2
+    ],
+    "not scored": 199
+   }
+  }
+ },
+ "top_k": {
+  "3": {
+   "hit": {
+    "value": 95.2,
+    "ci95": [
+     92.3,
+     97.6
+    ]
+   },
+   "multi recall (exploratory)": {
+    "value": 81.7,
+    "ci95": [
+     72.9,
+     89.2
+    ]
+   },
+   "chars": 3312,
+   "tokens mean": 1503,
+   "tokens median": 1509,
+   "tokens max": 1685,
+   "over context %": 0.0
+  },
+  "5": {
+   "hit": {
+    "value": 95.7,
+    "ci95": [
+     92.8,
+     98.1
+    ]
+   },
+   "multi recall (exploratory)": {
+    "value": 92.5,
+    "ci95": [
+     86.2,
+     97.5
+    ]
+   },
+   "chars": 5497,
+   "tokens mean": 2333,
+   "tokens median": 2345,
+   "tokens max": 2582,
+   "over context %": 0.0
+  },
+  "6": {
+   "hit": {
+    "value": 96.6,
+    "ci95": [
+     94.2,
+     99.0
+    ]
+   },
+   "multi recall (exploratory)": {
+    "value": 92.5,
+    "ci95": [
+     86.2,
+     97.5
+    ]
+   },
+   "chars": 6598,
+   "tokens mean": 2751,
+   "tokens median": 2768,
+   "tokens max": 3023,
+   "over context %": 0.0
+  },
+  "8": {
+   "hit": {
+    "value": 97.1,
+    "ci95": [
+     94.7,
+     99.0
+    ]
+   },
+   "multi recall (exploratory)": {
+    "value": 93.8,
+    "ci95": [
+     88.8,
+     98.8
+    ]
+   },
+   "chars": 8803,
+   "tokens mean": 3582,
+   "tokens median": 3592,
+   "tokens max": 3910,
+   "over context %": 0.0
+  },
+  "11": {
+   "hit": {
+    "value": 97.6,
+    "ci95": [
+     95.2,
+     99.5
+    ]
+   },
+   "multi recall (exploratory)": {
+    "value": 93.8,
+    "ci95": [
+     88.8,
+     98.8
+    ]
+   },
+   "chars": 12119,
+   "tokens mean": 4841,
+   "tokens median": 4826,
+   "tokens max": 5243,
+   "over context %": 0.0
+  },
+  "15": {
+   "hit": {
+    "value": 98.1,
+    "ci95": [
+     96.2,
+     99.5
+    ]
+   },
+   "multi recall (exploratory)": {
+    "value": 93.8,
+    "ci95": [
+     88.8,
+     98.8
+    ]
+   },
+   "chars": 16521,
+   "tokens mean": 6509,
+   "tokens median": 6498,
+   "tokens max": 6999,
+   "over context %": 0.0
+  },
+  "20": {
+   "hit": {
+    "value": 98.1,
+    "ci95": [
+     96.2,
+     99.5
+    ]
+   },
+   "multi recall (exploratory)": {
+    "value": 93.8,
+    "ci95": [
+     88.8,
+     98.8
+    ]
+   },
+   "chars": 22062,
+   "tokens mean": 8584,
+   "tokens median": 8572,
+   "tokens max": 9167,
+   "over context %": 99.5
+  }
+ },
+ "top_k to test on answers": {
+  "half A": 11,
+  "half B": 3,
+  "all": 8
+ }
+}

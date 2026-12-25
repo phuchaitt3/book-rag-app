@@ -62,3 +62,12 @@ Known when this was written: stage 1, stage 3 with the reranker off, and what #4
 - **What the page loses:** for depths 30, 40 and 60, and for the other chunk sizes with the reranker, it gives the most they could win instead of a measured rate, and no reranker figure for the 40 multi-chunk questions beyond today's setting.
 - **Kaggle check passed:** all 200 scores within 0.005 of the app's server, no pair in another order, 2.74 s a pair ([kaggle-trial.json](results/kaggle-trial.json)).
 - **Response times** are measured in night mode (the user's choice, 2026-12-25).
+
+## Changed after the missed questions were scored
+
+Known when this was written: which of the 7 missed questions each option wins. In the most favourable halves that is 3 + 1 = 4 for candidates, `k` and depth, and 3 + 2 = 5 for the chunk sizes, so the stop rule above asked for the rest: about 7,150 more pairs for stage 2 and about 16,000 for the chunk sizes, on the 208 questions alone.
+
+- **Sure losses are now counted too.** The rule above counted wins only. Some losses are certain without a new score: every pair of a question already has one, or its right passage is not among the chunks that are reranked. Every option is taken as the one reported on A, and every option as the one reported on B, with its wins and only these sure losses. If even the best such pair has an interval that does not start above 0, rule 1 cannot be met whatever the other scores are, and they are not made.
+- **Rule 1 is unchanged.** Full scoring could only add losses, because every win is already counted. So this gives the decision that full scoring would give, not an estimate of it.
+- **Result:** both parts stop. Best case: 1 won and none lost for candidates, `k` and depth, 2 won and none lost for the chunk sizes ([scores-reranker-on.json](results/scores-reranker-on.json)).
+- **Response times:** a round is repeated when programs outside Docker and the timing script use over 10% of the processors. The first version timed a fixed piece of work instead, but in a trial that also slowed while the answer model ran, so it could not tell the two apart. Changed before the first real timing run; the 10% is our own choice.

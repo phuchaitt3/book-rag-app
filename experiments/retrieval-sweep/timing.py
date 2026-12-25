@@ -6,8 +6,10 @@
 
 20 blind questions (seed 417), one at a time after 3 warm-ups. A round asks every question once and
 gives each the next value, so all values share every round and no question is asked twice in a row.
-A round in which a fixed piece of processor work runs over 1.3 times its calm time is asked again,
-at most three times. `timing_417.sh` starts the services and records the hardware.
+A round in which programs outside Docker and this script use over 10% of the processors is asked
+again, at most three times; the limit is our own choice. The time of a fixed piece of processor work
+is recorded but decides nothing: the measured services slow it too. `timing_417.sh`
+starts the services and records the hardware.
 """
 
 from __future__ import annotations
@@ -24,11 +26,13 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.append(str(Path.home() / "claude-config" / "scripts"))
 import numpy as np
 import sweep as w
 import sweep_lib as s
+from gpu_run import OthersWatch  # the machine's shared tool: processor use of every program
 
-QUESTIONS, WARM_UPS, DISTURBED, RERUNS = 20, 3, 1.3, 3
+QUESTIONS, WARM_UPS, DISTURBED_PCT, RERUNS = 20, 3, 10.0, 3
 MODEL = "qwen2.5:0.5b-instruct"
 Measure = Callable[[int, int], Awaitable[float]]
 
@@ -47,19 +51,28 @@ async def rounds(label: str, values: Sequence[int], n: int, one: Measure) -> dic
         await one(q % n, values[-1])
     calm = statistics.median(probe() for _ in range(50))
     kept: dict[int, list[float]] = {v: [] for v in values}
-    rejected = []
+    rejected, machine = [], []
     for r in range(len(values)):
         for attempt in range(RERUNS + 1):
-            probes, got = [], []
+            probes, got, watch = [], [], OthersWatch()
+            watch.sample()
             for q in range(n):
                 probes.append(probe())
                 value = values[(q + r) % len(values)]
                 got.append((value, await one(q, value)))
-            ratio = statistics.median(probes) / calm
-            print(f"{label} round {r} attempt {attempt}: processor x{ratio:.2f}", flush=True)
-            if ratio <= DISTURBED:
+            watch.sample()
+            state = {
+                "round": r,
+                "attempt": attempt,
+                **watch.stop(),
+                "fixed work, times calm": round(statistics.median(probes) / calm, 2),
+            }
+            print(label, json.dumps(state), flush=True)
+            machine.append(state)
+            # A trial only has to reach every step.
+            if state["others_pct"] <= DISTURBED_PCT or n < QUESTIONS:
                 break
-            rejected.append({"round": r, "ratio": round(ratio, 2), "ms": got})
+            rejected.append({"round": r, "attempt": attempt, "ms": got})
         else:
             raise SystemExit(f"{label}: round {r} disturbed {RERUNS + 1} times; stopped")
         for value, ms in got:
@@ -75,6 +88,7 @@ async def rounds(label: str, values: Sequence[int], n: int, one: Measure) -> dic
         },
         "ms": {v: [round(m, 1) for m in x] for v, x in kept.items()},
         "disturbed rounds": rejected,
+        "other programs per round": machine,
     }
 
 
@@ -171,8 +185,10 @@ async def first(limit: int) -> dict[str, Any]:
         return 1000 * (at - started)
 
     out = await rounds("first token", s.TOP_K, len(rows), one)
-    out["prompt tokens the server read, median"] = {
-        k: int(statistics.median(x)) for k, x in prompt_tokens.items() if x
+    out["prompt tokens the server read"] = {
+        k: {"median": int(statistics.median(x)), "min": min(x), "max": max(x)}
+        for k, x in prompt_tokens.items()
+        if x
     }
     return out
 

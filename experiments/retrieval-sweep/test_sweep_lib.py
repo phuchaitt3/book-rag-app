@@ -75,12 +75,18 @@ def test_cheaper_counts_lost_questions_only() -> None:
     assert list(s.cheaper(hits, today).values()) == [1, 0]
 
 
-def test_most_won_bounds_the_held_out_gain() -> None:
-    half = np.array([True, True, True, False, False])
-    one, other = np.array([1, 1, 0, 0, 0]), np.array([0, 0, 1, 1, 0])
-    got = s.most_won({"one": one, "other": other}, half)
-    assert (got["most in half A"], got["most in half B"], got["stop"]) == (2, 1, True)
-    assert not s.most_won({"one": np.ones(5), "other": other}, half)["stop"]
+def test_best_case_counts_sure_losses_and_ignores_unknown_ones() -> None:
+    half = np.array([True] * 104 + [False] * 104)
+    today = np.ones(208)
+    today[[0, 1, 2, 104, 105]] = 0
+    wins = np.ones(208)
+    got = s.best_case({"today": today, "x": wins}, today, half)
+    assert (got["won at most"], got["lost at least"], got["stop"]) == (5, 0, False)
+    unknown = np.where(today == 1, np.nan, 1.0)  # nothing scored but the missed questions
+    assert s.best_case({"today": today, "x": unknown}, today, half) == got
+    unknown[200] = 0  # one sure loss, in B: the best left is 5 won and 1 lost
+    got = s.best_case({"today": today, "x": unknown}, today, half)
+    assert (got["won at most"], got["lost at least"], got["stop"]) == (5, 1, True)
 
 
 def test_smallest_near_20() -> None:

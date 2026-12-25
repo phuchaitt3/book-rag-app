@@ -128,11 +128,31 @@ def cheaper_options(today: Config) -> list[Config]:
     return options
 
 
-def most_won(wins: Mapping[Any, np.ndarray], half_a: np.ndarray) -> dict[str, Any]:
-    """The stop rule: the most missed questions that any one option wins in each half, added up.
-    The held-out gain cannot be larger. Below 4 no option can pass, so the rest is not scored."""
-    a, b = (max(int(w[h].sum()) for w in wins.values()) for h in (half_a, ~half_a))
-    return {"most in half A": a, "most in half B": b, "together": a + b, "stop": a + b < 4}
+def best_case(
+    hits: Mapping[Any, np.ndarray], today: np.ndarray, half_a: np.ndarray
+) -> dict[str, Any]:
+    """The stop rule. `hits` holds nan where a missing score could change the result, but never for
+    a question that today's setting misses: no win is overlooked and no loss is assumed. Every
+    option may be the one reported on A, and every option the one reported on B: if even the best
+    pair has an interval that does not start above 0, no full scoring could adopt anything."""
+    won, lost = ({o: test(h) for o, h in hits.items()} for test in (today.__lt__, today.__gt__))
+    pairs = {}
+    for on_a in hits:
+        for on_b in hits:
+            n = [int(x[on_a][half_a].sum() + x[on_b][~half_a].sum()) for x in (won, lost)]
+            pairs[n[0], n[1]] = None
+    intervals = {}
+    for w, x in pairs:
+        change = np.zeros(len(today))
+        change[:w], change[w : w + x] = 1, -1
+        intervals[w, x] = f.paired(change, np.zeros(len(today)), SEED)["ci95"]
+    top = max(intervals, key=lambda k: (intervals[k][0], k[0] - k[1]))
+    return {
+        "won at most": top[0],
+        "lost at least": top[1],
+        "ci95": intervals[top],
+        "stop": not intervals[top][0] > 0,
+    }
 
 
 def cheaper(hits: Mapping[Config, np.ndarray], today: Config) -> dict[str, int]:

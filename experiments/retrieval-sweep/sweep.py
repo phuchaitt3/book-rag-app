@@ -285,6 +285,36 @@ def recalls(ranked: list[list[int]], rows: list[dict[str, Any]], top_k: int) -> 
     return np.array([f.recall(x[:top_k], r["groups"]) for x, r in zip(ranked, rows, strict=True)])
 
 
+def outcomes(
+    found: dict[str, Any],
+    rows: list[dict[str, Any]],
+    c: s.Config,
+    chunks: list[dict[str, Any]],
+    scores: Scores,
+    gold: list[list[list[int]]],
+    budget: list[int] | None,
+    must: np.ndarray,
+) -> np.ndarray:
+    """1 or 0 per question, and nan where a missing score could change it. A question whose right
+    passage is not among those reranked is lost whatever the scores are. For the questions in `must`
+    the missing pairs are asked for. With `budget`, prompts of equal length instead of 6 chunks."""
+    lengths, out = [len(x["text"]) for x in chunks], []
+    for i, (r, order) in enumerate(zip(rows, fused(found, rows, c), strict=True)):
+        head, q = order[: c.depth], r["question"]
+        known = all(key(q, chunks[j]["text"]) in scores.saved for j in head)
+        if known or must[i]:
+            ranked = s.rerank(order, c.depth, lambda j, q=q: scores.of(q, chunks[j]["text"]))
+            passed = s.nearest_length(ranked, lengths, budget[i]) if budget else ranked[:6]
+            out.append(f.recall(passed, gold[i]))
+            continue
+        # The most chunks that can be passed: 6, or the shortest ones until the length is reached.
+        shortest = np.cumsum(sorted(lengths[j] for j in head))
+        most = int(np.searchsorted(shortest, budget[i])) + 1 if budget else 6
+        lost = most <= len(head) and not set(head) & set(gold[i][0])
+        out.append(0.0 if lost else float("nan"))
+    return np.array(out)
+
+
 def label(c: s.Config) -> str:
     return f"{c.candidates} candidates, k {c.k}" + (f", depth {c.depth}" if c.depth else "")
 
@@ -362,7 +392,8 @@ def score_off() -> None:
 
 def score_on(shards: int) -> None:
     """Stages 2 and 3 with the reranker, only as far as they can change a decision: the stop rule
-    in the last section of the plan. Missed questions only, but for today's and cheaper values."""
+    in the last sections of the plan. All questions for today's and the cheaper values; for the
+    rest, the missed questions, and whatever the scores at hand already settle."""
     questions, today, found = far.questions(None), s.TODAY["on"], searches(1, "test set")
     rows, chunks, scores = questions["blind"], load(far.CHUNKS), Scores()
     half = s.halves([r["source_chunk"] for r in rows])
@@ -375,36 +406,40 @@ def score_on(shards: int) -> None:
         ranked[c] = reranked(found["blind"], rows, c, chunks, scores)
         hits[c] = recalls(ranked[c], rows, 6)
 
-    missed = np.flatnonzero(hits[today] < 1)
-    few = [rows[i] for i in missed]
+    missed, gold = hits[today] < 1, [r["groups"] for r in rows]
     settings = {
-        c: recalls(reranked(found["blind"], few, c, chunks, scores), few, 6) for c in grid("on")
+        c: outcomes(found["blind"], rows, c, chunks, scores, gold, None, missed) for c in grid("on")
     }
 
     before = json.loads((RESULTS / "scores-sizes-off.json").read_text("utf-8"))
-    all_chunks, size_hits, sizes_missed = arms(3), {}, np.array([], dtype=int)
-    budget: list[int] = []
-    for z in sorted(s.SIZES, key=lambda z: z != s.Size()):  # today's size first: it is the measure
-        if z.name not in before["sizes for the reranker"]:
-            continue
-        own, arm = all_chunks[z.name], searches(3, z.name)["blind"]
-        gold, lengths = evidence_groups(own)["blind"], [len(c["text"]) for c in own]
-        config = s.Config(depth=z.depth)
-        if z == s.Size():
-            # The test set holds one passage twice, so 7 questions have another passage here; until
-            # scored it counts as 0, and a question missed only then asks for its pairs next time.
-            order = reranked(arm, rows, config, own, scores)
-            budget = [f.size(x[:6], lengths) for x in order]
-            now = np.array([f.recall(x[:6], g) for x, g in zip(order, gold, strict=True)])
-            sizes_missed = np.flatnonzero(now < 1)
-            continue
-        order = reranked(arm, [rows[i] for i in sizes_missed], config, own, scores)
-        size_hits[z] = np.array(
-            [
-                f.recall(s.nearest_length(x, lengths, budget[i]), gold[i])
-                for x, i in zip(order, sizes_missed, strict=True)
-            ]
-        )
+    all_chunks, size, size_hits = arms(3), s.Size(), {}
+    own, arm = all_chunks[size.name], searches(3, size.name)["blind"]
+    # The test set holds one passage twice, so 7 questions have another passage here; until
+    # scored it counts as 0, and a question missed only then asks for its pairs next time.
+    order = reranked(arm, rows, today, own, scores)
+    budget = [f.size(x[:6], [len(c["text"]) for c in own]) for x in order]
+    size_gold = evidence_groups(own)["blind"]
+    size_hits[size] = np.array([f.recall(x[:6], g) for x, g in zip(order, size_gold, strict=True)])
+    for z in s.SIZES:
+        if z != size and z.name in before["sizes for the reranker"]:
+            size_hits[z] = outcomes(
+                searches(3, z.name)["blind"], rows, s.Config(depth=z.depth), all_chunks[z.name],
+                scores, evidence_groups(all_chunks[z.name])["blind"], budget, size_hits[size] < 1,
+            )  # fmt: skip
+
+    def stop_rule(options: dict[Any, np.ndarray], now: np.ndarray, name: Any) -> dict[str, Any]:
+        return {
+            "missed today": [r["id"] for r, h in zip(rows, now, strict=True) if h < 1],
+            "best case": s.best_case(options, now, half),
+            "by option": {
+                name(o): {
+                    "won, half A and B": [int((h > now)[x].sum()) for x in (half, ~half)],
+                    "lost at least, half A and B": [int((h < now)[x].sum()) for x in (half, ~half)],
+                    "not scored": int(np.isnan(h).sum()),
+                }
+                for o, h in options.items()
+            },
+        }
 
     if scores.need:
         todo = list(scores.need)
@@ -424,16 +459,8 @@ def score_on(shards: int) -> None:
             }
             for c, h in hits.items()
         },
-        "candidates, k and depth: missed questions won": {
-            "missed today": [r["id"] for r in few],
-            **s.most_won(settings, half[missed]),
-            "by option": {label(c): int(h.sum()) for c, h in settings.items()},
-        },
-        "chunk sizes: missed questions won": {
-            "missed today": [rows[i]["id"] for i in sizes_missed],
-            **s.most_won(size_hits, half[sizes_missed]),
-            "by option": {z.name: int(h.sum()) for z, h in size_hits.items()},
-        },
+        "candidates, k and depth: stop rule": stop_rule(settings, hits[today], label),
+        "chunk sizes: stop rule": stop_rule(size_hits, size_hits[size], lambda z: z.name),
         **top_k_table(both, questions, half),
     }
     write("scores-reranker-on", report)
