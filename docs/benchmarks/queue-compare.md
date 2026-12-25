@@ -27,7 +27,8 @@ This is why a separate server alone does not help: the queue still waits for the
 
 - **Machine:** PC with an Intel Core i3-8100 (4 cores) and 16 GB, Docker with 4 processors and 7.7 GB. Graphics card not used.
 - **Containers:** each Postgres 1 processor and 1 GB; Redis 1 processor and 1 GB; the driver (producer, two workers of 20 jobs each, search probe) 2 processors and 2 GB. All share one disk.
-- **Queues:** Procrastinate 3.10.0, as the app ships it, and Taskiq 0.13.0 with taskiq-redis 1.2.4 streams on Redis 8.
+- **To repeat it,** check out commit `fe797c0`, the last one with the Postgres queue: the app no longer installs the packages compared here.
+- **Queues:** Procrastinate 3.10.0, as the app shipped it then, and Taskiq 0.13.0 with taskiq-redis 1.2.4 streams on Redis 8.
 - **Load:** 30 s per rate, three repeats, the order reversed in repeat 2. A job waits 10 ms, so the queue is the limit. A queue keeps up when p95 of the wait is at most 1 s and the last job starts within 5 s. After a miss, higher rates are skipped in that repeat.
 - **Search probe:** the app's search, 5 times per second over 20,000 made-up chunks. It shows a change, not a realistic search time.
 - Commands: `python run.py <part>`; raw lines, hardware included, are in [results/](../../experiments/queue-compare/results).

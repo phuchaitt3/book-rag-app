@@ -8,13 +8,16 @@ sequenceDiagram
     participant A as API
     participant S as File store
     participant D as Postgres
+    participant Q as Redis
     participant W as Worker
     participant E as Embedder
     B->>A: PDF
     A->>S: save the file
-    A->>D: record the book, queue a job
+    A->>D: record the book and a waiting job
+    A->>Q: message with the job number
     A-->>B: book and job number
-    W->>D: take the job
+    W->>Q: take the message
+    W->>D: mark the job as running
     W->>S: read the PDF
     W->>W: read pages, cut into chunks
     W->>D: store chunks (no vectors yet)
@@ -32,14 +35,18 @@ sequenceDiagram
 ## In the API
 
 1. **Check the user and the file.** A user with 3 books waiting or being processed is refused with 429 ([why](running-and-scaling.md#two-limits-on-questions-one-on-uploads)). The file must be a readable PDF of at most 50 MB and 1,000 pages.
-2. **Save it, record it, queue it.** The PDF goes to the file store; the book and an ingestion job go to Postgres together. At this point the user's unfinished books are counted once more, one upload per user at a time, so uploads sent at the same moment cannot share the last place; a PDF refused here is deleted again. The queue is also in Postgres today; [ADR 0014](../adr/0014-ingestion-queue-in-redis.md) moves it to Redis ([#502](https://github.com/phuchaitt3/book-rag-app/issues/502), not built).
+2. **Save it, record it, queue it.** The PDF goes to the file store; the book and an ingestion job go to Postgres together. At this point the user's unfinished books are counted once more, one upload per user at a time, so uploads sent at the same moment cannot share the last place; a PDF refused here is deleted again. Then a message with the job's number goes to the queue in Redis.
+   - The job's record in Postgres decides, and the message only tells a worker to look at it. The two stores can disagree, for example after a power cut, and then one of them has to be right ([ADR 0019](../adr/0019-celery-and-the-job-row-decides.md)).
+   - If Redis is away, the upload is accepted all the same, after at most 2 seconds. A worker finds the waiting job later.
 3. **Reply at once.** Processing takes minutes, so a request that waited for it could time out, and an API restart would lose the work.
 
 The page then asks for progress every two seconds and shows pages read and chunks embedded.
 
 ## In the worker
 
-1. **Take the job.** Each job goes to one worker. A lock per book keeps two jobs for the same book from running together.
+1. **Take the job.** A worker takes the next message and looks at the job's record. If the job is not waiting any more, it drops the message, so a message that arrives twice does no harm.
+   - Each job runs in a process of its own, so a book that crashes the process does not take the worker down.
+   - While it runs, the job holds its book through a key in Redis that expires unless it is renewed. That keeps two jobs for one book apart, and it shows others that the job is alive.
 2. **Read the text.** Sections come from the PDF's bookmarks; without bookmarks the whole book is one section ([#403](https://github.com/phuchaitt3/book-rag-app/issues/403)).
 3. **Read scanned pages.** A page counts as a scan when it has under 50 characters of text *and* images cover more than half of it. Both must hold, so a nearly blank page is not mistaken for a scan.
    - Tesseract, inside the worker, reads those pages by default. A vision model or no reader are the other settings ([comparison](../benchmarks/page-readers.md)).
@@ -64,8 +71,11 @@ The page then asks for progress every two seconds and shows pages read and chunk
 | The worker is asked to stop | It has 20 seconds to finish; after that the job goes back to the queue |
 | The reader deletes the book while it is processed | The worker stops at its next write to the database, such as the next page read or chunk embedded. Nothing of the book is left |
 | The worker is killed | Another worker notices after about a minute without a sign of life and returns the job to the queue. It starts again from the beginning, and the pages already read are kept |
+| Redis is away, or loses its data | Books in work go on. Waiting books are queued again from their records in Postgres once Redis is back |
 | The job loses its worker again and again | It fails after three starts, so one bad book cannot take down worker after worker |
-| Nothing works on the job | A check, made every five minutes, fails it after an hour without progress. It also fails a book that has only waited that long in the queue ([#555](https://github.com/phuchaitt3/book-rag-app/issues/555)) |
+| A running job makes no progress for an hour | It fails. A book that only waits its turn never fails for that, however long the queue is |
+
+The workers repair the queue themselves: every 15 seconds one of them compares the job records with the messages and the keys in Redis, and puts right what does not match ([how](../operations/failure-modes.md#how-a-lost-job-is-found)).
 
 **After a failed upload** the book stays in the list, but it cannot be asked about. There is no "try again" button: the reader deletes it and uploads the PDF again ([#552](https://github.com/phuchaitt3/book-rag-app/issues/552)).
 
@@ -75,4 +85,4 @@ Until its latest job succeeds, a book is refused for questions. Without that rul
 
 ## Where to look in the code
 
-`apps/api/src/book_rag_api/books.py` and `jobs.py`; `apps/worker/src/book_rag_worker/ingest.py`, `worker.py` and `recovery.py`; `packages/rag/src/book_rag/parsing/pdf.py`, `reading/` and `chunking/chunker.py`; `apps/web/src/app/upload-form.tsx`.
+`apps/api/src/book_rag_api/books.py` and `jobs.py`; `apps/worker/src/book_rag_worker/ingest.py`, `worker.py`, `lease.py` and `repair.py`; `packages/rag/src/book_rag/parsing/pdf.py`, `reading/` and `chunking/chunker.py`; `apps/web/src/app/upload-form.tsx`.

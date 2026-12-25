@@ -70,14 +70,18 @@ One entry per alert in [alerts.yml](alerts.yml). Targets: [slo.md](slo.md). The 
 **Symptom.** Ticket. More than 20% of `POST /books` uploads answer 5xx. Jobs stuck after the upload are `IngestionStuck`.
 **Likely causes.** Object storage (S3) or the database is unavailable; the file store is full.
 **Checks.** API logs for the 5xx. For stuck jobs, ask the database: select the rows of `ingestion_jobs` whose status is not a final one (status names in `apps/api/src/book_rag_api/models.py`), oldest first, and call `GET /ingestion-jobs/{job_id}` on them.
-**Fix.** Restore the dependency; re-upload the failed books. Jobs that stay unfinished after the cause is gone need re-queuing by hand.
+**Fix.** Restore the dependency; re-upload the failed books. Books that were accepted need nothing: a worker finds unfinished jobs by itself and queues them again. Redis being away does not cause this alert, because uploads are accepted without it.
 
 ## IngestionStuck
 
 **Symptom.** Ticket. The oldest queued job has waited over 15 minutes (`ingestion_oldest_queued_age_seconds`), or a job has been running over an hour (`ingestion_oldest_running_age_seconds`). Dashboard panel "Ingestion queue depth" shows the counts by status.
-**Likely causes.** The procrastinate worker is not running or cannot reach the database; it crashed mid-job and no other worker is running to take the job over; the embedding model is down so every job stalls; a very large book.
-**Checks.** `docker compose ps` and the worker logs; select the non-final rows of `ingestion_jobs` (status names in `apps/api/src/book_rag_api/models.py`) oldest first, or call `GET /ingestion-jobs/{job_id}`. If the gauges are missing from `/metrics`, the API could not read the table (see `ReadinessFailing`).
-**Fix.** Start the worker; restore the embedder. A job left `running` by a crash returns to the queue about a minute after a worker runs again. A large book that is still progressing is not stuck: check its `stage` before acting.
+**Likely causes.** No worker is running, or it cannot reach the database or Redis; the embedding model is down so every job stalls; many books wait and the workers cannot keep up; a very large book.
+**Checks.** `docker compose ps` and the worker logs; select the non-final rows of `ingestion_jobs` (status names in `apps/api/src/book_rag_api/models.py`) oldest first, or call `GET /ingestion-jobs/{job_id}`. `docker compose exec redis redis-cli llen ingestion` counts the messages that wait in Redis. More `queued` rows than messages for over a minute means that no worker is repairing the queue: look for `the repair pass failed` in the worker logs. If the gauges are missing from `/metrics`, the API could not read the table (see `ReadinessFailing`).
+**Fix.** Start the worker; restore Redis or the embedder. Nothing has to be queued by hand, also when Redis has lost its data: a running worker sends waiting jobs again within about half a minute, and returns a job left `running` by a crash after about a minute. If books only wait their turn, they are not lost and do not fail; more workers help only when the embedder has room ([worker-concurrency.md](worker-concurrency.md)). A large book that is still progressing is not stuck: check its `stage` before acting.
+
+## Upgrading a database to migration 0010 (upload queue in Redis)
+
+Not an alert. Stop the old workers first, then run the migration and start the new API and worker with `REDIS_URL` set. The migration removes the old queue's tables. Books that were waiting are not lost: their job rows stay, and the new worker queues them within about half a minute. To go back, run `alembic downgrade 0009` and start the old worker with its `init` command; books still waiting at that moment must be uploaded again.
 
 ## Upgrading a database to migration 0009 (keyword search on pg_textsearch)
 

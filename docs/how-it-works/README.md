@@ -24,9 +24,9 @@ The picture is in the [README](../../README.md#architecture). "Server" below mea
 | Web app | Serves the page and signs people in | server | Postgres (accounts) |
 | API | Checks who is asking, takes uploads, answers questions | server, one process by default | Postgres, file store, Redis, models, web app (public keys) |
 | Worker | Turns a PDF into searchable chunks. It has no web address: work reaches it only through the queue | server, one by default | Postgres, file store, embedder |
-| Postgres | Books, chunks, vectors, both search indexes, accounts and the upload queue | server | |
+| Postgres | Books, chunks, vectors, both search indexes, accounts and the record of every upload job | server | |
 | File store | The uploaded PDFs (S3 API) | server | |
-| Redis | Two shared counts: questions per user, and answers in progress | server | |
+| Redis | The upload queue, and two shared counts: questions per user, and answers in progress | server | |
 | Embedder | Turns text into a vector | model server | |
 | Reranker | Reads the question together with each chunk and scores the fit. Optional, off by default | model server | |
 | Answer model | Writes the answer | model server | |
@@ -55,9 +55,9 @@ Deleting a book removes its database record first, and everything Postgres holds
 
 The [decision records](../adr/README.md) hold the options and trade-offs. These are the ones to read first:
 
-- **One database for almost everything.** Books, vectors, keyword search and the upload queue are all in Postgres, so there is one system to run and back up, and a book and its chunks cannot drift apart ([ADR 0002](../adr/0002-postgres-pgvector-hybrid-search.md)).
+- **One database for almost everything.** Books, vectors, keyword search and the record of every upload job are all in Postgres, so there is one system to run and back up, and a book and its chunks cannot drift apart ([ADR 0002](../adr/0002-postgres-pgvector-hybrid-search.md)).
   - A separate vector database, Qdrant, was tested and not adopted. Postgres fell short only in chats over ten large books, and better index settings are tried first ([comparison](../benchmarks/qdrant-compare.md), [#521](https://github.com/phuchaitt3/book-rag-app/issues/521)).
-  - The queue is the part that will leave: it moves to Redis ([ADR 0014](../adr/0014-ingestion-queue-in-redis.md), not built).
+  - Only the upload queue is elsewhere, in Redis, because that holds a higher job rate ([ADR 0014](../adr/0014-ingestion-queue-in-redis.md)). It can be rebuilt from Postgres at any time ([ADR 0019](../adr/0019-celery-and-the-job-row-decides.md)).
 - **Slow work has its own process.** Turning a PDF into chunks takes minutes, so the worker does it and the API stays free to answer ([ADR 0004](../adr/0004-ingestion-queue-in-postgres.md)).
 - **The API remembers nothing between requests.** The browser holds the chat, the token says who is asking, and Redis holds the shared counts. Any copy of the API can therefore take any request ([chat history](question.md#chat-history), [ADR 0015](../adr/0015-shared-limit-on-answers-in-progress.md)).
 - **Accounts live in the app's own database,** not with a sign-in company: no fee per user, and nothing to move later ([ADR 0006](../adr/0006-better-auth.md)).
