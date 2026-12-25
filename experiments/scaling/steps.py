@@ -22,7 +22,8 @@ HERE = Path(__file__).parent
 SMOKE, PART, JOB = sys.argv[1] == "smoke", sys.argv[2], int(sys.argv[3])
 CPU, ANSWERS = "60", "15"  # targets: percent of a copy's limit; answers in progress per copy
 FAST_STEPS = "30:10,240:30" if SMOKE else "30:30,240:165"
-SLOW_STEPS = "20:20,90:40" if SMOKE else "20:45,90:165"
+# 15, not 20: slow answers start together, and 20 at once already passed the answers target.
+SLOW_STEPS = "15:20,90:40" if SMOKE else "15:45,90:165"
 
 
 def shape(first_word: float, word: float) -> None:
