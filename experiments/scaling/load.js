@@ -18,7 +18,7 @@ const users = (exec) => ({ executor: 'ramping-vus', exec, startVUs: 0, stages, g
 export const options = { scenarios: { chat: users('chat'), reads: users('reads') } };
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const row = (kind, t, r, ok) => console.log(
-  [kind, t, Math.round(r.timings.waiting), Math.round(r.timings.duration), ok ? 1 : 0, r.status].join(','));
+  [kind, t, r.timings.waiting.toFixed(2), r.timings.duration.toFixed(2), ok ? 1 : 0, r.status].join(','));
 
 export function setup() { console.log(`start,${Date.now()}`); }
 

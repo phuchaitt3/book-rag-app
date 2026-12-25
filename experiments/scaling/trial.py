@@ -13,14 +13,18 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).parent
-# The fake model waits this long before its first word (0.05 s embedding + 0.8 s), so the start
-# time minus it is what the app itself took. Without this, any two runs look equal.
-FAKE_MS = 850
-FIT = "15:30,120:90"
-RAMP = "20:30,40:30,60:30,80:30"
-STEADY = "40:75"
+# The response starts when the search is done, before the model's first word, so its only fake wait
+# is the question's embedding. The start time minus it is what the app itself took.
+FAKE_MS = 50
+FIT = "60:30,500:90"
+RAMP = "120:30,180:30,240:30,300:30,360:30"
+STEADY = "150:75"
 PLAN = {
-    "smoke": [("fit", "10:10,120:20", 3), ("ramp1", "20:15,60:15", 1), ("steady1", "40:15", 1)],
+    "smoke": [
+        ("fit", "60:10,500:30", 3),
+        ("ramp1", "120:20,180:20,240:20,300:20,360:20", 1),
+        ("steady1", "150:20", 1),
+    ],
     "full": [("fit", FIT, 3), ("ramp1", RAMP, 1), ("ramp2", RAMP, 1)]
     + [(f"steady{i}", STEADY, 1) for i in range(1, 6)],
 }
@@ -63,8 +67,8 @@ def main() -> None:
                 "restarts": sum(c["restarts"] for c in r["copies"]),
                 "peak": r["containers_peak"],
                 "levels": [
-                    lv | {"own_start_p50": (lv["start_p50"] or 0) - FAKE_MS,
-                          "own_start_p95": (lv["start_p95"] or 0) - FAKE_MS}
+                    lv | {"own_start_p50": round((lv["start_p50"] or 0) - FAKE_MS, 2),
+                          "own_start_p95": round((lv["start_p95"] or 0) - FAKE_MS, 2)}
                     for lv in r["levels"]
                 ],
             }

@@ -1,6 +1,6 @@
 # Trial: the scaling test's stack on a GitHub-hosted runner (#512)
 
-**Status:** limits written before the first run; nothing run.
+**Status:** limits written before the first run; short jobs only, no measured run yet.
 
 Plan: Claude Opus 5.6, 2026-12-25, not checked.
 
@@ -24,3 +24,11 @@ Both hold: the longer runs go there. Only the first: the user decides, with the 
 Reported without a limit: the spread between jobs, the processor models, processor time taken by other virtual machines on the host, and the time of a fixed piece of work before each run. Setups that are compared always run in one job, so the spread between jobs does not decide.
 
 **Not covered:** the autoscaler rules and recovery times (steps C to F), which the user decides on after this; other hours of the day.
+
+## Changes before the measured runs
+
+After the first short job (2026-12-25, run 51732699040; the stack started without a change):
+
+- **The fixed wait is 50 ms, not 850.** The API sends the response headers when the search is done, before the model's first word, so only the fake embedding wait is inside the start time. The limits above stay, with 50 for 850.
+- **Times are written with two decimals.** In whole milliseconds, one step on a read time of 5 ms is already 20%.
+- **The load is higher.** One copy used about 0.12 processor at 60 users (the PC: about 0.1 at 12), so 0.5 processor should be full near 250 users (estimate, a straight line). New sizes: fit 60 then 500 users, capacity 120, 180, 240, 300, 360, equal runs at 150. A second short job tries them; the equal runs are then set to about 60% of the capacity it shows.
