@@ -1,6 +1,6 @@
 # Trial: the scaling test's stack on a GitHub-hosted runner (#512)
 
-**Status:** finished 2026-12-25. **The stack runs there (limit 1 held); the 95th percentile of equal runs is not within 25% (limit 2 missed).** By the rule below, the user decides whether the longer runs go there. See "Result".
+**Status:** finished 2026-12-25. **The stack runs there (limit 1 held); the 95th percentile of equal runs is not within 25% (limit 2 missed).** The same runs on the PC were no steadier, so by the reading rule written before them the longer runs go to the runner. See "Result" and "Result on the PC".
 
 Plan: Claude Opus 5.6, 2026-12-25, not checked.
 
@@ -71,7 +71,7 @@ Run 51738773787 at commit 065fab7, three jobs of about 27 minutes (`results/runn
 
 - **What is steady:** throughput, the median, the number of users one copy carries, and the machine itself (fixed work within about 2%, no processor time taken by other virtual machines, other programs under 1%).
 - **What is not:** the slowest requests. At 80 users the difference is 10 to 30 ms against a limit of 1 s. Near a copy's capacity it is several hundred ms and can decide whether a run passes.
-- **Probable cause** (inference, not tested): the test itself. Users arrive at random, and a copy that has used up its 0.5 processor for a moment has to wait, so a few requests decide the 95th percentile. Then the PC would show the same. The equal runs have not been made on the PC, so this does not show that the runner is as steady as the PC, or steadier.
+- **Probable cause** (inference, not tested): the test itself. Users arrive at random, and a copy that has used up its 0.5 processor for a moment has to wait, so a few requests decide the 95th percentile. Then the PC would show the same, and it does ("Result on the PC").
 - **For the longer steps, wherever they run:** at least three jumps per setup in rotating order (as planned), and no conclusion from the 95th percentile of a single run near capacity.
 
 ## The same runs on the PC (user, 2026-12-25): plan, written before the run
@@ -86,7 +86,23 @@ Run 51738773787 at commit 065fab7, three jobs of about 27 minutes (`results/runn
   - Anything else: not settled; the user decides.
 - One set of five runs on the PC stands against three on the runner, so a result close to a limit is weak.
 
-**State, 2026-12-25 14:30:** started at 14:12 and stopped at about 14:28, in the fifth of eight runs, because the user needed the PC. Four runs at 30 users were finished: three undisturbed, the fourth disturbed (other programs 16.4%). They are kept in `results/pc/stopped-run.json`. The test starts again from the first run, because the containers were removed and equal runs must share one session; the reading rule is not applied to the stopped part. The earlier short check is `results/pc/short-check.json`.
+### Result on the PC
+
+2026-12-25, 16:28 to 16:55 (`results/pc/equal-runs.json`): PC with 4 processors and 15.9 GB of memory, Docker with 4 processors and 7.7 GiB, one API copy limited to 0.5 processor. **The PC is no steadier: 52% against 41, 71 and 95% on the runner. By the first line of the rule, the longer runs go to the runner.**
+
+| Spread = (largest - smallest) / median | PC | Runner, three jobs |
+|---|---|---|
+| App's own part of the start, 95th percentile, five runs | **52%** (69 to 112 ms) | 41, 71, 95% (20 to 54 ms) |
+| Read requests, 95th percentile, same runs | 56% (28 to 47 ms) | 29, 7.5, 29% |
+| App's own part, median, same runs | 18% (22 to 27 ms) | 2.6, 4.4, 14% |
+| Requests per second, same runs | 0.5% | 0.2, 0.2, 0.3% |
+| App's own part, 95th percentile, three runs near one copy's capacity | 47% (773 to 1294 ms) | 115, 41, 13% |
+
+- **Clean by the rule set before:** no run had to be repeated. Other programs used 7.5 to 13.9% of the processors (limit 15%), the fixed work took 105.9 to 107.0 ms, and no request failed.
+- **One run makes the difference.** The app's own part was 83, 112, 82, 69 and 81 ms. Without the second run the spread is 17%, but that run was not disturbed by the rule, so it counts. Another set of five could land on the other side of 41%.
+- **Read requests and the median were also further apart** than in any of the three runner jobs, so nothing here speaks for the PC.
+- **What it says about the cause:** two different machines show the same wide spread, which fits the test itself as the cause. It does not prove it: the PC also has other programs running.
+- **A first attempt was stopped** at 14:28 in the fifth of eight runs, because the user needed the PC. Its four finished runs are in `results/pc/stopped-run.json` and are not counted. The three undisturbed ones were 40% apart; the fourth, with other programs at 16.4%, took 228 ms against 72 to 106 ms, so 15% is not too strict a limit.
 
 **Commands** (from `experiments/scaling`; about 3 minutes to start, then about 27, calculated from the holds):
 
