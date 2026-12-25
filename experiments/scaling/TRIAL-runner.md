@@ -86,7 +86,7 @@ Run 51738773787 at commit 065fab7, three jobs of about 27 minutes (`results/runn
   - Anything else: not settled; the user decides.
 - One set of five runs on the PC stands against three on the runner, so a result close to a limit is weak.
 
-**State, 2026-12-25 14:15:** this run has not started. Only the short check is done (`results/pc/short-check.json`; other programs 6.5 to 8.9%).
+**State, 2026-12-25 14:30:** started at 14:12 and stopped at about 14:28, in the fifth of eight runs, because the user needed the PC. Four runs at 30 users were finished: three undisturbed, the fourth disturbed (other programs 16.4%). They are kept in `results/pc/stopped-run.json`. The test starts again from the first run, because the containers were removed and equal runs must share one session; the reading rule is not applied to the stopped part. The earlier short check is `results/pc/short-check.json`.
 
 **Commands** (from `experiments/scaling`; about 3 minutes to start, then about 27, calculated from the holds):
 
