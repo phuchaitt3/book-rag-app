@@ -30,7 +30,7 @@ Commands and settings are in the [README](../../README.md#run-locally).
 
 The 4 was measured for Ollama on one laptop graphics card. Another model server needs its own number.
 
-Uploads have no such limit. One user can queue any number of books, each within the [size limits](upload.md#in-the-api), and everyone else's uploads wait behind them.
+Uploads have no such limit. One user can queue any number of books, each within the [size limits](upload.md#in-the-api), and everyone else's uploads wait behind them ([#550](https://github.com/phuchaitt3/book-rag-app/issues/550)).
 
 ## What gives way first
 
