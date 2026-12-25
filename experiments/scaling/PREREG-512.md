@@ -87,4 +87,10 @@ Real models, more than one machine, a real network, the platform's own start tim
 
 ## Changes
 
-None yet.
+**2026-12-25, after the first round (run 51785458706), before the second: step C runs again with random pauses.**
+
+- *What was wrong:* every simulated reader paused exactly 10 s between questions. Readers held up together after the jump asked again together, every 13 to 14 s: up to 84, 76 and 94 questions in one second against 18 to 19 on average (`fast` jobs 1 and 3). The three fixed copies never had a pile-up, so their load stayed more even (at most 47 in one second). The setups did not carry the same load, and the later misses that decide "recovered" fall in these waves.
+- *What changes:* only `load.js`. The pause is random, half to one and a half times the same mean (10 s for questions, 3 s for page loads). Sizes, limits, targets, order and the deciding rule stay.
+- *How it is read:* the second round decides about step C, whatever it shows. Both rounds are reported. If again neither rule recovers within 90 s in all three jobs, no rule is chosen; there is no third round, except the one repeat already allowed when the fixed copies fail.
+- *Not repeated:* D and E had no pile-up (response start p95 at most 0.16 s), F has no readers.
+- *Known before the second round, so not a prediction:* the answers rule had three copies ready after 19 to 22 s, the processor rule after 80 s, and in job 3 it stopped at two copies, just under its 60% target.

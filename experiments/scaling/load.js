@@ -16,6 +16,9 @@ const stages = __ENV.STEPS.split(',').flatMap((s) => {
 const users = (exec) => ({ executor: 'ramping-vus', exec, startVUs: 0, stages, gracefulStop: '40s',
   gracefulRampDown: '40s' });
 export const options = { scenarios: { chat: users('chat'), reads: users('reads') } };
+// Random pauses, half to one and a half times the mean: with equal ones, readers held up together
+// ask again together, in waves (PREREG-512.md, "Changes").
+const pause = (mean) => sleep(mean * (0.5 + Math.random()));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const row = (kind, t, r, ok) => console.log(
   [kind, t, r.timings.waiting.toFixed(2), r.timings.duration.toFixed(2), ok ? 1 : 0, r.status].join(','));
@@ -28,7 +31,7 @@ export function chat() {
     JSON.stringify({ question: pick(QUESTIONS), top_k: 6 }), H);
   row('chat', t, r, r.status === 200 && String(r.body).includes('event: done') &&
     !String(r.body).includes('"abstained": true'));
-  sleep(10);
+  pause(10);
 }
 
 export function reads() {
@@ -37,5 +40,5 @@ export function reads() {
     const r = http.get(API + path, H);
     row('read', t, r, r.status === 200);
   }
-  sleep(3);
+  pause(3);
 }

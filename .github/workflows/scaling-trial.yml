@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: full or smoke of the trial; sizes, steps-smoke or steps of the longer plan
+        description: full or smoke of the trial; sizes, steps-smoke, steps or steps-fast (C only) of the longer plan
         type: choice
-        options: [full, smoke, sizes, steps-smoke, steps]
+        options: [full, smoke, sizes, steps-smoke, steps, steps-fast]
         default: full
 
 permissions:
@@ -22,8 +22,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(startsWith(inputs.mode, 'steps') && '["fast","slow","workers"]' || inputs.mode == 'sizes' && '["sizes"]' || '["trial"]') }}
-        job: ${{ fromJSON((inputs.mode == 'full' || inputs.mode == 'steps') && '[1,2,3]' || '[1]') }}
+        part: ${{ fromJSON(inputs.mode == 'steps-fast' && '["fast"]' || startsWith(inputs.mode, 'steps') && '["fast","slow","workers"]' || inputs.mode == 'sizes' && '["sizes"]' || '["trial"]') }}
+        job: ${{ fromJSON((inputs.mode == 'full' || inputs.mode == 'steps' || inputs.mode == 'steps-fast') && '[1,2,3]' || '[1]') }}
     env:
       MODE: ${{ inputs.mode }}
       PART: ${{ matrix.part }}
