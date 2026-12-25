@@ -11,7 +11,7 @@ Do other values of these settings find the right passages more often than today'
 - 208 blind questions (one passage each): the deciding set. 40 multi-chunk questions (#183): **exploratory**, no human check yet, never decide anything.
 - **Split:** halves A and B of 104 questions, drawn once with seed 417 by source passage.
 - **Two-way check:** choose on A and report on B, then choose on B and report on A. The pooled held-out figure covers all 208 questions and judges the choosing itself. If it passes, the adopted value is the one chosen on all 208, and it must not lose to today's in either half. If the halves choose different values, the page says so.
-- **Choosing:** the highest hit rate at `top_k` 6 over the full grid (candidates x `k`; with the reranker also x depth). Ties go to the fewest settings changed from today, then the smaller depth, then fewer candidates.
+- **Choosing:** the highest hit rate at `top_k` 6 over the full grid (candidates x `k`; with the reranker also x depth). Ties go to the fewest settings changed from today, then the smaller depth, then fewer candidates, then the `k` nearest to 60 (as a ratio; added with the code, before the first run).
 - **Is 208 enough?** One half gives about +-6 points at a 90% hit rate, all 208 about +-4 (normal formula). Paired differences are narrower, but a gain of 1 or 2 points will probably stay undecided. "No difference shown" is then the result, not "equal".
 - One book only: intervals do not cover other books.
 

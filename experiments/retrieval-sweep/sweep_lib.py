@@ -1,0 +1,148 @@
+"""Pure functions of the retrieval sweep (#417). Rules: PREREG-417.md."""
+
+from __future__ import annotations
+
+import math
+import random
+import sys
+from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
+from typing import Any, NamedTuple
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "far-context"))
+import far_lib as f
+
+from book_rag.chunking.chunker import _sentences
+from book_rag.parsing import ParsedBook
+from book_rag.retrieval.fusion import reciprocal_rank_fusion
+
+SEED = 417
+CANDIDATES = (10, 20, 30, 50)
+RRF_K = (10, 30, 60, 100)
+DEPTHS = (5, 10, 20, 30, 40, 60)
+TOP_K = (3, 5, 6, 8, 11, 15, 20)
+
+
+class Config(NamedTuple):
+    candidates: int = 30
+    k: int = 60
+    depth: int = 0  # 0: reranker off
+
+
+TODAY = {"off": Config(), "on": Config(depth=20)}
+
+
+def halves(sources: Sequence[Any], seed: int = SEED) -> np.ndarray:
+    """True for half A. Questions of one source passage stay together."""
+    groups = sorted(set(sources))
+    random.Random(seed).shuffle(groups)
+    in_a: set[Any] = set()
+    for g in groups:
+        if sum(s in in_a for s in sources) >= len(sources) // 2:
+            break
+        in_a.add(g)
+    return np.array([s in in_a for s in sources])
+
+
+def fuse(vector: Sequence[int], text: Sequence[int], c: Config) -> list[int]:
+    """The app's fused order for one question, from both searches saved deep enough."""
+    lists = [list(vector[: c.candidates]), list(text[: c.candidates])]
+    return [i for i, _ in reciprocal_rank_fusion(lists, k=c.k)]
+
+
+def rerank(fused: Sequence[int], depth: int, score: Callable[[int], float]) -> list[int]:
+    """The app's order with a reranker: the head by score, then the rest in fused order."""
+    return sorted(fused[:depth], key=score, reverse=True) + list(fused[depth:])
+
+
+def changed(c: Config, today: Config) -> int:
+    return sum(a != b for a, b in zip(c, today, strict=True))
+
+
+def choose(hits: Mapping[Config, np.ndarray], rows: np.ndarray, today: Config) -> Config:
+    """Highest hit rate; ties by the order fixed in the plan."""
+
+    def order(c: Config) -> tuple[float, ...]:
+        rate = int(hits[c][rows].sum())
+        return (-rate, changed(c, today), c.depth, c.candidates, abs(math.log(c.k / today.k)))
+
+    return min(hits, key=order)
+
+
+def two_way(hits: Mapping[Config, np.ndarray], half_a: np.ndarray, today: Config) -> dict[str, Any]:
+    """Choose on each half, report on the other, and judge the pooled held-out gain."""
+    everything = np.ones(len(half_a), dtype=bool)
+    from_a, from_b = choose(hits, half_a, today), choose(hits, ~half_a, today)
+    final = choose(hits, everything, today)
+    held_out = np.where(half_a, hits[from_b], hits[from_a])
+    base = hits[today]
+    gain = f.paired(held_out, base, SEED)
+    loses = [bool(hits[final][h].mean() < base[h].mean()) for h in (half_a, ~half_a)]
+    return {
+        "chosen on A": from_a._asdict(),
+        "chosen on B": from_b._asdict(),
+        "chosen on all": final._asdict(),
+        "A's choice on B": f.paired(hits[from_a][~half_a], base[~half_a], SEED),
+        "B's choice on A": f.paired(hits[from_b][half_a], base[half_a], SEED),
+        "held-out gain": gain,
+        "loses in a half": any(loses),
+        "adopt": gain["ci95"][0] > 0 and not any(loses) and final != today,
+    }
+
+
+def cheaper(hits: Mapping[Config, np.ndarray], today: Config) -> dict[str, int]:
+    """Questions that lose their passage when one setting gets cheaper and the rest stays."""
+    options = [today._replace(candidates=c) for c in (10, 20)]
+    if today.depth:
+        options += [today._replace(depth=d) for d in (5, 10)]
+    return {
+        f"candidates {c.candidates}, depth {c.depth}": int((hits[today] > hits[c]).sum())
+        for c in options
+    }
+
+
+def smallest_near_20(rates: Mapping[int, float], margin: float = 0.01) -> int:
+    """The smallest top_k within `margin` of the hit rate at 20."""
+    return min(k for k, r in rates.items() if r >= rates[20] - margin - 1e-9)
+
+
+def reciprocal_rank(ranking: Sequence[int], gold: Sequence[int], depth: int = 10) -> float:
+    return next((1 / n for n, i in enumerate(ranking[:depth], 1) if i in gold), 0.0)
+
+
+def nearest_length(ranking: Sequence[int], lengths: Sequence[int], budget: int) -> list[int]:
+    """The prefix whose length in characters is nearest to `budget`; at least one chunk."""
+    totals = np.cumsum([lengths[i] for i in ranking])
+    return list(ranking[: int(np.argmin(np.abs(totals - budget))) + 1])
+
+
+def chunk_texts(
+    book: ParsedBook, max_chars: int, overlap: int, always: bool = False
+) -> list[dict[str, str]]:
+    """The app's chunker; `always` also repeats a last sentence longer than `overlap` when the
+    next new sentence still fits. With `always` off it must equal `chunk_book` (tested)."""
+    out = []
+    for section in book.sections:
+        text = " ".join(s.text for s in section.segments)
+        spans = _sentences(text, max_chars)
+        first = 0
+        while first < len(spans):
+            last = first
+            while last + 1 < len(spans) and spans[last + 1][1] - spans[first][0] <= max_chars:
+                last += 1
+            out.append(
+                {"text": text[spans[first][0] : spans[last][1]], "section_path": section.path}
+            )
+            if last + 1 >= len(spans):
+                break
+            nxt = last + 1
+            while nxt - 1 > first and spans[last][1] - spans[nxt - 1][0] <= overlap:
+                nxt -= 1
+            if always and nxt == last + 1:
+                nxt = last
+            while nxt <= last and spans[last + 1][1] - spans[nxt][0] > max_chars:
+                nxt += 1
+            first = nxt
+    return out

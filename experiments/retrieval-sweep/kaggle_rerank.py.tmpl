@@ -1,0 +1,49 @@
+"""Kaggle processor run: scores of BAAI/bge-reranker-v2-m3 for the retrieval sweep (#417), generated
+by scripts/kaggle_run.py from this template; do not edit the copy. No graphics card. Scores are the
+sigmoid of the model's logit in float32, as the app's reranker server returns them.
+Commit of the repository when built: __COMMIT__
+"""
+import base64, hashlib, io, json, os, pathlib, platform, time, zipfile
+
+started = time.time()
+W = pathlib.Path("/kaggle/working")
+bundle = zipfile.ZipFile(io.BytesIO(base64.b64decode("__BUNDLE__")))
+work = json.loads(bundle.read("pairs.json"))
+
+import torch
+import transformers
+from huggingface_hub import model_info
+
+NAME, BATCH = "BAAI/bge-reranker-v2-m3", 8
+torch.set_num_threads(os.cpu_count())
+revision = model_info(NAME).sha
+tok = transformers.AutoTokenizer.from_pretrained(NAME, revision=revision)
+model = transformers.AutoModelForSequenceClassification.from_pretrained(
+    NAME, revision=revision, torch_dtype=torch.float32
+).eval()
+cpu = next((x.split(":", 1)[1].strip() for x in open("/proc/cpuinfo") if "model name" in x), "?")
+facts = {
+    "pairs": len(work["p"]), "processor": cpu, "processors": os.cpu_count(),
+    "memory GB": round(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30, 1),
+    "python": platform.python_version(), "torch": torch.__version__,
+    "transformers": transformers.__version__, "model revision": revision, "batch": BATCH,
+    "setup s": round(time.time() - started),
+}
+print(json.dumps(facts), flush=True)
+
+# Pairs of like length together, so little time goes to padding; every batch is saved as it comes.
+pairs = sorted(((work["q"][q], work["d"][d]) for q, d in work["p"]), key=lambda x: len(x[0]) + len(x[1]))
+begun = time.time()
+with open(W / "scores.jsonl", "w") as out, torch.inference_mode():
+    for i in range(0, len(pairs), BATCH):
+        part = pairs[i : i + BATCH]
+        x = tok(*map(list, zip(*part)), padding=True, truncation=True, max_length=2048, return_tensors="pt")
+        for (q, d), s in zip(part, torch.sigmoid(model(**x).logits.view(-1).float()).tolist()):
+            out.write(json.dumps({"k": hashlib.sha256(f"{q}\0{d}".encode()).hexdigest()[:32], "s": s}) + "\n")
+        out.flush()
+        if i // BATCH % 25 == 0:
+            print(f"{i + len(part)} of {len(pairs)}, {time.time() - begun:.0f} s", flush=True)
+facts["scoring s"] = round(time.time() - begun, 1)
+facts["s per pair"] = round(facts["scoring s"] / len(pairs), 3)
+(W / "facts.json").write_text(json.dumps(facts, indent=1))
+print(json.dumps(facts), flush=True)
