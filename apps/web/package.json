@@ -30,7 +30,7 @@
     "jose": "^6.3.1",
     "openapi-typescript": "^7.13.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^7"
   },
   "packageManager": "pnpm@12.16.1"
 }
