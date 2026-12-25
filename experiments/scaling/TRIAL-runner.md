@@ -1,6 +1,6 @@
 # Trial: the scaling test's stack on a GitHub-hosted runner (#512)
 
-**Status:** limits written before the first run; short jobs only, no measured run yet.
+**Status:** limits written before the first run; two short jobs set the sizes; the measured jobs follow this commit.
 
 Plan: Claude Opus 5.6, 2026-12-25, not checked.
 
@@ -32,3 +32,10 @@ After the first short job (2026-12-25, run 51732699040; the stack started withou
 - **The fixed wait is 50 ms, not 850.** The API sends the response headers when the search is done, before the model's first word, so only the fake embedding wait is inside the start time. The limits above stay, with 50 for 850.
 - **Times are written with two decimals.** In whole milliseconds, one step on a read time of 5 ms is already 20%.
 - **The load is higher.** One copy used about 0.12 processor at 60 users (the PC: about 0.1 at 12), so 0.5 processor should be full near 250 users (estimate, a straight line). New sizes: fit 60 then 500 users, capacity 120, 180, 240, 300, 360, equal runs at 150. A second short job tries them; the equal runs are then set to about 60% of the capacity it shows.
+
+After the second short job (run 51733619860), the final sizes:
+
+- **One copy is full between 120 and 180 users,** not near 250: 0.32 processor at 120, the full 0.5 from about 180, and the 95th percentile of the response start went from 0.58 s to 3.8 s. That job had an older processor model than the first (the fixed work took 31.6 ms against 23.2).
+- *Fit:* 30, then 300 users, a little over twice one copy's capacity. The short job held 500 users on three copies at 72% processor at most, with no failed request, but far over the 1 s limit, so 500 is more than the test needs.
+- *Capacity:* 60, 90, 120, 150, 180. *Equal runs:* 80 users for 60 s, five times (about 60% of 120 to 150).
+- *Added, reported without a limit:* three equal runs at 120 users, because small disturbances show most near the limit.

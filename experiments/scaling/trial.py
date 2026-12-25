@@ -16,9 +16,10 @@ HERE = Path(__file__).parent
 # The response starts when the search is done, before the model's first word, so its only fake wait
 # is the question's embedding. The start time minus it is what the app itself took.
 FAKE_MS = 50
-FIT = "60:30,500:90"
-RAMP = "120:30,180:30,240:30,300:30,360:30"
-STEADY = "150:75"
+FIT = "30:30,300:90"
+RAMP = "60:30,90:30,120:30,150:30,180:30"
+STEADY = "80:60"
+NEAR = "120:60"  # close to what one copy carries; reported, no limit
 PLAN = {
     "smoke": [
         ("fit", "60:10,500:30", 3),
@@ -26,7 +27,8 @@ PLAN = {
         ("steady1", "150:20", 1),
     ],
     "full": [("fit", FIT, 3), ("ramp1", RAMP, 1), ("ramp2", RAMP, 1)]
-    + [(f"steady{i}", STEADY, 1) for i in range(1, 6)],
+    + [(f"steady{i}", STEADY, 1) for i in range(1, 6)]
+    + [(f"near{i}", NEAR, 1) for i in range(1, 4)],
 }
 
 
@@ -73,9 +75,10 @@ def main() -> None:
                 ],
             }
         )  # fmt: skip
-        equal = [x["levels"][0] for x in out["runs"] if x["name"].startswith("steady")]
         keys = ("own_start_p50", "own_start_p95", "read_p95", "per_s")
-        out["steady_spread_pct"] = {k: spread([x[k] for x in equal]) for k in keys}
+        for kind in ("steady", "near"):
+            equal = [x["levels"][0] for x in out["runs"] if x["name"].startswith(kind)]
+            out[f"{kind}_spread_pct"] = {k: spread([x[k] for x in equal]) for k in keys}
         (HERE / "results" / "trial.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
     print("TRIAL " + json.dumps(out))
 
