@@ -33,17 +33,24 @@ class Options:
     concurrency: int = 1
     grace: float = 20.0
     redelivery: float | None = None  # seconds after which Celery delivers a message again
+    failures: int = 0  # embedding requests that fail with a connection error before one works
+    repair_interval: float = 1.0
+    traces: str | None = None  # the address spans are sent to
 
 
 class SlowEmbedder:
     dimension = EMBEDDING_DIM
 
-    def __init__(self, seconds: float) -> None:
+    def __init__(self, seconds: float, failures: int) -> None:
         self.seconds = seconds
+        self.failures = failures  # each job process counts its own
 
     async def embed(self, texts: Sequence[str]) -> list[list[float]]:
         print(EMBEDDING, os.getpid(), flush=True)
         await asyncio.sleep(self.seconds)
+        if self.failures > 0:
+            self.failures -= 1
+            raise ConnectionError("the embedder is away")
         return [[0.0] * EMBEDDING_DIM for _ in texts]
 
 
@@ -64,10 +71,13 @@ def main() -> int:
             page_reader="none",
             worker_concurrency=options.concurrency,
             shutdown_timeout=options.grace,
+            otel_exporter_otlp_endpoint=options.traces,
         ),
-        embedder=SlowEmbedder(options.embed_seconds),
+        embedder=SlowEmbedder(options.embed_seconds, options.failures),
         read_pdf=read_pdf,
-        timing=Timing(lease=3.0, renew=0.5, repair_interval=1.0, repair_limit=5.0),
+        timing=Timing(
+            lease=3.0, renew=0.5, repair_interval=options.repair_interval, repair_limit=5.0
+        ),
     )
     if options.redelivery is not None:
         # The last two set how often Celery looks: by default about every 100 seconds.

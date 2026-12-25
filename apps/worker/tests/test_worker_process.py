@@ -9,10 +9,13 @@ import os
 import signal
 import subprocess
 import sys
+import threading
 import time
 import uuid
-from collections.abc import AsyncIterator, Callable, Iterable
+from collections.abc import AsyncIterator, Callable, Iterable, Iterator
 from dataclasses import asdict
+from datetime import timedelta
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -26,6 +29,7 @@ from worker_process import EMBEDDING, READING, Options
 
 from book_rag_api.jobs import create_queue, enqueue_ingestion
 from book_rag_api.models import Book, IngestionJob
+from book_rag_worker.ingest import RETRY_WAIT_BASE
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="Celery has no process pool there")
 
@@ -188,6 +192,29 @@ async def test_a_job_longer_than_the_redelivery_time_runs_once(
     assert sum(len(worker.job_processes()) for worker in workers) == 3
 
 
+# --- a transient error ------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("repair_interval", [600.0, 1.0])
+async def test_a_failed_run_starts_again_after_a_wait(
+    start: Start, send: Callable[..., object], engine: AsyncEngine, repair_interval: float
+) -> None:
+    """The delayed message waits inside the worker, not in the queue. Without the repair loop
+    (600 s) it brings the second run by itself. With a quick one, the loop misses the message and
+    sends another; the two together still make one run."""
+    worker = start(failures=1, repair_interval=repair_interval)
+    [job_id] = await send()  # type: ignore[misc]
+    assert await all_succeed(engine, [job_id], limit=20) == [2]
+    job = await job_of(engine, job_id)
+    assert job.started_at is not None
+    if repair_interval > 60:
+        assert job.started_at - job.created_at >= timedelta(seconds=RETRY_WAIT_BASE)
+    else:
+        await until(lambda: "not waiting; dropped" in worker.output(), limit=10)
+    assert len(worker.job_processes()) == 1 + 3  # the failed request, then the whole book
+    assert (await job_of(engine, job_id)).attempts == 2
+
+
 # --- Redis away -------------------------------------------------------------------------------
 
 
@@ -267,3 +294,47 @@ async def test_a_thread_that_cannot_be_interrupted_does_not_hold_up_a_stop(
     await until(lambda: worker.job_processes(READING))
     assert await worker.stop(limit=15) == 0
     assert (await job_of(engine, job_id)).status == "queued"
+
+
+@pytest.fixture
+def collector() -> Iterator[tuple[str, list[bytes]]]:
+    """An address that spans can be sent to, and what has arrived there."""
+    received: list[bytes] = []
+
+    class Collector(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            received.append(self.rfile.read(int(self.headers["Content-Length"])))
+            self.send_response(200)
+            self.end_headers()
+
+        def log_message(self, *_: object) -> None:
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Collector)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}", received
+    server.shutdown()
+
+
+@pytest.mark.parametrize("running", [False, True])
+async def test_the_spans_of_a_job_process_are_sent_when_it_ends(
+    start: Start,
+    send: Callable[..., object],
+    engine: AsyncEngine,
+    collector: tuple[str, list[bytes]],
+    monkeypatch: pytest.MonkeyPatch,
+    running: bool,
+) -> None:
+    """Spans are sent in batches, so a stop must send the last ones: of a finished job, and of one
+    that the stop cuts off."""
+    monkeypatch.setenv("OTEL_BSP_SCHEDULE_DELAY", "600000")  # never by the clock during the test
+    address, received = collector
+    worker = start(embed_seconds=FOREVER if running else 0, grace=1, traces=address)
+    [job_id] = await send()  # type: ignore[misc]
+    if running:
+        await until(worker.job_processes)
+    else:
+        await all_succeed(engine, [job_id])
+    assert received == []
+    assert await worker.stop(limit=15) == 0
+    assert b"ingest.job" in b"".join(received)
