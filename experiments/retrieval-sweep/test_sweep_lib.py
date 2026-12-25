@@ -75,6 +75,14 @@ def test_cheaper_counts_lost_questions_only() -> None:
     assert list(s.cheaper(hits, today).values()) == [1, 0]
 
 
+def test_most_won_bounds_the_held_out_gain() -> None:
+    half = np.array([True, True, True, False, False])
+    one, other = np.array([1, 1, 0, 0, 0]), np.array([0, 0, 1, 1, 0])
+    got = s.most_won({"one": one, "other": other}, half)
+    assert (got["most in half A"], got["most in half B"], got["stop"]) == (2, 1, True)
+    assert not s.most_won({"one": np.ones(5), "other": other}, half)["stop"]
+
+
 def test_smallest_near_20() -> None:
     assert s.smallest_near_20({3: 0.90, 6: 0.95, 11: 0.96, 20: 0.96}) == 6
 

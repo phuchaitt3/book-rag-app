@@ -121,14 +121,25 @@ def two_way[T: (Config, Size)](
     }
 
 
-def cheaper(hits: Mapping[Config, np.ndarray], today: Config) -> dict[str, int]:
-    """Questions that lose their passage when one setting gets cheaper and the rest stays."""
+def cheaper_options(today: Config) -> list[Config]:
     options = [today._replace(candidates=c) for c in (10, 20)]
     if today.depth:
         options += [today._replace(depth=d) for d in (5, 10)]
+    return options
+
+
+def most_won(wins: Mapping[Any, np.ndarray], half_a: np.ndarray) -> dict[str, Any]:
+    """The stop rule: the most missed questions that any one option wins in each half, added up.
+    The held-out gain cannot be larger. Below 4 no option can pass, so the rest is not scored."""
+    a, b = (max(int(w[h].sum()) for w in wins.values()) for h in (half_a, ~half_a))
+    return {"most in half A": a, "most in half B": b, "together": a + b, "stop": a + b < 4}
+
+
+def cheaper(hits: Mapping[Config, np.ndarray], today: Config) -> dict[str, int]:
+    """Questions that lose their passage when one setting gets cheaper and the rest stays."""
     return {
         f"candidates {c.candidates}, depth {c.depth}": int((hits[today] > hits[c]).sum())
-        for c in options
+        for c in cheaper_options(today)
     }
 
 

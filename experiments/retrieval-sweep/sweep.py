@@ -3,13 +3,13 @@
   embed    bge-m3 vectors of every other chunk size (stage 3; Ollama at OLLAMA_URL)
   search   both searches of the app, 60 deep, for every question, and how often the app's own
            retriever gives another order; writes results/searches-<stage>.json (needs Docker)
-  pairs    question-passage pairs that stage 2 needs and that have no score yet, in shards for
-           Kaggle, and the trial of 200 pairs that have one
+  pairs    the trial of 200 pairs that have a score, for Kaggle
   trial    the trial's scores against those of the app's reranker server
   collect  scores that finished Kaggle runs downloaded, into data/kaggle_scores.jsonl
-  score    the figures of a stage, from the saved searches; no service needed
-  sizes    the figures of the chunk sizes (stage 3); with --reranker on, today's size and each
-           half's best two others, and the pairs that still have no score
+  score    the figures of a stage, from the saved searches; no service needed. With --reranker on:
+           today's setting, the cheaper values, and the most that any other option can win (the
+           stop rule), or, while scores are missing, those pairs in shards for Kaggle
+  sizes    the figures of the chunk sizes (stage 3, reranker off)
 
 Needs, in data/ (not in git): chunks.jsonl and book.json of experiments/book-testset, and
 vectors.npz and rerank_scores.jsonl of #416. `--limit N` tries the first N questions of each set.
@@ -187,13 +187,22 @@ def key(question: str, passage: str) -> str:
     return far.SavedReranker._key(question, passage)
 
 
-def saved_scores() -> dict[str, float]:
-    """Scores of the app's reranker server (#416), then those made on Kaggle."""
-    out: dict[str, float] = {}
-    for name in ("kaggle_scores.jsonl", "rerank_scores.jsonl"):  # the app's own score wins
-        if (DATA / name).exists():
-            out |= {r["k"]: r["s"] for r in load(DATA / name)}
-    return out
+class Scores:
+    """Scores of the app's reranker server (#416), then those made on Kaggle. A pair without one
+    is remembered in `need` and counts as 0, so nothing may be reported while `need` is filled."""
+
+    def __init__(self) -> None:
+        self.need: dict[tuple[str, str], None] = {}
+        self.saved: dict[str, float] = {}
+        for name in ("kaggle_scores.jsonl", "rerank_scores.jsonl"):  # the app's own score wins
+            if (DATA / name).exists():
+                self.saved |= {r["k"]: r["s"] for r in load(DATA / name)}
+
+    def of(self, question: str, passage: str) -> float:
+        found = self.saved.get(key(question, passage))
+        if found is None:
+            self.need[question, passage] = None
+        return found or 0.0
 
 
 def pack(pairs: Sequence[tuple[str, str]], name: str) -> None:
@@ -216,27 +225,8 @@ def trial_heads() -> dict[str, list[str]]:
     }
 
 
-def pairs(shards: int) -> None:
-    chunks, rows, found = load(far.CHUNKS), far.questions(None), searches(1, "test set")
-    have = saved_scores()
-    deepest = max(s.DEPTHS)  # a smaller depth needs no other pair
-    small = [s.Config(c, 60, deepest) for c in (30, 50)]
-    full = [s.Config(c, k, deepest) for c in s.CANDIDATES for k in s.RRF_K]
-    need: dict[tuple[str, str], None] = {}
-    count = {}
-    for name, configs in (("smaller grid", small), ("full grid", full)):
-        for set_name in far.SETS:
-            for c in configs:
-                ranked = fused(found[set_name], rows[set_name], c)
-                for r, x in zip(rows[set_name], ranked, strict=True):
-                    pair = [(r["question"], chunks[i]["text"]) for i in x[:deepest]]
-                    need |= {p: None for p in pair if key(*p) not in have}
-        count[name] = len(need)
-    todo = list(need)
-    for i in range(shards):
-        pack(todo[i::shards], f"sweep-{i + 1}")
+def pairs() -> None:
     pack([(q, d) for q, ds in trial_heads().items() for d in ds], "sweep-trial")
-    print(json.dumps({"already scored": len(have), "to score": count, "shards": shards}))
 
 
 def trial() -> None:
@@ -279,28 +269,16 @@ def collect() -> None:
 
 
 def reranked(
-    question: str,
-    order: list[int],
-    depth: int,
+    found: dict[str, Any],
+    rows: list[dict[str, Any]],
+    c: s.Config,
     chunks: list[dict[str, Any]],
-    scores: dict[str, float],
-) -> list[int]:
-    return s.rerank(order, depth, lambda i: scores[key(question, chunks[i]["text"])])
+    scores: Scores,
+) -> list[list[int]]:
+    def one(question: str, order: list[int]) -> list[int]:
+        return s.rerank(order, c.depth, lambda i: scores.of(question, chunks[i]["text"]))
 
-
-def orders(mode: str, set_name: str, configs: list[s.Config]) -> dict[s.Config, list[list[int]]]:
-    chunks, rows = load(far.CHUNKS), far.questions(None)[set_name]
-    found = searches(1, "test set")[set_name]
-    if mode == "off":
-        return {c: fused(found, rows, c) for c in configs}
-    scores = saved_scores()
-    return {
-        c: [
-            reranked(r["question"], x, c.depth, chunks, scores)
-            for r, x in zip(rows, fused(found, rows, c), strict=True)
-        ]
-        for c in configs
-    }
+    return [one(r["question"], x) for r, x in zip(rows, fused(found, rows, c), strict=True)]
 
 
 def recalls(ranked: list[list[int]], rows: list[dict[str, Any]], top_k: int) -> np.ndarray:
@@ -311,53 +289,21 @@ def label(c: s.Config) -> str:
     return f"{c.candidates} candidates, k {c.k}" + (f", depth {c.depth}" if c.depth else "")
 
 
-def score(mode: str) -> None:
-    """Stage 1 (reranker off) or stage 2 (on): the grid, the choice and the top_k table."""
-    chunks, questions, today = load(far.CHUNKS), far.questions(None), s.TODAY[mode]
-    rows = questions["blind"]
-    half = s.halves([r["source_chunk"] for r in rows])
-    ranked = orders(mode, "blind", grid(mode))
-    hits = {c: recalls(x, rows, 6) for c, x in ranked.items()}
-    multi_today = orders(mode, "multi", [today])[today]
+def top_k_table(
+    ranked: dict[str, list[list[int]]], questions: dict[str, list[dict[str, Any]]], half: np.ndarray
+) -> dict[str, Any]:
+    """Every top_k with today's other settings, and the value to test on answers."""
+    chunks, rows = load(far.CHUNKS), questions["blind"]
     lengths = [len(c["text"]) for c in chunks]
-    rates = {k: recalls(ranked[today], rows, k) for k in s.TOP_K}
-    report: dict[str, Any] = {
-        "questions": {"blind": len(rows), "half A": int(half.sum())},
-        "setup check, hit % at 5": round(100 * float(recalls(ranked[today], rows, 5).mean()), 1),
-        "today": f.mean_ci(hits[today], s.SEED),
-        "choice": s.two_way(hits, half, today, s.config_ties(today)),
-        "questions lost by a cheaper value": s.cheaper(hits, today),
-        "grid at 6": {
-            label(c): {
-                "hit": round(100 * float(h.mean()), 1),
-                "minus today": f.paired(h, hits[today], s.SEED),
-                "mrr@10": round(
-                    float(
-                        np.mean(
-                            [
-                                s.reciprocal_rank(x, r["groups"][0])
-                                for x, r in zip(ranked[c], rows, strict=True)
-                            ]
-                        )
-                    ),
-                    3,
-                ),
-            }
-            for c, h in hits.items()
-        },
-        "top_k": {},
-        "top_k to test on answers": {
-            name: s.smallest_near_20({k: float(r[rows_].mean()) for k, r in rates.items()})
-            for name, rows_ in (("half A", half), ("half B", ~half), ("all", half | ~half))
-        },
-    }
+    rates = {k: recalls(ranked["blind"], rows, k) for k in s.TOP_K}
+    table = {}
     for k in s.TOP_K:
-        passed = [x[:k] for x in ranked[today]]
+        passed = [x[:k] for x in ranked["blind"]]
         tokens = prompt_tokens(rows, passed, chunks)
-        report["top_k"][k] = {
+        table[k] = {
             "hit": f.mean_ci(rates[k], s.SEED),
             "multi recall (exploratory)": f.mean_ci(
-                recalls(multi_today, questions["multi"], k), s.SEED
+                recalls(ranked["multi"], questions["multi"], k), s.SEED
             ),
             "chars": round(float(np.mean([f.size(x, lengths) for x in passed]))),
             "tokens mean": round(float(np.mean(tokens))),
@@ -367,9 +313,130 @@ def score(mode: str) -> None:
                 100 * float(np.mean([t > far.NUM_CTX - far.ANSWER_TOKENS for t in tokens])), 1
             ),
         }
-    path = RESULTS / f"scores-reranker-{mode}.json"
+    return {
+        "top_k": table,
+        "top_k to test on answers": {
+            name: s.smallest_near_20({k: float(r[rows_].mean()) for k, r in rates.items()})
+            for name, rows_ in (("half A", half), ("half B", ~half), ("all", half | ~half))
+        },
+    }
+
+
+def mrr(ranked: list[list[int]], rows: list[dict[str, Any]]) -> float:
+    ranks = [s.reciprocal_rank(x, r["groups"][0]) for x, r in zip(ranked, rows, strict=True)]
+    return round(float(np.mean(ranks)), 3)
+
+
+def write(name: str, report: dict[str, Any]) -> None:
+    path = RESULTS / f"{name}.json"
     path.write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print("wrote", path)
+
+
+def score_off() -> None:
+    """Stage 1: the grid, the choice and the top_k table."""
+    questions, today, found = far.questions(None), s.TODAY["off"], searches(1, "test set")
+    rows = questions["blind"]
+    half = s.halves([r["source_chunk"] for r in rows])
+    ranked = {c: fused(found["blind"], rows, c) for c in grid("off")}
+    hits = {c: recalls(x, rows, 6) for c, x in ranked.items()}
+    both = {"blind": ranked[today], "multi": fused(found["multi"], questions["multi"], today)}
+    report = {
+        "questions": {"blind": len(rows), "half A": int(half.sum())},
+        "setup check, hit % at 5": round(100 * float(recalls(ranked[today], rows, 5).mean()), 1),
+        "today": f.mean_ci(hits[today], s.SEED),
+        "choice": s.two_way(hits, half, today, s.config_ties(today)),
+        "questions lost by a cheaper value": s.cheaper(hits, today),
+        "grid at 6": {
+            label(c): {
+                "hit": round(100 * float(h.mean()), 1),
+                "minus today": f.paired(h, hits[today], s.SEED),
+                "mrr@10": mrr(ranked[c], rows),
+            }
+            for c, h in hits.items()
+        },
+        **top_k_table(both, questions, half),
+    }
+    write("scores-reranker-off", report)
+
+
+def score_on(shards: int) -> None:
+    """Stages 2 and 3 with the reranker, only as far as they can change a decision: the stop rule
+    in the last section of the plan. Missed questions only, but for today's and cheaper values."""
+    questions, today, found = far.questions(None), s.TODAY["on"], searches(1, "test set")
+    rows, chunks, scores = questions["blind"], load(far.CHUNKS), Scores()
+    half = s.halves([r["source_chunk"] for r in rows])
+    both = {n: reranked(found[n], questions[n], today, chunks, scores) for n in far.SETS}
+    hits = {today: recalls(both["blind"], rows, 6)}
+    assert not scores.need, "today's setting has pairs without a score"
+
+    ranked = {today: both["blind"]}
+    for c in s.cheaper_options(today):
+        ranked[c] = reranked(found["blind"], rows, c, chunks, scores)
+        hits[c] = recalls(ranked[c], rows, 6)
+
+    missed = np.flatnonzero(hits[today] < 1)
+    few = [rows[i] for i in missed]
+    settings = {
+        c: recalls(reranked(found["blind"], few, c, chunks, scores), few, 6) for c in grid("on")
+    }
+
+    before = json.loads((RESULTS / "scores-sizes-off.json").read_text("utf-8"))
+    all_chunks, size_hits, sizes_missed = arms(3), {}, np.array([], dtype=int)
+    budget: list[int] = []
+    for z in sorted(s.SIZES, key=lambda z: z != s.Size()):  # today's size first: it is the measure
+        if z.name not in before["sizes for the reranker"]:
+            continue
+        own, arm = all_chunks[z.name], searches(3, z.name)["blind"]
+        gold, lengths = evidence_groups(own)["blind"], [len(c["text"]) for c in own]
+        config = s.Config(depth=z.depth)
+        if z == s.Size():
+            # The test set holds one passage twice, so 7 questions have another passage here; until
+            # scored it counts as 0, and a question missed only then asks for its pairs next time.
+            order = reranked(arm, rows, config, own, scores)
+            budget = [f.size(x[:6], lengths) for x in order]
+            now = np.array([f.recall(x[:6], g) for x, g in zip(order, gold, strict=True)])
+            sizes_missed = np.flatnonzero(now < 1)
+            continue
+        order = reranked(arm, [rows[i] for i in sizes_missed], config, own, scores)
+        size_hits[z] = np.array(
+            [
+                f.recall(s.nearest_length(x, lengths, budget[i]), gold[i])
+                for x, i in zip(order, sizes_missed, strict=True)
+            ]
+        )
+
+    if scores.need:
+        todo = list(scores.need)
+        for i in range(shards):
+            pack(todo[i::shards], f"sweep-{i + 1}")
+        print(f"{len(todo)} pairs have no score; wrote them for {shards} Kaggle runs")
+        return
+    report = {
+        "setup check, hit % at 5": round(100 * float(recalls(both["blind"], rows, 5).mean()), 1),
+        "today": f.mean_ci(hits[today], s.SEED),
+        "cheaper values, all questions": {
+            label(c): {
+                "hit": f.mean_ci(h, s.SEED),
+                "minus today": f.paired(h, hits[today], s.SEED),
+                "lost": int((h < hits[today]).sum()),
+                "mrr@10": mrr(ranked[c], rows),
+            }
+            for c, h in hits.items()
+        },
+        "candidates, k and depth: missed questions won": {
+            "missed today": [r["id"] for r in few],
+            **s.most_won(settings, half[missed]),
+            "by option": {label(c): int(h.sum()) for c, h in settings.items()},
+        },
+        "chunk sizes: missed questions won": {
+            "missed today": [rows[i]["id"] for i in sizes_missed],
+            **s.most_won(size_hits, half[sizes_missed]),
+            "by option": {z.name: int(h.sum()) for z, h in size_hits.items()},
+        },
+        **top_k_table(both, questions, half),
+    }
+    write("scores-reranker-on", report)
 
 
 def evidence_groups(chunks: list[dict[str, Any]]) -> dict[str, list[list[list[int]]]]:
@@ -392,39 +459,14 @@ def evidence_groups(chunks: list[dict[str, Any]]) -> dict[str, list[list[list[in
     }
 
 
-def sizes(mode: str) -> None:
+def sizes() -> None:
     rows, all_chunks, today = far.questions(None), arms(3), s.Size()
     half = s.halves([r["source_chunk"] for r in rows["blind"]])
-    options, scores = s.SIZES, saved_scores()
-    if mode == "on":
-        before = json.loads((RESULTS / "scores-sizes-off.json").read_text("utf-8"))
-        options = [z for z in s.SIZES if z.name in before["sizes for the reranker"]]
     length = {n: [len(c["text"]) for c in x] for n, x in all_chunks.items()}
-    need: dict[tuple[str, str], None] = {}
-    ranked: dict[s.Size, dict[str, list[list[int]]]] = {}
-    for z in options:
-        found, chunks = searches(3, z.name), all_chunks[z.name]
-        ranked[z] = {}
-        for name in far.SETS:
-            order = fused(found[name], rows[name], s.Config())
-            if mode == "on":
-                pairs_ = [
-                    [(r["question"], chunks[i]["text"]) for i in x[: z.depth]]
-                    for r, x in zip(rows[name], order, strict=True)
-                ]
-                missing = {p: None for ps in pairs_ for p in ps if key(*p) not in scores}
-                need |= missing
-                if not missing:
-                    order = [
-                        reranked(r["question"], x, z.depth, chunks, scores)
-                        for r, x in zip(rows[name], order, strict=True)
-                    ]
-            ranked[z][name] = order
-    if need:
-        for i in range(10):
-            pack(list(need)[i::10], f"sweep-{i + 1}")
-        print(f"{len(need)} pairs have no score; wrote them for 10 Kaggle runs")
-        return
+    ranked = {
+        z: {n: fused(searches(3, z.name)[n], rows[n], s.Config()) for n in far.SETS}
+        for z in s.SIZES
+    }
     budget = {n: [f.size(x[:6], length[today.name]) for x in ranked[today][n]] for n in far.SETS}
     hits: dict[s.Size, np.ndarray] = {}
     report: dict[str, Any] = {"arms": {}}
@@ -446,7 +488,7 @@ def sizes(mode: str) -> None:
         report["arms"][z.name] = {
             "chunks in the book": len(chunks),
             "questions whose sentence no chunk holds": sum(not g[0] for g in gold["blind"]),
-            "depth": z.depth if mode == "on" else 0,
+            "depth": 0,
             "passed, mean": round(float(np.mean([len(x) for x in passed["blind"]])), 1),
             "chars": round(float(np.mean([f.size(x, length[z.name]) for x in passed["blind"]]))),
             "tokens mean": round(float(np.mean(tokens))),
@@ -457,13 +499,10 @@ def sizes(mode: str) -> None:
         report["arms"][z.name]["minus today"] = f.paired(hits[z], hits[today], s.SEED)
     ties = s.size_ties(today)
     report["choice"] = s.two_way(hits, half, today, ties)
-    if mode == "off":
-        others = {z: h for z, h in hits.items() if z != today}
-        picked = {z for x in (half, ~half) for z in s.best(others, x, ties)[:2]}
-        report["sizes for the reranker"] = [z.name for z in s.SIZES if z in picked | {today}]
-    path = RESULTS / f"scores-sizes-{mode}.json"
-    path.write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    print("wrote", path)
+    others = {z: h for z, h in hits.items() if z != today}
+    picked = {z for x in (half, ~half) for z in s.best(others, x, ties)[:2]}
+    report["sizes for the reranker"] = [z.name for z in s.SIZES if z in picked | {today}]
+    write("scores-sizes-off", report)
 
 
 def main() -> None:
@@ -474,22 +513,24 @@ def main() -> None:
     p.add_argument("--stage", type=int, choices=[1, 3], default=1)
     p.add_argument("--reranker", choices=["off", "on"], default="off")
     p.add_argument("--limit", type=int)
-    p.add_argument("--shards", type=int, default=10)
+    p.add_argument("--shards", type=int, default=5)
     a = p.parse_args()
     if a.step == "embed":
         embed()
     elif a.step == "search":
         search(a.stage, a.limit)
     elif a.step == "pairs":
-        pairs(a.shards)
+        pairs()
     elif a.step == "trial":
         trial()
     elif a.step == "collect":
         collect()
     elif a.step == "sizes":
-        sizes(a.reranker)
+        sizes()
+    elif a.reranker == "on":
+        score_on(a.shards)
     else:
-        score(a.reranker)
+        score_off()
 
 
 if __name__ == "__main__":
