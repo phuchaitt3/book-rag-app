@@ -1,0 +1,77 @@
+# The API and the worker with fake models (experiments/load/loadapp.py, loadworker.py).
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: app}
+data:
+  PYTHONPATH: /load
+  DATABASE_URL: postgresql+asyncpg://bookrag:bookrag@172.30.12.10:5432/bookrag
+  S3_ENDPOINT_URL: http://172.30.12.11:8333
+  REDIS_URL: redis://172.30.12.12:6379/0
+  # High, so it never refuses here, but above 0: only then is the shared count kept in Redis.
+  ANSWER_LIMIT: "500"
+  CHAT_RATE_LIMIT: "0"
+  ENVIRONMENT: development
+  ABSTAIN_BELOW_FUSED: "0"
+  FAKE_FIRST_TOKEN_DELAY: "0.8"
+  FAKE_TOKEN_DELAY: "0.03"
+  FAKE_QUESTION_EMBED_DELAY: "0.05"
+  FAKE_BATCH_DELAY: "2"
+  WORKER_CONCURRENCY: "1"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: api}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: api}}
+  template:
+    metadata: {labels: {app: api}}
+    spec:
+      terminationGracePeriodSeconds: 35
+      containers:
+        - name: api
+          image: docker.io/library/scale512-api:1
+          imagePullPolicy: Never
+          command: ["uvicorn", "loadapp:app", "--host", "0.0.0.0", "--port", "8080", "--timeout-graceful-shutdown", "25"]
+          envFrom: [{configMapRef: {name: app}}]
+          ports: [{containerPort: 8080}]
+          resources: {requests: {cpu: 500m, memory: 384Mi}, limits: {cpu: 500m, memory: 768Mi}}
+          # 5 s and three failures: docs/operations/api-processes.md, "Several containers".
+          readinessProbe: {httpGet: {path: /readyz, port: 8080}, periodSeconds: 2, timeoutSeconds: 5, failureThreshold: 3}
+          # The port closes at once on a stop, so first let the ingress learn that the copy goes.
+          lifecycle: {preStop: {sleep: {seconds: 5}}}
+          volumeMounts: [{name: load, mountPath: /load, readOnly: true}]
+      volumes: [{name: load, hostPath: {path: /load}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: api}
+spec: {selector: {app: api}, ports: [{port: 8080}]}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: api}
+spec:
+  ingressClassName: traefik
+  rules: [{http: {paths: [{path: /, pathType: Prefix, backend: {service: {name: api, port: {number: 8080}}}}]}}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: worker}
+spec:
+  replicas: 0
+  selector: {matchLabels: {app: worker}}
+  template:
+    metadata: {labels: {app: worker}}
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: worker
+          image: docker.io/library/scale512-worker:1
+          imagePullPolicy: Never
+          command: ["sh", "-c", "python -m book_rag_worker init && exec python /load/loadworker.py"]
+          envFrom: [{configMapRef: {name: app}}]
+          resources: {requests: {cpu: 500m, memory: 256Mi}, limits: {cpu: 500m, memory: 768Mi}}
+          volumeMounts: [{name: load, mountPath: /load, readOnly: true}]
+      volumes: [{name: load, hostPath: {path: /load}}]
