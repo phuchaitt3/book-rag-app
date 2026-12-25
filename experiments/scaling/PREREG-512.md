@@ -1,6 +1,6 @@
 # Where the app runs as it grows (#512): plan
 
-**Status:** steps A and B are done, all sizes are set, and this file is frozen from here on: no measured jump has run. Later changes go under "Changes". **Open until:** [#512](https://github.com/phuchaitt3/book-rag-app/issues/512)
+**Status:** done, 2026-12-25. Results: [scaling.md](../../docs/benchmarks/scaling.md); decision: [0018](../../docs/adr/0018-one-fixed-copy-on-one-server.md). The plan was frozen before the first measured jump; what changed after that is under "Changes".
 
 Plan: Claude Opus 5.6, 2026-12-25, not checked. It replaces the plan in the issue; "What changed" says why.
 
