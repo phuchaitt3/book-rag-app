@@ -30,6 +30,8 @@ Commands and settings are in the [README](../../README.md#run-locally).
 
 The 4 was measured for Ollama on one laptop graphics card. Another model server needs its own number.
 
+Uploads have no such limit. One user can queue any number of books, each within the [size limits](upload.md#in-the-api), and everyone else's uploads wait behind them.
+
 ## What gives way first
 
 - **Many readers, models faked:** the API process, because its one processor core fills up. One process is at its edge at about 160 people chatting plus 160 reading (it passed there in the first test, then in one round of two); two containers did about 1.5 times the work of one ([load test](../benchmarks/load-test.md)).
@@ -37,6 +39,8 @@ The 4 was measured for Ollama on one laptop graphics card. Another model server 
 - **Many uploads, real embedder:** the embedder. One request already keeps the graphics card busy, so more jobs at once finish no sooner ([measured](../operations/worker-concurrency.md)).
 - **Questions during an upload:** with both models on one graphics card, the answer model. In a test of 159 questions during one upload, 21 failed. The wait for the embedder itself is short, because an upload sends one chunk per request ([measured](../benchmarks/uploads-and-questions.md), [ADR 0017](../adr/0017-one-chunk-per-embedding-request.md)).
 - **Many books:** search across ten large books misses its target first, already at 200,000 chunks in the database. With books of 1,000 chunks it holds up to 500,000 ([pgvector at scale](../benchmarks/pgvector-scale.md); next step [#521](https://github.com/phuchaitt3/book-rag-app/issues/521)).
+  - **At 200,000 chunks it is inaccurate.** Postgres uses the vector index, which missed about one in ten of the 30 nearest chunks. The likely reason is its short list of candidates; a longer list is tested next.
+  - **At 500,000 it is slow.** Postgres reads all chunks of the ten books instead. That misses nothing and usually takes about 0.2 seconds, but 39 to 65 of 300 searches took over a second. The cause was not found.
 
 **Not measured:** the whole app with many users and real models, and the answer quality of the default 0.5B model.
 
@@ -44,6 +48,7 @@ The 4 was measured for Ollama on one laptop graphics card. Another model server 
 
 - Moving the upload queue to Redis: decided, not built ([#502](https://github.com/phuchaitt3/book-rag-app/issues/502)).
 - Where the app runs as it grows ([#512](https://github.com/phuchaitt3/book-rag-app/issues/512); it does run on Kubernetes, [checked](../benchmarks/kubernetes.md) with fake models), and the first deployment ([#23](https://github.com/phuchaitt3/book-rag-app/issues/23)).
+- Who runs the answer model once the app is hosted: a paid vendor first, because a rented graphics card costs money even when idle. Which vendor is not chosen. Book text would then leave our servers ([ADR 0013](../adr/0013-hosted-answer-model-first.md)).
 
 ## Watching and stopping it
 
