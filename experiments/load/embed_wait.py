@@ -94,8 +94,8 @@ def on_mains() -> bool:
 def setup(url: str) -> dict[str, Any]:
     """The hardware and settings in force, read live.
 
-    Refuses to run on battery: the graphics card then keeps its memory at 810 MHz and everything
-    takes several times longer.
+    Refuses to run on battery: the graphics card then keeps its memory at 810 MHz (seen
+    2026-12-25), so the result would describe the power saving and not the server.
     """
     if not on_mains():
         raise SystemExit("on battery: plug the laptop in first")
