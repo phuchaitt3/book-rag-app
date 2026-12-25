@@ -37,7 +37,7 @@ async def step(url: str, texts: list[str], size: int, loops: int, seconds: float
     """`size` chunks per request, `loops` uploads at once; size 0 is questions alone."""
     waits: list[float] = []
     late: list[float] = []
-    speeds: list[float] = []
+    uploaded: list[tuple[int, float]] = []  # chunks, and when the last one was done
     rng = random.Random(f"{size}-{loops}")
     async with httpx.AsyncClient(timeout=120) as client:
 
@@ -55,7 +55,7 @@ async def step(url: str, texts: list[str], size: int, loops: int, seconds: float
                 ]
                 await embed(body)
                 sent += size
-            speeds.append(sent / (time.perf_counter() - begin))  # the last request counts in full
+            uploaded.append((sent, time.perf_counter() - begin))  # the last request in full
 
         async def question(planned: float) -> None:
             late.append(time.perf_counter() - planned)
@@ -80,7 +80,10 @@ async def step(url: str, texts: list[str], size: int, loops: int, seconds: float
         "wait_p50_s": pct(waits, 0.5),
         "wait_p95_s": pct(waits, 0.95),
         "wait_max_s": pct(waits, 1.0),
-        "chunks_per_s": round(sum(speeds), 2),
+        # All uploads share one server, so all their chunks over the time until the last ended.
+        "chunks_per_s": round(sum(n for n, _ in uploaded) / max(t for _, t in uploaded), 2)
+        if uploaded
+        else 0,
         "sent_late_p95_s": pct(late, 0.95),
     }
 
@@ -101,11 +104,15 @@ def setup(url: str) -> dict[str, Any]:
         raise SystemExit("on battery: plug the laptop in first")
     gpu = ["nvidia-smi", "--query-gpu=name,clocks.max.sm,clocks.sm", "--format=csv,noheader"]
     cap = ["python", str(Path.home() / "claude-config/scripts/gpu_run.py"), "cap", "status"]
+    turbo = ["powercfg", "/query", "SCHEME_CURRENT", "SUB_PROCESSOR", "PROCTHROTTLEMAX"]
+    lines = subprocess.check_output(turbo, text=True).splitlines()
+    percent = [x.split(":")[1].strip() for x in lines if "AC Power Setting Index" in x]
+    info = {k: v for k, v in hardware().items() if k != "worker_limit"}  # no worker here
     loaded = httpx.get(f"{url}/api/ps").json()["models"]
     return {
         "started": datetime.now().isoformat(timespec="seconds"),
-        "hardware": hardware()
-        | {"mains_power": "yes"}
+        "hardware": info
+        | {"mains_power": "yes", "cpu_max_percent_hex": percent[0] if percent else "unknown"}
         | {"gpu": subprocess.check_output(gpu, text=True).strip()}
         | {"gpu_cap": subprocess.run(cap, capture_output=True, text=True).stdout.strip()},
         "ollama": httpx.get(f"{url}/api/version").json()["version"],
