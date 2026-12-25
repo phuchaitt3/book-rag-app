@@ -18,8 +18,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [app, scale, failure]
-        # A commit message with "[smoke]" runs every part once, short; otherwise three times.
+        # "[smoke]" in the commit message runs a part once, short; otherwise three times. "[app]"
+        # runs only that part.
+        part: ${{ fromJSON(contains(github.event.head_commit.message, '[app]') && '["app"]' || '["app","scale","failure"]') }}
         job: ${{ fromJSON(contains(github.event.head_commit.message, '[smoke]') && '[1]' || '[1,2,3]') }}
     env:
       WEB: ${{ matrix.part == 'app' && '1' || '' }}
@@ -44,7 +45,7 @@ jobs:
         run: bash experiments/scaling/up.sh
       - name: Runs
         working-directory: experiments/scaling
-        run: uv run --frozen --with psutil python checks.py "$MODE" ${{ matrix.part }}
+        run: PYTHONPATH=../load uv run --frozen --with psutil python checks.py "$MODE" ${{ matrix.part }}
       - name: State at the end
         if: always()
         run: |

@@ -35,4 +35,8 @@ Real models and a graphics card in the cluster, more than one machine (so also a
 
 ## Changes
 
-None yet.
+After the short trial (2026-12-25, run 51758076762, eight of ten checks passed), before the full run:
+
+- **Whole app:** the test called the web app within a second of "ready", before the ingress knew it (503). It now waits until both addresses answer.
+- **Waiting books:** all books are uploaded before the first worker starts, and the worker of the whole-app check must be gone first. It was told to stop while still starting, went on, and read the books without the test's delay. Probable cause, from the start command: the shell that runs the set-up step passes no stop signal on.
+- The limits are unchanged.

@@ -1,6 +1,8 @@
 """Can this app run on Kubernetes (#512)? Pass/fail checks; plan and limits: FEASIBILITY.md.
 
-    uv run --frozen --with psutil python checks.py smoke|full app|scale|failure   (after up.sh)
+    PYTHONPATH=../load uv run --frozen --with psutil python checks.py MODE PART   (after up.sh)
+
+MODE is smoke or full, PART is app, scale or failure.
 
 The three parts need nothing from each other, so each can have a machine of its own. "app" needs
 up.sh to be started with WEB=1. Writes results/checks.json after every check; a failed check does
@@ -12,14 +14,14 @@ import sys
 import time
 import traceback
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 
 import httpx
 import run
+import setup_data  # experiments/load
 
 HERE = Path(__file__).parent
-sys.path.insert(0, str(HERE.parent / "load"))
-import setup_data  # noqa: E402
 
 URL = "http://localhost:18512"
 ORIGIN = "http://localhost:3000"  # BETTER_AUTH_URL in k8s/whole.yaml
@@ -57,6 +59,10 @@ def brief(r: dict) -> dict:
     }
 
 
+def answers(c: httpx.Client, host: str, path: str) -> bool:
+    return c.get(path, headers={"Host": host}).status_code == 200
+
+
 def whole() -> dict:
     """Sign up in the web app, upload a book, let the worker read it, ask: shipped commands."""
     run.kube("apply", "-f", "/k8s/whole.yaml")
@@ -67,6 +73,9 @@ def whole() -> dict:
         )
         with httpx.Client(base_url=URL, timeout=60) as c:
             web = {"Host": "web.test", "Origin": ORIGIN}
+            # Ready pods reach the ingress a moment later; until then it answers 503.
+            for host, path in (("web.test", "/api/auth/jwks"), ("api.test", "/readyz")):
+                until(f"{host} answers", 60, partial(answers, c, host, path))
             who = {"email": f"a{time.time_ns()}@example.com", "password": "a-long-password-1"}
             r = c.post("/api/auth/sign-up/email", headers=web, json=who | {"name": "A"})
             r.raise_for_status()
@@ -81,7 +90,10 @@ def whole() -> dict:
                        files={"file": ("k.pdf", pdf, "application/pdf")})  # fmt: skip
             r.raise_for_status()
             book, job = r.json()["book"]["id"], r.json()["job_id"]
-            state = lambda: c.get(f"/ingestion-jobs/{job}", headers=api).json()["status"]  # noqa: E731
+
+            def state() -> str:
+                return str(c.get(f"/ingestion-jobs/{job}", headers=api).json()["status"])
+
             read_s = until("the book is read", 120, lambda: state() in ("succeeded", "failed"))
             r = c.post(f"/books/{book}/chat", headers=api,
                        json={"question": "Người dân sống bằng nghề gì?"})  # fmt: skip
@@ -97,6 +109,8 @@ def whole() -> dict:
             print(run.sh("docker", "exec", "scale512-k3s-1", "kubectl", "logs", "--tail=15",
                          f"deploy/whole-{app}", check=False))  # fmt: skip
         run.kube("delete", "-f", "/k8s/whole.yaml", "--wait=true")
+        # Its worker would take books of the check on waiting books while it stops.
+        run.kube("wait", "pod", "-l", "app=whole-worker", "--for=delete", "--timeout=90s")
 
 
 def grow(rule: str, target: str) -> dict:
@@ -137,8 +151,8 @@ def workers() -> dict:
     """Waiting books: the rule on their number must add workers, and every book must be read."""
     books = 30 if SMOKE else 100
     run.set_copies("api", 1)
-    run.set_copies("worker", 1)
-    jobs, most = [], 1
+    run.set_copies("worker", 0)  # so that all books wait before the first worker starts
+    jobs, most = [], 0
     with httpx.Client(base_url=URL, headers=setup_data.HEADERS, timeout=60) as c:
         for i in range(books):
             pdf = setup_data.make_pdf(5, seed=1000 + i, start=10_000 + 5 * i)
@@ -146,6 +160,7 @@ def workers() -> dict:
                        data={"title": f"W{i}"})  # fmt: skip
             r.raise_for_status()
             jobs.append(r.json()["job_id"])
+        run.set_copies("worker", 1)
         run.apply_rule("worker", "queue", "5" if SMOKE else "20")
         begin, left, failed, added = time.time(), set(jobs), 0, None
         while left and time.time() - begin < 600:
