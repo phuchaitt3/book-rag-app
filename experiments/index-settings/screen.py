@@ -15,32 +15,22 @@ import os
 import random
 import sys
 import time
+from collections.abc import Awaitable, Callable
 from dataclasses import replace
 from pathlib import Path
 
 import bench
-from app_search import LightSearcher
 from bench import OWNER, K, State, Stop, book_uuid, say
 from bench_lib import JUDGED_CASES, MID_BOOKS, cpu_info
 from compare import CpuClock, connect, load_corpus
 from compare_lib import HNSW_SQL, split_held
 from driver import make_engine
 from screen_lib import EFS, INDEX_CASES, index_settings, label, tune_sql
+from tuned_search import Tuned
 
 TUNING_PER_BOOK = 5
 WARM_CALLS = 30
 PLANS = 3  # per case and arm: the path taken and the pages read
-
-
-class Tuned(LightSearcher):
-    """The app's search with extra `SET LOCAL` statements after its own."""
-
-    def __init__(self, sessions, tune: list[str]) -> None:
-        super().__init__(sessions)
-        self.tune = tune
-
-    async def _fetch(self, stmt, setup=()):
-        return await super()._fetch(stmt, [*setup, *self.tune])
 
 
 async def measure(st: State, r: dict, case: str, tune: list[str]) -> dict:
@@ -157,18 +147,8 @@ async def run(st: State) -> None:
     await engine.dispose()
 
 
-def main() -> None:
-    p = argparse.ArgumentParser()
-    p.add_argument("--small-size", type=int, default=1000)
-    p.add_argument("--steps", type=int, default=75, help="normal books")
-    p.add_argument("--n-queries", type=int, default=100)
-    p.add_argument("--held-small", type=int, default=20)
-    p.add_argument("--cutoff", type=int, default=200)
-    p.add_argument("--max-hours", type=float, default=1)
-    p.add_argument("--tag", default="screen")
-    p.add_argument("--out", default="results")
-    p.add_argument("--pgdata", default="/tmp/pgdata")
-    args = p.parse_args()
+def start(args: argparse.Namespace, work: Callable[[State], Awaitable[None]]) -> None:
+    """Set up Postgres with the app's schema, run `work`, and save what it measured."""
     st = State(args, time.time(), {"args": vars(args), "timings": {}})
     st.results["machine"] = {
         "cores": os.cpu_count(),
@@ -185,7 +165,7 @@ def main() -> None:
         cfg = Config(str(bench.ALEMBIC_INI))
         cfg.set_main_option("sqlalchemy.url", bench.ASYNC_DSN)
         command.upgrade(cfg, "head")
-        asyncio.run(run(st))
+        asyncio.run(work(st))
         st.results["finished"] = True
     except Stop as exc:
         st.results["stopped"] = str(exc)
@@ -195,5 +175,20 @@ def main() -> None:
         bench.save(st)
 
 
+def parser(max_hours: float) -> argparse.ArgumentParser:
+    """The options that the screening and the full run share."""
+    p = argparse.ArgumentParser()
+    p.add_argument("--small-size", type=int, default=1000)
+    p.add_argument("--steps", type=int, default=75, help="normal books")
+    p.add_argument("--n-queries", type=int, default=100)
+    p.add_argument("--held-small", type=int, default=20)
+    p.add_argument("--cutoff", type=int, default=200)
+    p.add_argument("--max-hours", type=float, default=max_hours)
+    p.add_argument("--tag", default="run")
+    p.add_argument("--out", default="results")
+    p.add_argument("--pgdata", default="/tmp/pgdata")
+    return p
+
+
 if __name__ == "__main__":
-    main()
+    start(parser(max_hours=1).parse_args(), run)

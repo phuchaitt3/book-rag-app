@@ -3,12 +3,14 @@ template = "experiments/index-settings/kaggle_screen.py.tmpl"
 prompts_as = "unused.jsonl"
 gpu = false
 
-# The files of qdrant_compare.toml without its Qdrant part (a test compares them) plus this test's own two.
+# The files of qdrant_compare.toml without its Qdrant part (a test compares them) plus this test's own.
 [files]
 "experiments/pgvector-scale/bench.py" = "bench.py"
 "experiments/pgvector-scale/bench_lib.py" = "bench_lib.py"
 "experiments/index-settings/screen.py" = "screen.py"
 "experiments/index-settings/screen_lib.py" = "screen_lib.py"
+"experiments/index-settings/tuned_search.py" = "tuned_search.py"
+"experiments/index-settings/full.py" = "full.py"
 "experiments/qdrant-compare/compare.py" = "compare.py"
 "experiments/qdrant-compare/compare_lib.py" = "compare_lib.py"
 "experiments/qdrant-compare/driver.py" = "driver.py"
@@ -47,13 +49,44 @@ gpu = false
 # Smoke run: every step on 20,000 chunks, to find bugs. Nothing from it is a result.
 [kernels.index-smoke-20k]
 slug = "book-rag-index-smoke-20k"
-vars = { __ARGS__ = "--small-size 100 --steps 75 --n-queries 20 --tag smoke20k" }
+vars = { __ARGS__ = "screen.py --small-size 100 --steps 75 --n-queries 20 --tag smoke20k" }
 
 # The screening of PREREG-521.md, one run per size, side by side. Sizes are not compared.
 [kernels.index-screen-200k]
 slug = "book-rag-index-screen-200k"
-vars = { __ARGS__ = "--steps 75 --tag screen-200k" }
+vars = { __ARGS__ = "screen.py --steps 75 --tag screen-200k" }
 
 [kernels.index-screen-500k]
 slug = "book-rag-index-screen-500k"
-vars = { __ARGS__ = "--steps 375 --tag screen-500k" }
+vars = { __ARGS__ = "screen.py --steps 375 --tag screen-500k" }
+
+# Smoke run of the full run: every step on 20,000 chunks. Nothing from it is a result.
+[kernels.index-full-smoke]
+slug = "book-rag-index-full-smoke"
+vars = { __ARGS__ = "full.py --small-size 100 --steps 75 --seconds 20 --rate-seconds 10 --first inline --tag full-smoke" }
+
+# The full run of PREREG-521.md: one kernel per size and copy, side by side.
+
+[kernels.index-full-200k-a]
+slug = "book-rag-index-full-200k-a"
+vars = { __ARGS__ = "full.py --steps 75 --first index --seed 418 --tag full-200k-a" }
+
+[kernels.index-full-200k-b]
+slug = "book-rag-index-full-200k-b"
+vars = { __ARGS__ = "full.py --steps 75 --first inline --seed 419 --tag full-200k-b" }
+
+[kernels.index-full-500k-a]
+slug = "book-rag-index-full-500k-a"
+vars = { __ARGS__ = "full.py --steps 375 --first index --seed 418 --tag full-500k-a" }
+
+[kernels.index-full-500k-b]
+slug = "book-rag-index-full-500k-b"
+vars = { __ARGS__ = "full.py --steps 375 --first inline --seed 419 --tag full-500k-b" }
+
+[kernels.index-full-1m-a]
+slug = "book-rag-index-full-1m-a"
+vars = { __ARGS__ = "full.py --steps 875 --first index --seed 418 --tag full-1m-a" }
+
+[kernels.index-full-1m-b]
+slug = "book-rag-index-full-1m-b"
+vars = { __ARGS__ = "full.py --steps 875 --first inline --seed 419 --tag full-1m-b" }

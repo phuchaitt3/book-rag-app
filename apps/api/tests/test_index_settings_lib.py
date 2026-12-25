@@ -67,3 +67,51 @@ def test_the_kernel_carries_the_files_of_the_scale_test_and_the_comparison() -> 
     )
     assert {k: v for k, v in compare.items() if "qdrant_arm" not in k}.items() <= mine.items()
     assert all((ROOT / path).is_file() for path in mine)
+
+
+def _run(rate: int, ms: float = 50, missed: str = "") -> dict:
+    return {
+        "rates": {c: {"held": rate, "at_least": False} for c in "ABC"},
+        "cases": {c: {"total": {"p95_ms": 100}, "cpu": {"postgres_ms": ms}} for c in "ABC"},
+        "missed": missed,
+    }
+
+
+def _judge(copies: dict[str, list[dict]], qdrant_rate: int = 20) -> dict:
+    qdrant = {size: [_run(qdrant_rate)] * 2 for size in copies}
+    return lib.judge(copies, qdrant, lambda x: [x["missed"]] if x["missed"] else [])
+
+
+def test_the_cheaper_of_two_good_candidates_at_the_largest_size_ships() -> None:
+    cheap, dear = _run(10, 40), _run(10, 60)
+    out = _judge(
+        {
+            "200000": [{"index": cheap, "inline": dear}] * 2,
+            "1000000": [{"index": dear, "inline": cheap}] * 2,
+        }
+    )
+    assert out["ships"] == "inline"
+    assert out["index"]["fixes_need"] is out["index"]["fixes_capacity"] is True
+
+
+def test_a_miss_at_one_size_keeps_a_candidate_from_shipping() -> None:
+    good, bad = _run(10), _run(10, missed="C: recall 0.9")
+    out = _judge(
+        {
+            "200000": [{"index": good, "inline": good}] * 2,
+            "500000": [{"index": bad, "inline": good}, {"index": good, "inline": bad}],
+            "1000000": [{"index": good, "inline": bad}] * 2,
+        }
+    )
+    assert out["index"]["need"] == {"200000": True, "500000": None, "1000000": True}
+    assert out["index"]["fixes_need"] is None  # the copies disagree at one size
+    assert out["inline"]["fixes_need"] is False
+    assert out["ships"] is None
+
+
+def test_capacity_needs_a_third_of_the_rate_of_qdrant() -> None:
+    assert lib.capacity_fixed(_run(7), _run(20)) is True
+    assert lib.capacity_fixed(_run(5), _run(20)) is False
+    unbounded = _run(20)
+    unbounded["rates"]["A"]["at_least"] = True
+    assert lib.capacity_fixed(_run(7), unbounded) is None

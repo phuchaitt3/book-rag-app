@@ -45,7 +45,14 @@ async def open_all(engine, n: int) -> None:
         await connection.close()  # back to the pool, still open
 
 
-async def _serve(pipe, arm: str, ef: int | None, collection: str, pool: tuple[int, int]) -> None:
+async def _serve(
+    pipe,
+    arm: str,
+    ef: int | None,
+    collection: str,
+    pool: tuple[int, int],
+    tune: dict[str, list[str]] | None,
+) -> None:
     from app_search import LightSearcher
     from sqlalchemy.ext.asyncio import async_sessionmaker
 
@@ -53,8 +60,12 @@ async def _serve(pipe, arm: str, ef: int | None, collection: str, pool: tuple[in
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     await open_all(engine, pool[0])
     client = None
-    if arm == "postgres":
-        searcher: Any = LightSearcher(sessions)
+    if tune is not None:
+        from tuned_search import CandidateSearcher  # of the index-settings test (#521)
+
+        searcher: Any = CandidateSearcher(sessions, **tune)
+    elif arm == "postgres":
+        searcher = LightSearcher(sessions)
     else:
         from qdrant_arm import URL, QdrantIndex, QdrantSearcher
         from qdrant_client import AsyncQdrantClient
@@ -92,9 +103,16 @@ class Drivers:
     share one clock."""
 
     def __init__(
-        self, cpus: set[int], arm: str, ef: int | None, collection: str, overflow: int
+        self,
+        cpus: set[int],
+        arm: str,
+        ef: int | None,
+        collection: str,
+        overflow: int,
+        tune: dict[str, list[str]] | None = None,
     ) -> None:
-        """`overflow`: how many of the connections are opened on demand and closed after use."""
+        """`overflow`: how many of the connections are opened on demand and closed after use.
+        `tune`: the Postgres settings of a candidate of #521, instead of the app's own."""
         ctx = multiprocessing.get_context("spawn")
         self.pipes, self.processes = [], []
         n = len(cpus)
@@ -103,7 +121,7 @@ class Drivers:
             mine, theirs = ctx.Pipe()
             process = ctx.Process(
                 target=_main,
-                args=(cpu, theirs, arm, ef, collection, pool),
+                args=(cpu, theirs, arm, ef, collection, pool, tune),
                 daemon=True,
             )
             process.start()
