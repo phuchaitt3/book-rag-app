@@ -1,6 +1,6 @@
 # Do uploads slow down questions? (#515)
 
-**Status:** step 1 done, step 2 not run yet, no conclusion.
+**Status:** step 1 and one round of step 2 done, no conclusion yet.
 
 ## Fixed before the runs (2026-12-24)
 
@@ -85,3 +85,37 @@ It picks the sizes for step 2 and gives no final number: the largest size whose 
 One minute per row, `bge-m3` in Ollama 0.40.17 on the graphics card, laptop on mains in night mode (GTX 1660 Ti at 1350 MHz, processor turbo off). Questions arrived at random, one a second. Raw: [embed-wait.json](../../experiments/load/results/uploads/embed-wait.json).
 
 By the rule above, only **1 chunk per request** goes to step 2: it is the only size with a p95 wait of at most 0.7 s, and no size lost more than 25% of the speed. There is no smaller size to try after it.
+
+### Step 2: the whole app, round 1 (2026-12-25)
+
+| Arm | Questions | Not answered | of these: search over 20 s | of these: no word for 30 s | First word p50 (s) | First word p95 (s) | Upload (s) |
+|---|---|---|---|---|---|---|---|
+| no upload | 70 | 0 (0%) | 0 | 0 | 1.7 | 3.6 | - |
+| today, 32 per request | 117 | 25 (21%) | 22 | 3 | 21.1 | 28.7 | 575.4 |
+| 1 per request | 159 | 21 (13%) | 0 | 21 | 9.0 | 27.0 | 716.7 |
+
+One round, a 400-page synthetic book (800 chunks), `qwen2.5:0.5b-instruct` and `bge-m3` in one Ollama on the graphics card, laptop on mains in night mode (settings in [hardware-r1.txt](../../experiments/load/results/uploads/hardware-r1.txt)). First-word times count only the questions that got a word, so they are too low for the two upload arms. No run was disturbed. The limit on answers in progress was off; with the product's default of 4, some of these questions would be told "busy" instead.
+
+Where the time goes (p50 / p95, seconds):
+
+| Arm | Embed the question | Search | Passages to first word | Time with more than 4 answers in progress |
+|---|---|---|---|---|
+| no upload | 0.16 / 0.30 | 0.02 / 0.05 | 1.5 / 3.4 | 0% |
+| today, 32 per request | 9.89 / 18.62 | 0.03 / 0.05 | 9.1 / 23.5 | 38% |
+| 1 per request | 0.78 / 1.53 | 0.03 / 0.04 | 8.2 / 26.1 | 23% |
+
+Questions whose passages arrived while no other answer was in progress, so that no queue is included (median, seconds; computed from the raw rows):
+
+| Arm | Questions | Passages to first word | Passages to end of answer |
+|---|---|---|---|
+| no upload | 47 | 1.48 | 1.66 |
+| today, 32 per request | 25 | 4.00 | 4.28 |
+| 1 per request | 33 | 3.97 | 4.25 |
+
+**Against the limits.** Today's setup and 1 chunk per request both fail limit 3 (questions fail) and are far over the reference line for questions. The upload at 1 chunk per request took 24.6% longer, inside the range in which the rule asks for two more rounds; these have not been run.
+
+**Cause (measured).** Smaller requests remove the wait for embedding. What remains is the answer model: while an upload runs, one answer takes about 2.6 times as long, even with no other answer in progress.
+
+**Cause (inferred from these numbers).** The answer model and the upload share the graphics card. At about 4.3 s per answer the model can do about 0.23 answers a second, and 0.2 questions a second arrive, so answers queue. Options C (on the same card), D and E do not take the upload's work off the card, so they do not address this.
+
+**Seen by hand, once, after the round:** embedding one text of 310 tokens took 0.54 s with nothing else running, with the card about 95% busy but drawing only 25 W. Whether the embedding server uses this card badly has not been checked.
