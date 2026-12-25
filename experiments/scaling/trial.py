@@ -1,6 +1,6 @@
 """The runner trial of #512 (TRIAL-runner.md): equal runs, repeated, and how far apart they are.
 
-    uv run --no-project --with psutil python trial.py smoke|full
+    uv run --no-project --with psutil python trial.py smoke|full|pc-smoke|pc
 
 Calls run.py for each step and writes results/trial.json after every one.
 """
@@ -16,6 +16,7 @@ HERE = Path(__file__).parent
 # The response starts when the search is done, before the model's first word, so its only fake wait
 # is the question's embedding. The start time minus it is what the app itself took.
 FAKE_MS = 50
+DISTURBED_PCT = 15  # other programs' share of the processors; such a run is repeated, and kept
 FIT = "30:30,300:90"
 RAMP = "60:30,90:30,120:30,150:30,180:30"
 STEADY = "80:60"
@@ -23,6 +24,12 @@ NEAR = "120:60"  # close to what one copy carries; reported, no limit
 PLAN = {
     # Repeats on purpose: a fault that builds up from run to run shows only between equal runs.
     "smoke": [("fit", "30:10,300:20", 3)] + [(f"steady{i}", "80:20", 1) for i in range(1, 5)],
+    "pc-smoke": [("ramp1", "15:20,30:20,45:20,60:20", 1)]
+    + [(f"steady{i}", "30:20", 1) for i in range(1, 4)],
+    # The runner's equal runs at the same share of one copy's capacity, held until as many chats
+    # are measured (about 371 and 551), so that the 95th percentile rests on as many requests.
+    "pc": [(f"steady{i}", "30:165", 1) for i in range(1, 6)]
+    + [(f"near{i}", "48:150", 1) for i in range(1, 4)],
     "full": [("fit", FIT, 3), ("ramp1", RAMP, 1), ("ramp2", RAMP, 1)]
     + [(f"steady{i}", STEADY, 1) for i in range(1, 6)]
     + [(f"near{i}", NEAR, 1) for i in range(1, 4)],
@@ -56,7 +63,9 @@ def left_behind() -> dict[str, int]:
 
 def main() -> None:
     out: dict = {"runs": []}
-    for name, steps, copies in PLAN[sys.argv[1]]:
+    todo = [(*step, 0) for step in PLAN[sys.argv[1]]]
+    while todo:
+        name, steps, copies, tries = todo.pop(0)
         work = fixed_work_ms()
         subprocess.run(
             [sys.executable, "run.py", name, "--steps", steps, "--copies", str(copies)],
@@ -70,6 +79,7 @@ def main() -> None:
         out["runs"].append(
             {
                 "name": name,
+                "disturbed": r["other_programs_cpu_pct"] > DISTURBED_PCT,
                 "fixed_work_ms": work,
                 "machine_cpu": r["machine_cpu_pct_hold"],
                 "steal": r["steal_pct_hold"],
@@ -83,9 +93,14 @@ def main() -> None:
                 ],
             }
         )  # fmt: skip
+        if out["runs"][-1]["disturbed"]:
+            if tries == 3:
+                raise SystemExit(f"{name}: disturbed four times, stopped")
+            todo.insert(0, (name, steps, copies, tries + 1))
         keys = ("own_start_p50", "own_start_p95", "read_p95", "per_s")
         for kind in ("steady", "near"):
-            equal = [x["levels"][0] for x in out["runs"] if x["name"].startswith(kind)]
+            equal = [x["levels"][0] for x in out["runs"]
+                     if x["name"].startswith(kind) and not x["disturbed"]]  # fmt: skip
             out[f"{kind}_spread_pct"] = {k: spread([x[k] for x in equal]) for k in keys}
         (HERE / "results" / "trial.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
     print("TRIAL " + json.dumps(out))

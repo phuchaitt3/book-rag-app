@@ -73,3 +73,26 @@ Run 51738773787 at commit 065fab7, three jobs of about 27 minutes (`results/runn
 - **What is not:** the slowest requests. At 80 users the difference is 10 to 30 ms against a limit of 1 s. Near a copy's capacity it is several hundred ms and can decide whether a run passes.
 - **Probable cause** (inference, not tested): the test itself. Users arrive at random, and a copy that has used up its 0.5 processor for a moment has to wait, so a few requests decide the 95th percentile. Then the PC would show the same. The equal runs have not been made on the PC, so this does not show that the runner is as steady as the PC, or steadier.
 - **For the longer steps, wherever they run:** at least three jumps per setup in rotating order (as planned), and no conclusion from the 95th percentile of a single run near capacity.
+
+## The same runs on the PC (user, 2026-12-25): plan, written before the run
+
+**Question.** Does the PC repeat the slowest requests more closely than the runner, or does the test itself spread them?
+
+- **Sizes matched by load, not by users.** A short check on the PC (15, 30, 45, 60 users, then three equal runs of 20 s; no climb, no loop left) showed one copy full between 45 and 60 users, against 120 to 150 on the runner. So: five equal runs at 30 users for 165 s, then three at 48 users for 150 s. The longer holds measure as many chats as on the runner (about 371 and 551), because a 95th percentile from fewer requests spreads more by itself.
+- **Disturbance:** a run in which other programs used over 15% of the processors is repeated, at most three times, and kept in the file, marked. 15% is the figure of the earlier reservation test.
+- **How it is read,** by the spread of the app's own part at the 95th percentile over the five runs, the figure that was 41, 71 and 95% on the runner:
+  - 41% or more: the PC is no steadier. The longer runs go to the runner.
+  - 25% or less, and read requests within 25% too: the PC is steadier. The longer runs stay on the PC.
+  - Anything else: not settled; the user decides.
+- One set of five runs on the PC stands against three on the runner, so a result close to a limit is weak.
+
+**State, 2026-12-25 14:15:** this run has not started. Only the short check is done (`results/pc/short-check.json`; other programs 6.5 to 8.9%).
+
+**Commands** (from `experiments/scaling`; about 3 minutes to start, then about 27, calculated from the holds):
+
+- Start: `python ~/claude-config/scripts/gpu_run.py hold --resource ram --wait --purpose scale512 --max-minutes 90 -- "C:/Program Files/Git/usr/bin/bash.exe" -lc "cd <this folder> && bash up.sh && echo SEEDED"`. Plain `bash` there is Windows' own Linux shell, which does not reach Docker.
+- Run: `python ~/claude-config/scripts/gpu_run.py quiet --wait --purpose "scale512 PC comparison" --max-minutes 45 -- uv run --no-project --with psutil python trial.py pc`. The result is `results/trial.json`; copy it to `results/pc/`.
+- Stop: `docker compose -p scale512 down -v` (all volumes are this test's own).
+- A push that changes `run.py`, `trial.py` or the workflow file starts three jobs on the runner. Put `[skip ci]` in the commit message to prevent it.
+
+**Also measured on the runner:** its disk showed 145 GB with 85 GB free in the first short job, where the documentation says 14 GB.
