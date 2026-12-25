@@ -5,8 +5,9 @@ Measured results for retrieval and answering. Each note links the script that pr
 - [viquad-retrieval.md](viquad-retrieval.md): v1 against v2 retrieval on UIT-ViQuAD2.0, with v1's reworded questions.
 - [book-retrieval.md](book-retrieval.md): the same arms on the app's own chunks of one book (Việt Nam sử lược, Quyển I), with generated questions. Includes the fusion-weight test (#180): equal weights stay.
 - [e2e-real-model.md](e2e-real-model.md): one real run of the app on a PDF, with and without the reranker, last repeated with the pg_textsearch keyword search (#461, 208 questions: Hit@5 89.4% off, 94.7% on), with keyword search times for small and mid-size users at 20,000 chunks.
-- [chunk-overlap.md](chunk-overlap.md): how often neighbouring chunks share no text (#414): 29% of boundaries in six books; the rule is kept until #417 tests it.
+- [chunk-overlap.md](chunk-overlap.md): how often neighbouring chunks share no text (#414): 29% of boundaries in six books; the rule is kept; #417 tested the alternative and found no gain.
 - [far-context.md](far-context.md): section titles in the indexed text, and passing on the chunks next to each hit (#416): neither is adopted (208 questions; 40 more are exploratory).
+- [retrieval-settings.md](retrieval-settings.md): candidates, fusion `k`, rerank depth, chunk size and chunks passed, tuned as a set (#417): every value stays (208 questions), with tokens, price and response time for each.
 - [retrieval-gap.md](retrieval-gap.md): why the app is below the benchmark (the full-text leg).
 - [fts-options.md](fts-options.md): ways to fix the full-text leg (#204): BM25 in Postgres matches the benchmark; its latency cost.
 - [agent-eval.md](agent-eval.md): a tool-using agent over the MCP tools against single-shot chat on 40 two-part questions (#243): no measurable gain (45.0% against 42.5% both-hit); a larger k does better (65.0%).

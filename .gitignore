@@ -32,3 +32,4 @@ build/
 
 coverage.xml
 .coverage
+experiments/retrieval-sweep/data/

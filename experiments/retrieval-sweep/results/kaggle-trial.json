@@ -1,0 +1,21 @@
+{
+ "pairs": 200,
+ "within 0.01 %": 100.0,
+ "largest gap": 0.00462,
+ "pairs in another order": 0,
+ "pass": true,
+ "run": {
+  "pairs": 200,
+  "processor": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "processors": 4,
+  "memory GB": 31.3,
+  "python": "3.13.18",
+  "torch": "2.11.0+cpu",
+  "transformers": "5.20.2",
+  "model revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+  "batch": 8,
+  "setup s": 51,
+  "scoring s": 547.5,
+  "s per pair": 2.737
+ }
+}
