@@ -146,8 +146,9 @@ async def test_the_job_of_a_killed_worker_finishes_on_another(
     [job_id] = await send()  # type: ignore[misc]
     await until(first.job_processes)
     second = start()
-    # For longer than the lease the job makes no progress, but its worker lives: nobody takes it.
-    await asyncio.sleep(6)
+    # The job makes no progress, but its worker lives: nobody takes it. Without renewals it would be
+    # taken after the lease (3 s) and two repair passes, which are 1 to 2 s apart.
+    await asyncio.sleep(10)
     assert (await job_of(engine, job_id)).status == "running"
     assert second.job_processes() == []
 
