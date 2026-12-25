@@ -55,6 +55,8 @@ Per jump: recovery time, failed requests, copy-minutes, time of each added copy 
 
 **How the results decide.** The API signal is the rule that recovers in all jumps of both shapes; if both do, the one with fewer copy-minutes, and with a difference under 25% the one that needs no extra part. Fixed against automatic: report the share of the day at peak load at which automatic copies cost less; no limit is set, because there is no real traffic. Kubernetes is chosen only if a signal the runs show to be needed is missing from the managed platforms in G. "Fixed copies are enough for the first deployment" is a valid result.
 
+**Pause after step B** (user, 2026-12-25): run steps A and B only, about 15 minutes, show the numbers, then the user decides on C to F (two jumps per setup, about 60 minutes more, or three, about 95).
+
 **Machine time:** about 1.5 to 2 hours (rough guess: 25 to 30 runs of about 4 minutes; no earlier run of this kind). A run is longer than a minute because the autoscaler decides only every 15 s.
 
 ## Not covered
