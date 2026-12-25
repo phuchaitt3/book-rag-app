@@ -158,7 +158,9 @@ def hardware() -> dict[str, str]:
     )
     if platform.system() == "Windows":
         query = ["powercfg", "/qh", "SCHEME_CURRENT", "SUB_PROCESSOR", "PROCFREQMAX"]
-        lines = [x for x in sh(*query).splitlines() if "AC Power Setting Index" in x]
+        # Not every machine has this setting; powercfg then prints nothing to read here.
+        out = subprocess.run(query, capture_output=True, encoding="utf-8").stdout
+        lines = [x for x in out.splitlines() if "AC Power Setting Index" in x]
         info["cpu_max_mhz_hex"] = lines[0].split(":")[1].strip() if lines else "unknown"
     info["commit"] = sh("git", "-C", str(HERE), "rev-parse", "--short", "HEAD")
     return info
