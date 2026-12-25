@@ -111,6 +111,8 @@ services:
       OLLAMA_URL: http://host.docker.internal:11434
       # Ingestion jobs at once in this worker: docs/operations/worker-concurrency.md.
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-1}
+      # Chunks per embedding request: docs/adr/0017-one-chunk-per-embedding-request.md.
+      EMBED_BATCH_SIZE: ${EMBED_BATCH_SIZE:-1}
       # Reading image-only pages: "none" skips them, "tesseract" (in the worker image) or "ollama"
       # (a vision model on the host; pull it first). docs/benchmarks/page-readers.md compares them.
       PAGE_READER: ${PAGE_READER:-tesseract}

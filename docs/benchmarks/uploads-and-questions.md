@@ -1,6 +1,8 @@
 # Do uploads slow down questions? (#515)
 
-**Status:** step 1 and one round of step 2 done, no conclusion yet.
+**Status:** done, 2026-12-25. Decision: [ADR 0017](../adr/0017-one-chunk-per-embedding-request.md).
+
+**Result.** An upload now sends 1 chunk per embedding request instead of 32. At the embedding server alone, a question's p95 wait fell from 12.2 s to 0.6 s (69 and 56 questions) and the upload kept its speed (2.51 and 2.47 chunks per second). It does **not** make questions during an upload reliable when the answer model runs on the same graphics card: 21 of 159 still failed, against 25 of 117 before.
 
 ## Fixed before the runs (2026-12-24)
 
@@ -112,10 +114,39 @@ Questions whose passages arrived while no other answer was in progress, so that 
 | today, 32 per request | 25 | 4.00 | 4.28 |
 | 1 per request | 33 | 3.97 | 4.25 |
 
-**Against the limits.** Today's setup and 1 chunk per request both fail limit 3 (questions fail) and are far over the reference line for questions. The upload at 1 chunk per request took 24.6% longer, inside the range in which the rule asks for two more rounds; these have not been run.
+**Against the limits.** Today's setup and 1 chunk per request both fail limit 3 (questions fail) and are far over the reference line for questions. The upload at 1 chunk per request took 24.6% longer, inside the range in which the rule asks for two more rounds. The owner decided to skip them, so the 24.6% comes from one round and its spread is unknown.
 
 **Cause (measured).** Smaller requests remove the wait for embedding. What remains is the answer model: while an upload runs, one answer takes about 2.6 times as long, even with no other answer in progress.
 
 **Cause (inferred from these numbers).** The answer model and the upload share the graphics card. At about 4.3 s per answer the model can do about 0.23 answers a second, and 0.2 questions a second arrive, so answers queue. Options C (on the same card), D and E do not take the upload's work off the card, so they do not address this.
 
 **Seen by hand, once, after the round:** embedding one text of 310 tokens took 0.54 s with nothing else running, with the card about 95% busy but drawing only 25 W. Whether the embedding server uses this card badly has not been checked.
+
+## Conclusions (2026-12-25)
+
+**Choice: B with 1 chunk per request.** It departs from the rule above: limit 3 is a hard one, and this option fails it on one card (21 of 159 questions, 13%, 95% interval 9 to 19%; today's setup 25 of 117, 21%, interval 15 to 30%). The two shares are too close to say that fewer questions fail (Fisher's exact test, p = 0.10). The owner chose it anyway, for these reasons:
+
+- **The wait it removes is there on any machine** where uploads and questions share an embedding server that works text by text. Step 1 is the nearest measurement to the first deployment, whose answer model is a vendor's (ADR 0013).
+- **It costs the embedding server nothing measurable:** all sizes from 1 to 32 gave 2.45 to 2.51 chunks per second.
+- **The failures that remain have another cause**, the answer model on the shared card (inferred, see "Cause" above).
+
+**Does the choice change with the reference lines at half or twice their value?** The rule's pick does, so the numbers alone do not settle it:
+
+| Line | Half | As written | Twice |
+|---|---|---|---|
+| Questions (1.0 s), step 1: largest size that fits | none | 1 chunk | 4 chunks |
+| Questions (1.0 s), whole app | both setups far over | both far over | both far over |
+| Upload (25%), step 1 | all sizes fit | all fit | all fit |
+| Upload (25%), whole app, one round | 1 chunk is over | 1 chunk fits, just | 1 chunk fits |
+
+The first row keeps the 0.3 s that step 1 leaves for the shared card. The choice rests on the trade-off instead: 4 chunks per request would make questions wait longer (p95 1.64 s against 0.60 s) and upload no faster (2.45 against 2.47 chunks per second). Someone who ranks upload time first, with both models on one card, could reasonably keep 32.
+
+**Not built: uploads that give way to answers.** The slow answers come from two models on one card. With each on its own machine, or with a vendor's answer model, that cause is gone, so this is recorded as a limit and has no issue. Options C, D and E were not tried: they do not take the upload's work off the card.
+
+**Known limits**
+
+- **One card for both models:** during an upload an answer takes about 2.6 times as long, and questions queue and fail.
+- **Several uploads at once:** with four, the p95 wait was still 2.0 s at 1 chunk per request (65 questions). A second copy of the embedding model for uploads is the next step if that becomes normal.
+- **Only Ollama with `bge-m3` on one laptop card was measured.** Another embedding server may do better with larger requests, and a hosted one adds a network trip per request (reasoned, not measured). Measure the size again on a switch.
+- **Why the whole upload took longer is not known.** Step 1 shows no loss at the embedding server. More answers were finished during that upload (138 against 92) and every chunk is saved on its own; the two were not separated.
+- **Less data than [#515](https://github.com/phuchaitt3/book-rag-app/issues/515) asked for:** one round and 70 to 159 questions per setup, not three rounds of 200 (owner's decision, to save machine time).

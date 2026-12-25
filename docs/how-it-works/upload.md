@@ -18,10 +18,10 @@ sequenceDiagram
     W->>S: read the PDF
     W->>W: read pages, cut into chunks
     W->>D: store chunks (no vectors yet)
-    loop each batch of chunks
-        W->>E: chunk texts
-        E-->>W: vectors
-        W->>D: store vectors
+    loop each chunk
+        W->>E: chunk text
+        E-->>W: vector
+        W->>D: store the vector
     end
     W->>D: mark the job succeeded
     loop every 2 seconds
@@ -49,7 +49,7 @@ The page then asks for progress every two seconds and shows pages read and chunk
    - A chunk never crosses into another section, and it remembers its section and page. That is what makes citations possible.
    - The next chunk repeats the last whole sentences that fit in 150 characters, so "This is why it failed" keeps the sentence before it. If the last sentence is longer than that, nothing is repeated ([how often](../benchmarks/chunk-overlap.md)).
 5. **Store the chunks.** They replace whatever an earlier attempt left, so a rerun makes no duplicates. The keyword index covers them from this moment.
-6. **Embed them.** Chunks go to the embedder in batches of 32, and each batch of vectors is saved before the next is sent.
+6. **Embed them.** Chunks go to the embedder one per request, and each vector is saved before the next chunk is sent. Questions use the same embedder and wait for the request in front of them, so a request is kept short ([ADR 0017](../adr/0017-one-chunk-per-embedding-request.md)).
 7. **Mark the job succeeded.** Only now can the book be asked about.
 
 ## When something fails
