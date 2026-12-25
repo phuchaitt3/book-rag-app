@@ -43,7 +43,7 @@ The 4 was measured for Ollama on one laptop graphics card. Another model server 
 ## Open choices
 
 - Moving the upload queue to Redis: decided, not built ([#502](https://github.com/phuchaitt3/book-rag-app/issues/502)).
-- Where the app runs as it grows ([#512](https://github.com/phuchaitt3/book-rag-app/issues/512)), and the first deployment ([#23](https://github.com/phuchaitt3/book-rag-app/issues/23)).
+- Where the app runs as it grows ([#512](https://github.com/phuchaitt3/book-rag-app/issues/512); it does run on Kubernetes, [checked](../benchmarks/kubernetes.md) with fake models), and the first deployment ([#23](https://github.com/phuchaitt3/book-rag-app/issues/23)).
 
 ## Watching and stopping it
 

@@ -21,6 +21,7 @@ Measured results for retrieval and answering. Each note links the script that pr
 - [judge.md](judge.md): an LLM-as-judge for answer quality on a local model (#244): repeatable (96% identical scores on rerun) but UNVALIDATED until a human fills in the 40-row labelling sheet.
 - [set-local-cost.md](set-local-cost.md): the extra `SET LOCAL` statement in vector search costs one round trip (#93).
 - [scan-e2e.md](scan-e2e.md): a PDF with text and scanned pages through upload, Tesseract, ingestion and chat (#341): all 6 scanned pages read; a citation gives the page where its passage starts. Not an accuracy measurement.
+- [kubernetes.md](kubernetes.md): does the app run on Kubernetes (#512)? Yes: ten checks (growing, shrinking, a lost copy, updates, waiting books), each passed three times, with fake models on one machine. Not needed now.
 
 ## Local Ollama (#304)
 

@@ -1,0 +1,104 @@
+# The whole app with its shipped start commands and safe defaults (no X-Dev-User): sign-in tables,
+# web app, API and worker. Only the models are fakes. checks.py uses it, then deletes it.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: whole}
+data:
+  DATABASE_URL: postgresql+asyncpg://bookrag:bookrag@172.30.12.10:5432/bookrag
+  S3_ENDPOINT_URL: http://172.30.12.11:8333
+  REDIS_URL: redis://172.30.12.12:6379/0
+  EMBEDDING_PROVIDER: fake
+  LLM_PROVIDER: fake
+  ABSTAIN_BELOW_FUSED: "0"
+  AUTH_ISSUER: http://localhost:3000
+  AUTH_JWKS_URL: http://whole-web:3000/api/auth/jwks
+  BETTER_AUTH_URL: http://localhost:3000
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: whole}
+stringData: {BETTER_AUTH_SECRET: local-only-secret-never-use-when-hosted}
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: whole-auth-migrate, labels: {part: whole}}
+spec:
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrate
+          image: docker.io/library/scale512-web:1
+          imagePullPolicy: Never
+          command: ["pnpm", "auth:migrate"]
+          envFrom: [{configMapRef: {name: whole}}, {secretRef: {name: whole}}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: whole-web, labels: {part: whole}}
+spec:
+  selector: {matchLabels: {app: whole-web}}
+  template:
+    metadata: {labels: {app: whole-web}}
+    spec:
+      containers:
+        - name: web
+          image: docker.io/library/scale512-web:1
+          imagePullPolicy: Never
+          envFrom: [{configMapRef: {name: whole}}, {secretRef: {name: whole}}]
+          ports: [{containerPort: 3000}]
+          resources: {limits: {cpu: "1", memory: 1536Mi}}
+          readinessProbe: {httpGet: {path: /api/auth/jwks, port: 3000}, periodSeconds: 3, timeoutSeconds: 20, failureThreshold: 20}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: whole-api, labels: {part: whole}}
+spec:
+  selector: {matchLabels: {app: whole-api}}
+  template:
+    metadata: {labels: {app: whole-api}}
+    spec:
+      containers:
+        - name: api
+          image: docker.io/library/scale512-api:1
+          imagePullPolicy: Never
+          envFrom: [{configMapRef: {name: whole}}]
+          ports: [{containerPort: 8080}]
+          resources: {limits: {cpu: 500m, memory: 768Mi}}
+          readinessProbe: {httpGet: {path: /readyz, port: 8080}, periodSeconds: 2, timeoutSeconds: 5, failureThreshold: 3}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: whole-worker, labels: {part: whole}}
+spec:
+  selector: {matchLabels: {app: whole-worker}}
+  template:
+    metadata: {labels: {app: whole-worker}}
+    spec:
+      containers:
+        - name: worker
+          image: docker.io/library/scale512-worker:1
+          imagePullPolicy: Never
+          envFrom: [{configMapRef: {name: whole}}]
+          resources: {limits: {cpu: 500m, memory: 768Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: whole-web, labels: {part: whole}}
+spec: {selector: {app: whole-web}, ports: [{port: 3000}]}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: whole-api, labels: {part: whole}}
+spec: {selector: {app: whole-api}, ports: [{port: 8080}]}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: whole, labels: {part: whole}}
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: web.test
+      http: {paths: [{path: /, pathType: Prefix, backend: {service: {name: whole-web, port: {number: 3000}}}}]}
+    - host: api.test
+      http: {paths: [{path: /, pathType: Prefix, backend: {service: {name: whole-api, port: {number: 8080}}}}]}
