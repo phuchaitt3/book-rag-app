@@ -50,6 +50,14 @@ export function UploadForm({ onUploaded }: { onUploaded: () => void }) {
     const poll = async () => {
       try {
         const res = await apiFetch(ingestionJobPath(jobId));
+        if (res.status === 404) {
+          // The book was deleted while it was being processed, and its job went with it.
+          if (!stopped) {
+            setProgress(null);
+            setError(null);
+          }
+          return;
+        }
         if (!res.ok) throw new Error(await errorText(res));
         const job: IngestionProgress = await res.json();
         if (stopped) return;

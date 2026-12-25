@@ -191,6 +191,11 @@ async def _requeue(engine: AsyncEngine, job_id: uuid.UUID, error: str) -> None:
         await session.commit()
 
 
+async def _job_exists(engine: AsyncEngine, job_id: uuid.UUID) -> bool:
+    async with AsyncSession(engine) as session:
+        return await session.get(IngestionJob, job_id) is not None
+
+
 async def fail_stuck_jobs(engine: AsyncEngine, older_than: timedelta) -> int:
     """Fail jobs left `queued` since creation, or `running` since start, longer than `older_than`.
 
@@ -289,11 +294,13 @@ async def _run(
     # Replace what an earlier attempt stored, so a re-run never duplicates ordinals.
     with _tracer.span("ingest.store", book_id=str(book_id), chunks=len(chunk_rows)):
         async with AsyncSession(engine) as session:
-            await session.execute(delete(Chunk).where(Chunk.book_id == book_id))
-            await session.execute(delete(Section).where(Section.book_id == book_id))
+            # The book first: a delete by the reader locks it before its chunks, and taking the
+            # two in the other order would let a re-run and a delete block each other.
             await session.execute(
                 update(Book).where(Book.id == book_id).values(page_count=parsed.page_count)
             )
+            await session.execute(delete(Chunk).where(Chunk.book_id == book_id))
+            await session.execute(delete(Section).where(Section.book_id == book_id))
             session.add_all(sections)
             await session.flush()  # sections first: chunks reference them
             session.add_all(chunk_rows)
@@ -373,6 +380,11 @@ async def _run_and_record(
         await _requeue(engine, job_id, "interrupted by worker shutdown; will run again")
         raise
     except Exception as exc:
+        if not await _job_exists(engine, job_id):
+            # The reader deleted the book, and its job and chunks went with it (#537). Whichever
+            # write or read came next failed, which is what stops the work.
+            log.info("ingestion job %s stopped: its book was deleted", job_id)
+            return
         message = f"{type(exc).__name__}: {exc}"
         if is_transient(exc) and attempts < MAX_RETRIES:
             log.warning("ingestion job %s hit a transient error, will retry: %s", job_id, message)

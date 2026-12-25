@@ -1,6 +1,6 @@
 # Ingestion failure modes
 
-What happens to an ingestion job ([ADR 0004](../adr/0004-ingestion-queue-in-postgres.md)) when something goes wrong, and the test that proves it. All tests are in [apps/worker/tests/test_ingest_failures.py](../../apps/worker/tests/test_ingest_failures.py) (testcontainers Postgres, the fake embedder's injected errors) and run in the default CI test job.
+What happens to an ingestion job ([ADR 0004](../adr/0004-ingestion-queue-in-postgres.md)) when something goes wrong, and the test that proves it. Unless a row says otherwise, the tests are in [apps/worker/tests/test_ingest_failures.py](../../apps/worker/tests/test_ingest_failures.py) (testcontainers Postgres, the fake embedder's injected errors) and run in the default CI test job.
 
 | Failure | Expected behaviour | Test |
 | --- | --- | --- |
@@ -13,5 +13,6 @@ What happens to an ingestion job ([ADR 0004](../adr/0004-ingestion-queue-in-post
 | Two workers race for one job | Postgres `FOR UPDATE SKIP LOCKED` hands it to one worker; the other finds nothing. The embedder is called once per batch, not twice. | `test_two_workers_racing_for_one_job_run_it_once` |
 | Two jobs for one book | The per-book lock runs them one after the other. | `test_two_jobs_for_one_book_both_finish` (in `test_ingestion.py`) |
 | Job stuck `queued` or `running` | The sweep fails it; fresh and finished jobs are untouched. | `test_the_sweep_fails_old_unfinished_jobs_only` (in `test_ingestion.py`) |
+| The reader deletes the book while it is queued or processed | The delete goes through at once and takes the job with it. The worker stops at its next write for that book, logs one line at INFO, does not retry, and leaves no rows. | the tests in [test_delete_during_ingestion.py](../../apps/worker/tests/test_delete_during_ingestion.py) |
 
 Known gaps: the kill is simulated by cancelling the worker task, not by killing a process, and the stalled-job re-delivery is simulated by calling `run_ingestion` again with the same job id rather than waiting for Procrastinate's stalled-job detection.

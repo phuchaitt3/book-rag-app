@@ -61,6 +61,7 @@ The page then asks for progress every two seconds and shows pages read and chunk
 | A model server or the database is briefly unreachable | The job returns to the queue and is retried up to twice, waiting longer each time |
 | The PDF is unreadable, or has no text and no reader is set | The job fails at once with the reason |
 | The worker is asked to stop | It has 20 seconds to finish; after that the job goes back to the queue |
+| The reader deletes the book while it is processed | The worker stops at its next write to the database, such as the next page read or chunk embedded. Nothing of the book is left |
 | The worker is killed | The job stays "running" until a check, made every five minutes, fails it after an hour without progress. The book must be uploaded again |
 
 Until its latest job succeeds, a book is refused for questions. Without that check a half-embedded book would be searched as if it were complete, and could answer "not found" about something it contains. The tests behind this table are in [failure modes](../operations/failure-modes.md).
