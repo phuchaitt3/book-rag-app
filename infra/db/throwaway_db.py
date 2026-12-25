@@ -51,7 +51,7 @@ def redis_container() -> RedisContainer:
     found = re.search(r"image: (redis:\S+)\n\s+command: (\[.*\])", compose)
     assert found is not None
     with socket.socket() as free:
-        free.bind(("", 0))
+        free.bind(("127.0.0.1", 0))
         port = free.getsockname()[1]
     # A list, because the command holds an empty argument, which a string would lose.
     container = RedisContainer(found[1]).with_bind_ports(6379, port)
