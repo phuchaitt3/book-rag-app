@@ -1,6 +1,6 @@
 # The upload queue: Postgres against Redis
 
-Measured 2026-12-24 ([#419](https://github.com/phuchaitt3/book-rag-app/issues/419)). The decision it led to is [ADR 0014](../adr/0014-ingestion-queue-in-redis.md). Limits and steps were written before the runs, in [PREREG-419.md](../../experiments/queue-compare/PREREG-419.md); the two follow-ups were planned after the main run had been seen, each before its own first run.
+Measured 2026-12-24 ([#419](https://github.com/phuchaitt3/book-rag-app/issues/419)). The decision it led to is [ADR 0014](../adr/0014-ingestion-queue-in-redis.md). Limits and steps were written before the runs, in [PREREG-419.md](../../experiments/queue-compare/PREREG-419.md); the two follow-ups were planned after the main run had been seen, each before its own first run. How the queue performs as the app now ships it is in [the last section](#the-queue-as-the-app-ships-it-502).
 
 ## Result
 
@@ -106,3 +106,41 @@ The prediction written before follow-up 2 held for the setting. For the server a
 - **Steps rejected because the PC was busy:** three in the main run and its first repeat 3, one in each follow-up, all Postgres. Counting them instead of their retakes changes one figure: Postgres as the app has it holds 10 instead of 50. No limit changes its outcome in the main run or the follow-ups.
 - One machine, one disk and jobs that do nothing. A faster disk would raise every Postgres figure that waits for it.
 - Not measured: the library without `NOTIFY` (workers asking at intervals), and Redis with 500,000 finished jobs.
+
+## The queue as the app ships it (#502)
+
+Measured 2026-12-25. The app uses neither library compared above but Celery, and adds work of its own to each job: a job row, a lease per book and a repair check every 15 s ([ADR 0019](../adr/0019-celery-and-the-job-row-decides.md)). Does it still hold the rate it was chosen for? Limits and steps were written before the runs: [PREREG-502.md](../../experiments/queue-compare/PREREG-502.md).
+
+**In short.** Both limits are met. It held **200 jobs per second in three of three repeats** (limit: 100), about two thousand times the planned average. At 400 the two workers' processors are full, not Redis or Postgres.
+
+| Jobs/s | p95 of the wait, repeats 1 / 2 / 3 | First run, repeats 1 / 2 | Processor use of each worker |
+|---|---|---|---|
+| 10 | 0.01 / 0.01 / 0.01 s | 0.01 / 0.01 s | 3 to 4% |
+| 50 | 0.01 / 0.01 / 0.01 s | 0.01 / 0.01 s | 14 to 21% |
+| 100 | 0.01 / 0.01 / 0.01 s | 0.01 / 0.01 s | 27 to 37% |
+| 200 | 0.16 / 0.02 / 0.48 s | 0.01 / 0.01 s | 62 to 98% |
+| 400 | **19.7** / **18.2** / **17.1** s | **12.4** / **13.1** s | 96 to 99% |
+
+- **What it means for growth:** another worker should raise the rate (concluded from the full processors, not run). Real books reach the embedder's limit long before.
+- **200 is close to the edge** on the slower of the two processors: in repeat 3 the workers were at 98%.
+- **400 in repeat 1 does not count against the queue:** the sender was late in all three tries, which the plan counts as the test driver's limit. In the other repeats the last try had a sender on time, and the queue missed.
+- **No job was lost or ran twice** in any step.
+
+**Setup.** GitHub-hosted runner with 4 processors; two workers of 8 jobs, each with 1 processor and 768 MB; Postgres and Redis 1 processor and 1 GB each. A job waits 10 ms instead of reading a book. The rates cannot be compared with those above, which come from a PC.
+
+**The runs.** The first stopped in its third repeat through a fault of the measuring program and is shown for comparison (its lines: `shipped-stopped.jsonl`). The second is the result.
+
+**The repair check with a long queue** (workers stopped, three passes each; limit: at most 10 s with 10,000 waiting books):
+
+| Waiting books | Second run | Third run, with the fix | All messages lost: time to send them again, third run |
+|---|---|---|---|
+| 1,000 | 0.03 to 0.04 s | 0.03 to 0.04 s | 0.3 s |
+| 10,000 | 0.13 to 0.24 s | 0.17 to 0.22 s | 3.3 s |
+| 100,000 | **failed** | 1.7 to 1.8 s | 33 s |
+
+- **The failure was a fault in the app, now fixed.** The check used the Redis connection made for chat requests, which gives up after 0.25 s. Redis needs longer to hand over 100,000 messages, so with such a queue nothing would have been repaired until it was shorter. The check now has a connection that waits, and a test for it. The third run repeated only the repair passes.
+- **While messages are sent again, that worker hands out no jobs.** This matters only after Redis has lost its data with a very long queue. 100,000 books are more than eleven days of the planned load.
+
+**One job process.** Memory, connections and books per second for 1 to 8 jobs per worker are on [the operations page](../operations/worker-concurrency.md).
+
+**To repeat it:** start the workflow "Queue measurements" on GitHub, or build the images of `experiments/load/compose.yaml` and run `bash experiments/queue-compare/shipped.sh`; add `repair` for the repair check only.

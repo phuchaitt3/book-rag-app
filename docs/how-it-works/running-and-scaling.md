@@ -17,7 +17,7 @@ Commands and settings are in the [README](../../README.md#run-locally).
 |---|---|---|
 | API | yes, behind a load balancer | It keeps no conversation, and the limits are counted in Redis, so any copy can take any request ([how](../operations/api-processes.md)) |
 | Worker | yes, started side by side | The queue hands each job to one of them. They share one embedder, so more workers do not help once it is busy ([how](../operations/worker-concurrency.md)) |
-| Postgres | one | It accepts 97 connections by default, which caps the copies: at most three API processes with one worker, or three workers with one API process, before the pools or the limit are changed. Several jobs at once in one worker count too ([how](../operations/worker-concurrency.md)) |
+| Postgres | one | It accepts 97 connections by default, which caps the copies: at most five API processes with one worker, before the pools or the limit are changed ([how](../operations/api-processes.md)). Workers take few: one for each job at once, plus one ([how](../operations/worker-concurrency.md)) |
 | Web app | yes, not tested | Sign-in sessions and the counts of failed sign-ins are in Postgres, so copies share them. Each copy adds up to 5 database connections |
 | Redis | one | It holds the upload queue and the short-lived counts behind the limits, and saves to disk once per second. If it stops, answers continue and each API process counts alone; uploads are accepted and wait until it is back. If its data is lost, the workers rebuild the queue from Postgres ([ADR 0019](../adr/0019-celery-and-the-job-row-decides.md)) |
 | File store | one | Locally a single container. Any S3-compatible service can replace it by changing settings |
@@ -54,7 +54,7 @@ It does not shorten a queue that many users with a few books each make together;
 Decided, not deployed yet ([ADR 0018](../adr/0018-one-fixed-copy-on-one-server.md)):
 
 1. **First: one copy of each part on one server.** Nothing adds copies by itself. One API copy carries more than the model side does.
-2. **More API copies when the processor is busy:** above 60% of a copy's limit through a busy hour, while few questions are refused for lack of an answer place. Three copies are the most before the database's connection limit has to change.
+2. **More API copies when the processor is busy:** above 60% of a copy's limit through a busy hour, while few questions are refused for lack of an answer place. Five copies are the most before the database's connection limit has to change, four if an update starts an extra one.
 3. **More workers when books wait,** and only once the embedder can serve several requests at once.
 4. **Then a managed platform** that adds copies on processor use: when the peak is short, or when one lost server may no longer stop the app. Kubernetes only if such a platform lacks something; the app does run on it ([checked](../benchmarks/kubernetes.md) with fake models).
 

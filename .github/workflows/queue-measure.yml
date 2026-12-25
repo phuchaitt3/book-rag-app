@@ -4,9 +4,6 @@ name: Queue measurements
 
 on:
   workflow_dispatch:
-  push:  # TEMPORARY: a new workflow cannot be started by hand before it is on main
-    branches: [task/502-celery-queue]
-    paths: [.github/workflows/queue-measure.yml]
 
 permissions:
   contents: read
@@ -18,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [queue]
+        part: [queue, drain, big]
     env:
       PART: ${{ matrix.part }}
       JOBS: "150"
@@ -31,7 +28,7 @@ jobs:
         run: docker compose -f experiments/load/compose.yaml build
       - name: Measure the queue
         if: matrix.part == 'queue'
-        run: bash experiments/queue-compare/shipped.sh repair
+        run: bash experiments/queue-compare/shipped.sh
       - name: Measure one job process
         if: matrix.part != 'queue'
         working-directory: experiments/load
@@ -56,6 +53,6 @@ jobs:
         with:
           name: queue-${{ matrix.part }}
           path: |
-            experiments/queue-compare/results/shipped-repair.jsonl
+            experiments/queue-compare/results/shipped.jsonl
             experiments/load/results/*-celery-*.json
           if-no-files-found: ignore
