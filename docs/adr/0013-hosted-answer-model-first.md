@@ -37,10 +37,11 @@ Either trigger reopens the decision:
 
 - Good: no idle cost and no model server to operate; the interface keeps the way back open.
 - Bad: book text and questions go to the vendor, which by default may keep them for up to about 30 days (Anthropic, OpenAI). The app must tell its users. Do not use a free tier whose terms allow the text to be used for products, such as Gemini's.
-- Bad: an outage, a rate limit or a reached monthly spending cap stops answers; search and citations still work. Before the deployment: error types and retries ([#53](https://github.com/phuchaitt3/book-rag-app/issues/53)) and an async adapter ([#168](https://github.com/phuchaitt3/book-rag-app/issues/168)).
+- Bad: an outage, a rate limit or a reached monthly spending cap stops answers; search and citations still work. Before the deployment: an async adapter with error types and retries ([#168](https://github.com/phuchaitt3/book-rag-app/issues/168)), and what a reader gets during an outage ([#517](https://github.com/phuchaitt3/book-rag-app/issues/517)).
 - Neutral: the evaluation must run on the vendor's model before its quality is reported.
 - Not decided here: the embedder's hosting, and the reranker's ([#187](https://github.com/phuchaitt3/book-rag-app/issues/187)).
 
 ## Change log
 
 - 2026-12-24: first version ([#498](https://github.com/phuchaitt3/book-rag-app/issues/498)).
+- 2026-12-25: error types and retries moved from #53 to #168, and the reader's side of an outage linked to #517; the decision is unchanged ([#532](https://github.com/phuchaitt3/book-rag-app/issues/532)).
