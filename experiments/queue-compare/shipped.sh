@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Measures the shipped queue: `bash shipped.sh [smoke]`. Build the images of ../load first.
+# Measures the shipped queue: `bash shipped.sh [smoke | repair]`. Build the images of ../load first.
 set -euo pipefail
 cd "$(dirname "$0")"
 if [ "${1:-}" = smoke ]; then
   ramp="3 5 10,2000" sizes=1000 out=results/shipped-smoke.jsonl
+elif [ "${1:-}" = repair ]; then
+  ramp="" sizes=1000,10000,100000 out=results/shipped-repair.jsonl
 else
   ramp="3 30 10,50,100,200,400" sizes=1000,10000,100000 out=results/shipped.jsonl
 fi
@@ -26,7 +28,9 @@ print(json.dumps({
     "limits": "compose.shipped.yaml",
 }))
 PY
-$compose run --rm -T driver python shipped.py ramp $ramp | tee -a "$out"
+if [ -n "$ramp" ]; then
+  $compose run --rm -T driver python shipped.py ramp $ramp | tee -a "$out"
+fi
 $compose logs --no-color worker | tail -20
 $compose stop -t 30 worker
 $compose run --rm -T driver python shipped.py repair $sizes | tee -a "$out"

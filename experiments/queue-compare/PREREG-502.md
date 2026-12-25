@@ -49,3 +49,9 @@ A second connection used at any moment shows up although connections are counted
 **Part 1 stopped in repeat 3** through a fault of the measuring program: after a missed rate it emptied the tables while jobs were still writing, and the two blocked each other. The program now lets those jobs end first. The part is run again as a whole; no rate, limit or rule changed. The lines of the stopped run (two whole repeats) are kept in `results/shipped-stopped.jsonl` and reported next to the new ones.
 
 **Part 2:** no worker had more connections than jobs plus one, so each job process and the repair check now get one connection, and all runs are repeated with that, as planned above. The first runs are kept as `../load/results/*-celery-r*-pool15.json`.
+
+## Added on 2026-12-25 after the second run, before the third
+
+**The second run found a fault in the app.** All rate steps and the repair passes with 1,000 and 10,000 waiting books are complete. With 100,000 the first pass failed: the repair check used the Redis connection made for chat requests, which gives up after 0.25 s without an answer. The check now has a connection of its own that waits up to 10 s, the time after which a pass is cut off anyway.
+
+**Third run:** only the repair passes, all three sizes, with the fixed code (`shipped.sh repair`). Limit 2 and the sizes are unchanged. The rate steps are not repeated, because the change does not touch sending or receiving; the second run counts for them. The repair passes of the second run are reported next to the new ones.

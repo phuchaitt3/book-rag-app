@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [queue, drain, big]
+        part: [queue]
     env:
       PART: ${{ matrix.part }}
       JOBS: "150"
@@ -31,7 +31,7 @@ jobs:
         run: docker compose -f experiments/load/compose.yaml build
       - name: Measure the queue
         if: matrix.part == 'queue'
-        run: bash experiments/queue-compare/shipped.sh
+        run: bash experiments/queue-compare/shipped.sh repair
       - name: Measure one job process
         if: matrix.part != 'queue'
         working-directory: experiments/load
@@ -56,6 +56,6 @@ jobs:
         with:
           name: queue-${{ matrix.part }}
           path: |
-            experiments/queue-compare/results/shipped.jsonl
+            experiments/queue-compare/results/shipped-repair.jsonl
             experiments/load/results/*-celery-*.json
           if-no-files-found: ignore
