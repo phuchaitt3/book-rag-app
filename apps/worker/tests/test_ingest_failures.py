@@ -68,7 +68,7 @@ class HoldingEmbedder(CountingEmbedder):
     async def embed(self, texts: Sequence[str]) -> list[list[float]]:
         if self.calls >= self.good_batches:
             self.held.set()
-            await self.go.wait()
+            await asyncio.wait_for(self.go.wait(), 30)  # a broken lease must fail, not hang
         return await super().embed(texts)
 
 

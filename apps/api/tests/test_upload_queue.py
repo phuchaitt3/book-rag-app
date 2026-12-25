@@ -102,4 +102,4 @@ async def test_an_upload_does_not_wait_long_for_a_redis_that_never_answers(
         took = time.monotonic() - started
     server.close()
     assert answer.status_code == 201
-    assert took < SEND_LIMIT_S + 1
+    assert took < 3  # a number of its own: a larger SEND_LIMIT_S must fail here

@@ -14,7 +14,7 @@ import time
 import uuid
 from collections.abc import AsyncIterator, Callable, Iterable, Iterator
 from dataclasses import asdict
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -204,11 +204,14 @@ async def test_a_failed_run_starts_again_after_a_wait(
     sends another; the two together still make one run."""
     worker = start(failures=1, repair_interval=repair_interval)
     [job_id] = await send()  # type: ignore[misc]
+    await until(worker.job_processes)
+    failed = datetime.now(UTC)
     assert await all_succeed(engine, [job_id], limit=20) == [2]
     job = await job_of(engine, job_id)
     assert job.started_at is not None
     if repair_interval > 60:
-        assert job.started_at - job.created_at >= timedelta(seconds=RETRY_WAIT_BASE)
+        # Half a second less, because the first run is noticed a moment late.
+        assert job.started_at - failed >= timedelta(seconds=RETRY_WAIT_BASE - 0.5)
     else:
         await until(lambda: "not waiting; dropped" in worker.output(), limit=10)
     assert len(worker.job_processes()) == 1 + 3  # the failed request, then the whole book
