@@ -11,7 +11,7 @@ Do other values of these settings find the right passages more often than today'
 - 208 blind questions (one passage each): the deciding set. 40 multi-chunk questions (#183): **exploratory**, no human check yet, never decide anything.
 - **Split:** halves A and B of 104 questions, drawn once with seed 417 by source passage.
 - **Two-way check:** choose on A and report on B, then choose on B and report on A. The pooled held-out figure covers all 208 questions and judges the choosing itself. If it passes, the adopted value is the one chosen on all 208, and it must not lose to today's in either half. If the halves choose different values, the page says so.
-- **Choosing:** the highest hit rate at `top_k` 6 over the full grid (candidates x `k`; with the reranker also x depth). Ties go to the fewest settings changed from today, then the smaller depth, then fewer candidates, then the `k` nearest to 60 (as a ratio; added with the code, before the first run).
+- **Choosing:** the highest hit rate at `top_k` 6 over the full grid (candidates x `k`; with the reranker also x depth). Ties go to the fewest settings changed from today, then the smaller depth, then fewer candidates, then the `k` nearest to 60 (as a ratio; added with the code, before the first run). Among chunk sizes, ties go to the fewest parts changed (size, overlap, last sentence), then the size nearest to 1,200 (as a ratio), then the smaller overlap (added before stage 3 was scored).
 - **Is 208 enough?** One half gives about +-6 points at a 90% hit rate, all 208 about +-4 (normal formula). Paired differences are narrower, but a gain of 1 or 2 points will probably stay undecided. "No difference shown" is then the result, not "equal".
 - One book only: intervals do not cover other books.
 
@@ -51,3 +51,14 @@ Secondary, never decides: MRR@10, which can show a change of order that the hit 
 - **Halves that disagree** no longer block a change by themselves: with 16 or 96 combinations they would nearly always differ, and no result could have changed anything.
 - **Cheaper values:** the first version asked for a bootstrap interval above -1 point. If no question changes, that interval is 0 to 0 and passes, although 208 questions cannot rule out a loss of 1.4 points.
 - **Added:** ties, nearest-length rule, equal reranked text per size, time for every value (the issue asks for it), the check against the app's retriever.
+
+## Changed after stage 1, before any new reranker score
+
+Known when this was written: stage 1, stage 3 with the reranker off, and what #416's scores already give (today's setting with the reranker finds 201 of 208 at `top_k` 6). The user asked whether all of the scoring is needed. The full grid and three chunk sizes would need 28,672 new pairs, about 1 h 45 min in ten Kaggle runs.
+
+- **Only the 7 missed questions can be won**, and under rule 1 a gain needs at least 4 won questions with none lost (3 won gives an interval that starts at 0). So the missed questions are scored first, for every combination of stage 2 and for the three chunk sizes: at most 257 + 542 pairs.
+- **Stop rule:** for stage 2 and for the chunk sizes separately, take in each half the most missed questions that any one option wins, and add the two halves. This is the most that the held-out gain can be, because it counts no lost question. Below 4, no option can be adopted and the rest is not scored. At 4 or more, the rest of that part is scored as planned, after the user agrees to the time.
+- **Cheaper values** (rule 2) are scored for all 208 questions: depth 5 and 10 need nothing new, 10 and 20 candidates need at most 91 + 269 pairs.
+- **What the page loses:** for depths 30, 40 and 60, and for the other chunk sizes with the reranker, it gives the most they could win instead of a measured rate, and no reranker figure for the 40 multi-chunk questions beyond today's setting.
+- **Kaggle check passed:** all 200 scores within 0.005 of the app's server, no pair in another order, 2.74 s a pair ([kaggle-trial.json](results/kaggle-trial.json)).
+- **Response times** are measured in night mode (the user's choice, 2026-12-25).

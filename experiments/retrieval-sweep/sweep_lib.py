@@ -31,6 +31,25 @@ class Config(NamedTuple):
     depth: int = 0  # 0: reranker off
 
 
+class Size(NamedTuple):
+    max_chars: int = 1200
+    overlap: int = 150
+    always: bool = False  # always repeat the last sentence when it fits
+
+    @property
+    def name(self) -> str:
+        return f"{self.max_chars}/{self.overlap}" + " always" * self.always
+
+    @property
+    def depth(self) -> int:
+        """Reranks about as much text as 20 chunks of 1,200 characters."""
+        return round(20 * 1200 / self.max_chars)
+
+
+SIZES = [
+    Size(600, 75), Size(900, 110), Size(1200, 0), Size(), Size(1800, 225), Size(2400, 300),
+    Size(1200, 150, True),
+]  # fmt: skip
 TODAY = {"off": Config(), "on": Config(depth=20)}
 
 
@@ -57,25 +76,35 @@ def rerank(fused: Sequence[int], depth: int, score: Callable[[int], float]) -> l
     return sorted(fused[:depth], key=score, reverse=True) + list(fused[depth:])
 
 
-def changed(c: Config, today: Config) -> int:
+def changed(c: tuple[Any, ...], today: tuple[Any, ...]) -> int:
     return sum(a != b for a, b in zip(c, today, strict=True))
 
 
-def choose(hits: Mapping[Config, np.ndarray], rows: np.ndarray, today: Config) -> Config:
-    """Highest hit rate; ties by the order fixed in the plan."""
-
-    def order(c: Config) -> tuple[float, ...]:
-        rate = int(hits[c][rows].sum())
-        return (-rate, changed(c, today), c.depth, c.candidates, abs(math.log(c.k / today.k)))
-
-    return min(hits, key=order)
+def config_ties(today: Config) -> Callable[[Config], tuple[float, ...]]:
+    """The plan's order among equal hit rates: smaller is preferred."""
+    return lambda c: (changed(c, today), c.depth, c.candidates, abs(math.log(c.k / today.k)))
 
 
-def two_way(hits: Mapping[Config, np.ndarray], half_a: np.ndarray, today: Config) -> dict[str, Any]:
+def size_ties(today: Size) -> Callable[[Size], tuple[float, ...]]:
+    return lambda z: (changed(z, today), abs(math.log(z.max_chars / today.max_chars)), z.overlap)
+
+
+def best[T](
+    hits: Mapping[T, np.ndarray], rows: np.ndarray, ties: Callable[[T], tuple[float, ...]]
+) -> list[T]:
+    """Options from the highest hit rate down; ties by the order fixed in the plan."""
+    return sorted(hits, key=lambda x: (-int(hits[x][rows].sum()), *ties(x)))
+
+
+def two_way[T: (Config, Size)](
+    hits: Mapping[T, np.ndarray],
+    half_a: np.ndarray,
+    today: T,
+    ties: Callable[[T], tuple[float, ...]],
+) -> dict[str, Any]:
     """Choose on each half, report on the other, and judge the pooled held-out gain."""
     everything = np.ones(len(half_a), dtype=bool)
-    from_a, from_b = choose(hits, half_a, today), choose(hits, ~half_a, today)
-    final = choose(hits, everything, today)
+    from_a, from_b, final = (best(hits, x, ties)[0] for x in (half_a, ~half_a, everything))
     held_out = np.where(half_a, hits[from_b], hits[from_a])
     base = hits[today]
     gain = f.paired(held_out, base, SEED)
@@ -118,11 +147,10 @@ def nearest_length(ranking: Sequence[int], lengths: Sequence[int], budget: int) 
     return list(ranking[: int(np.argmin(np.abs(totals - budget))) + 1])
 
 
-def chunk_texts(
-    book: ParsedBook, max_chars: int, overlap: int, always: bool = False
-) -> list[dict[str, str]]:
+def chunk_texts(book: ParsedBook, size: Size) -> list[dict[str, str]]:
     """The app's chunker; `always` also repeats a last sentence longer than `overlap` when the
     next new sentence still fits. With `always` off it must equal `chunk_book` (tested)."""
+    max_chars, overlap, always = size
     out = []
     for section in book.sections:
         text = " ".join(s.text for s in section.segments)

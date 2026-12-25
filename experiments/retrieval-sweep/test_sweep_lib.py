@@ -38,11 +38,19 @@ def test_ties_prefer_fewer_changes_then_the_smaller_depth_then_fewer_candidates(
     rows, same = np.ones(4, dtype=bool), np.ones(4)
     today = s.TODAY["on"]
     grid = [s.Config(c, k, d) for c in s.CANDIDATES for k in s.RRF_K for d in s.DEPTHS]
-    assert s.choose({c: same for c in grid}, rows, today) == today
+    ties = s.config_ties(today)
+    assert s.best({c: same for c in grid}, rows, ties)[0] == today
     del grid[grid.index(today)]
-    assert s.choose({c: same for c in grid}, rows, today) == s.Config(30, 60, 5)
+    assert s.best({c: same for c in grid}, rows, ties)[0] == s.Config(30, 60, 5)
     better = {c: same * (c.depth == 40) for c in grid}
-    assert s.choose(better, rows, today) == s.Config(30, 60, 40)
+    assert s.best(better, rows, ties)[0] == s.Config(30, 60, 40)
+
+
+def test_equal_sizes_prefer_today_then_the_nearest() -> None:
+    rows, same = np.ones(4, dtype=bool), np.ones(4)
+    order = s.best({z: same for z in s.SIZES}, rows, s.size_ties(s.Size()))
+    assert [z.name for z in order[:4]] == ["1200/150", "1200/0", "1200/150 always", "900/110"]
+    assert [z.depth for z in s.SIZES[:2]] == [40, 27]
 
 
 def test_two_way_reports_each_choice_on_the_other_half() -> None:
@@ -50,11 +58,11 @@ def test_two_way_reports_each_choice_on_the_other_half() -> None:
     today, other = s.Config(), s.Config(50, 60)
     # The other value is better only in A, so choosing on A gains nothing on B.
     hits = {today: np.zeros(100), other: half.astype(float)}
-    got = s.two_way(hits, half, today)
+    got = s.two_way(hits, half, today, s.config_ties(today))
     assert got["chosen on A"]["candidates"] == 50 and got["chosen on B"]["candidates"] == 30
     assert got["held-out gain"]["diff"] == 0 and not got["adopt"]
     hits[other] = np.ones(100)
-    assert s.two_way(hits, half, today)["adopt"]
+    assert s.two_way(hits, half, today, s.config_ties(today))["adopt"]
 
 
 def test_cheaper_counts_lost_questions_only() -> None:
@@ -87,11 +95,11 @@ def test_chunk_texts_equals_the_apps_chunker() -> None:
     book = _book()
     for size, overlap in ((300, 40), (600, 75), (600, 0)):
         app = [c.text for c in chunk_book(book, size, overlap)]
-        assert [c["text"] for c in s.chunk_texts(book, size, overlap)] == app
+        assert [c["text"] for c in s.chunk_texts(book, s.Size(size, overlap))] == app
 
 
 def test_always_repeats_the_last_sentence_when_it_fits() -> None:
-    texts = [c["text"] for c in s.chunk_texts(_book(), 600, 0, always=True)]
-    plain = [c["text"] for c in s.chunk_texts(_book(), 600, 0)]
+    texts = [c["text"] for c in s.chunk_texts(_book(), s.Size(600, 0, True))]
+    plain = [c["text"] for c in s.chunk_texts(_book(), s.Size(600, 0))]
     assert len(set(texts)) == len(texts) and all(len(t) <= 600 for t in texts)
     assert sum(map(len, texts)) > sum(map(len, plain))

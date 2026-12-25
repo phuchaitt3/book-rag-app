@@ -8,6 +8,8 @@
   trial    the trial's scores against those of the app's reranker server
   collect  scores that finished Kaggle runs downloaded, into data/kaggle_scores.jsonl
   score    the figures of a stage, from the saved searches; no service needed
+  sizes    the figures of the chunk sizes (stage 3); with --reranker on, today's size and each
+           half's best two others, and the pairs that still have no score
 
 Needs, in data/ (not in git): chunks.jsonl and book.json of experiments/book-testset, and
 vectors.npz and rerank_scores.jsonl of #416. `--limit N` tries the first N questions of each set.
@@ -38,19 +40,9 @@ import far_lib as f
 import numpy as np
 import run as far  # adds experiments/book-testset and infra/db to the path
 import sweep_lib as s
-from multichunk import load
+from multichunk import load, norm
 
 DEEP = 60
-# Stage 3: name -> largest size, overlap, always repeat the last sentence.
-SIZES = {
-    "600/75": (600, 75, False),
-    "900/110": (900, 110, False),
-    "1200/0": (1200, 0, False),
-    "1200/150": (1200, 150, False),
-    "1800/225": (1800, 225, False),
-    "2400/300": (2400, 300, False),
-    "1200/150 always": (1200, 150, True),
-}
 
 
 def book() -> Any:
@@ -69,7 +61,7 @@ def arms(stage: int) -> dict[str, list[dict[str, Any]]]:
     if stage == 1:
         return {"test set": load(far.CHUNKS)}
     b = book()
-    return {name: s.chunk_texts(b, *spec) for name, spec in SIZES.items()}
+    return {z.name: s.chunk_texts(b, z) for z in s.SIZES}
 
 
 def vector_file(arm: str) -> Path:
@@ -286,19 +278,27 @@ def collect() -> None:
     print(f"{len(have) - before} new scores, {len(have)} from Kaggle in all")
 
 
+def reranked(
+    question: str,
+    order: list[int],
+    depth: int,
+    chunks: list[dict[str, Any]],
+    scores: dict[str, float],
+) -> list[int]:
+    return s.rerank(order, depth, lambda i: scores[key(question, chunks[i]["text"])])
+
+
 def orders(mode: str, set_name: str, configs: list[s.Config]) -> dict[s.Config, list[list[int]]]:
     chunks, rows = load(far.CHUNKS), far.questions(None)[set_name]
     found = searches(1, "test set")[set_name]
     if mode == "off":
         return {c: fused(found, rows, c) for c in configs}
     scores = saved_scores()
-    texts = [c["text"] for c in chunks]
-
-    def scored(r: dict[str, Any], ranked: list[int], depth: int) -> list[int]:
-        return s.rerank(ranked, depth, lambda i: scores[key(r["question"], texts[i])])
-
     return {
-        c: [scored(r, x, c.depth) for r, x in zip(rows, fused(found, rows, c), strict=True)]
+        c: [
+            reranked(r["question"], x, c.depth, chunks, scores)
+            for r, x in zip(rows, fused(found, rows, c), strict=True)
+        ]
         for c in configs
     }
 
@@ -325,7 +325,7 @@ def score(mode: str) -> None:
         "questions": {"blind": len(rows), "half A": int(half.sum())},
         "setup check, hit % at 5": round(100 * float(recalls(ranked[today], rows, 5).mean()), 1),
         "today": f.mean_ci(hits[today], s.SEED),
-        "choice": s.two_way(hits, half, today),
+        "choice": s.two_way(hits, half, today, s.config_ties(today)),
         "questions lost by a cheaper value": s.cheaper(hits, today),
         "grid at 6": {
             label(c): {
@@ -372,9 +372,105 @@ def score(mode: str) -> None:
     print("wrote", path)
 
 
+def evidence_groups(chunks: list[dict[str, Any]]) -> dict[str, list[list[list[int]]]]:
+    """Gold chunks of every question for another chunk size: those that hold the whole sentence."""
+    texts, rows = [norm(c["text"]) for c in chunks], far.questions(None)
+
+    def holding(evidence: Sequence[str]) -> list[int]:
+        wanted = [norm(e) for e in evidence]
+        return [i for i, x in enumerate(texts) if any(w in x for w in wanted)]
+
+    return {
+        "blind": [[holding([r["evidence"]])] for r in rows["blind"]],
+        "multi": [
+            [
+                holding([x["evidence"], *(a["evidence"] for a in x.get("alternatives", []))])
+                for x in r["required"]
+            ]
+            for r in rows["multi"]
+        ],
+    }
+
+
+def sizes(mode: str) -> None:
+    rows, all_chunks, today = far.questions(None), arms(3), s.Size()
+    half = s.halves([r["source_chunk"] for r in rows["blind"]])
+    options, scores = s.SIZES, saved_scores()
+    if mode == "on":
+        before = json.loads((RESULTS / "scores-sizes-off.json").read_text("utf-8"))
+        options = [z for z in s.SIZES if z.name in before["sizes for the reranker"]]
+    length = {n: [len(c["text"]) for c in x] for n, x in all_chunks.items()}
+    need: dict[tuple[str, str], None] = {}
+    ranked: dict[s.Size, dict[str, list[list[int]]]] = {}
+    for z in options:
+        found, chunks = searches(3, z.name), all_chunks[z.name]
+        ranked[z] = {}
+        for name in far.SETS:
+            order = fused(found[name], rows[name], s.Config())
+            if mode == "on":
+                pairs_ = [
+                    [(r["question"], chunks[i]["text"]) for i in x[: z.depth]]
+                    for r, x in zip(rows[name], order, strict=True)
+                ]
+                missing = {p: None for ps in pairs_ for p in ps if key(*p) not in scores}
+                need |= missing
+                if not missing:
+                    order = [
+                        reranked(r["question"], x, z.depth, chunks, scores)
+                        for r, x in zip(rows[name], order, strict=True)
+                    ]
+            ranked[z][name] = order
+    if need:
+        for i in range(10):
+            pack(list(need)[i::10], f"sweep-{i + 1}")
+        print(f"{len(need)} pairs have no score; wrote them for 10 Kaggle runs")
+        return
+    budget = {n: [f.size(x[:6], length[today.name]) for x in ranked[today][n]] for n in far.SETS}
+    hits: dict[s.Size, np.ndarray] = {}
+    report: dict[str, Any] = {"arms": {}}
+    for z, orders_ in ranked.items():
+        gold, chunks = evidence_groups(all_chunks[z.name]), all_chunks[z.name]
+        passed = {
+            n: [
+                s.nearest_length(x, length[z.name], b)
+                for x, b in zip(orders_[n], budget[n], strict=True)
+            ]
+            for n in far.SETS
+        }
+        got = {
+            n: np.array([f.recall(x, g) for x, g in zip(passed[n], gold[n], strict=True)])
+            for n in far.SETS
+        }
+        hits[z] = got["blind"]
+        tokens = prompt_tokens(rows["blind"], passed["blind"], chunks)
+        report["arms"][z.name] = {
+            "chunks in the book": len(chunks),
+            "questions whose sentence no chunk holds": sum(not g[0] for g in gold["blind"]),
+            "depth": z.depth if mode == "on" else 0,
+            "passed, mean": round(float(np.mean([len(x) for x in passed["blind"]])), 1),
+            "chars": round(float(np.mean([f.size(x, length[z.name]) for x in passed["blind"]]))),
+            "tokens mean": round(float(np.mean(tokens))),
+            "hit": f.mean_ci(got["blind"], s.SEED),
+            "multi recall (exploratory)": f.mean_ci(got["multi"], s.SEED),
+        }
+    for z in hits:
+        report["arms"][z.name]["minus today"] = f.paired(hits[z], hits[today], s.SEED)
+    ties = s.size_ties(today)
+    report["choice"] = s.two_way(hits, half, today, ties)
+    if mode == "off":
+        others = {z: h for z, h in hits.items() if z != today}
+        picked = {z for x in (half, ~half) for z in s.best(others, x, ties)[:2]}
+        report["sizes for the reranker"] = [z.name for z in s.SIZES if z in picked | {today}]
+    path = RESULTS / f"scores-sizes-{mode}.json"
+    path.write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    print("wrote", path)
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("step", choices=["embed", "search", "pairs", "trial", "collect", "score"])
+    p.add_argument(
+        "step", choices=["embed", "search", "pairs", "trial", "collect", "score", "sizes"]
+    )
     p.add_argument("--stage", type=int, choices=[1, 3], default=1)
     p.add_argument("--reranker", choices=["off", "on"], default="off")
     p.add_argument("--limit", type=int)
@@ -390,6 +486,8 @@ def main() -> None:
         trial()
     elif a.step == "collect":
         collect()
+    elif a.step == "sizes":
+        sizes(a.reranker)
     else:
         score(a.reranker)
 
