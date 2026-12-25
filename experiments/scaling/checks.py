@@ -10,10 +10,12 @@ not stop the later ones.
 """
 
 import json
+import subprocess
 import sys
 import time
 import traceback
 from collections.abc import Callable
+from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
 
@@ -191,8 +193,34 @@ def idle_cost() -> dict:
             "pass": True}  # fmt: skip
 
 
+def worker_stop() -> dict:
+    """Not judged: seconds until a worker is gone, told to stop while it starts and later."""
+    out: dict = {}
+    for name, wait in (("while_starting", 0), ("after_20_s", 20)):
+        run.set_copies("worker", 0)
+        run.set_copies("worker", 1)  # returns within about a second of the container's start
+        time.sleep(wait)
+        pod = run.pods("worker")[0]["metadata"]["name"]
+        log = subprocess.Popen(
+            ["docker", "exec", "scale512-k3s-1", "kubectl", "logs", "-f", "--timestamps", pod],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+        )  # fmt: skip
+        begin = time.time()
+        run.kube("scale", "deploy/worker", "--replicas=0")
+        run.kube("wait", "pod", pod, "--for=delete", "--timeout=90s")
+        out[name] = {"told_at": datetime.fromtimestamp(begin, UTC).isoformat(),
+                     "gone_s": round(time.time() - begin, 1),
+                     "log": log.communicate(timeout=30)[0].splitlines()[-12:]}  # fmt: skip
+    return out | {"pass": True}
+
+
 PARTS: dict[str, list[tuple[str, Callable[[], dict]]]] = {
-    "app": [("whole-app", whole), ("workers", workers), ("idle-cost", idle_cost)],
+    "app": [
+        ("whole-app", whole),
+        ("workers", workers),
+        ("idle-cost", idle_cost),
+        ("worker-stop", worker_stop),
+    ],
     "scale": [
         ("grow-cpu", lambda: grow("cpu", "60")),
         ("grow-answers", lambda: grow("answers", "15")),
