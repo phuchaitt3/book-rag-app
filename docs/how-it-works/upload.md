@@ -67,9 +67,9 @@ The page then asks for progress every two seconds and shows pages read and chunk
 | The job loses its worker again and again | It fails after three starts, so one bad book cannot take down worker after worker |
 | Nothing works on the job | A check, made every five minutes, fails it after an hour without progress |
 
-**After a failed upload** the book stays in the list, but it cannot be asked about. There is no "try again" button: the reader deletes it and uploads the PDF again.
+**After a failed upload** the book stays in the list, but it cannot be asked about. There is no "try again" button: the reader deletes it and uploads the PDF again ([#552](https://github.com/phuchaitt3/book-rag-app/issues/552)).
 
-**After a page reload** the progress display is gone, while the work goes on. The book list does not mark which books are ready; the reader finds out by asking, because the reply then says the book is not ready.
+**After a page reload** the progress display is gone, while the work goes on. The book list does not mark which books are ready; the reader finds out by asking, because the reply then says the book is not ready ([#551](https://github.com/phuchaitt3/book-rag-app/issues/551)).
 
 Until its latest job succeeds, a book is refused for questions. Without that rule a half-embedded book would be searched as if it were complete, and could answer "not found" about something it contains. The tests behind this table are in [failure modes](../operations/failure-modes.md).
 
