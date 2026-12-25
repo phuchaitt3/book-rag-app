@@ -17,6 +17,6 @@
     "test:web": "pnpm --filter web test"
   },
   "devDependencies": {
-    "@neon/config": "^1.9.5"
+    "@neon/config": "^1.18.1"
   }
 }
