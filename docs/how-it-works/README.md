@@ -47,7 +47,7 @@ The default models are `bge-m3` as the embedder and `qwen2.5:0.5b-instruct` as t
 - **In the file store:** the PDF itself.
 - **Accounts** are in the same Postgres, in a separate schema (a named group of tables) that the web app manages.
 
-Deleting a book removes its database record first, and everything Postgres holds for that book goes with it. The PDF is deleted from the file store after that. The API can do this, but the web page has no delete button yet.
+Deleting a book removes its database record first, and everything Postgres holds for that book goes with it. The PDF is deleted from the file store after that. The reader does this with the "Delete" button beside the book, which asks first and cannot be undone. It also works while the book is being processed ([what the worker does then](upload.md#when-something-fails)).
 
 ## Another way in
 
