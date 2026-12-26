@@ -56,6 +56,14 @@ Targets 1 to 3 are those of #491; their reasons are there. Target 4 replaces its
 - About 1,000 chunks per book. Real books have about 400, so the same number of chunks means more books, which the check counts one by one.
 - The heaviest step has no trial of its own at 1,000,000 chunks. #491 ran the same searches at that size, with about 20 GB of memory to spare; the check program is new there.
 
+## Added after the trial runs, before any full run
+
+2026-12-26, after the trials with 2,000 and 20,000 chunks (Kaggle, 4 processors at 2.20 GHz). No target, case or part of the rule changed.
+
+1. **The crash is repeated with an earlier kill until chunks are missing** (5 ms after the start of the write, then 1 ms, then at once). In the trials a write of 10 and of 100 vectors was saved within 5 ms, so there was nothing to repair. #491 lost its 500 vectors at 5 ms in both runs, so the full runs should need one try. A run in which no try leaves a chunk missing does not count, because it did not test the repair.
+2. **What the judge refuses, as code** (`judge.py`): a run that is not complete or used other values than planned, a check with nothing to repair that failed or put something right, and one that started outside the judged searches.
+3. **A limit that these runs cannot show: searches over several small books.** In the 20,000-chunk trial, case B (ten books, there of 100 chunks) had a mean recall of 0.69 over 100 searches; A and C had 0.996 or more. The suspected cause, not tested: Qdrant gives a book links of its own only where one segment holds 125 of its vectors ([PREREG-491.md](../qdrant-compare/PREREG-491.md), item 9), and only a search in one such book is compared vector by vector. The full runs have books of 1,000 chunks and more, so a pass says nothing about smaller ones, and real books of about 400 chunks, split over several segments, may be affected.
+
 ## Stop
 
 A run stops and keeps its results after 5 hours, under 2 GB of available memory or under 5 GB of free disk.
