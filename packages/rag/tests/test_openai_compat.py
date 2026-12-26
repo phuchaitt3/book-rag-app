@@ -28,7 +28,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         self.server.seen.append(
-            {"path": self.path, "auth": self.headers.get("Authorization"), "body": body}
+            {
+                "path": self.path,
+                "auth": self.headers.get("Authorization"),
+                "agent": self.headers.get("User-Agent"),
+                "body": body,
+            }
         )
         if self.path != "/v1/chat/completions":
             self.send_response(404)
@@ -71,6 +76,7 @@ async def test_streams_pieces_and_stops_at_done(stub: Stub) -> None:
     assert request["body"]["temperature"] == 0.7
     assert request["body"]["top_p"] == 0.8
     assert request["body"]["max_tokens"] == 512
+    assert "reasoning_effort" not in request["body"]
     assert request["body"]["messages"] == [
         {"role": "system", "content": "s"},
         {"role": "user", "content": "hi"},
@@ -81,3 +87,16 @@ async def test_no_authorization_header_without_a_key(stub: Stub) -> None:
     llm = OpenAICompatLLM("qwen", f"http://127.0.0.1:{stub.server_port}")
     [p async for p in llm.stream([Message("user", "hi")])]
     assert stub.seen[0]["auth"] is None
+
+
+async def test_does_not_name_itself_python(stub: Stub) -> None:
+    """Groq refuses Python's own client name with 403 before it looks at the key (#23)."""
+    llm = OpenAICompatLLM("qwen", f"http://127.0.0.1:{stub.server_port}")
+    [p async for p in llm.stream([Message("user", "hi")])]
+    assert stub.seen[0]["agent"] == "book-rag-app"
+
+
+async def test_sends_the_reasoning_effort_when_set(stub: Stub) -> None:
+    llm = OpenAICompatLLM("m", f"http://127.0.0.1:{stub.server_port}", reasoning_effort="low")
+    [p async for p in llm.stream([Message("user", "hi")])]
+    assert stub.seen[0]["body"]["reasoning_effort"] == "low"
