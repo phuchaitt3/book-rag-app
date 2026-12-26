@@ -14,7 +14,7 @@
 # again on next start. The root cause is unknown (#198).
 services:
   reranker:
-    image: ghcr.io/huggingface/text-embeddings-inference:turing-1.9.4
+    image: ghcr.io/huggingface/text-embeddings-inference:turing-1.10.1
     command:
       - --model-id=BAAI/bge-reranker-v2-m3
       - --dtype=float32

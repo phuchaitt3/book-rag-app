@@ -17,7 +17,7 @@ services:
     cpus: 2
     mem_limit: 1g
   s3:
-    image: chrislusf/seaweedfs:4.54@sha256:4b42c212543a0acd4c0e675215ecdcaf62a186ef98def76c7e12701871222d15
+    image: chrislusf/seaweedfs:4.59@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
     command: server -s3 -dir=/data
     cpus: 1
     mem_limit: 512m
