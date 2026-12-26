@@ -19,16 +19,18 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from jobs_in_db import add_book, add_job, chunk_state, job_of
+from jobs_in_db import add_book, add_job, assert_same_in_both, chunk_state, job_of
 from redis.asyncio import Redis
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncEngine
 from testcontainers.community.redis import RedisContainer
-from throwaway_db import redis_url, start_again
-from worker_process import EMBEDDING, READING, Options
+from testcontainers.core.container import DockerContainer
+from throwaway_db import qdrant_url, redis_url, start_again
+from worker_process import COPYING, EMBEDDING, READING, Options
 
 from book_rag_api.jobs import create_queue, enqueue_ingestion
 from book_rag_api.models import Book, IngestionJob
+from book_rag_api.vector_index import VectorIndex
 from book_rag_worker.ingest import RETRY_WAIT_BASE
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="Celery has no process pool there")
@@ -177,6 +179,28 @@ async def test_a_worker_goes_on_after_its_job_process_is_killed(
     os.kill(worker.job_processes()[0], signal.SIGKILL)
     assert sorted(await all_succeed(engine, ids)) == [1, 2]
     assert worker.process.poll() is None
+
+
+async def test_a_worker_killed_while_it_copies_vectors_leaves_nothing_behind(
+    start: Start,
+    send: Callable[..., object],
+    engine: AsyncEngine,
+    index: VectorIndex,
+    qdrant: DockerContainer,
+) -> None:
+    first = start(qdrant=qdrant_url(qdrant), copy_seconds=1)
+    [job_id] = await send()  # type: ignore[misc]
+    await until(lambda: len(first.job_processes(COPYING)) == 2)
+    first.kill()
+    job = await job_of(engine, job_id)
+    assert (job.status, job.stage) == ("running", "copy")
+    lost = await index.ids(job.book_id)
+    assert len(lost) == 2
+
+    start(qdrant=qdrant_url(qdrant))
+    assert await all_succeed(engine, [job_id]) == [2]
+    await assert_same_in_both(engine, index, job.book_id)
+    assert not lost & await index.ids(job.book_id)
 
 
 # --- a long job -------------------------------------------------------------------------------

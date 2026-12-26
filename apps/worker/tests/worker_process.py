@@ -13,14 +13,18 @@ import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from uuid import UUID
 
 from book_rag_api.models import EMBEDDING_DIM
 from book_rag_api.observability import configure_logging
+from book_rag_api.vector_index import VectorIndex
+from book_rag_worker import vector_copy
 from book_rag_worker.config import WorkerSettings
 from book_rag_worker.worker import Timing, build_worker
 
 EMBEDDING = "embedding in process"
 READING = "reading in process"
+COPYING = "copying in process"
 
 
 @dataclass
@@ -36,6 +40,8 @@ class Options:
     failures: int = 0  # embedding requests that fail with a connection error before one works
     repair_interval: float = 1.0
     traces: str | None = None  # the address spans are sent to
+    qdrant: str | None = None  # its address; None: Postgres is the vector store
+    copy_seconds: float = 0.0  # after each vector written to Qdrant, then written one by one
 
 
 class SlowEmbedder:
@@ -54,6 +60,20 @@ class SlowEmbedder:
         return [[0.0] * EMBEDDING_DIM for _ in texts]
 
 
+def slow_down_the_copy(seconds: float) -> None:
+    write = VectorIndex.upsert
+
+    async def write_slowly(
+        self: VectorIndex, book_id: UUID, ids: Sequence[UUID], vectors: Sequence[Sequence[float]]
+    ) -> None:
+        await write(self, book_id, ids, vectors)
+        print(COPYING, os.getpid(), flush=True)
+        await asyncio.sleep(seconds)
+
+    vector_copy.BATCH = 1
+    VectorIndex.upsert = write_slowly  # type: ignore[method-assign]
+
+
 def main() -> int:
     options = Options(**json.loads(sys.argv[1]))
     configure_logging(level=logging.INFO)
@@ -63,6 +83,8 @@ def main() -> int:
         time.sleep(options.read_seconds)
         return (Path(options.storage) / key).read_bytes()
 
+    if options.copy_seconds:
+        slow_down_the_copy(options.copy_seconds)
     worker = build_worker(
         WorkerSettings(
             database_url=options.database_url,
@@ -72,6 +94,8 @@ def main() -> int:
             worker_concurrency=options.concurrency,
             shutdown_timeout=options.grace,
             otel_exporter_otlp_endpoint=options.traces,
+            vector_store="qdrant" if options.qdrant else "postgres",
+            qdrant_url=options.qdrant or "",
         ),
         embedder=SlowEmbedder(options.embed_seconds, options.failures),
         read_pdf=read_pdf,

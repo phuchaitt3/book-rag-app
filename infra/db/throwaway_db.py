@@ -50,7 +50,7 @@ def _compose() -> str:
     return (Path(__file__).parents[2] / "compose.yaml").read_text(encoding="utf-8")
 
 
-def _free_port() -> int:
+def free_port() -> int:
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))
         port: int = free.getsockname()[1]
@@ -65,7 +65,7 @@ def qdrant_container() -> DockerContainer:
     return (
         DockerContainer(found[1])
         .with_env("QDRANT__TELEMETRY_DISABLED", "true")
-        .with_bind_ports(6334, _free_port())
+        .with_bind_ports(6334, free_port())
         .with_exposed_ports(6333)
         .waiting_for(HttpWaitStrategy(6333, "/readyz"))
     )
@@ -81,7 +81,7 @@ def redis_container() -> RedisContainer:
     found = re.search(r"image: (redis:\S+)\n\s+command: (\[.*\])", _compose())
     assert found is not None
     # A list, because the command holds an empty argument, which a string would lose.
-    container = RedisContainer(found[1]).with_bind_ports(6379, _free_port())
+    container = RedisContainer(found[1]).with_bind_ports(6379, free_port())
     container._command = json.loads(found[2])
     return container
 

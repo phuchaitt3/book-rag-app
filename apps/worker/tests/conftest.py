@@ -13,10 +13,20 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 from sqlalchemy.ext.asyncio import AsyncEngine
+from testcontainers.community.postgres import PostgresContainer
 from testcontainers.community.redis import RedisContainer
-from throwaway_db import postgres, redis_container, redis_url
+from testcontainers.core.container import DockerContainer
+from throwaway_db import (
+    free_port,
+    postgres,
+    qdrant_container,
+    qdrant_url,
+    redis_container,
+    redis_url,
+)
 
 from book_rag_api.db import create_engine
+from book_rag_api.vector_index import VectorIndex
 
 ALEMBIC_INI = Path(__file__).parents[2] / "api" / "alembic.ini"
 FONT = "Roboto"  # has Vietnamese glyphs; the base-14 fonts do not
@@ -51,13 +61,18 @@ def make_pdf() -> bytes:
 
 
 @pytest.fixture(scope="module")
-def database_url() -> Iterator[str]:
-    with postgres() as pg:
-        url = pg.get_connection_url()
+def database() -> Iterator[PostgresContainer]:
+    """Its port on this machine is fixed, so it stays the same when the container restarts."""
+    with postgres().with_bind_ports(5432, free_port()) as container:
         config = Config(str(ALEMBIC_INI))
-        config.set_main_option("sqlalchemy.url", url)
+        config.set_main_option("sqlalchemy.url", container.get_connection_url())
         command.upgrade(config, "head")
-        yield url
+        yield container
+
+
+@pytest.fixture(scope="module")
+def database_url(database: PostgresContainer) -> str:
+    return database.get_connection_url()
 
 
 @pytest.fixture
@@ -79,6 +94,22 @@ async def redis(broker: RedisContainer) -> AsyncIterator[Redis]:
     async with Redis.from_url(redis_url(broker)) as client:
         await client.flushall()
         yield client
+
+
+@pytest.fixture(scope="module")
+def qdrant() -> Iterator[DockerContainer]:
+    with qdrant_container() as container:
+        yield container
+
+
+@pytest.fixture
+async def index(qdrant: DockerContainer) -> AsyncIterator[VectorIndex]:
+    """An empty collection in Qdrant."""
+    index = VectorIndex(qdrant_url(qdrant))
+    await index._client.delete_collection("chunks")
+    await index.ensure()
+    yield index
+    await index.aclose()
 
 
 @pytest.fixture

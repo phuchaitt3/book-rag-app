@@ -110,7 +110,7 @@ export function UploadForm({ onUploaded }: { onUploaded: () => void }) {
 }
 
 // The worker's stages in order. A job starts in "parse", which has no row of its own.
-const STAGES = ["parse", "read", "chunk", "embed"];
+const STAGES = ["parse", "read", "chunk", "embed", "copy"];
 
 type Phase = {
   stage: string;
@@ -136,6 +136,8 @@ function JobProgress({ job }: { job: IngestionProgress }) {
       name: "Embed",
       count: { done: job.chunks_embedded, total: job.chunks_total, unit: "chunks embedded" },
     },
+    // The vectors go to the vector store; skipped while that is Postgres (ADR 0020).
+    { stage: "copy", name: "Index" },
   ];
   // A failed job keeps the stage it failed in; a queued job has none.
   const current = job.status === "succeeded" ? STAGES.length : STAGES.indexOf(job.stage ?? "");

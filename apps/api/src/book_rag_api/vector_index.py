@@ -5,7 +5,7 @@ so the whole collection can be rebuilt from the `chunks` table. Qdrant knows no 
 uses a result checks the owner in Postgres.
 """
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Collection, Iterator, Sequence
 from contextlib import contextmanager
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -27,6 +27,9 @@ HNSW_M = 16
 HNSW_EF_CONSTRUCT = 64
 HNSW_EF = 256
 FULL_SCAN_KB = 500
+
+# Ids in one request; an id takes about 40 bytes.
+ID_PAGE = 5000
 
 GRPC_PORT = 6334
 # Seconds, whole numbers because the client rounds them up. A search that takes this long is an
@@ -152,6 +155,42 @@ class VectorIndex:
                 points_selector=models.FilterSelector(filter=_of_books([book_id])),
                 wait=True,
             )
+
+    async def remove(self, ids: Collection[UUID]) -> None:
+        """Delete these points; ids that are not there are ignored."""
+        points = [str(i) for i in ids]
+        with _translated():
+            for start in range(0, len(points), ID_PAGE):
+                await self._client.delete(
+                    self._collection,
+                    points_selector=models.PointIdsList(points=points[start : start + ID_PAGE]),
+                    wait=True,
+                )
+
+    async def ids(self, book_id: UUID) -> set[UUID]:
+        """The chunks of this book that Qdrant holds."""
+        found: set[UUID] = set()
+        offset = None
+        with _translated():
+            while True:
+                points, offset = await self._client.scroll(
+                    self._collection,
+                    scroll_filter=_of_books([book_id]),
+                    limit=ID_PAGE,
+                    offset=offset,
+                    with_payload=False,
+                    with_vectors=False,
+                )
+                found.update(UUID(str(p.id)) for p in points)
+                if offset is None:
+                    return found
+
+    async def count(self, book_id: UUID) -> int:
+        with _translated():
+            answer = await self._client.count(
+                self._collection, count_filter=_of_books([book_id]), exact=True
+            )
+        return answer.count
 
     async def search(
         self, book_ids: Sequence[UUID], embedding: Sequence[float], limit: int

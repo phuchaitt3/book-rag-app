@@ -5,12 +5,14 @@ docs/operations/failure-modes.md.
 
 import asyncio
 import math
+import socket
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from email.message import Message
 from pathlib import Path
 from urllib.error import HTTPError
 
+import asyncpg
 import pytest
 from httpx import ASGITransport, AsyncClient
 from jobs_in_db import add_book, add_job, chunk_state, job_of
@@ -24,7 +26,7 @@ from book_rag_api.config import Settings
 from book_rag_api.main import create_app
 from book_rag_api.models import EMBEDDING_DIM, IngestionJob
 from book_rag_worker.config import WorkerSettings
-from book_rag_worker.ingest import MAX_ATTEMPTS, run_ingestion
+from book_rag_worker.ingest import MAX_ATTEMPTS, is_transient, run_ingestion
 from book_rag_worker.lease import lease_key
 from book_rag_worker.worker import Timing, Worker, build_worker
 
@@ -85,6 +87,23 @@ async def expected_chunks(engine: AsyncEngine, redis: Redis, storage: Path) -> i
     ordinals, missing = await chunk_state(engine, book_id)
     assert missing == 0
     return len(ordinals)
+
+
+@pytest.mark.parametrize(
+    ("error", "transient"),
+    [
+        (ConnectionRefusedError(111, "refused"), True),
+        (OSError("Multiple exceptions: [Errno 111] ..., [Errno 111] ..."), True),
+        (socket.gaierror(-2, "Name or service not known"), True),
+        (asyncpg.CannotConnectNowError("the database system is starting up"), True),
+        (asyncpg.AdminShutdownError("terminating connection"), True),
+        (asyncpg.UndefinedTableError("no such table"), False),
+        (FileNotFoundError(2, "No such file"), False),
+        (ValueError("bad"), False),
+    ],
+)
+def test_which_errors_another_try_may_mend(error: Exception, transient: bool) -> None:
+    assert is_transient(error) is transient
 
 
 # --- a run that ends halfway ------------------------------------------------------------------

@@ -144,7 +144,7 @@ class IngestionJob(Base):
         ForeignKey("books.id", ondelete="CASCADE"), index=True
     )
     status: Mapped[str] = mapped_column(String(16), default="queued", server_default="queued")
-    # Current step while running: "parse", "read", "chunk" or "embed".
+    # Current step while running: "parse", "read", "chunk", "embed" or "copy".
     stage: Mapped[str | None] = mapped_column(String(16))
     error: Mapped[str | None] = mapped_column(Text)
     # Pages the parser flagged as needing reading (thin text under an image); 0 until parsed.

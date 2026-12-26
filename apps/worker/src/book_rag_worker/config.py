@@ -18,6 +18,10 @@ class WorkerSettings(BaseSettings):
     database_url: str = "postgresql+asyncpg://bookrag:bookrag@127.0.0.1:5432/bookrag"
     # The upload queue and the leases of the running books (ADR 0019).
     redis_url: str = "redis://127.0.0.1:6379/0"
+    # Where vectors are searched (ADR 0020); the same two settings as the API's. With "qdrant" an
+    # upload ends with a copy of its vectors there.
+    vector_store: Literal["postgres", "qdrant"] = "postgres"
+    qdrant_url: str = "http://127.0.0.1:6334"  # the gRPC port, not the HTTP port 6333
     # Where uploaded PDFs live (Book.storage_key is a path below it).
     storage_dir: Path = Path("storage")
     # When set, uploads are read from this S3-compatible store instead of `storage_dir`.
