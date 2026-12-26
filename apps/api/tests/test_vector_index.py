@@ -11,11 +11,13 @@ from uuid import UUID, uuid4
 import grpc
 import pytest
 from httpx import ASGITransport, AsyncClient
+from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from test_books import FakeStorage, database_url  # noqa: F401
+from test_metrics import sample
 from testcontainers.core.container import DockerContainer
-from throwaway_db import qdrant_container, qdrant_url
+from throwaway_db import qdrant_container, qdrant_url, redis_container, redis_url
 
 from book_rag.providers import FakeEmbedder, FakeLLM
 from book_rag_api import vector_index
@@ -24,6 +26,7 @@ from book_rag_api.config import Settings
 from book_rag_api.main import create_app
 from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, IngestionJob
 from book_rag_api.retrieval import QdrantChunkSearcher, SqlChunkSearcher
+from book_rag_api.vector_checks import CheckRecord, save_check
 from book_rag_api.vector_index import BOOK_ID, VectorIndex, VectorIndexUnavailable
 
 TEXTS = [f"passage {i} about rivers" for i in range(12)]
@@ -103,6 +106,7 @@ async def app_client(
     database_url: str,  # noqa: F811
     qdrant: DockerContainer,
     owner: str,
+    redis_url: str | None = None,
 ) -> AsyncIterator[tuple[AsyncClient, FakeStorage]]:
     storage = FakeStorage()
     app = create_app(
@@ -111,6 +115,7 @@ async def app_client(
             database_url=database_url,
             vector_store="qdrant",
             qdrant_url=qdrant_url(qdrant),
+            redis_url=redis_url,
         ),
         storage=storage,
         llm=FakeLLM("ok [1]"),
@@ -335,6 +340,44 @@ async def test_a_book_can_be_deleted_while_qdrant_is_away(
     # Whatever was left there is never shown.
     searcher = QdrantChunkSearcher(sessions, index)
     assert await searcher.vector_search([book], await question(), 5, owner_id=owner) == []
+
+
+async def test_counts_the_points_of_every_book(
+    index: VectorIndex, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    before = await index.counts()
+    vector = await question()
+    books = {uuid4(): n for n in (1, 3, 5)}
+    for book, n in books.items():
+        await index.upsert(book, [uuid4() for _ in range(n)], [vector] * n)
+    assert await index.counts() == before | books
+    # As many books as the first answer holds, and more than that.
+    for first in (len(before) + 3, 1):
+        monkeypatch.setattr(vector_index, "COUNTED_BOOKS", first)
+        assert await index.counts() == before | books
+    gone = next(iter(books))
+    await index.delete_book(gone)
+    assert gone not in await index.counts()
+
+
+async def test_metrics_show_the_last_check_of_the_vectors(
+    database_url: str,  # noqa: F811
+    qdrant: DockerContainer,
+) -> None:
+    age, books = "vector_index_check_age_seconds", "vector_index_books_out_of_step"
+    async with app_client(database_url, qdrant, "o") as (client, _):
+        assert age not in (await client.get("/metrics")).text  # no Redis, so nothing to know
+    with redis_container() as container:
+        url = redis_url(container)
+        async with app_client(database_url, qdrant, "o", url) as (client, _):
+            text = (await client.get("/metrics")).text
+            assert 0 <= sample(text, age) < 60
+            assert books not in text  # no check has finished yet
+            async with Redis.from_url(url) as redis:
+                await save_check(redis, CheckRecord(time.time() - 100, 2))
+            text = (await client.get("/metrics")).text
+            assert 100 <= sample(text, age) < 160
+            assert sample(text, books) == 2
 
 
 @pytest.mark.parametrize("url", ["qdrant:6334", "", "http://"])

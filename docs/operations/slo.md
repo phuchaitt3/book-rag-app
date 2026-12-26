@@ -22,6 +22,10 @@ A 4xx is the caller's fault and does not count against SLO 1 (a rate-limited cha
 
 The API reads the `ingestion_jobs` table at each scrape (all owners) and exports `ingestion_jobs{status}` (queued, running, succeeded, failed), `ingestion_oldest_queued_age_seconds` and `ingestion_oldest_running_age_seconds`. There is no SLO target for ingestion; the alert `IngestionStuck` fires when a job waits over 15 minutes or runs over an hour, and the dashboard panel "Ingestion queue depth" shows the counts. If the table cannot be read at scrape time the gauges are left out and `/metrics` still answers. The upload route's 5xx rate is alerted separately (`IngestionUploadErrors`).
 
+## Vectors in Qdrant
+
+Only with `VECTOR_STORE=qdrant` and `REDIS_URL` set, the API also exports what the workers' last check of Qdrant found: `vector_index_books_out_of_step`, the books it could not put right, and `vector_index_check_age_seconds`, the time since it finished. If the result cannot be read, the last known one stays and its age grows, so a check that has stopped raises an alert too (`VectorIndexOutOfStep`, `VectorIndexCheckStale`).
+
 ## Alerting
 
 Burn rate is the error rate divided by the budget rate. A burn rate of 1 uses the whole budget in exactly 30 days. Following the multi-window pattern in the Google SRE Workbook, "Alerting on SLOs" (checked 2026-11-15), a page needs a long and a short window both above the threshold, so a finished incident stops alerting quickly:

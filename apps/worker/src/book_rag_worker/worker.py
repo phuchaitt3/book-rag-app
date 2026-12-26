@@ -2,12 +2,15 @@
 
 Each job runs in a process of Celery's pool. That process keeps one event loop, database pool and
 Redis client for all its jobs, made on its first job, so nothing open is copied into it from the
-main process. The main process only hands out messages and runs `repair` on its timer.
+main process. The main process only hands out messages, runs `repair` on its timer, and starts
+the check of the vectors (vector_check.py) as a program of its own.
 """
 
 import asyncio
 import logging
+import os
 import signal
+import subprocess
 import sys
 import uuid
 from collections.abc import Coroutine
@@ -41,6 +44,8 @@ if TYPE_CHECKING:
     from opentelemetry.sdk.trace import TracerProvider
 
 log = logging.getLogger(__name__)
+
+CHECK_STOP_TIMEOUT = 5.0  # seconds for the check of the vectors to end at a stop
 
 
 def create_job_engine(database_url: str) -> AsyncEngine:
@@ -92,6 +97,9 @@ class Timing:
     repair_interval: float = 15.0
     repair_limit: float = 10.0  # a pass holds up the main process, so it is cut off here
     broker_timeout: float = 10.0  # for one answer of Redis to Celery
+    # Between two checks of the vectors in Qdrant, over all workers: how long a book can lack
+    # vectors after Qdrant lost them. A judgement (ADR 0020).
+    check_interval: float = 300.0
 
 
 async def _cancel(task: "asyncio.Task[Any]") -> None:
@@ -118,6 +126,7 @@ class Worker:
     page_reader: PageReader | None
     timing: Timing
     _process: _JobProcess | None = None
+    _check: subprocess.Popen[bytes] | None = None
 
     async def run_job(self, engine: AsyncEngine, redis: Redis, job_id: uuid.UUID) -> float | None:
         """Run the job if it is waiting and no other run has its book. Returns the seconds after
@@ -229,6 +238,42 @@ class Worker:
             await redis.aclose()
             await engine.dispose()
 
+    def start_check(self) -> None:
+        """Start a check of the vectors, on the timer of the main process, unless the last one
+        still runs. The program itself sees to it that the workers take turns."""
+        if self._check is not None:
+            code = self._check.poll()
+            if code is None:
+                return
+            if code != 0:  # it logs its own reason, unless it was killed
+                log.warning("the last check of the vectors ended with exit code %s", code)
+        # In the environment and not as arguments, which other users of the machine can read.
+        settings = {
+            "DATABASE_URL": self.settings.database_url,
+            "REDIS_URL": self.settings.redis_url,
+            "QDRANT_URL": self.settings.qdrant_url,
+        }
+        every = str(self.timing.check_interval)
+        try:
+            self._check = subprocess.Popen(
+                [sys.executable, "-m", "book_rag_worker.vector_check", "--every", every],
+                env={**os.environ, **settings},
+            )
+        except OSError:  # no memory or no process left; the next turn tries again
+            self._check = None
+            log.exception("could not start the check of the vectors")
+
+    def end_check(self) -> None:
+        """At a stop. The next check goes on where this one was."""
+        if self._check is None or self._check.poll() is not None:
+            return
+        self._check.terminate()
+        try:
+            self._check.wait(CHECK_STOP_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            self._check.kill()
+            self._check.wait()
+
     def start(self) -> int:
         """Work until SIGTERM or SIGINT; returns the exit code.
 
@@ -319,7 +364,21 @@ def build_worker(
         def start(self, parent: Any) -> None:
             parent.timer.call_repeatedly(worker.timing.repair_interval, worker.repair)
 
+    class VectorCheckTimer(bootsteps.StartStopStep):  # type: ignore[misc]
+        requires: ClassVar = {"celery.worker.components:Timer"}
+
+        def start(self, parent: Any) -> None:
+            worker.start_check()
+            parent.timer.call_repeatedly(worker.timing.check_interval, worker.start_check)
+
+        def stop(self, parent: Any) -> None:
+            worker.end_check()
+
+        terminate = stop  # Celery calls this one instead when it is told to hurry
+
     app.steps["worker"].add(RepairTimer)
+    if settings.vector_store == "qdrant":
+        app.steps["worker"].add(VectorCheckTimer)
     signals.setup_logging.connect(_keep_our_logging)
     signals.worker_process_shutdown.connect(worker.flush_traces, weak=False)
     return worker

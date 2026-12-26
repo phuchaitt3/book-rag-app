@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from book_rag_api.models import JOB_STATUSES, IngestionJob
+from book_rag_api.vector_checks import CheckRecord
 
 # Fixed in code so histograms from several instances can be added together.
 REQUEST_BUCKETS = (0.01, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 120)
@@ -28,6 +29,7 @@ STAGE_BUCKETS = (0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30)
 # First token: the benchmark's p90 is 11.9 s with the reranker; 20 s is the SLO edge (slo.md).
 FIRST_TOKEN_BUCKETS = (0.5, 1, 2.5, 5, 10, 15, 20, 30, 60, 120)
 JOBS_SCRAPE_TIMEOUT = 2.0  # seconds; a slow database must not stall the scrape
+CHECK_SCRAPE_TIMEOUT = 2.0  # the same for Redis
 UNMATCHED = "unmatched"
 METRICS_PATH = "/metrics"
 
@@ -46,6 +48,7 @@ class JobRow:
 
 
 JobReader = Callable[[], Awaitable[list[JobRow]]]
+CheckReader = Callable[[], Awaitable[CheckRecord | None]]
 
 
 async def read_job_rows(engine: AsyncEngine) -> list[JobRow]:
@@ -99,6 +102,34 @@ def _age(now: datetime, row: JobRow | None, field: str) -> float:
     return max(0.0, (now - since).total_seconds()) if since is not None else 0.0
 
 
+class VectorCheckCollector:
+    """What the check of the vectors in Qdrant found last, from `Metrics.refresh_vector_check`.
+
+    When its record cannot be read or is gone, the last known one stays and grows old; before the
+    first one, the age counts from the start of this process. So a check that has stopped, and a
+    Redis that is away or was emptied, show as a growing age and never as silence."""
+
+    def __init__(self) -> None:
+        self.watched = False  # nothing to export while Postgres is the vector store
+        self.finished_at = time.time()
+        self.out_of_step: int | None = None
+
+    def collect(self) -> Iterable[Metric]:
+        if not self.watched:
+            return
+        yield GaugeMetricFamily(
+            "vector_index_check_age_seconds",
+            "Time since the last finished check of the vectors in Qdrant.",
+            value=max(0.0, time.time() - self.finished_at),
+        )
+        if self.out_of_step is not None:
+            yield GaugeMetricFamily(
+                "vector_index_books_out_of_step",
+                "Books whose vectors in Qdrant the last check could not put right.",
+                value=self.out_of_step,
+            )
+
+
 class Metrics:
     """Also the `RetrievalObserver` the retriever reports to."""
 
@@ -141,6 +172,8 @@ class Metrics:
         )
         self.jobs = JobsCollector()
         self.registry.register(self.jobs)
+        self.vector_check = VectorCheckCollector()
+        self.registry.register(self.vector_check)
         self.abstentions = Counter(
             "chat_abstentions",
             "Questions answered with the fixed not-found reply, without calling the model.",
@@ -196,6 +229,18 @@ class Metrics:
         except Exception:
             self.jobs.snapshot = None
             log.warning("could not read ingestion jobs for /metrics", exc_info=True)
+
+    async def refresh_vector_check(self, read: CheckReader) -> None:
+        self.vector_check.watched = True
+        try:
+            async with asyncio.timeout(CHECK_SCRAPE_TIMEOUT):
+                record = await read()
+        except Exception:
+            log.warning("could not read the last check of the vectors for /metrics", exc_info=True)
+            return
+        if record is not None:
+            self.vector_check.finished_at = record.finished_at
+            self.vector_check.out_of_step = record.out_of_step
 
     def render(self) -> bytes:
         return generate_latest(self.registry)

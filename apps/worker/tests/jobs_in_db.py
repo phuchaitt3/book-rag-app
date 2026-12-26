@@ -7,8 +7,10 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from book_rag_api.auth import DEV_OWNER
 from book_rag_api.jobs import enqueue_ingestion
-from book_rag_api.models import Book, Chunk, IngestionJob
+from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, IngestionJob
 from book_rag_api.vector_index import VectorIndex
+
+VECTOR = [1.0] + [0.0] * (EMBEDDING_DIM - 1)
 
 
 async def add_book(engine: AsyncEngine, storage_key: str = "book.pdf") -> uuid.UUID:
@@ -19,6 +21,22 @@ async def add_book(engine: AsyncEngine, storage_key: str = "book.pdf") -> uuid.U
         book_id = book.id
         await session.commit()
         return book_id
+
+
+async def add_chunks(
+    engine: AsyncEngine, count: int, book_id: uuid.UUID | None = None
+) -> uuid.UUID:
+    """Embedded chunks, of a new book unless one is given."""
+    book_id = book_id or await add_book(engine)
+    async with engine.begin() as conn:
+        await conn.execute(
+            Chunk.__table__.insert(),  # type: ignore[attr-defined]
+            [
+                {"book_id": book_id, "ordinal": i, "text": f"text {i}", "embedding": VECTOR}
+                for i in range(count)
+            ],
+        )
+    return book_id
 
 
 async def add_job(engine: AsyncEngine, book_id: uuid.UUID | None = None) -> uuid.UUID:

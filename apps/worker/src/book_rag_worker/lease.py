@@ -70,11 +70,16 @@ class Lease:
             log.warning("could not release the lease, it will expire: %r", error)
 
 
-async def take_lease(
-    redis: Redis, book_id: uuid.UUID, job_id: uuid.UUID, *, seconds: float, renew: float
-) -> Lease | None:
-    """The lease on this book, or None when another run holds it. Raises when Redis is away."""
-    key, token = lease_key(book_id), f"{job_id}:{uuid.uuid4().hex}:{time.time():.0f}"
+async def take(redis: Redis, key: str, owner: str, *, seconds: float, renew: float) -> Lease | None:
+    """The lease `key`, or None when another run holds it. Raises when Redis is away."""
+    token = f"{owner}:{uuid.uuid4().hex}:{time.time():.0f}"
     if not await redis.set(key, token, nx=True, px=int(seconds * 1000)):
         return None
     return Lease(redis, key, token, seconds, renew)
+
+
+async def take_lease(
+    redis: Redis, book_id: uuid.UUID, job_id: uuid.UUID, *, seconds: float, renew: float
+) -> Lease | None:
+    """The lease on this book, for a run of this job."""
+    return await take(redis, lease_key(book_id), str(job_id), seconds=seconds, renew=renew)

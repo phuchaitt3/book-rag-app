@@ -160,6 +160,28 @@ groups:
           summary: An ingestion job has waited over 15 minutes in the queue or run over an hour
           runbook: docs/operations/runbook.md#ingestionstuck
 
+      # Only with VECTOR_STORE=qdrant. A worker checks every 5 minutes, so 15 minutes are three
+      # checks in a row that could not put these books right.
+      - alert: VectorIndexOutOfStep
+        expr: max(vector_index_books_out_of_step) > 0
+        for: 15m
+        labels:
+          severity: ticket
+        annotations:
+          summary: Some books lack vectors in Qdrant and the check cannot put them right
+          runbook: docs/operations/runbook.md#vectorindexoutofstep
+
+      # The check itself has stopped, so the gauge above says nothing any more. `for` gives a
+      # stack that was off for a while the time to finish its first check.
+      - alert: VectorIndexCheckStale
+        expr: max(vector_index_check_age_seconds) > 1800
+        for: 5m
+        labels:
+          severity: ticket
+        annotations:
+          summary: The check of the vectors in Qdrant has not finished for over 30 minutes
+          runbook: docs/operations/runbook.md#vectorindexcheckstale
+
       # Upload failures at the route; stuck jobs after the upload are IngestionStuck.
       - alert: IngestionUploadErrors
         expr: |

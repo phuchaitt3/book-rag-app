@@ -8,7 +8,16 @@ from collections.abc import Awaitable, Callable, Sequence
 from pathlib import Path
 
 import pytest
-from jobs_in_db import add_book, add_job, assert_same_in_both, chunk_ids, chunk_state, job_of
+from jobs_in_db import (
+    VECTOR,
+    add_book,
+    add_chunks,
+    add_job,
+    assert_same_in_both,
+    chunk_ids,
+    chunk_state,
+    job_of,
+)
 from redis.asyncio import Redis
 from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -23,8 +32,6 @@ from book_rag_worker import ingest, vector_copy
 from book_rag_worker.config import WorkerSettings
 from book_rag_worker.vector_copy import copy_book
 from book_rag_worker.worker import Worker, build_worker
-
-VECTOR = [1.0] + [0.0] * (EMBEDDING_DIM - 1)
 
 
 class CountingEmbedder(FakeEmbedder):
@@ -51,22 +58,6 @@ def worker(storage: Path, qdrant: DockerContainer, embedder: CountingEmbedder) -
         ),
         embedder=embedder,
     )
-
-
-async def add_chunks(
-    engine: AsyncEngine, count: int, book_id: uuid.UUID | None = None
-) -> uuid.UUID:
-    """Embedded chunks, of a new book unless one is given."""
-    book_id = book_id or await add_book(engine)
-    async with engine.begin() as conn:
-        await conn.execute(
-            Chunk.__table__.insert(),  # type: ignore[attr-defined]
-            [
-                {"book_id": book_id, "ordinal": i, "text": f"text {i}", "embedding": VECTOR}
-                for i in range(count)
-            ],
-        )
-    return book_id
 
 
 Between = Callable[[], Awaitable[object]]

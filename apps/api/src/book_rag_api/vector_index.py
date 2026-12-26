@@ -30,6 +30,8 @@ FULL_SCAN_KB = 500
 
 # Ids in one request; an id takes about 40 bytes.
 ID_PAGE = 5000
+# Books in the first answer of `counts`. It asks again for more when there are as many.
+COUNTED_BOOKS = 10_000
 
 GRPC_PORT = 6334
 # Seconds, whole numbers because the client rounds them up. A search that takes this long is an
@@ -191,6 +193,19 @@ class VectorIndex:
                 self._collection, count_filter=_of_books([book_id]), exact=True
             )
         return answer.count
+
+    async def counts(self) -> dict[UUID, int]:
+        """How many points each book has. Books without any are left out."""
+        limit = COUNTED_BOOKS
+        with _translated():
+            while True:
+                answer = await self._client.facet(
+                    self._collection, BOOK_ID, limit=limit, exact=True
+                )
+                if len(answer.hits) < limit:
+                    # A book whose points were deleted may stay in the list for a while, with 0.
+                    return {UUID(str(h.value)): h.count for h in answer.hits if h.count}
+                limit *= 10
 
     async def search(
         self, book_ids: Sequence[UUID], embedding: Sequence[float], limit: int

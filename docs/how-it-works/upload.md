@@ -77,6 +77,7 @@ The page then asks for progress every two seconds and shows pages read and chunk
 | The worker is killed | Another worker notices after about a minute without a sign of life and returns the job to the queue. It starts again from the beginning, and the pages already read are kept |
 | Redis is away, or loses its data | Books in work go on. Waiting books are queued again from their records in Postgres once Redis is back |
 | The job loses its worker again and again | It fails after three starts, so one bad book cannot take down worker after worker |
+| Qdrant loses vectors later, or misses a delete | Every 5 minutes a worker compares Qdrant with Postgres and puts right what differs ([how](../operations/failure-modes.md#how-a-gap-in-qdrant-is-found)) |
 | A running job makes no progress for an hour | It fails. A book that only waits its turn never fails for that, however long the queue is |
 
 The workers repair the queue themselves: every 15 seconds one of them compares the job records with the messages and the keys in Redis, and puts right what does not match ([how](../operations/failure-modes.md#how-a-lost-job-is-found)).
@@ -89,4 +90,4 @@ Until its latest job succeeds, a book is refused for questions. Without that rul
 
 ## Where to look in the code
 
-`apps/api/src/book_rag_api/books.py` and `jobs.py`; `apps/worker/src/book_rag_worker/ingest.py`, `vector_copy.py`, `worker.py`, `lease.py` and `repair.py`; `packages/rag/src/book_rag/parsing/pdf.py`, `reading/` and `chunking/chunker.py`; `apps/web/src/app/upload-form.tsx`.
+`apps/api/src/book_rag_api/books.py` and `jobs.py`; `apps/worker/src/book_rag_worker/ingest.py`, `vector_copy.py`, `vector_check.py`, `worker.py`, `lease.py` and `repair.py`; `packages/rag/src/book_rag/parsing/pdf.py`, `reading/` and `chunking/chunker.py`; `apps/web/src/app/upload-form.tsx`.
