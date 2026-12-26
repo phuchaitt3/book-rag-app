@@ -204,6 +204,15 @@ def test_the_kernel_carries_every_file_of_the_scale_test() -> None:
     )
     assert scale.items() <= mine.items()
     assert all((ROOT / path).is_file() for path in mine)
+    app = "apps/api/src/book_rag_api/"
+    imported = {
+        f"{app}{node.module.removeprefix('book_rag_api.')}.py"
+        for path in mine
+        if path.startswith(app)
+        for node in ast.walk(ast.parse((ROOT / path).read_text(encoding="utf-8")))
+        if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("book_rag_api.")
+    }
+    assert imported <= mine.keys()
 
 
 def test_split_books_keeps_every_chunk() -> None:

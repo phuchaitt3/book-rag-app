@@ -3,7 +3,8 @@ template = "experiments/qdrant-compare/kaggle_compare.py.tmpl"
 prompts_as = "unused.jsonl"
 gpu = false
 
-# The files of pgvector_scale.toml (a test compares them) plus this test's own six.
+# The files of pgvector_scale.toml (a test compares them) plus this test's own six and
+# the app's Qdrant module, which its search imports since #561.
 [files]
 "experiments/pgvector-scale/bench.py" = "bench.py"
 "experiments/pgvector-scale/bench_lib.py" = "bench_lib.py"
@@ -32,6 +33,7 @@ gpu = false
 "apps/api/src/book_rag_api/lexical.py" = "api/src/book_rag_api/lexical.py"
 "apps/api/src/book_rag_api/models.py" = "api/src/book_rag_api/models.py"
 "apps/api/src/book_rag_api/retrieval.py" = "api/src/book_rag_api/retrieval.py"
+"apps/api/src/book_rag_api/vector_index.py" = "api/src/book_rag_api/vector_index.py"
 "packages/rag/src/book_rag/__init__.py" = "rag/src/book_rag/__init__.py"
 "packages/rag/src/book_rag/tracing.py" = "rag/src/book_rag/tracing.py"
 "packages/rag/src/book_rag/retrieval/__init__.py" = "rag/src/book_rag/retrieval/__init__.py"
