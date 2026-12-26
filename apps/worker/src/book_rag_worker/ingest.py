@@ -2,16 +2,13 @@
 
 import asyncio
 import logging
-import socket
 import time
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from urllib.error import HTTPError, URLError
 
 from sqlalchemy import delete, select, update
-from sqlalchemy.exc import DBAPIError, InterfaceError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from book_rag.chunking import Chunk as ParsedChunk
@@ -22,6 +19,7 @@ from book_rag.reading import PageReader, PageReadError, render_pages
 from book_rag.tracing import NoopTracer, Tracer
 from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, IngestionJob, PageRead, Section
 from book_rag_api.observability import bind_log_context
+from book_rag_worker.transient import is_transient
 
 log = logging.getLogger(__name__)
 
@@ -52,9 +50,6 @@ PROGRESS_INTERVAL = 10.0
 # Giving up costs a run, and the next one embeds the whole book again.
 COPY_PATIENCE = 600.0
 COPY_PAUSE = 5.0
-# What Postgres says about itself: connection lost (08), shutting down, crashed or starting (57P).
-# SQLAlchemy reports these as a plain `DBAPIError`, or not at all while connecting.
-_DATABASE_AWAY = ("08", "57P")
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,22 +67,6 @@ class Run:
 
 class RunEndedElsewhere(Exception):
     """The job is no longer this run's: its book was deleted, or the repair loop took it back."""
-
-
-def is_transient(exc: BaseException) -> bool:
-    """Connection errors, timeouts and server-side HTTP errors; bad input is not transient."""
-    if isinstance(exc, HTTPError):
-        return exc.code >= 500 or exc.code == 429
-    from_database = exc.orig if isinstance(exc, DBAPIError) else exc
-    if str(getattr(from_database, "sqlstate", None)).startswith(_DATABASE_AWAY):
-        return True
-    # A name that is not found (its container is down), or a plain error: asyncio raises that one
-    # when a name has several addresses and all refuse. A missing file has a class of its own.
-    if type(exc) in (socket.gaierror, OSError):
-        return True
-    return isinstance(
-        exc, ConnectionError | TimeoutError | URLError | OperationalError | InterfaceError
-    )
 
 
 def _now() -> datetime:

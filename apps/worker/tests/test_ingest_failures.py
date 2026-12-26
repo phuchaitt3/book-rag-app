@@ -26,8 +26,9 @@ from book_rag_api.config import Settings
 from book_rag_api.main import create_app
 from book_rag_api.models import EMBEDDING_DIM, IngestionJob
 from book_rag_worker.config import WorkerSettings
-from book_rag_worker.ingest import MAX_ATTEMPTS, is_transient, run_ingestion
+from book_rag_worker.ingest import MAX_ATTEMPTS, run_ingestion
 from book_rag_worker.lease import lease_key
+from book_rag_worker.transient import is_transient
 from book_rag_worker.worker import Timing, Worker, build_worker
 
 BATCH = 2  # the test book has only 6 chunks, so small batches give it several

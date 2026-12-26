@@ -44,7 +44,7 @@ from book_rag_api.observability import (
     install_problem_handlers,
 )
 from book_rag_api.openapi import add_stream_events
-from book_rag_api.rate_limit import build_limiter
+from book_rag_api.rate_limit import build_limiter, short_timeout_redis
 from book_rag_api.retrieval import QdrantChunkSearcher, SqlChunkSearcher
 from book_rag_api.routers.chat import multi_router as multi_chat_router
 from book_rag_api.routers.chat import router as chat_router
@@ -55,6 +55,7 @@ from book_rag_api.tracing import (
     instrument_app,
     instrument_engine,
 )
+from book_rag_api.vector_checks import read_check
 from book_rag_api.vector_index import VectorIndex
 
 if TYPE_CHECKING:
@@ -125,6 +126,8 @@ def create_app(
                 ThreadPoolExecutor(settings.answer_limit + USUAL_THREADS, "worker")
             )
         app.state.vector_index = build_vector_index(settings)
+        if app.state.vector_index is not None and settings.redis_url:
+            app.state.vector_check_redis = short_timeout_redis(settings.redis_url)
         app.state.retriever = build_retriever(
             settings,
             async_sessionmaker(app.state.engine),
@@ -152,6 +155,8 @@ def create_app(
             await app.state.answer_slots.aclose()
             if app.state.vector_index is not None:
                 await app.state.vector_index.aclose()
+            if app.state.vector_check_redis is not None:
+                await app.state.vector_check_redis.aclose()
             await app.state.engine.dispose()
             await app.state.health_engine.dispose()
             if provider is not None:
@@ -161,7 +166,9 @@ def create_app(
     app.state.streams = StreamTracker()
     app.state.settings = settings  # also set before startup: the identity dependency reads it
     app.state.token_verifier = build_verifier(settings)
-    app.state.vector_index = None  # opened at startup if Qdrant is the vector store
+    # Both opened at startup if Qdrant is the vector store.
+    app.state.vector_index = None
+    app.state.vector_check_redis = None
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -189,7 +196,10 @@ def create_app(
     @app.get("/metrics", include_in_schema=False)
     async def metrics_endpoint(request: Request) -> Response:
         """Prometheus text format (ADR 0010). Unauthenticated: only the scraper may reach it."""
-        await metrics.refresh_jobs(lambda: read_job_rows(request.app.state.engine))
+        state = request.app.state
+        await metrics.refresh_jobs(lambda: read_job_rows(state.engine))
+        if state.vector_check_redis is not None:
+            await metrics.refresh_vector_check(lambda: read_check(state.vector_check_redis))
         return Response(metrics.render(), media_type=metrics.content_type)
 
     @app.get(

@@ -41,6 +41,7 @@ class Options:
     repair_interval: float = 1.0
     traces: str | None = None  # the address spans are sent to
     qdrant: str | None = None  # its address; None: Postgres is the vector store
+    check_interval: float = 300.0  # between two checks of the vectors in Qdrant
     copy_seconds: float = 0.0  # after each vector written to Qdrant, then written one by one
 
 
@@ -100,7 +101,11 @@ def main() -> int:
         embedder=SlowEmbedder(options.embed_seconds, options.failures),
         read_pdf=read_pdf,
         timing=Timing(
-            lease=3.0, renew=0.5, repair_interval=options.repair_interval, repair_limit=5.0
+            lease=3.0,
+            renew=0.5,
+            repair_interval=options.repair_interval,
+            repair_limit=5.0,
+            check_interval=options.check_interval,
         ),
     )
     if options.redelivery is not None:

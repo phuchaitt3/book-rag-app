@@ -72,6 +72,20 @@ class WorkerProcess:
         return await asyncio.to_thread(self.process.wait, limit)
 
 
+def checks_of(worker: WorkerProcess) -> list[int]:
+    """The processes of this worker that check the vectors, and still run."""
+    found = []
+    for process in Path("/proc").glob("[0-9]*"):
+        try:
+            if os.getpgid(int(process.name)) == worker.process.pid and (
+                b"book_rag_worker.vector_check" in (process / "cmdline").read_bytes()
+            ):
+                found.append(int(process.name))
+        except OSError:  # it ended meanwhile
+            continue
+    return found
+
+
 Start = Callable[..., WorkerProcess]
 
 
@@ -201,6 +215,37 @@ async def test_a_worker_killed_while_it_copies_vectors_leaves_nothing_behind(
     assert await all_succeed(engine, [job_id]) == [2]
     await assert_same_in_both(engine, index, job.book_id)
     assert not lost & await index.ids(job.book_id)
+
+
+async def test_a_worker_refills_an_emptied_qdrant_and_ends_its_check_when_it_stops(
+    start: Start,
+    send: Callable[..., object],
+    engine: AsyncEngine,
+    index: VectorIndex,
+    qdrant: DockerContainer,
+) -> None:
+    worker = start(qdrant=qdrant_url(qdrant), check_interval=2)
+    ids = await send(2)  # type: ignore[misc]
+    await all_succeed(engine, ids)
+    await index._client.delete_collection("chunks")
+    await index.ensure()
+    books = [job.book_id for job in await jobs(engine, ids)]
+    async with asyncio.timeout(30):
+        while not all([await index.count(book) for book in books]):  # noqa: ASYNC110
+            await asyncio.sleep(0.2)
+    await until(lambda: "2 books put right" in worker.output())
+    for book in books:
+        await assert_same_in_both(engine, index, book)
+
+    qdrant.get_wrapped_container().pause()  # the next check now waits for its answer
+    try:
+        await until(lambda: checks_of(worker), limit=20)
+        await asyncio.sleep(1.5)
+        assert len(checks_of(worker)) == 1  # it runs longer than a check without a problem
+        assert await worker.stop(limit=15) == 0
+        assert checks_of(worker) == []
+    finally:
+        qdrant.get_wrapped_container().unpause()
 
 
 # --- a long job -------------------------------------------------------------------------------

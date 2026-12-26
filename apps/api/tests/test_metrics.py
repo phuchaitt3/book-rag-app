@@ -14,6 +14,7 @@ from book_rag_api.main import create_app
 from book_rag_api.metrics import JobRow, Metrics
 from book_rag_api.models import Book
 from book_rag_api.routers.chat import answer_events
+from book_rag_api.vector_checks import CheckRecord
 
 UNREACHABLE_DB = "postgresql+asyncpg://x:x@127.0.0.1:1/x"
 
@@ -155,6 +156,33 @@ async def test_a_failing_job_read_drops_the_gauges_but_not_the_endpoint() -> Non
     text = metrics.render().decode()
     assert "ingestion_jobs" not in text
     assert "# TYPE http_request_duration_seconds histogram" in text
+
+
+async def test_the_age_of_the_last_vector_check_grows_when_its_record_is_lost() -> None:
+    age, books = "vector_index_check_age_seconds", "vector_index_books_out_of_step"
+
+    async def found() -> CheckRecord | None:
+        return CheckRecord(time.time() - 50, 3)
+
+    async def gone() -> CheckRecord | None:
+        return None
+
+    async def broken() -> CheckRecord | None:
+        raise OSError("Redis is away")
+
+    metrics = Metrics()
+    assert "vector_index" not in metrics.render().decode()  # Postgres is the vector store
+    metrics.vector_check.finished_at -= 7  # the process started 7 s ago
+    for read in (gone, broken):  # an unknown state counts from the start and is not a 0
+        await metrics.refresh_vector_check(read)
+        text = metrics.render().decode()
+        assert 7 <= sample(text, age) < 17
+        assert books not in text
+    for read in (found, gone, broken):  # and later from the last record known
+        await metrics.refresh_vector_check(read)
+        text = metrics.render().decode()
+        assert 50 <= sample(text, age) < 60
+        assert sample(text, books) == 3
 
 
 async def test_metrics_endpoint_survives_an_unreachable_database(client: AsyncClient) -> None:

@@ -77,7 +77,8 @@ services:
       CORS_ORIGINS: '["http://localhost:3000"]'
       S3_ENDPOINT_URL: http://s3:8333
       REDIS_URL: redis://redis:6379/0
-      # "qdrant" needs `--profile qdrant`. Books uploaded before are not copied there yet (#561).
+      # "qdrant" needs `--profile qdrant`. For the books uploaded before, first see "Filling Qdrant
+      # from Postgres" in docs/operations/runbook.md.
       VECTOR_STORE: ${VECTOR_STORE:-postgres}
       QDRANT_URL: http://qdrant:6334
       # The host's Ollama, for the question embedding and the answer.
