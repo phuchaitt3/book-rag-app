@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from embed_api import embed as ask
 from setup_data import TOPICS, make_pdf
 from worker_bench import hardware
 
@@ -33,17 +34,25 @@ def pct(values: list[float], q: float) -> float | None:
     return round(ordered[min(len(ordered) - 1, int(q * len(ordered)))], 3) if ordered else None
 
 
-async def step(url: str, texts: list[str], size: int, loops: int, seconds: float) -> dict[str, Any]:
-    """`size` chunks per request, `loops` uploads at once; size 0 is questions alone."""
+async def step(
+    url: str,
+    texts: list[str],
+    size: int,
+    loops: int,
+    seconds: float,
+    kind: str = "ollama",
+    model: str = MODEL,
+    upload_url: str | None = None,
+) -> dict[str, Any]:
+    """`size` chunks per request, `loops` uploads at once; size 0 is questions alone.
+
+    `upload_url` is a second server for the uploads (#579); without it they share `url`.
+    """
     waits: list[float] = []
     late: list[float] = []
     uploaded: list[tuple[int, float]] = []  # chunks, and when the last one was done
     rng = random.Random(f"{size}-{loops}")
     async with httpx.AsyncClient(timeout=120) as client:
-
-        async def embed(body: list[str]) -> None:
-            r = await client.post(f"{url}/api/embed", json={"model": MODEL, "input": body})
-            r.raise_for_status()
 
         async def upload(who: int) -> None:
             sent = 0
@@ -53,14 +62,15 @@ async def step(url: str, texts: list[str], size: int, loops: int, seconds: float
                     f"{size}-{loops}-{who}-{sent + i} {texts[(sent + i) % len(texts)]}"
                     for i in range(size)
                 ]
-                await embed(body)
+                await ask(client, upload_url or url, kind, model, body)
                 sent += size
             uploaded.append((sent, time.perf_counter() - begin))  # the last request in full
 
         async def question(planned: float) -> None:
             late.append(time.perf_counter() - planned)
             number = rng.randrange(1_000_000)
-            await embed([f"Người dân vùng {rng.choice(TOPICS)} sống bằng nghề gì, số {number}?"])
+            text = f"Người dân vùng {rng.choice(TOPICS)} sống bằng nghề gì, số {number}?"
+            await ask(client, url, kind, model, [text])
             waits.append(time.perf_counter() - planned)
 
         begin = time.perf_counter()
@@ -85,6 +95,7 @@ async def step(url: str, texts: list[str], size: int, loops: int, seconds: float
         if uploaded
         else 0,
         "sent_late_p95_s": pct(late, 0.95),
+        "waits_s": [round(w, 3) for w in waits],  # to pool the rounds of one option
     }
 
 
@@ -94,8 +105,8 @@ def on_mains() -> bool:
     return "True" in out
 
 
-def setup(url: str) -> dict[str, Any]:
-    """The hardware and settings in force, read live.
+def laptop_state() -> dict[str, str]:
+    """The hardware and power settings in force, read live.
 
     Refuses to run on battery: the graphics card then keeps its memory at 810 MHz (seen
     2026-12-25), so the result would describe the power saving and not the server.
@@ -108,13 +119,20 @@ def setup(url: str) -> dict[str, Any]:
     lines = subprocess.check_output(turbo, text=True).splitlines()
     percent = [x.split(":")[1].strip() for x in lines if "AC Power Setting Index" in x]
     info = {k: v for k, v in hardware().items() if k != "worker_limit"}  # no worker here
+    return (
+        info
+        | {"mains_power": "yes", "cpu_max_percent_hex": percent[0] if percent else "unknown"}
+        | {"gpu": subprocess.check_output(gpu, text=True).strip()}
+        | {"gpu_cap": subprocess.run(cap, capture_output=True, text=True).stdout.strip()}
+    )
+
+
+def setup(url: str) -> dict[str, Any]:
+    state = laptop_state()
     loaded = httpx.get(f"{url}/api/ps").json()["models"]
     return {
         "started": datetime.now().isoformat(timespec="seconds"),
-        "hardware": info
-        | {"mains_power": "yes", "cpu_max_percent_hex": percent[0] if percent else "unknown"}
-        | {"gpu": subprocess.check_output(gpu, text=True).strip()}
-        | {"gpu_cap": subprocess.run(cap, capture_output=True, text=True).stdout.strip()},
+        "hardware": state,
         "ollama": httpx.get(f"{url}/api/version").json()["version"],
         "on_gpu": [m["size_vram"] == m["size"] for m in loaded],
     }

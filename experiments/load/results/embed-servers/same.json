@@ -1,0 +1,122 @@
+{
+ "ollama-f32": {
+  "at": "2026-12-26T12:56:47+00:00",
+  "server": "ollama,http://127.0.0.1:18434,bge-m3-f32",
+  "cosine_median": 1.0,
+  "cosine_min": 1.0,
+  "questions": 208,
+  "hit5_today": 182,
+  "new_questions_on_stored_chunks": {
+   "hit5": 182,
+   "lost": 0,
+   "gained": 0
+  },
+  "todays_questions_on_new_chunks": {
+   "hit5": 182,
+   "lost": 0,
+   "gained": 0
+  },
+  "all_new": {
+   "hit5": 182,
+   "lost": 0,
+   "gained": 0
+  },
+  "passes": true
+ },
+ "ollama-q8": {
+  "at": "2026-12-26T12:57:50+00:00",
+  "server": "ollama,http://127.0.0.1:18434,bge-m3-q8",
+  "cosine_median": 0.999144,
+  "cosine_min": 0.998334,
+  "questions": 208,
+  "hit5_today": 182,
+  "new_questions_on_stored_chunks": {
+   "hit5": 182,
+   "lost": 0,
+   "gained": 0
+  },
+  "todays_questions_on_new_chunks": {
+   "hit5": 182,
+   "lost": 0,
+   "gained": 0
+  },
+  "all_new": {
+   "hit5": 182,
+   "lost": 0,
+   "gained": 0
+  },
+  "passes": true
+ },
+ "llamacpp-f16": {
+  "at": "2026-12-26T12:59:31+00:00",
+  "server": "llamacpp,http://127.0.0.1:18436,x",
+  "cosine_median": 1.0,
+  "cosine_min": 1.0,
+  "questions": 208,
+  "hit5_today": 182,
+  "new_questions_on_stored_chunks": {
+   "hit5": 182,
+   "lost": 0,
+   "gained": 0
+  },
+  "todays_questions_on_new_chunks": {
+   "hit5": 182,
+   "lost": 0,
+   "gained": 0
+  },
+  "all_new": {
+   "hit5": 182,
+   "lost": 0,
+   "gained": 0
+  },
+  "passes": true
+ },
+ "llamacpp-f32": {
+  "at": "2026-12-26T13:01:40+00:00",
+  "server": "llamacpp,http://127.0.0.1:18436,x",
+  "cosine_median": 1.0,
+  "cosine_min": 1.0,
+  "questions": 208,
+  "hit5_today": 182,
+  "new_questions_on_stored_chunks": {
+   "hit5": 182,
+   "lost": 0,
+   "gained": 0
+  },
+  "todays_questions_on_new_chunks": {
+   "hit5": 182,
+   "lost": 0,
+   "gained": 0
+  },
+  "all_new": {
+   "hit5": 182,
+   "lost": 0,
+   "gained": 0
+  },
+  "passes": true
+ },
+ "llamacpp-q8": {
+  "at": "2026-12-26T13:03:00+00:00",
+  "server": "llamacpp,http://127.0.0.1:18436,x",
+  "cosine_median": 0.999147,
+  "cosine_min": 0.998202,
+  "questions": 208,
+  "hit5_today": 182,
+  "new_questions_on_stored_chunks": {
+   "hit5": 182,
+   "lost": 0,
+   "gained": 0
+  },
+  "todays_questions_on_new_chunks": {
+   "hit5": 181,
+   "lost": 1,
+   "gained": 0
+  },
+  "all_new": {
+   "hit5": 181,
+   "lost": 1,
+   "gained": 0
+  },
+  "passes": true
+ }
+}
