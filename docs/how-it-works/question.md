@@ -92,7 +92,7 @@ The server keeps no conversation. The browser tab holds it and sends the newest 
 - **Only before the first word.** After it, a second try would repeat text the reader already has. An answer that breaks off ends in an error, never as if it were complete.
 - **Only within 20 seconds,** so the first word can still arrive before the 30-second limit. A service that hangs uses that time up, so a hang is not tried again.
 - **Cost:** a waiting question keeps its place among the answers in progress, so fewer others can start.
-- **Not checked yet against the real service:** a wait of over 60 seconds is read as a daily limit, because a limit per minute clears sooner ([#168](https://github.com/phuchaitt3/book-rag-app/issues/168)).
+- **Checked against Groq (2026-12-27):** the limit per minute asked for waits of 6 and 12 seconds, and the third try was answered ([result](../operations/hosting.md#the-answer-model)). **Not seen yet:** a used-up daily limit. A wait of over 60 seconds is read as one, because a limit per minute clears sooner.
 
 A model run through Ollama is not tried again.
 

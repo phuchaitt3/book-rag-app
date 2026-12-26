@@ -1,0 +1,1194 @@
+{
+ "date": "2026-12-27",
+ "model": "openai/gpt-oss-20b",
+ "machine": "Windows PC at home, over the internet",
+ "summary": {
+  "asked": 24,
+  "answered": 24,
+  "stopped_for_length": 3,
+  "empty": 0,
+  "first_piece_s_median": 0.9450000000000001,
+  "first_piece_s_max": 1.454,
+  "total_s_median": 1.0074999999999998,
+  "prompt_tokens_median": 3003.0,
+  "prompt_tokens_max": 3181,
+  "completion_tokens_median": 116.0,
+  "completion_tokens_max": 512
+ },
+ "burst": {
+  "at_once": 4,
+  "all_done_s": 19.7,
+  "rows": [
+   {
+    "kind": "one fact",
+    "question": "Vua Lê Thái Tông trị vì trong bao lâu trước khi băng hà?",
+    "needed": [
+     322
+    ],
+    "tries": [
+     {
+      "max_tokens": 512,
+      "status": 200,
+      "headers": {
+       "x-ratelimit-limit-requests": "100",
+       "x-ratelimit-limit-tokens": "8000",
+       "x-ratelimit-remaining-requests": "75",
+       "x-ratelimit-remaining-tokens": "4450",
+       "x-ratelimit-reset-requests": "6h0m0s",
+       "x-ratelimit-reset-tokens": "26.625s"
+      },
+      "first_thought_s": 0.516,
+      "usage": {
+       "queue_time": 0.045510552,
+       "prompt_tokens": 3136,
+       "prompt_time": 0.187655987,
+       "completion_tokens": 121,
+       "completion_time": 0.139559385,
+       "total_tokens": 3257,
+       "total_time": 0.327215372,
+       "prompt_tokens_details": {
+        "cached_tokens": 256
+       },
+       "completion_tokens_details": {
+        "reasoning_tokens": 88
+       }
+      },
+      "finish_reason": "stop"
+     }
+    ],
+    "first_piece_s": 0.656,
+    "total_s": 0.688,
+    "answer": "Vua Lê Thái Tông đã trị vì 9 năm trước khi băng hà. [6]"
+   },
+   {
+    "kind": "one fact",
+    "question": "Sĩ Nhiếp quê ở nước nào?",
+    "needed": [
+     53
+    ],
+    "tries": [
+     {
+      "max_tokens": 512,
+      "status": 200,
+      "headers": {
+       "x-ratelimit-limit-requests": "100",
+       "x-ratelimit-limit-tokens": "8000",
+       "x-ratelimit-remaining-requests": "75",
+       "x-ratelimit-remaining-tokens": "4662",
+       "x-ratelimit-reset-requests": "6h0m0s",
+       "x-ratelimit-reset-tokens": "25.035s"
+      },
+      "first_thought_s": 0.688,
+      "usage": {
+       "queue_time": 0.17432888,
+       "prompt_tokens": 3050,
+       "prompt_time": 0.198811723,
+       "completion_tokens": 61,
+       "completion_time": 0.063475131,
+       "total_tokens": 3111,
+       "total_time": 0.262286854,
+       "prompt_tokens_details": {
+        "cached_tokens": 256
+       },
+       "completion_tokens_details": {
+        "reasoning_tokens": 38
+       }
+      },
+      "finish_reason": "stop"
+     }
+    ],
+    "first_piece_s": 0.734,
+    "total_s": 0.765,
+    "answer": "Sĩ Nhiếp là người nước Lỗ. [1]"
+   },
+   {
+    "kind": "one fact",
+    "question": "Vua Trần Duệ Tông mang bao nhiêu lính đi đánh Chiêm Thành năm 1377?",
+    "needed": [
+     226
+    ],
+    "tries": [
+     {
+      "max_tokens": 512,
+      "status": 429,
+      "headers": {
+       "retry-after": "12",
+       "x-ratelimit-limit-requests": "100",
+       "x-ratelimit-limit-tokens": "8000",
+       "x-ratelimit-remaining-requests": "74",
+       "x-ratelimit-remaining-tokens": "1585",
+       "x-ratelimit-reset-requests": "6h14m24s",
+       "x-ratelimit-reset-tokens": "48.112s"
+      },
+      "error": "{\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_...` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 6415, Requested 3182. Please try again in 11.9775s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\",\"type\":\"tokens\",\"code\":\"rate_limit_exceeded\"}}\n"
+     },
+     {
+      "max_tokens": 512,
+      "status": 429,
+      "headers": {
+       "retry-after": "6",
+       "x-ratelimit-limit-requests": "100",
+       "x-ratelimit-limit-tokens": "8000",
+       "x-ratelimit-remaining-requests": "73",
+       "x-ratelimit-remaining-tokens": "2609",
+       "x-ratelimit-reset-requests": "6h28m48s",
+       "x-ratelimit-reset-tokens": "40.432s"
+      },
+      "error": "{\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_...` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 5391, Requested 3311. Please try again in 5.265s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\",\"type\":\"tokens\",\"code\":\"rate_limit_exceeded\"}}\n"
+     },
+     {
+      "max_tokens": 512,
+      "status": 200,
+      "headers": {
+       "x-ratelimit-limit-requests": "100",
+       "x-ratelimit-limit-tokens": "8000",
+       "x-ratelimit-remaining-requests": "72",
+       "x-ratelimit-remaining-tokens": "257",
+       "x-ratelimit-reset-requests": "6h43m12s",
+       "x-ratelimit-reset-tokens": "58.072s"
+      },
+      "first_thought_s": 0.531,
+      "usage": {
+       "queue_time": 0.004890343,
+       "prompt_tokens": 2897,
+       "prompt_time": 0.214848753,
+       "completion_tokens": 165,
+       "completion_time": 0.169968203,
+       "total_tokens": 3062,
+       "total_time": 0.384816956,
+       "prompt_tokens_details": {
+        "cached_tokens": 256
+       },
+       "completion_tokens_details": {
+        "reasoning_tokens": 122
+       }
+      },
+      "finish_reason": "stop"
+     }
+    ],
+    "first_piece_s": 19.656,
+    "total_s": 19.672,
+    "answer": "Vua Trần Duệ Tông mang **12 000 lính** đi đánh Chiêm Thành vào năm 1377. [2]"
+   },
+   {
+    "kind": "one fact",
+    "question": "Mông Cổ cho Đạt Lỗ Hoa Xích làm gì ở nước ta?",
+    "needed": [
+     161
+    ],
+    "tries": [
+     {
+      "max_tokens": 512,
+      "status": 200,
+      "headers": {
+       "x-ratelimit-limit-requests": "100",
+       "x-ratelimit-limit-tokens": "8000",
+       "x-ratelimit-remaining-requests": "74",
+       "x-ratelimit-remaining-tokens": "1585",
+       "x-ratelimit-reset-requests": "6h14m24s",
+       "x-ratelimit-reset-tokens": "48.112s"
+      },
+      "first_thought_s": 0.797,
+      "usage": {
+       "queue_time": 0.30520669,
+       "prompt_tokens": 3015,
+       "prompt_time": 0.174196187,
+       "completion_tokens": 135,
+       "completion_time": 0.146716196,
+       "total_tokens": 3150,
+       "total_time": 0.320912383,
+       "completion_tokens_details": {
+        "reasoning_tokens": 49
+       }
+      },
+      "finish_reason": "stop"
+     }
+    ],
+    "first_piece_s": 0.875,
+    "total_s": 0.953,
+    "answer": "Mông Cổ đặt quan Đạt‑lỗ‑hoa‑xích (tiếng Mông‑cổ tức là quan Chưởng‑ấn) để đi lại giám‑trị các châu‑quận nước Nam, nhằm quan‑tâm nhân‑vật tài‑sản nước Nam và học‑vấn kỹ năng của chúng. [1]"
+   }
+  ]
+ },
+ "refusals": {
+  "wrong key": {
+   "kind": "one fact",
+   "question": "Vua Lê Thái Tông trị vì trong bao lâu trước khi băng hà?",
+   "needed": [
+    322
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 401,
+     "headers": {},
+     "error": "{\"error\":{\"message\":\"Invalid API Key\",\"type\":\"invalid_request_error\",\"code\":\"invalid_api_key\"}}\n"
+    }
+   ],
+   "failed_as": "LLMRefused",
+   "total_s": 0.265,
+   "answer": ""
+  },
+  "unknown model": {
+   "kind": "one fact",
+   "question": "Vua Lê Thái Tông trị vì trong bao lâu trước khi băng hà?",
+   "needed": [
+    322
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 404,
+     "headers": {},
+     "error": "{\"error\":{\"message\":\"The model `openai/no-such-model` does not exist or you do not have access to it.\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}\n"
+    }
+   ],
+   "failed_as": "LLMRefused",
+   "total_s": 0.297,
+   "answer": ""
+  }
+ },
+ "rows": [
+  {
+   "kind": "one fact",
+   "question": "Vua Lê Thái Tông trị vì trong bao lâu trước khi băng hà?",
+   "needed": [
+    322
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "99",
+      "x-ratelimit-remaining-tokens": "4352",
+      "x-ratelimit-reset-requests": "14m24s",
+      "x-ratelimit-reset-tokens": "27.36s"
+     },
+     "first_thought_s": 0.922,
+     "usage": {
+      "queue_time": 0.343973351,
+      "prompt_tokens": 3136,
+      "prompt_time": 0.167055334,
+      "completion_tokens": 76,
+      "completion_time": 0.076772174,
+      "total_tokens": 3212,
+      "total_time": 0.243827508,
+      "completion_tokens_details": {
+       "reasoning_tokens": 45
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 0.984,
+   "total_s": 1.015,
+   "answer": "Vua Lê Thái Tông trị vì 9 năm trước khi băng hà. [6]"
+  },
+  {
+   "kind": "one fact",
+   "question": "Sĩ Nhiếp quê ở nước nào?",
+   "needed": [
+    53
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "98",
+      "x-ratelimit-remaining-tokens": "4438",
+      "x-ratelimit-reset-requests": "28m48s",
+      "x-ratelimit-reset-tokens": "26.715s"
+     },
+     "first_thought_s": 0.719,
+     "usage": {
+      "queue_time": 0.004964909,
+      "prompt_tokens": 3050,
+      "prompt_time": 0.186119989,
+      "completion_tokens": 61,
+      "completion_time": 0.062451812,
+      "total_tokens": 3111,
+      "total_time": 0.248571801,
+      "completion_tokens_details": {
+       "reasoning_tokens": 38
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 0.765,
+   "total_s": 0.89,
+   "answer": "Sĩ Nhiếp quê ở nước Lỗ. [1]"
+  },
+  {
+   "kind": "one fact",
+   "question": "Vua Trần Duệ Tông mang bao nhiêu lính đi đánh Chiêm Thành năm 1377?",
+   "needed": [
+    226
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "97",
+      "x-ratelimit-remaining-tokens": "5027",
+      "x-ratelimit-reset-requests": "43m12s",
+      "x-ratelimit-reset-tokens": "22.297s"
+     },
+     "first_thought_s": 0.813,
+     "usage": {
+      "queue_time": 0.197536465,
+      "prompt_tokens": 2897,
+      "prompt_time": 0.232730342,
+      "completion_tokens": 96,
+      "completion_time": 0.102682709,
+      "total_tokens": 2993,
+      "total_time": 0.335413051,
+      "completion_tokens_details": {
+       "reasoning_tokens": 52
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 0.969,
+   "total_s": 1.0,
+   "answer": "Vua Trần Duệ Tông đã ra trận với 12 vạn quân, tức khoảng 120 nghìn lính. [2]"
+  },
+  {
+   "kind": "one fact",
+   "question": "Mông Cổ cho Đạt Lỗ Hoa Xích làm gì ở nước ta?",
+   "needed": [
+    161
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "96",
+      "x-ratelimit-remaining-tokens": "4924",
+      "x-ratelimit-reset-requests": "57m36s",
+      "x-ratelimit-reset-tokens": "23.07s"
+     },
+     "first_thought_s": 0.453,
+     "usage": {
+      "queue_time": 0.004939794,
+      "prompt_tokens": 3015,
+      "prompt_time": 0.16943689,
+      "completion_tokens": 108,
+      "completion_time": 0.110347738,
+      "total_tokens": 3123,
+      "total_time": 0.279784628,
+      "prompt_tokens_details": {
+       "cached_tokens": 256
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 53
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 0.515,
+   "total_s": 0.562,
+   "answer": "Mông Cổ giao Đạt Lỗ Hoa Xích làm quan Chưởng ấn, nhiệm vụ giám sát các châu‑quận ở nước Nam để biết tài sản và kỹ năng của đất. [1]"
+  },
+  {
+   "kind": "one fact",
+   "question": "Sài Thung đi sứ An Nam qua những vùng nào?",
+   "needed": [
+    166
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "95",
+      "x-ratelimit-remaining-tokens": "4943",
+      "x-ratelimit-reset-requests": "1h12m0s",
+      "x-ratelimit-reset-tokens": "22.927s"
+     },
+     "first_thought_s": 0.922,
+     "usage": {
+      "queue_time": 0.277516593,
+      "prompt_tokens": 2881,
+      "prompt_time": 0.194522775,
+      "completion_tokens": 136,
+      "completion_time": 0.137717935,
+      "total_tokens": 3017,
+      "total_time": 0.33224071,
+      "completion_tokens_details": {
+       "reasoning_tokens": 79
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 1.125,
+   "total_s": 1.157,
+   "answer": "Sài Thung sang sứ An Nam đã đi qua **Giang‑lăng (Hồ Bắc)** và **Ung‑châu (Quảng Tây)**, mà không đi qua tỉnh Vân‑nam. [1]"
+  },
+  {
+   "kind": "one fact",
+   "question": "Khúc Hạo để lại sự nghiệp cho ai?",
+   "needed": [
+    83,
+    84
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "94",
+      "x-ratelimit-remaining-tokens": "4796",
+      "x-ratelimit-reset-requests": "1h26m24s",
+      "x-ratelimit-reset-tokens": "24.03s"
+     },
+     "first_thought_s": 0.937,
+     "usage": {
+      "queue_time": 0.259827977,
+      "prompt_tokens": 3068,
+      "prompt_time": 0.205594861,
+      "completion_tokens": 57,
+      "completion_time": 0.063548059,
+      "total_tokens": 3125,
+      "total_time": 0.26914292,
+      "completion_tokens_details": {
+       "reasoning_tokens": 26
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 0.968,
+   "total_s": 1.0,
+   "answer": "Khúc Hạo truyền nghiệp cho con ông, Khúc thừa Mỹ. [1]"
+  },
+  {
+   "kind": "one fact",
+   "question": "Người Việt đối xử ra sao với văn hóa Trung Quốc khi bị đô hộ?",
+   "needed": [
+    98
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "93",
+      "x-ratelimit-remaining-tokens": "5211",
+      "x-ratelimit-reset-requests": "1h40m48s",
+      "x-ratelimit-reset-tokens": "20.917s"
+     },
+     "first_thought_s": 0.906,
+     "usage": {
+      "queue_time": 0.287107712,
+      "prompt_tokens": 2653,
+      "prompt_time": 0.330061755,
+      "completion_tokens": 346,
+      "completion_time": 0.359989458,
+      "total_tokens": 2999,
+      "total_time": 0.690051213,
+      "completion_tokens_details": {
+       "reasoning_tokens": 72
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 0.984,
+   "total_s": 1.266,
+   "answer": "Người Việt trong thời kỳ bị đô hộ thường tiếp nhận, “nhúng” và “học hỏi” văn‑hóa Trung Quốc, nhưng đồng thời không hoàn toàn chấp nhận và sao chép mà còn biến đổi, điều chỉnh sao cho phù hợp với thực tiễn và bản sắc dân tộc.  \n\n- **Nhận và học hỏi**: “Người nước Nam nhiễm văn‑minh của Tàu” – tức là họ tiếp thu nhiều yếu tố văn‑hóa, tư tưởng và phong tục của Trung Quốc khi bị đô hộ [2].  \n- **Biến đổi và thích nghi**: Tuy nhiên, người Việt không chỉ “đinh‑ninh” theo Trung Quốc mà còn cố gắng phát triển những điều hay, tốt hơn: “điều gì cũng phải thua‑kém người ta vậy” – tức là họ không ngừng tìm cách cải tiến, không chỉ dừng lại ở việc sao chép [6].  \n\nVì vậy, trong thời kỳ đô hộ, người Việt đã “nhúng” văn‑hóa Trung Quốc nhưng đồng thời “biến đổi” và “cải tiến” nó để phù hợp với hoàn cảnh và nhu cầu của dân tộc."
+  },
+  {
+   "kind": "one fact",
+   "question": "Niên hiệu của vua Trần Thuận Tông là gì?",
+   "needed": [
+    232
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "92",
+      "x-ratelimit-remaining-tokens": "4783",
+      "x-ratelimit-reset-requests": "1h55m12s",
+      "x-ratelimit-reset-tokens": "24.127s"
+     },
+     "first_thought_s": 0.735,
+     "usage": {
+      "queue_time": 0.277116674,
+      "prompt_tokens": 3036,
+      "prompt_time": 0.150590654,
+      "completion_tokens": 147,
+      "completion_time": 0.149957642,
+      "total_tokens": 3183,
+      "total_time": 0.300548296,
+      "prompt_tokens_details": {
+       "cached_tokens": 256
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 111
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 0.86,
+   "total_s": 0.875,
+   "answer": "Không có thông tin về niên hiệu của vua Trần Thuận Tông trong các đoạn trích đã được cung cấp."
+  },
+  {
+   "kind": "one fact",
+   "question": "Kiều Công Tiễn cầu cứu ai khi bị Ngô Quyền kéo quân đánh?",
+   "needed": [
+    85
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "91",
+      "x-ratelimit-remaining-tokens": "4674",
+      "x-ratelimit-reset-requests": "2h9m36s",
+      "x-ratelimit-reset-tokens": "24.945s"
+     },
+     "first_thought_s": 0.859,
+     "usage": {
+      "queue_time": 0.276403832,
+      "prompt_tokens": 3162,
+      "prompt_time": 0.169518187,
+      "completion_tokens": 91,
+      "completion_time": 0.091821497,
+      "total_tokens": 3253,
+      "total_time": 0.261339684,
+      "completion_tokens_details": {
+       "reasoning_tokens": 56
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 0.922,
+   "total_s": 0.953,
+   "answer": "Kiều Công Tiễn đã cầu cứu **Nam Hán** khi bị Ngô Quyền kéo quân đánh. [2]"
+  },
+  {
+   "kind": "one fact",
+   "question": "Theo Khổng Tử, nên cư xử với người khác ra sao?",
+   "needed": [
+    89,
+    90
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "90",
+      "x-ratelimit-remaining-tokens": "4765",
+      "x-ratelimit-reset-requests": "2h24m0s",
+      "x-ratelimit-reset-tokens": "24.262s"
+     },
+     "first_thought_s": 0.734,
+     "usage": {
+      "queue_time": 0.2732068,
+      "prompt_tokens": 2889,
+      "prompt_time": 0.156852498,
+      "completion_tokens": 195,
+      "completion_time": 0.20005806,
+      "total_tokens": 3084,
+      "total_time": 0.356910558,
+      "completion_tokens_details": {
+       "reasoning_tokens": 16
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 0.765,
+   "total_s": 0.937,
+   "answer": "Theo Khổng Tử, khi cư xử với người khác thì phải “điều gì mà mình không muốn người ta làm cho mình, thì mình đừng làm cho ai” – tức là giữ nguyên nguyên tắc “điều người muốn làm cho mình, mình cũng làm cho người” và tránh làm điều ngược lại [5][6]. Khổng Tử cũng nhấn mạnh rằng “đạo bất viễn nhân, nhân chi vi đạo nhi viễn nhân” tức là đạo không được xa lánh bản tính con người; nên khi đối xử với người khác nên dựa trên những giá trị tự nhiên của con người, như hiếu, lễ, trung, thứ, và sửa mình để dạy người, tránh những hành động không đúng mực và có thể gây hại cho người khác [6]."
+  },
+  {
+   "kind": "several passages",
+   "question": "Tổ tiên của người viết bộ An-nam chí-lược, khi làm Thứ-sử Giao-châu đời Đông-Tấn, đã đánh vua nước nào và phá được bao nhiêu đồn lũy?",
+   "needed": [
+    180,
+    60
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "89",
+      "x-ratelimit-remaining-tokens": "4782",
+      "x-ratelimit-reset-requests": "2h38m24s",
+      "x-ratelimit-reset-tokens": "24.134s"
+     },
+     "first_thought_s": 0.703,
+     "usage": {
+      "queue_time": 0.276276677,
+      "prompt_tokens": 3127,
+      "prompt_time": 0.177674151,
+      "completion_tokens": 414,
+      "completion_time": 0.417576175,
+      "total_tokens": 3541,
+      "total_time": 0.595250326,
+      "completion_tokens_details": {
+       "reasoning_tokens": 342
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 1.063,
+   "total_s": 1.125,
+   "answer": "Không có thông tin trong các đoạn trích được cung cấp về việc tổ tiên của người viết bộ *An‑nam chí‑lược* đã đánh vua nước nào và phá được bao nhiêu đồn lũy khi làm Thứ‑sử Giao‑châu đời Đông‑Tấn."
+  },
+  {
+   "kind": "several passages",
+   "question": "Địa danh mà nhà Ngô lấy làm mốc để chia đôi Giao-châu thành Quảng-châu và Giao-châu vốn là một quận do vua Hán nào đặt ra, vào năm nào?",
+   "needed": [
+    55,
+    45
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "88",
+      "x-ratelimit-remaining-tokens": "4530",
+      "x-ratelimit-reset-requests": "2h52m48s",
+      "x-ratelimit-reset-tokens": "26.025s"
+     },
+     "first_thought_s": 0.953,
+     "usage": {
+      "queue_time": 0.276975852,
+      "prompt_tokens": 3103,
+      "prompt_time": 0.273951185,
+      "completion_tokens": 293,
+      "completion_time": 0.299113044,
+      "total_tokens": 3396,
+      "total_time": 0.573064229,
+      "prompt_tokens_details": {
+       "cached_tokens": 256
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 208
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 1.172,
+   "total_s": 1.25,
+   "answer": "Địa danh được nhà Ngô lấy làm mốc để chia đôi Giao‑châu là **Hợp‑phố**.  \nHợp‑phố là một trong những quận được đặt bởi **vua Hán Vũ‑đế** vào năm **111 tây lịch** (khoảng 111 BC).  \n\n[5]"
+  },
+  {
+   "kind": "several passages",
+   "question": "Trong các trận đánh trên sông Bạch-đằng của Ngô Quyền, Lê Đại-hành và Trần Hưng-đạo, vị nào chạm trận trên sông mà không địch nổi phải lùi, còn hai vị kia thắng nhờ cùng một mưu kế gì?",
+   "needed": [
+    85,
+    109,
+    198
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "87",
+      "x-ratelimit-remaining-tokens": "4627",
+      "x-ratelimit-reset-requests": "3h7m12s",
+      "x-ratelimit-reset-tokens": "25.297s"
+     },
+     "first_thought_s": 0.75,
+     "usage": {
+      "queue_time": 0.286407979,
+      "prompt_tokens": 3027,
+      "prompt_time": 0.173655459,
+      "completion_tokens": 512,
+      "completion_time": 0.57112164,
+      "total_tokens": 3539,
+      "total_time": 0.744777099,
+      "completion_tokens_details": {
+       "reasoning_tokens": 302
+      }
+     },
+     "finish_reason": "length"
+    }
+   ],
+   "first_piece_s": 1.094,
+   "total_s": 1.313,
+   "answer": "Trong trận đánh trên sông Bạch‑đằng, **Lê Đại Hành** đã chạm trận mà không bị địch lùi; trong khi đó **Ngô Quyền** và **Trần Hưng Đạo** đã thắng nhờ cùng một mưu kế là đặt “cọc gỗ” (điểm gỗ nhọn) dưới lòng sông để cản và đập gãy thuyền của quân xâm lược.  \n\n- Lê Đại Hành chạm trận trên Bạch‑đằng và quân nhà Tống không phải lùi lại, vì “quan quân đánh không lại phải lùi” [6].  \n- Ngô Quyền đã sử dụng mưu kế cọc gỗ khi đánh trận với Nam‑Hán, khiến thuyền của quân Nam‑Hán bị mắc cọc và đổ ngửa [3].  \n- Trần Hưng Đạo cũng áp dụng mưu kế tương tự khi"
+  },
+  {
+   "kind": "several passages",
+   "question": "Tòa thành mà vua Lý Thái-tổ dời đô đến rồi đổi tên là Thăng-long đã được ai đắp lại từ thời thuộc Đường, và quy mô bốn mặt của nó thế nào?",
+   "needed": [
+    114,
+    79
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "86",
+      "x-ratelimit-remaining-tokens": "4711",
+      "x-ratelimit-reset-requests": "3h21m36s",
+      "x-ratelimit-reset-tokens": "24.667s"
+     },
+     "first_thought_s": 0.797,
+     "usage": {
+      "queue_time": 0.174536246,
+      "prompt_tokens": 3181,
+      "prompt_time": 0.184348423,
+      "completion_tokens": 382,
+      "completion_time": 0.403103518,
+      "total_tokens": 3563,
+      "total_time": 0.587451941,
+      "completion_tokens_details": {
+       "reasoning_tokens": 252
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 1.078,
+   "total_s": 1.203,
+   "answer": "Trương bá Nghi đã đắp lại tòa thành La Thành (sau này được đổi tên thành Thăng‑Long) từ thời thuộc Đường. Khi được xây, Thăng‑Long có quy mô bốn mặt như sau: chiều dài 1 982 trượng 5 thước, chiều cao 2 trượng 6 thước; đường đê bao bọc bên ngoài dài hơn 2 125 trượng 8 thước, cao 1 trượng rưỡi và dày 2 trượng. [6][3]"
+  },
+  {
+   "kind": "several passages",
+   "question": "Triệu Đà đã phá được vũ khí thần của An-dương-vương bằng cách nào, và khi chiếm xong Âu-lạc thì đem phép cai trị của đâu sang áp dụng?",
+   "needed": [
+    27,
+    29
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "85",
+      "x-ratelimit-remaining-tokens": "4857",
+      "x-ratelimit-reset-requests": "3h36m0s",
+      "x-ratelimit-reset-tokens": "23.572s"
+     },
+     "first_thought_s": 0.844,
+     "usage": {
+      "queue_time": 0.250821041,
+      "prompt_tokens": 2996,
+      "prompt_time": 0.189849452,
+      "completion_tokens": 284,
+      "completion_time": 0.293984653,
+      "total_tokens": 3280,
+      "total_time": 0.483834105,
+      "completion_tokens_details": {
+       "reasoning_tokens": 159
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 1.031,
+   "total_s": 1.156,
+   "answer": "Triệu Đà đã phá vũ khí thần của An‑đương‑vương bằng cách **lấy móng chân của Thần Kim‑qui và làm một lẫy giả, sau đó báo cho Triệu Đà biết**. Khi đã đánh bại An‑đương‑vương, Triệu Đà **đưa chính trị, pháp luật của nước Tàu** sang áp dụng trên lãnh thổ của Âu‑lạc, tức là trên vùng Nam Việt. [2][3][1]"
+  },
+  {
+   "kind": "several passages",
+   "question": "Cuộc nổi dậy khiến Mã Viện phải đem quân sang Giao-chỉ bắt nguồn từ tội ác của viên thái-thú nào, và dẹp xong rồi Mã Viện để lại lời đe doạ gì đối với người bản xứ?",
+   "needed": [
+    48,
+    51
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "84",
+      "x-ratelimit-remaining-tokens": "4444",
+      "x-ratelimit-reset-requests": "3h50m24s",
+      "x-ratelimit-reset-tokens": "26.67s"
+     },
+     "first_thought_s": 1.297,
+     "usage": {
+      "queue_time": 0.250058759,
+      "prompt_tokens": 3044,
+      "prompt_time": 0.1900759,
+      "completion_tokens": 124,
+      "completion_time": 0.133419689,
+      "total_tokens": 3168,
+      "total_time": 0.323495589,
+      "completion_tokens_details": {
+       "reasoning_tokens": 50
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 1.36,
+   "total_s": 1.422,
+   "answer": "Không có thông tin trong các đoạn trích đã cho về tội ác của một viên thái‑thú cụ thể khiến Mã Viện phải tấn công Giao‑chỉ, cũng như không ghi rõ lời đe doạ nào mà Mã Viện để lại đối với người bản xứ."
+  },
+  {
+   "kind": "not in the book",
+   "question": "Hệ thống chữ viết cổ trên các hiện vật khảo cổ thời Hùng Vương đã được giải mã như thế nào sau những phát hiện mới nhất?",
+   "needed": [],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "83",
+      "x-ratelimit-remaining-tokens": "4765",
+      "x-ratelimit-reset-requests": "4h4m48s",
+      "x-ratelimit-reset-tokens": "24.262s"
+     },
+     "first_thought_s": 0.75,
+     "usage": {
+      "queue_time": 0.277093233,
+      "prompt_tokens": 2821,
+      "prompt_time": 0.166294935,
+      "completion_tokens": 61,
+      "completion_time": 0.066415299,
+      "total_tokens": 2882,
+      "total_time": 0.232710234,
+      "completion_tokens_details": {
+       "reasoning_tokens": 20
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 0.781,
+   "total_s": 0.812,
+   "answer": "Không có thông tin trong các đoạn trích đã cho về việc giải mã hệ thống chữ viết cổ trên các hiện vật khảo cổ thời Hùng Vương."
+  },
+  {
+   "kind": "not in the book",
+   "question": "Nguyễn Huệ đại phá quân Thanh ở Đống Đa vào năm nào và có bao nhiêu voi tham chiến?",
+   "needed": [],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "82",
+      "x-ratelimit-remaining-tokens": "4509",
+      "x-ratelimit-reset-requests": "4h19m12s",
+      "x-ratelimit-reset-tokens": "26.182s"
+     },
+     "first_thought_s": 0.61,
+     "usage": {
+      "queue_time": 0.155651449,
+      "prompt_tokens": 2979,
+      "prompt_time": 0.16133242,
+      "completion_tokens": 43,
+      "completion_time": 0.044423298,
+      "total_tokens": 3022,
+      "total_time": 0.205755718,
+      "completion_tokens_details": {
+       "reasoning_tokens": 6
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 0.61,
+   "total_s": 0.641,
+   "answer": "The passages provided do not contain information about Nguyễn Huệ, the Battle of Đống Đa, or the number of elephants that fought."
+  },
+  {
+   "kind": "not in the book",
+   "question": "Hiện nay đền thờ Hai Bà Trưng ở Hà Nội mở cửa vào những giờ nào và giá vé là bao nhiêu?",
+   "needed": [],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "81",
+      "x-ratelimit-remaining-tokens": "4921",
+      "x-ratelimit-reset-requests": "4h33m36s",
+      "x-ratelimit-reset-tokens": "23.092s"
+     },
+     "first_thought_s": 0.704,
+     "usage": {
+      "queue_time": 0.273439202,
+      "prompt_tokens": 2665,
+      "prompt_time": 0.144864356,
+      "completion_tokens": 65,
+      "completion_time": 0.068934204,
+      "total_tokens": 2730,
+      "total_time": 0.21379856,
+      "completion_tokens_details": {
+       "reasoning_tokens": 20
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 0.735,
+   "total_s": 0.766,
+   "answer": "Xin lỗi, trong các đoạn trích được cung cấp không có thông tin về giờ mở cửa hay giá vé của đền thờ Hai Bà Trưng ở Hà Nội."
+  },
+  {
+   "kind": "not in the book",
+   "question": "Các nhà khảo cổ học hiện đại đã phát hiện được những bằng chứng nào về đời sống thường dân thời kỳ này ở vùng đồng bằng sông Hồng?",
+   "needed": [],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "80",
+      "x-ratelimit-remaining-tokens": "4638",
+      "x-ratelimit-reset-requests": "4h48m0s",
+      "x-ratelimit-reset-tokens": "25.215s"
+     },
+     "first_thought_s": 1.422,
+     "usage": {
+      "queue_time": 0.152062516,
+      "prompt_tokens": 2850,
+      "prompt_time": 0.165016343,
+      "completion_tokens": 65,
+      "completion_time": 0.072654238,
+      "total_tokens": 2915,
+      "total_time": 0.237670581,
+      "completion_tokens_details": {
+       "reasoning_tokens": 13
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 1.454,
+   "total_s": 1.5,
+   "answer": "Không có thông tin trong các đoạn trích được cung cấp về những bằng chứng khảo cổ học hiện đại đã phát hiện liên quan đến đời sống thường dân thời kỳ này ở vùng đồng bằng sông Hồng."
+  },
+  {
+   "kind": "broad",
+   "question": "Tóm tắt chi tiết cuộc khởi nghĩa của Hai Bà Trưng.",
+   "needed": [
+    48,
+    49,
+    50,
+    51,
+    115,
+    308
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "79",
+      "x-ratelimit-remaining-tokens": "4898",
+      "x-ratelimit-reset-requests": "5h2m24s",
+      "x-ratelimit-reset-tokens": "23.265s"
+     },
+     "first_thought_s": 0.812,
+     "usage": {
+      "queue_time": 0.271588095,
+      "prompt_tokens": 2818,
+      "prompt_time": 0.243287108,
+      "completion_tokens": 512,
+      "completion_time": 0.521704991,
+      "total_tokens": 3330,
+      "total_time": 0.764992099,
+      "prompt_tokens_details": {
+       "cached_tokens": 256
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 14
+      }
+     },
+     "finish_reason": "length"
+    }
+   ],
+   "first_piece_s": 0.844,
+   "total_s": 1.344,
+   "answer": "Cuộc khởi nghĩa của Hai Bà Trưng (Trưng Trắc và Trưng Nhị) được diễn ra vào những năm 40-43 (tương ứng với các năm Kiến‑vô, Kiến‑vô thứ 10 và Kiến‑vô thứ 11 trong triều đại Hán).  \n\n1. **Bối cảnh**  \n   - Vào năm 34 (Kiến‑vô thứ 10) vua Quang‑vũ đã gửi Tô Định làm thái‑thú quận Giao‑chỉ. Tô Định nổi tiếng là người bạo ngược, tàn ác, gây ra nhiều bất mãn trong dân làng Giao‑chỉ.  \n   - Năm 40 (Kiến‑vô thứ 11) Tô Định giết Thi Sách, người ở quận Châu‑diên. Người vợ của Thi Sách là Trưng Trắc, và em gái Trưng Nhị cũng cùng lên tiếng phản kháng.  \n\n2. **Khởi đầu**  \n   - Trưng Trắc và Trưng Nhị lãnh đạo quân dân trong vùng Mê‑linh (huyện Mê‑linh, huyện Yên‑lãng, tỉnh Phúc‑yên) và bắt đầu tiến hành cuộc khởi nghĩa chống lại chính quyền Hán.  \n   - Quân của Hai Bà nhanh chóng thu hút sự ủng hộ của các quận Cửu‑chân, Nhật‑nam và Hợp‑phố, khiến họ có thể tiến tới đánh bại nhiều lực lượng Hán.  \n\n3. **Sự nghiệp**  \n   - Hai Bà đã đánh bại 65 thành trì của Hán, chiếm được nhiều lãnh thổ và tự xưng làm vua, đặt đô tại Mê‑linh – vùng quê của họ.  \n   - Cuộc khởi nghĩa kéo dài trong khoảng 3 năm (từ năm 34 đến 43), trong thời gian này Hai Bà đã thành công trong việc xây dựng một hệ thống chính quyền, quân sự và quản lý đất đai mới.  \n\n4. **Kết cục**  \n   - Cuối cùng, quân Hán dưới sự lãnh đạo của Mã Viện đã đánh bại hai bà,"
+  },
+  {
+   "kind": "broad",
+   "question": "Kể lại đầy đủ các lần quân Nguyên sang đánh nước ta và kết quả từng lần.",
+   "needed": [
+    156,
+    157,
+    161,
+    158,
+    162,
+    155
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "78",
+      "x-ratelimit-remaining-tokens": "4478",
+      "x-ratelimit-reset-requests": "5h16m48s",
+      "x-ratelimit-reset-tokens": "26.415s"
+     },
+     "first_thought_s": 0.484,
+     "usage": {
+      "queue_time": 0.047201829,
+      "prompt_tokens": 3010,
+      "prompt_time": 0.172923523,
+      "completion_tokens": 512,
+      "completion_time": 0.541285486,
+      "total_tokens": 3522,
+      "total_time": 0.714209009,
+      "completion_tokens_details": {
+       "reasoning_tokens": 51
+      }
+     },
+     "finish_reason": "length"
+    }
+   ],
+   "first_piece_s": 0.531,
+   "total_s": 1.015,
+   "answer": "**Các lần quân Nguyên (Mông‑Cổ) sang đánh nước ta (An‑Nam) và kết quả từng lần**  \n\n| Lần đánh | Năm (hệ thống lịch) | Nội dung cuộc chiến | Kết quả |\n|----------|---------------------|---------------------|---------|\n| **1. Cuộc đánh Chiêm‑Thành** | Năm nhâm‑tí (1252) | Trần Thái‑tông tiến công vào lãnh thổ của nước Chiêm‑Thành (nước kẻ trùm). | Trần đánh thắng, bắt giữ vua Chiêm‑Thành tên Bố‑gia‑la cùng quân dân của nước Chiêm‑Thành. |\n| **2. Cuộc đánh Tống (Tàu) lần đầu** | Năm đinh‑tị (1257) | Trần quốc Tuấn, đồng thời Mông‑Cổ (đại diện là Ngột‑lương‑hợp‑thái) đã tấn công vào vùng Vân‑Nam (điểm hiện nay là tỉnh Hưng‑Hóa) và các khu vực phía Bắc. | Trần Quốc Tuấn bị đánh lùi, quân Mông‑Cổ tiến sâu vào đất nước ta, đến sông Thao‑giang, Thăng‑long, và thậm chí tới sông Thái‑nguyên. Trần Thái‑tông phải bỏ kinh đô, chạy về các vùng phía Bắc. |\n| **3. Cuộc đánh Mông‑Cổ lần thứ hai (đi tới Thăng‑long)** | Năm 1257 (tiếp tục sau đinh‑tị) | Mông‑Cổ tiếp tục tấn công Thăng‑long, quân Mông‑Cổ vào thành Thăng‑long, giam giữ các sứ Mông‑Cổ. | Trần Thái‑tông bị tấn công mạnh, phải lùi về phía Bắc, và quân Mông‑Cổ kéo tràn đến sông Thao. |\n| **4. Cuộc đánh Mông‑Cổ lần thứ ba (đến Th"
+  },
+  {
+   "kind": "broad",
+   "question": "Hãy liệt kê và giải thích những việc vua Lê Thánh-tông đã làm.",
+   "needed": [
+    122,
+    124,
+    163,
+    123,
+    162,
+    336
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "77",
+      "x-ratelimit-remaining-tokens": "4802",
+      "x-ratelimit-reset-requests": "5h31m12s",
+      "x-ratelimit-reset-tokens": "23.985s"
+     },
+     "first_thought_s": 0.813,
+     "usage": {
+      "queue_time": 0.195190435,
+      "prompt_tokens": 2956,
+      "prompt_time": 0.180034891,
+      "completion_tokens": 64,
+      "completion_time": 0.064841069,
+      "total_tokens": 3020,
+      "total_time": 0.24487596,
+      "completion_tokens_details": {
+       "reasoning_tokens": 31
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 0.844,
+   "total_s": 0.875,
+   "answer": "Xin lỗi, trong các đoạn trích đã cung cấp không có thông tin về vua Lê Thánh-tông."
+  },
+  {
+   "kind": "broad",
+   "question": "Giải thích thật kỹ vì sao nhà Hồ mất nước, nêu từng nguyên nhân.",
+   "needed": [
+    243,
+    268
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "76",
+      "x-ratelimit-remaining-tokens": "4676",
+      "x-ratelimit-reset-requests": "5h45m36s",
+      "x-ratelimit-reset-tokens": "24.93s"
+     },
+     "first_thought_s": 0.844,
+     "usage": {
+      "queue_time": 0.273025819,
+      "prompt_tokens": 2812,
+      "prompt_time": 0.177373858,
+      "completion_tokens": 71,
+      "completion_time": 0.07723299,
+      "total_tokens": 2883,
+      "total_time": 0.254606848,
+      "completion_tokens_details": {
+       "reasoning_tokens": 34
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 0.875,
+   "total_s": 0.907,
+   "answer": "Không có thông tin trong các đoạn trích đã được cung cấp giải thích chi tiết về nguyên nhân dẫn đến việc nhà Hồ mất nước."
+  }
+ ]
+}

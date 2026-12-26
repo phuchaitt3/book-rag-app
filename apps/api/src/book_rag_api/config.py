@@ -62,6 +62,9 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     # "openai" only, for a model that thinks before it answers: "low", "medium" or "high".
     llm_reasoning_effort: str = ""
+    # "openai" only: the longest answer in tokens, thinking included. 512 stops a small model that
+    # repeats itself; a hosted model needs more (docs/operations/hosting.md).
+    llm_max_tokens: int = Field(default=512, ge=1)
     # Chat limits (#191). Retrieval (embedding the question plus the search) gets
     # `retrieval_timeout` seconds. The model stream may pause at most `llm_idle_timeout` seconds
     # between pieces and run at most `llm_total_timeout` seconds in all. Each signed-in user may

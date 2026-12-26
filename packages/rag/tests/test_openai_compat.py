@@ -130,6 +130,12 @@ async def test_sends_the_reasoning_effort_when_set(stub: Stub) -> None:
     assert stub.seen[0]["body"]["reasoning_effort"] == "low"
 
 
+async def test_sends_the_answer_length_it_was_given(stub: Stub) -> None:
+    llm = OpenAICompatLLM("m", f"http://127.0.0.1:{stub.server_port}", max_tokens=2048)
+    [p async for p in llm.stream([Message("user", "hi")])]
+    assert stub.seen[0]["body"]["max_tokens"] == 2048
+
+
 HANG_UP: Reply = (0, {}, b"")
 PIECE = b'data: {"choices": [{"delta": {"content": "Xin"}}]}\n\n'
 

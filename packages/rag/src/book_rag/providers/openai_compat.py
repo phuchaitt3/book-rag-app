@@ -54,7 +54,7 @@ RETRY_WINDOW_S = 20.0
 BACKOFF_S = 1.0
 # A limit counted per minute clears within a minute, so a longer wait means a longer limit. Groq
 # documents no other way to tell them apart (console.groq.com/docs/rate-limits, read 2026-12-26);
-# not yet checked against the real service.
+# the minute limit asked for waits of 6 and 12 s (2026-12-27, #168); a used-up day was not seen.
 MINUTE_LIMIT_S = 60.0
 # 408: request timeout. 498: Groq's "at capacity, try again later".
 RETRY_STATUSES = frozenset({408, 429, 498})
@@ -162,6 +162,7 @@ class OpenAICompatLLM:
         base_url: str = "http://127.0.0.1:8080",
         api_key: str = "",
         reasoning_effort: str = "",
+        max_tokens: int = 512,
         post: LinePostFn = http_post_lines,
     ) -> None:
         self._model = model
@@ -170,6 +171,7 @@ class OpenAICompatLLM:
         # Only for models that think before they answer: how much. The thinking counts toward
         # `max_tokens` below. Not sent when empty, because servers refuse it for other models.
         self._reasoning = {"reasoning_effort": reasoning_effort} if reasoning_effort else {}
+        self._max_tokens = max_tokens
         self._post = post
 
     async def stream(self, messages: Sequence[Message]) -> AsyncIterator[str]:
@@ -182,7 +184,7 @@ class OpenAICompatLLM:
             # them from the model's generation_config.json by itself. Per model: #391.
             "temperature": 0.7,
             "top_p": 0.8,
-            "max_tokens": 512,
+            "max_tokens": self._max_tokens,
             **self._reasoning,
         }
         started = time.monotonic()

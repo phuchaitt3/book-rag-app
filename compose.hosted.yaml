@@ -100,8 +100,10 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-https://api.groq.com/openai}
       LLM_MODEL: ${LLM_MODEL:-openai/gpt-oss-20b}
       LLM_API_KEY: ${LLM_API_KEY:?set it, see docs/operations/hosting.md}
-      # This model's thinking counts toward the 512 tokens of an answer.
       LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT-low}
+      # The longest answer, thinking included. At the app's default of 512 this model's answers were
+      # cut off, 3 of 24 (docs/operations/hosting.md, "The answer model").
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-2048}
       ANSWER_LIMIT: ${ANSWER_LIMIT:-4}
       # Questions a minute for one user. The free plan of the answer service allows about 2 a minute
       # for everyone together (docs/design/free-api-host.md).

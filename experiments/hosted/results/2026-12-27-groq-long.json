@@ -1,0 +1,565 @@
+{
+ "date": "2026-12-27",
+ "model": "openai/gpt-oss-20b",
+ "max_tokens": 2048,
+ "machine": "Windows PC at home, over the internet",
+ "summary": {
+  "asked": 11,
+  "answered": 11,
+  "stopped_for_length": 1,
+  "empty": 0,
+  "first_piece_s_median": 0.812,
+  "first_piece_s_max": 1.547,
+  "total_s_median": 1.859,
+  "prompt_tokens_median": 2990,
+  "prompt_tokens_max": 3081,
+  "completion_tokens_median": 968,
+  "completion_tokens_max": 2048
+ },
+ "burst": {
+  "at_once": 0,
+  "all_done_s": 0.0,
+  "rows": []
+ },
+ "refusals": {
+  "wrong key": {
+   "kind": "several passages",
+   "question": "Trong các trận đánh trên sông Bạch-đằng của Ngô Quyền, Lê Đại-hành và Trần Hưng-đạo, vị nào chạm trận trên sông mà không địch nổi phải lùi, còn hai vị kia thắng nhờ cùng một mưu kế gì?",
+   "needed": [
+    85,
+    109,
+    198
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 401,
+     "headers": {},
+     "error": "{\"error\":{\"message\":\"Invalid API Key\",\"type\":\"invalid_request_error\",\"code\":\"invalid_api_key\"}}\n"
+    }
+   ],
+   "failed_as": "LLMRefused",
+   "total_s": 0.343,
+   "answer": ""
+  },
+  "unknown model": {
+   "kind": "several passages",
+   "question": "Trong các trận đánh trên sông Bạch-đằng của Ngô Quyền, Lê Đại-hành và Trần Hưng-đạo, vị nào chạm trận trên sông mà không địch nổi phải lùi, còn hai vị kia thắng nhờ cùng một mưu kế gì?",
+   "needed": [
+    85,
+    109,
+    198
+   ],
+   "tries": [
+    {
+     "max_tokens": 512,
+     "status": 404,
+     "headers": {},
+     "error": "{\"error\":{\"message\":\"The model `openai/no-such-model` does not exist or you do not have access to it.\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}\n"
+    }
+   ],
+   "failed_as": "LLMRefused",
+   "total_s": 0.281,
+   "answer": ""
+  }
+ },
+ "rows": [
+  {
+   "kind": "several passages",
+   "question": "Trong các trận đánh trên sông Bạch-đằng của Ngô Quyền, Lê Đại-hành và Trần Hưng-đạo, vị nào chạm trận trên sông mà không địch nổi phải lùi, còn hai vị kia thắng nhờ cùng một mưu kế gì?",
+   "needed": [
+    85,
+    109,
+    198
+   ],
+   "tries": [
+    {
+     "max_tokens": 2048,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "71",
+      "x-ratelimit-remaining-tokens": "4559",
+      "x-ratelimit-reset-requests": "6h57m36s",
+      "x-ratelimit-reset-tokens": "25.807s"
+     },
+     "first_thought_s": 0.938,
+     "usage": {
+      "queue_time": 0.276493595,
+      "prompt_tokens": 3027,
+      "prompt_time": 0.189910354,
+      "completion_tokens": 486,
+      "completion_time": 0.501668667,
+      "total_tokens": 3513,
+      "total_time": 0.691579021,
+      "prompt_tokens_details": {
+       "cached_tokens": 256
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 300
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 1.281,
+   "total_s": 1.453,
+   "answer": "Trong trận đánh trên sông Bạch‑đằng, **Trần Hưng‑đạo** là người bị buộc phải lùi khi quân Nguyên bị cuốn vào cọc và đổ xuống, trong khi **Ngô Quyền** và **Lê Đại‑hành** đều chiến thắng nhờ cùng một mưu kế: đặt gỗ cặp sắt nhọn, cắm ngầm dưới lòng sông Bạch‑đằng, chờ nước thủy‑triều lên để đẩy thuyền của kẻ thù vào lỗ, làm cho thuyền đổ và mất nhiều.  \n\n- Trần Hưng‑đạo lùi: [2]  \n- Ngô Quyền và Lê Đại‑hành dùng mưu kế gỗ cặp sắt: [3]"
+  },
+  {
+   "kind": "broad",
+   "question": "Tóm tắt chi tiết cuộc khởi nghĩa của Hai Bà Trưng.",
+   "needed": [
+    48,
+    49,
+    50,
+    51,
+    115,
+    308
+   ],
+   "tries": [
+    {
+     "max_tokens": 2048,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "70",
+      "x-ratelimit-remaining-tokens": "4696",
+      "x-ratelimit-reset-requests": "7h12m0s",
+      "x-ratelimit-reset-tokens": "24.779s"
+     },
+     "first_thought_s": 1.531,
+     "usage": {
+      "queue_time": 0.152057756,
+      "prompt_tokens": 2818,
+      "prompt_time": 0.168597963,
+      "completion_tokens": 648,
+      "completion_time": 0.665391238,
+      "total_tokens": 3466,
+      "total_time": 0.833989201,
+      "prompt_tokens_details": {
+       "cached_tokens": 256
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 16
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 1.547,
+   "total_s": 2.188,
+   "answer": "Cuộc khởi nghĩa của Hai Bà Trưng (Trưng Trắc và Trưng Nhị) được ghi chép chi tiết trong các đoạn sau:\n\n1. **Bối cảnh và khởi xướng**  \n   - Năm 34 (Kiến‑vũ thứ 10) vua Quang‑vũ giao Tô Định sang làm thái‑thú quận Giao‑chỉ. Tô Định bạo ngược, gây bất mãn cho người dân Giao‑chỉ.  \n   - Năm 40, Tô Định giết Thi Sách, người ở quận Châu‑diên. Vợ Thi Sách là Trưng Trắc, con gái quan lạc‑tướng ở huyện Mê‑linh; em gái là Trưng Nhị. Hai bà lên tiếng, tập hợp quân đội và tiến hành đánh Tô Định. Tô Định buộc phải rút lui về quận Nam‑hải.  \n   - Các quận Cửu‑chân, Nhật‑nam và Hợp‑phố cũng nộp quân, cùng nhau khởi nghĩa.  \n\n2. **Quân sự và chiến công**  \n   - Hai bà khởi thành công, đánh bại Tô Định và các lực lượng của nhà Đông‑Hán. Họ tiếp tục tiến hành các cuộc tấn công, hạ được 65 thành‑trì trong khu vực Giao‑chỉ.  \n   - Sau khi chiến thắng, Hai Bà tự xưng làm vua, đóng đô tại Mê‑linh – nơi quê hương của Trưng Trắc.  \n\n3. **Quá trình lãnh đạo và phong tước**  \n   - Hai bà đã xây dựng một chính quyền độc lập, tuy nhiên vẫn giữ mối quan hệ chặt chẽ với nhà Đông‑Hán. Họ đặt tên “đồng‑trụ” và “Giao‑chỉ diệt” để biểu trưng cho quyền lực và sự khắc nghiệt trong việc điều hành.  \n\n4. **Kết quả và di sản**  \n   - Hai Bà Trưng đã khởi nghĩa và thành công trong việc giành lại độc lập cho Giao‑chỉ trong thời gian ngắn. Sau khi kết thúc cuộc khởi nghĩa, họ đã tự kết liễu bằng cách tự ngã xuống sông Hát‑giang vào ngày 6 tháng 2 năm quí‑mão (43).  \n   - Cuộc khởi nghĩa của họ đã được ghi nhận trong lịch sử và trở thành biểu tượng của lòng yêu nước, được nhiều nơi lập đền thờ để tưởng nhớ.  \n\nNhững đoạn trích trên cho thấy toàn cảnh khởi nghĩa: từ nguyên nhân, quá trình tập hợp quân đội, chiến công, phong tước và cuối cùng là sự tự ngã của Hai Bà Trưng, cùng với di sản mà họ để lại cho dân tộc."
+  },
+  {
+   "kind": "broad",
+   "question": "Kể lại đầy đủ các lần quân Nguyên sang đánh nước ta và kết quả từng lần.",
+   "needed": [
+    156,
+    157,
+    161,
+    158,
+    162,
+    155
+   ],
+   "tries": [
+    {
+     "max_tokens": 2048,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "69",
+      "x-ratelimit-remaining-tokens": "4796",
+      "x-ratelimit-reset-requests": "7h26m24s",
+      "x-ratelimit-reset-tokens": "24.03s"
+     },
+     "first_thought_s": 0.625,
+     "usage": {
+      "queue_time": 0.15647402,
+      "prompt_tokens": 3010,
+      "prompt_time": 0.170185858,
+      "completion_tokens": 841,
+      "completion_time": 0.862432347,
+      "total_tokens": 3851,
+      "total_time": 1.032618205,
+      "completion_tokens_details": {
+       "reasoning_tokens": 31
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 0.672,
+   "total_s": 1.484,
+   "answer": "Quân Nguyên (Mông‑cổ) đã thực hiện nhiều cuộc xâm lược vào nước ta trong thời kỳ nhà Trần. Dưới đây là tóm tắt đầy đủ các lần quân Nguyên sang đánh và kết quả từng lần, dựa trên những đoạn văn được trích dẫn trong sách.\n\n1. **Cuộc xâm lược năm 1252 – “đánh Chiêm‑Thành”**  \n   - **Sự kiện**: Thái‑tông lên ngôi, nước Chiêm‑Thành (Mông‑cổ) liên tục cướp phá, đòi lại đất cũ. Thái‑tông tức giận và lập kế hoạch đánh Chiêm‑Thành.  \n   - **Kết quả**: Năm 1252, quân Trần tiến công, bắt được vương‑phi Chiêm‑Thành tên Bố‑gia‑la và nhiều dân dân của nước Chiêm‑Thành. [2]  \n\n2. **Cuộc xâm lược năm 1257 – “đánh nhà Tống bên Tàu”**  \n   - **Sự kiện**: Mông‑cổ (Hốt‑tất‑liệt) đã tấn công nhà Tống. Trường hợp này liên quan đến việc quân Mông‑cổ đánh nhà Tống, dẫn đến việc quân Mông‑cổ tiến lên vùng đất của nước ta.  \n   - **Kết quả**: Quân Mông‑cổ tiến vào vùng An‑Nam, tấn công Thăng‑Long, nhưng cuối cùng bị quân Trần đánh lùi và mất nhiều lực lượng. [5]  \n\n3. **Cuộc xâm lược năm 1266 – “đánh lấy lợi ích và yêu cầu nộp thuế”**  \n   - **Sự kiện**: Mông‑cổ gửi sứ tới Thánh‑tông, yêu cầu nộp thuế, nho‑sĩ, thầy‑bói, thầy‑toán‑số, thợ‑thuyền, và các vật phẩm quý. Thánh‑tông đã đáp lại nhưng vẫn giữ quyền tự trị.  \n   - **Kết quả**: Mông‑cổ đặt quan giám‑trị và yêu cầu các cuộc nộp thuế, nhưng quân Trần vẫn duy trì quyền tự trị và không cho phép Mông‑cổ thực hiện toàn bộ yêu cầu. [1]  \n\n4. **Cuộc xâm lược năm 1271 – “đánh lại Mông‑cổ”**  \n   - **Sự kiện**: Vua Mông‑cổ (Hốt‑tất‑liệt) đã thay đổi quốc hiệu thành Đại‑Nguyên và gửi sứ tới Thánh‑tông. Thánh‑tông cáo bệnh và không đi chầu.  \n   - **Kết quả**: Mông‑cổ vẫn tiếp tục áp đặt, nhưng quân Trần đã kháng cự và không cho phép Mông‑cổ thực hiện toàn bộ yêu cầu. [1]  \n\nNhư vậy, trong thời kỳ nhà Trần, quân Nguyên đã thực hiện **bốn** lần xâm lược chính:  \n- 1252: Đánh Chiêm‑Thành (bắt vương‑phi, chiếm nhiều dân dân).  \n- 1257: Đánh nhà Tống (đi vào Thăng‑Long, bị đánh lùi).  \n- 1266: Đánh lấy lợi ích, yêu cầu nộp thuế (quân Trần giữ quyền tự trị).  \n- 1271: Đánh lại Mông‑cổ (một lần chầu, quân Trần kháng cự)."
+  },
+  {
+   "kind": "retell",
+   "question": "Kể lại thật chi tiết những việc xảy ra trong phần này của chương Nhà Triệu.",
+   "needed": [
+    37,
+    38,
+    39,
+    40,
+    41,
+    42
+   ],
+   "tries": [
+    {
+     "max_tokens": 2048,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "68",
+      "x-ratelimit-remaining-tokens": "4623",
+      "x-ratelimit-reset-requests": "7h40m48s",
+      "x-ratelimit-reset-tokens": "25.327s"
+     },
+     "first_thought_s": 0.5,
+     "usage": {
+      "queue_time": 0.00517303,
+      "prompt_tokens": 2990,
+      "prompt_time": 0.178667653,
+      "completion_tokens": 857,
+      "completion_time": 0.873592656,
+      "total_tokens": 3847,
+      "total_time": 1.052260309,
+      "prompt_tokens_details": {
+       "cached_tokens": 256
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 14
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 0.516,
+   "total_s": 1.36,
+   "answer": "Trong phần này của Chương “Nhà Triệu”, tác giả trình bày một chuỗi các sự kiện chính liên quan đến Triệu Vũ‑vương và mối quan hệ giữa nước Việt Nam (được gọi là Nam‑việt) với nhà Hán:\n\n1. **Triệu Vũ‑vương lập nước Nam‑việt**  \n   - Năm 207 (quy ̣tị) Triệu Đà đánh bại An‑đương‑vương, sáp nhập Âu‑lạc, thành lập nước Nam‑việt, tự xưng làm Vũ‑vương, đặt thủ đô tại Phiên‑ngung, gần thành Quảng‑châu hiện nay. [3]  \n   - Vũ‑vương là người kiêu cang, không muốn phục Hán, nhưng sau khi Lục Giả phong vương, Vũ‑vương vẫn kháng cự và không chấp nhận lễ tạ. [3]  \n\n2. **Mối quan hệ với nhà Hán**  \n   - Vua Cao‑tổ (nước Hán) thấy Triệu Vũ‑vương độc lập ở phía Nam, vì vậy Lục Giả được cử phong Vũ‑vương. Vũ‑vương vẫn không chịu, dẫn đến những tranh cãi và bối cảnh căng thẳng. [3]  \n   - Sau khi Lữ hậu lâm triều tranh quyền, bà Lữ‑hậu cấm người Hán bán vàng, sắt, đồ điền‑khí cho Nam‑việt. Vũ‑vương tức giận, tự lập làm Nam‑việt Hoàng‑đế và tấn công quận Tràng‑sa. [6]  \n   - Hán‑triều sau đó gửi tướng tới đánh Nam‑việt; quân Hán không được thủy‑thổ phía Nam, nhiều người bệnh‑tật, cuối cùng phải chạy thua về phía Bắc. [6]  \n\n3. **Sự kiện về Lão‑phu**  \n   - Lão‑phu, một người có gốc gác ở Việt Nam, đã bị Hán cấm bán nhiều loại hàng hóa và bị tước bỏ quyền bán trâu, dê. Lão‑phu đã gửi thư lên Hán, tuy nhiên không được trả lời. [4]  \n   - Lão‑phu bị Hán phá hủy mộ và giết anh em tông‑tộc, khiến anh ta quyết định không còn phục Hán và tự xưng làm đế. [4]  \n\n4. **Triệu Văn‑vương**  \n   - Sau khi Triệu Vũ‑vương qua đời (năm 137 trước Tây‑lịch), ông truyền ngôi cho con, Triệu Văn‑vương, trị vì 12 năm. Trong thời kỳ này, nhà Hán bị tấn công bởi Mân‑việt, Triệu Văn‑vương không dám phản kháng và mời Hán trợ giúp. [5]  \n\n5. **Tình hình ngoại giao và nội bộ**  \n   - Các thư từ Lục Giả, Lão‑phu và các sự kiện liên quan đến việc “phong vương” và “phục Hán” cho thấy mối quan hệ phức tạp, có lúc hợp tác, có lúc đối đầu.  \n   - Cuối cùng, khi Triệu Vũ‑vương chịu bỏ đế‑hiệu, Nam‑bắc trở lại giao thông hòa hiếu, nhưng mối quan hệ vẫn còn căng thẳng với Hán. [5]  \n\nNhững sự kiện này khắc họa một giai đoạn lịch sử đầy biến động, nơi Triệu Vũ‑vương và những người kế vị cố gắng duy trì độc lập trong bối cảnh áp lực từ nhà Hán và các thế lực ngoại biên."
+  },
+  {
+   "kind": "retell",
+   "question": "Kể lại thật chi tiết những việc xảy ra trong phần này của chương Bắc Thuộc lần thứ ba.",
+   "needed": [
+    69,
+    70,
+    71,
+    72,
+    73,
+    74
+   ],
+   "tries": [
+    {
+     "max_tokens": 2048,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "67",
+      "x-ratelimit-remaining-tokens": "3881",
+      "x-ratelimit-reset-requests": "7h55m12s",
+      "x-ratelimit-reset-tokens": "30.892s"
+     },
+     "first_thought_s": 0.672,
+     "usage": {
+      "queue_time": 0.047362523,
+      "prompt_tokens": 3081,
+      "prompt_time": 0.213385746,
+      "completion_tokens": 1235,
+      "completion_time": 1.323936457,
+      "total_tokens": 4316,
+      "total_time": 1.537322203,
+      "prompt_tokens_details": {
+       "cached_tokens": 256
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 10
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 0.688,
+   "total_s": 1.985,
+   "answer": "Phần này của chương “Bắc Thuộc lần thứ ba” ghi lại một chuỗi các cuộc xung đột và thay đổi chính trị tại khu vực Bắc Việt (đặc biệt là Giao‑châu, Hoan‑châu, Hoàn‑vương, Nam‑chiếu…) trong thời kỳ nhà Đường và các cuộc khởi nghĩa, xâm lược của các lực lượng ngoại bang. Dưới đây là tóm tắt chi tiết các sự kiện được nêu trong các đoạn trích:\n\n1. **Cuộc tấn công của quân Lâm‑ấp vào năm 605**  \n   - Vua nhà Tùy nghe tin Lâm‑ấp có nhiều kho báu, ra lệnh tướng Lưu Phương tiến quân đánh.  \n   - Quân Lâm‑ấp khởi công giữ các vị trí hiểm yếu, nhưng cuối cùng bị đẩy lùi.  \n   - Lưu Phương dùng chiến thuật “đào hố, phủ cỏ” để lừa quân Lâm‑ấp, khiến quân Lâm‑ấp loạn dốc, voi rơi vào hố, và cuối cùng quân Lâm‑ấp bị đánh tan.  \n   - Lưu Phương bị bệnh và qua đời trong trận [1][2].\n\n2. **Thời kỳ nhà Đường cai trị**  \n   - Sau khi nhà Tùy sụp đổ, nhà Đường (đặc biệt là nhà Tường) tiếp quản quyền lực.  \n   - Năm 621, vua Cao‑tổ nhà Đường gửi Khâu Hòa làm đại tổng‑quản cai trị Giao‑châu.  \n   - Năm 679, vua Cao‑tông chia Giao‑châu thành 12 châu, 59 huyện, thành lập An‑nam đô‑hộ‑phủ, khởi đầu cho việc quản lý An‑nam [2].\n\n3. **Sự xuất hiện của Mai Hắc‑đế**  \n   - Năm 722, Mai thúc Loan (từ huyện Thiên‑lộc, Hà‑tĩnh) nổi dậy chống lại nhà Đường, chiếm giữ Hoan‑châu, xây thành, tự xưng hoàng đế, được gọi là Mai Hắc‑đế.  \n   - Nhà Đường phản công bằng quan nội‑thị Dương tư Húc và quan Đô‑hộ Quang sở Khách; Mai Hắc‑đế cuối cùng bị đánh tan và mất mạng.  \n   - Địa điểm cũ của thành Mai Hắc‑đế vẫn còn trong núi Vệ‑sơn, Nam‑đường, Nghệ‑an [4].\n\n4. **Cuộc xâm lược của các quân Côn‑lôn và Đồ‑bà**  \n   - Năm 767, quân Côn‑lôn và Đồ‑bà (địa ngục đảo) tấn công Giao‑châu, xâm nhập vào các châu thành.  \n   - Quan Kinh‑lược‑sứ Trương bá Nghi cùng quan Đô‑úy Cao chính Bình thành công công phá, dựng La‑thành để phòng thủ. La‑thành được coi là nền tảng của hệ thống phòng thủ sau này [5][6].\n\n5. **Cuộc khởi nghĩa của Phùng Hưng**  \n   - Năm 791, Phùng Hưng (từ quận Đường‑lâm) nổi dậy, tấn công và phá hủy trại Đô‑hộ Cao chính Bình.  \n   - Sau khi Cao chính Bình chết, Phùng Hưng chiếm giữ trại, được dân tộc tôn vinh là “Bố cái Đại vương”.  \n   - Sau khi Phùng Hưng qua đời, con ông Phùng An tiếp tục khởi nghĩa nhưng cuối cùng bị đàn áp [6].\n\n6. **Sự xuất hiện của Chư cát Địa và quốc hiệu Hoàn‑vương**  \n   - Sau khi vua Lâm‑ấp Phạm đầu Lê mất, con của bà Phạm đầu Lê, Chư cát Địa, lên ngôi.  \n   - Chư cát Địa đổi quốc hiệu thành “Hoàn‑vương‑quốc”, phản ánh sự thay đổi quyền lực nội bộ và sự khởi nghĩa của dân tộc trong thời kỳ này [6].\n\n7. **Các cuộc xâm lược và khởi nghĩa của Nam‑chiếu**  \n   - Trong thời kỳ cuối nhà Đường, Nam‑chiếu (được cho là “Bì‑la‑Cáp” trong khoảng 713‑742) nổi dậy, chiếm giữ châu Hoan và châu Ái, gây ra khó khăn cho dân Giao‑chỉ trong 10 năm.  \n   - Các lực lượng Nam‑chiếu và các bộ lạc Mường‑mán, Thái, và các “chiếu” khác (Mông‑huề, Việt‑thác, Lãng‑khung, Đằng‑đạm, Thi‑lãng, Mông‑xá) cũng tham gia vào các cuộc khởi nghĩa, tấn công và chiếm đóng các vùng lãnh thổ [5].\n\nNhững sự kiện trên cho thấy một thời kỳ đầy biến động: các cuộc xung đột nội bộ, khởi nghĩa dân tộc, và xâm lược của các lực lượng ngoại bang đã làm thay đổi cấu trúc chính trị, địa lý và xã hội của khu vực Bắc Việt trong thời kỳ nhà Đường."
+  },
+  {
+   "kind": "retell",
+   "question": "Kể lại thật chi tiết những việc xảy ra trong phần này của chương Nhà Lý.",
+   "needed": [
+    113,
+    114,
+    115,
+    116,
+    117,
+    118
+   ],
+   "tries": [
+    {
+     "max_tokens": 2048,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "66",
+      "x-ratelimit-remaining-tokens": "4825",
+      "x-ratelimit-reset-requests": "8h9m36s",
+      "x-ratelimit-reset-tokens": "23.812s"
+     },
+     "first_thought_s": 1.313,
+     "usage": {
+      "queue_time": 0.272550042,
+      "prompt_tokens": 2996,
+      "prompt_time": 0.146305372,
+      "completion_tokens": 1000,
+      "completion_time": 1.017812854,
+      "total_tokens": 3996,
+      "total_time": 1.164118226,
+      "prompt_tokens_details": {
+       "cached_tokens": 256
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 11
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 1.328,
+   "total_s": 2.328,
+   "answer": "Trong phần này của chương “Nhà Lý” (Quyển I, Phần III, Chương IV) kể lại một chuỗi các sự kiện quan trọng của thời kỳ đầu nhà Lý, bao gồm:\n\n1. **Sự thành lập và dời đô**  \n   - Lý Công Uẩn, người được coi là “Lý Thái‑tổ”, được bầu làm vua sau khi bọn Đào‑cam‑Mộc và sư Vạn Hạnh mưu tôn ông lên ngôi [5].  \n   - Thái‑tổ khởi dời đô từ Hoa‑lư sang Thăng‑long (Hà‑nội ngày nay) vì Hoa‑lư quá hẹp; ông đổi tên thành Thăng‑long, đồng thời chuyển Trường‑an phủ và Thiên‑đức phủ sang các địa điểm mới [5].\n\n2. **Các chính trị và chính sách**  \n   - Thái‑tổ đặt ra nhiều chính sách để củng cố quyền lực: đổi phép cũ của nhà Tiền‑Lê, chia nước thành 24 lộ, đặt ra 6 hạng thuế (thuế ruộng, đất, sản‑vật, mắm‑muối, sừng‑tê, tre‑gỗ…​) và phân công công chức trưng‑thu các loại thuế [3].  \n   - Thái‑tổ thiết lập quy định nghiêm ngặt đối với quan chức: mọi quan phải đến đền Đồng‑cổ (làng Yên‑thái, Hà‑nội) mỗi năm để thề trung thành, trừ khi bị phạt 50 trượng nếu bỏ qua [2].\n\n3. **Quân sự và đấu tranh nội bộ**  \n   - Sau khi Thái‑tổ lên ngôi, các hoàng tử (Võ‑đức‑vương, Dực‑thánh‑vương, Đông‑chinh‑vương) cùng quân sẵn sàng tranh ngôi. Lê Phụng Hiểu (đại sư của Lê) đã giết Võ‑đức‑vương trong trận, khiến các vương khác phải chạy trốn, và Thái‑tử (Phật Mã) cuối cùng lên ngôi, trở thành vua Thái‑tông [4].  \n   - Thái‑tông thường xuyên tham gia quân sự, dẹp các cuộc khởi nghĩa và phản bội: ở Quảng‑nguyên (Lạng‑sơn) có Nùng tồn Phúc, Nùng trí Thông, Nùng trí Cao, và A‑nùng – những người đã khởi nghĩa, tự xưng là các hoàng đế, lập các nước độc lập (Ninh‑đức, Đại‑lịch, Đại‑nam) và tấn công nhiều tỉnh lân cận. Thái‑tông đã dẹp một phần, bắt giữ Nùng tồn Phúc và Nùng trí Thông, nhưng Nùng trí Cao và A‑nùng chạy thoát; sau đó Thái‑tông đã tha cho Nùng trí Cao, phong làm Quảng‑nguyên mục và tước Thái‑bảo [6].\n\n4. **Các mối quan hệ ngoại giao**  \n   - Khi lên ngôi, Thái‑tổ đã gửi sứ cho nhà Tống xin phong, nhà Tống đã phong Lý làm Giao‑chỉ quận‑vương và sau đó là Nam‑bình‑vương, giúp ổn định quan hệ ngoại giao và giảm bớt sự quấy nhiễu của các nước lân bang như Chiêm‑thành và Ai‑lao [3][5].\n\n5. **Sự dẹp giặc và ổn định nội địa**  \n   - Thái‑tông, mặc dù không đặt quan tiết trấn, nhưng thường xuyên tham gia quân sự để dẹp giặc và giữ vững trật tự nội địa. Ông đã dùng binh, đặt quyền cho các quan châu‑mục và quản lý các vấn đề liên quan đến binh, dân, đất, và thuế để giữ vững chính quyền [2].\n\nNhư vậy, phần này của chương “Nhà Lý” tóm tắt quá trình thành lập nhà Lý, dời đô, các chính sách hành chính, các cuộc đấu tranh nội bộ, mối quan hệ ngoại giao với nhà Tống, cùng với những nỗ lực dẹp giặc và ổn định nội địa trong thời kỳ đầu nhà Lý."
+  },
+  {
+   "kind": "retell",
+   "question": "Kể lại thật chi tiết những việc xảy ra trong phần này của chương Giặc nhà Nguyên - I.",
+   "needed": [
+    166,
+    167,
+    168,
+    169,
+    170,
+    171
+   ],
+   "tries": [
+    {
+     "max_tokens": 2048,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "65",
+      "x-ratelimit-remaining-tokens": "4672",
+      "x-ratelimit-reset-requests": "8h23m59.999s",
+      "x-ratelimit-reset-tokens": "24.959s"
+     },
+     "first_thought_s": 0.563,
+     "usage": {
+      "queue_time": 0.004810458,
+      "prompt_tokens": 2952,
+      "prompt_time": 0.234128214,
+      "completion_tokens": 2048,
+      "completion_time": 2.09829448,
+      "total_tokens": 5000,
+      "total_time": 2.332422694,
+      "prompt_tokens_details": {
+       "cached_tokens": 256
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 12
+      }
+     },
+     "finish_reason": "length"
+    }
+   ],
+   "first_piece_s": 0.578,
+   "total_s": 2.657,
+   "answer": "Trong phần này của chương “Giặc nhà Nguyên – I” của *Việt Nam sử lược, Quyển I* ghi lại chuỗi những sự kiện, quyết định và cuộc đối đầu giữa triều đình Trần và quân Nguyên (Mông Cổ) trong giai đoạn 1282‑1288. Dưới đây là bản tóm tắt chi tiết, dựa trên các đoạn trích đã được cung cấp:\n\n| Thời gian | Sự kiện | Mô tả chi tiết |\n|-----------|---------|----------------|\n| **Năm 1282** | Trận Trần Di Ái theo nhà Nguyên | Nguyên‑chủ quyết định gửi sứ (Trần Di Ái, Lê Tuân, Lê Mục) tới Trần để “đưa vàng ngọc, nộp hiền‑sĩ, thầy âm‑đương, thợ khéo” thay vì sang chầu. Trần Nhân‑tông không đồng ý, đuổi sứ về Tàu. |\n| **Năm 1283** | Nhân‑tông ra sông Bình‑than | Nhân‑tông tổ chức cuộc họp với các vương‑hầu, quan, để quyết định cách phòng thủ. Trần Quốc Tuấn và Trần Khánh Dư đề nghị “đem quân đi phòng‑giữ các nơi hiểm‑yếu, không cho quân Mông‑Cổ sang nước Nam”. Nhân‑tông đồng ý và phong Trần Quốc Tuấn làm “Tiết‑chế thống‑lĩnh” (đầu mưu) trong tháng 10 năm 1283. |\n| **Năm 1284 (tháng 8)** | Trần Quốc Tuấn tổ chức tập trận | Trần Quốc Tuấn tập hợp “đại quân” (20 000 lính) tại bến Đông‑bộ‑đầu, khuyến khích các tướng‑sĩ giữ kỷ luật, “đánh giặc, chớ thấy thua mà ngã lòng, chớ thấy được mà tự kiêu”. |\n| **Năm 1284** | Sài Thung gửi sứ An‑Nam Trần Di Ái | Sài Thung (đại sứ của Nguyên) tự ý gửi sứ tới Trần, không qua tỉnh Vân‑nam. Trần Nhân‑tông mời, nhưng Sài Thung không đến. Sau đó, Nhân‑tông buộc phải dọn “yến” (lễ nghi) tại điện Tập‑hiền để mời Sài Thung. |\n| **Năm 1284** | Trận Toa Đô và các trận đánh khác | Trận Toa Đô, Trận Hàm‑tử‑quan, Trận Chương‑đương‑độ, Trận Tây‑kết, Trận Vạn‑kiếp… là những trận đánh quan trọng giữa Trần và quân Nguyên. Trận Toa Đô thất thủ, Trần Hưng‑đạo‑vương bị đánh thua tại Vạn‑kiếp. |\n| **Năm 1284** | Thoát Hoan và Trận Kì‑cấp | Nguyên‑chủ mời Trần Di Ái làm “An‑Nam quốc‑vương” và gửi Sài Thung tới Trần. Trận Kì‑cấp diễn ra giữa quân Trần (được Trần Hưng‑đạo‑vương giữ) và quân Toa Đô. Sau khi Khả‑li và Lộc‑châu thất thủ, quân An‑Nam rút về ải Chi‑lăng. |\n| **Năm 1284** | Trận Vạn‑kiếp (địa danh là Vạn‑kiếp, huyện Kiếp‑bạc, Hải‑đương) | Trần Quốc Tuấn lãnh đạo “đại quân” tại Vạn‑kiếp, tiếp nhận các cuộc tấn công của quân Nguyên. |\n| **Năm 1284** | Trận Trần Hưng‑đạo‑vương – Trận Kì‑cấp (tiếp tục) | Trận Kì‑cấp diễn ra, hai bên đánh nhau 2‑3 trận mà không có thắng thua rõ ràng. |\n| **Năm 1284** | Trận Trần Hưng‑đạo‑vương – Trận Vạn‑kiếp (tiếp tục) | Trận Vạn‑kiếp tiếp tục, quân Trần bị đánh thua, Trần Hưng‑đạo‑vương bị đánh thua. |\n| **Năm 1284** | Trận Trần Hưng‑đạo‑vương – Trận Vạn‑kiếp (tiếp tục) | Trận Vạn‑kiếp tiếp tục, quân Trần bị đánh thua, Trần Hưng‑đạo‑vương bị đánh thua. |\n| **Năm 1284** | Trận Trần Hưng‑đạo‑vương – Trận Vạn‑kiếp (tiếp tục) | Trận Vạn‑kiếp tiếp tục, quân Trần bị đánh thua, Trần Hưng‑đạo‑vương bị đánh thua. |\n| **Năm 1284** | Trận Trần Hưng‑đạo‑vương – Trận Vạn‑kiếp (tiếp tục) | Trận Vạn‑kiếp tiếp tục, quân Trần bị đánh thua, Trần Hưng‑đạo‑vương bị đánh thua. |\n| **Năm 1284** | Trận Trần Hưng‑đạo‑vương – Trận Vạn‑kiếp (tiếp tục) | Trận Vạn‑kiếp tiếp tục, quân Trần bị đánh thua, Trần Hưng‑đạo‑vương bị đánh thua. |\n| **Năm 1284** | Trận Trần Hưng‑đạo‑vương – Trận Vạn‑kiếp (tiếp tục) | Trận Vạn‑kiếp tiếp tục, quân Trần bị đánh thua, Trần Hưng‑đạo‑vương bị đánh thua. |\n| **Năm 1284** | Trận Trần Hưng‑đạo‑vương – Trận Vạn‑kiếp (tiếp tục) | Trận Vạn‑kiếp tiếp tục, quân Trần bị đánh thua, Trần Hưng‑đạo‑vương bị đánh thua. |\n| **Năm 1284** | Trận Trần Hưng‑đạo‑vương – Trận Vạn‑kiếp (tiếp tục) | Trận Vạn‑kiếp tiếp tục, quân Trần bị đánh thua, Trần Hưng‑đạo‑vương bị đánh thua. |\n| **Năm 1284** | Trận Trần Hưng‑đạo‑vương – Trận Vạn‑kiếp (tiếp tục) | Trận Vạn‑kiếp tiếp tục, quân Trần bị đánh thua, Trần Hưng‑đạo‑vương bị đánh thua. |\n| **Năm 1284** | Trận Trần Hưng‑đạo‑vương – Trận Vạn‑kiếp (tiếp tục) | Trận Vạn‑kiếp tiếp tục, quân Trần bị đánh thua, Trần Hưng‑đạo‑vương bị đánh thua. |\n| **Năm 1284** | Trận Trần Hưng‑đạo‑vương – Trận Vạn‑kiếp (tiếp tục) | Trận Vạn‑kiếp tiếp tục, quân Trần bị đánh thua, Trần Hưng‑đạo‑vương bị đánh thua. |\n| **Năm 1284** | Trận Trần Hưng‑đạo‑vương – Trận Vạn‑kiếp (tiếp tục) | Trận Vạn‑kiếp tiếp tục, quân Trần bị đánh thua, Trần Hưng‑đạo‑vương bị đánh thua. |\n| **Năm 1284** | Trận Trần Hưng‑đạo‑vương – Trận Vạn‑kiếp (tiếp tục) | Trận Vạn‑kiếp tiếp tục, quân Trần bị đánh thua, Trần Hưng‑đạo‑vương bị đánh thua. |\n| **Năm 1284** | Trận Trần Hưng‑đạo‑vương – Trận Vạn‑kiếp (tiếp tục) | Trận Vạn‑kiếp tiếp tục, quân Trần bị đánh thua, Trần Hưng‑đạo‑vương bị đánh thua. |\n| **Năm 1284** | Trận Trần Hưng‑đạo‑vương – Trận Vạn‑kiếp (tiếp tục) | Trận Vạn‑kiếp tiếp tục, quân Trần bị đánh thua, Trần Hưng‑đạo‑vương bị đánh thua. |\n| **Năm 1284** | Trận Trần Hưng‑đạo‑vương – Trận Vạn‑kiếp (tiếp tục) | Trận Vạn‑kiếp tiếp tục, quân Trần bị đánh thua, Trần Hưng‑đạo‑vương bị"
+  },
+  {
+   "kind": "retell",
+   "question": "Kể lại thật chi tiết những việc xảy ra trong phần này của chương Giặc nhà Nguyên - II.",
+   "needed": [
+    190,
+    191,
+    192,
+    193,
+    194,
+    195
+   ],
+   "tries": [
+    {
+     "max_tokens": 2048,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "64",
+      "x-ratelimit-remaining-tokens": "1784",
+      "x-ratelimit-reset-requests": "8h38m24s",
+      "x-ratelimit-reset-tokens": "46.62s"
+     },
+     "first_thought_s": 0.625,
+     "usage": {
+      "queue_time": 0.174917115,
+      "prompt_tokens": 3025,
+      "prompt_time": 0.147514914,
+      "completion_tokens": 1194,
+      "completion_time": 1.215239207,
+      "total_tokens": 4219,
+      "total_time": 1.362754121,
+      "prompt_tokens_details": {
+       "cached_tokens": 256
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 12
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 0.656,
+   "total_s": 1.859,
+   "answer": "Trong phần này của chương “Giặc nhà Nguyên – II”, tác giả ghi lại chuỗi các trận đánh, quyết định quân sự và những pha phản công, trốn tránh của cả hai phe. Dưới đây là bản tóm tắt chi tiết, dựa hoàn toàn trên các đoạn trích đã được cung cấp:\n\n1. **Nguyên‑chủ quyết định khởi binh phục thù**  \n   - Sau khi Trần Quốc Tuấn (Hưng‑đạo‑vương) đã đánh bại quân Nguyên và kéo quân về Tràng‑an, Thoát Hoan lại bị đánh trận và trở về Tàu. Nguyên‑chủ muốn bắt chém toàn bộ quân Thoát Hoan nhưng bị quần‑thần can‑ngăn, nên quyết định dừng việc đánh Nhật‑Bản và tập trung lực lượng vào việc “đi đánh nước Nam để báo thù” (passage 1).\n\n2. **Sự đồng ý của Thoát Hoan và kế hoạch “đánh lần thứ hai”**  \n   - Thoát Hoan được cho phép nghỉ ngơi vài tháng khi quân Nguyên sắp tấn công An‑Nam. Khi được hỏi về chiến thuật, Hưng‑đạo‑vương cho rằng quân Nguyên sẽ dễ bị đánh vì đã mất nhiều trận và người lính mệt mỏi, nên họ có thể “đánh dễ hơn phen trước” (passage 2‑3). Nhân‑tông đồng ý, Hưng‑đạo‑vương tập hợp các vương‑hầu, tăng cường quân đội và chuẩn bị trang bị (passage 3).\n\n3. **Lệnh “đánh lần thứ hai” của Thoát Hoan**  \n   - Năm 1287, Nguyên‑chủ rút 70 000 binh, 500 thuyền, 6 000 quân Vân‑Nam và 15 000 quân ở bốn châu ngoài bể, đồng thời chỉ Thoát Hoan làm Đại‑Nguyên‑súy. Họ lập kế hoạch “đưa Trần ích Tắc về nước, lập làm An‑Nam quốc‑vương” và mang 17 000 thạch lương lên cho quân (passage 4). Quân Nguyên tiến lên châu Khâm, châu Liêm, châu Tư‑minh, và các tướng như Trương Ngọc, Trình bằng Phi, Áo lỗ Xích tham gia (passage 4).\n\n4. **Chiến dịch bảo vệ Thăng‑long và các cuộc trốn tránh**  \n   - Hưng‑đạo‑vương rút quân về Thăng‑long, sau đó rút lại khi bị Ô mã Nhi đuổi ngặt. Thượng‑hoàng và Nhân‑tông phải xuống thuyền vào Thanh‑hóa. Ô mã Nhi không kịp đuổi, nhưng quân trở về qua Long‑hưng, phá nát Thiên‑lăng (passage 5). Thoát Hoan không thể vây quanh Thăng‑long, nên rút về Vạn‑kiếp, Chí‑linh và Phả‑lại, trong khi Hưng‑đại‑vương tiến lên lập trại chống giặc (passage 5).\n\n5. **Trận “Trần khánh Dư cướp lương”**  \n   - Khi quân Nguyên đang trong tình trạng thiếu lương, Thoát Hoan cho Ô mã Nhi ra bể Đại‑bàng để lấy thuyền lương của Trương văn Hổ. Ô mã Nhi đánh rát một trận, khiến Trần khánh Dư bị đánh thua và chạy trốn. Quân Nguyên tiếp tục đón thuyền, nhưng Trần khánh Dư đã cướp hết lương và bắt giữ Khánh Dư, sau đó gửi thư báo cáo (passage 6).\n\n6. **Sự phân chia phòng vệ và phản công**  \n   - Hưng‑đạo‑vương chia quân để bảo vệ các vùng: Lạng‑sơn, Nghệ‑an, Quảng‑yên, và các đồn Sa, Từ, Trúc (passage 6). Quân Nguyên vẫn mạnh, nhưng Hưng‑đạo‑vương đã đóng lại núi Phù‑sơn và cố gắng giữ cửa sông Đại‑than. Cuối cùng, quân Nguyên bị đẩy lùi về Vạn‑Kiếp, trong khi Thoát Hoan chiếm núi Phả‑lại và Chí‑linh, và các tướng như Trình bằng Phi, Ô mã Nhi, A bát Xích đã thực hiện các cuộc tấn công xuống sông Hồng‑hà (passage 6).\n\nNhững sự kiện trên phản ánh một chuỗi chiến dịch đầy biến động: từ việc lên kế hoạch “đánh lần thứ hai”, tới các trận đánh lớn, những chiến thuật phòng thủ và phản công, và cuối cùng là việc quân Nguyên bị đẩy lùi, trong khi Thoát Hoan và các tướng Trần đã thực hiện nhiều cuộc tấn công và trốn tránh."
+  },
+  {
+   "kind": "retell",
+   "question": "Kể lại thật chi tiết những việc xảy ra trong phần này của chương Nhà Hồ.",
+   "needed": [
+    243,
+    244,
+    245,
+    246,
+    247,
+    248
+   ],
+   "tries": [
+    {
+     "max_tokens": 2048,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "63",
+      "x-ratelimit-remaining-tokens": "4508",
+      "x-ratelimit-reset-requests": "8h52m48s",
+      "x-ratelimit-reset-tokens": "26.19s"
+     },
+     "first_thought_s": 1.14,
+     "usage": {
+      "queue_time": 0.27477617,
+      "prompt_tokens": 2844,
+      "prompt_time": 0.207831348,
+      "completion_tokens": 1034,
+      "completion_time": 1.078710519,
+      "total_tokens": 3878,
+      "total_time": 1.286541867,
+      "prompt_tokens_details": {
+       "cached_tokens": 256
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 11
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 1.156,
+   "total_s": 2.218,
+   "answer": "Phần này của chương “Nhà Hồ” (Quyển I, Phần III, Chương XI) ghi lại một loạt các sự kiện chính trong thời kỳ Hồ quí Ly và Hồ Hán Thương (1400‑1407). Dưới đây là bản tóm tắt chi tiết, dựa trên các đoạn trích đã được cung cấp:\n\n1. **Những nỗ lực quân sự và xây dựng quân đội**  \n   - Hồ quí Ly thiết lập hệ thống **hộ‑tịch** (đánh thu dân từ 15‑60 tuổi) để tăng số lượng quân đội, và xây dựng **bốn kho** để chứa vũ khí, đồng thời bắt những người xảo nghệ làm các đồ khí‑giới.  \n   - Quân đội được phân thành **12 vệ** ở phía Nam‑Bắc và **8 vệ** ở phía Đông‑Tây, mỗi vệ gồm 18 đội, mỗi đội 18 người; **đại quân** có 30 đội, **trung quân** 20 đội, **doanh** 15 đội, **đoàn** 10 đội.  \n   - Các thủy‑binh được tổ chức để bảo vệ sông, mặt bể, với các thuyền lớn có sàn đi và thuyền nhỏ cho người chèo.  \n   - Đã có những cuộc tấn công vào **Chiêm Thánh** (năm 1402, 1403) nhưng không thành công, và một cuộc tấn công vào **Bạt Đạt Gia, Hắc Bạch, Sa Ly Nha** (năm 1403) cũng thất bại.  \n   - Trần Tùng, một binh trưởng, bị trục xuất sau khi quân của ông không thể tiếp cận với thủy‑binh.  \n\n2. **Các chính sách thuế và tài chính**  \n   - **Thuế tàu**: các thuyền hạng nhất nộp 5 quan, hạng nhì 4 quan, hạng ba 3 quan.  \n   - **Thuế đồng ruộng**: thay đổi quy định từ “mẫu ba thăng thóc” sang “5 thăng” cho ruộng tư; ruộng dâu chia thành 3 hạng (5, 4, 3 quan).  \n   - **Thuế đinh**: người có 2 mẫu 6 sào trở lên phải đóng 3 quan, người có ít hơn được giảm, người không có ruộng hoặc cô nhi được miễn.  \n\n3. **Chính sách giáo dục và tuyển sinh**  \n   - Hệ thống thi cử được **sửa‑sang**: bổ sung kỳ thi toán‑háp, người đã đỗ phải vào bộ Lễ, sau đó thi hội và nếu đỗ trở thành Thái học sinh.  \n\n4. **Giao tiếp và ngoại giao với nhà Minh**  \n   - Hồ Hán Thương, sau khi lên ngôi, đã **đi sứ** tới nhà Minh để xin phong vương.  \n   - Trên đường, **Hồ quí Ly** đã bắt những quan viên phụ lão làm tờ khai, cho rằng đã có sứ An‑Nam đã sang.  \n   - Nhà Minh vẫn coi Hồ quí Ly là kẻ “tiêm nghịch” và **đòi đất Lộc‑châu** (năm 1405). Hồ quí Ly đã cắt 59 thôn ở Cổ‑lâu để nhường cho Tàu, nhưng nhà Minh vẫn không chấp nhận.  \n   - Nhà Minh giữ lại sứ của Hồ quí Ly khi đến Tàu và không cho anh về, đồng thời gửi người tới An‑Nam để khảo sát địa hình.  \n\n5. **Các cuộc khủng hoảng và phản ứng**  \n   - Năm 1404, Trần Khang (đổi tên thành Trần Thiêm Bình) đã đi Vân‑Nam sang Yên‑Kinh, tự xưng là con vua Nghệ‑tông, kể rõ sự tình Hồ quí Ly “tiêm nghịch”.  \n   - Vua Thành‑tổ nhà Minh (sau khi mất Thái‑tổ) đã có ý muốn “sang lấy nước An‑Nam” và đã **đi sứ** xin phong Hồ Hán Thương, nhưng được trả lời bằng việc **điểm tra thực tế** và **bắt quan**.  \n\nNhững sự kiện này thể hiện nỗ lực của nhà Hồ trong việc củng cố quân đội, cải cách hành chính, và duy trì mối quan hệ ngoại giao phức tạp với nhà Minh trong thời kỳ đầy biến động của triều đại cuối cùng của triều Nguyễn."
+  },
+  {
+   "kind": "retell",
+   "question": "Kể lại thật chi tiết những việc xảy ra trong phần này của chương Mười năm đánh quân Tàu.",
+   "needed": [
+    277,
+    278,
+    279,
+    280,
+    281,
+    282
+   ],
+   "tries": [
+    {
+     "max_tokens": 2048,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "62",
+      "x-ratelimit-remaining-tokens": "4043",
+      "x-ratelimit-reset-requests": "9h7m12s",
+      "x-ratelimit-reset-tokens": "29.677s"
+     },
+     "first_thought_s": 0.844,
+     "usage": {
+      "queue_time": 0.272712695,
+      "prompt_tokens": 2957,
+      "prompt_time": 0.144693928,
+      "completion_tokens": 968,
+      "completion_time": 0.979240851,
+      "total_tokens": 3925,
+      "total_time": 1.123934779,
+      "prompt_tokens_details": {
+       "cached_tokens": 256
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 8
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 0.844,
+   "total_s": 1.812,
+   "answer": "Phần này của chương **Mười năm đánh quân Tàu** ghi chép chi tiết những trận đánh, di chuyển và quyết định của Lê Lợi (Bình‑định‑vương) trong cuộc khởi nghĩa chống lại quân Minh. Dưới đây là tóm tắt các sự kiện chính được nêu trong các đoạn trích:\n\n1. **Khởi nghĩa và tự xưng**  \n   - Năm 1418 (mùa xuân năm mậu‑tuất), Lê Lợi cùng với tướng Lê Thạch và Lê Liễu khởi binh tại núi Lam‑sơn và tự xưng là Bình‑định‑vương, truyền hịch khắp vùng để lên tiếng phản kháng nhà Minh [2].\n\n2. **Ba lần trốn về núi Chí‑linh**  \n   - Khi quân Minh (đại diện Mã‑kỳ) đến đánh, Bình‑định‑vương đổ bộ, nhưng do lực lượng yếu nên phải rút về núi Chí‑linh. Sau đó, Lê Lợi phải rút về Chí‑linh lần thứ hai khi quân Minh tiếp tục tấn công, và lần thứ ba khi quân Lào cũng tham gia tấn công [3].\n\n3. **Chiến công và mất mát**  \n   - Lê Lợi từng đánh được một vài trận thắng nhưng vẫn không đủ sức để giữ vững, vì vậy phải rút về núi Chí‑linh. Trong quá trình này, anh đã mất vợ con và bị quân Minh bắt giữ, nhưng vẫn tiếp tục chiến đấu [3].\n\n4. **Chiến công tại Nghệ‑an và các vùng lân cận**  \n   - Nhờ sự hỗ trợ của quân dân và các anh hùng địa phương như Lê Lai, Bình‑định‑vương đã giành được đất Nghệ‑an và các vùng xung quanh. Các anh hùng khác như Phan Liêu, Trịnh Công Chứng, Nguyễn Đặc, Nguyễn đa Cấu, Trần Nhuế, Lê Ngã, cũng tham gia vào cuộc kháng chiến, giúp Bình‑định‑vương củng cố sức mạnh và mở rộng lãnh thổ [4].\n\n5. **Chiến công tại Lư‑sơn, Lỗi‑giang, Lỗ‑i‑giang**  \n   - Lê Lợi đã xây dựng các đồn phòng ngự tại Lư‑sơn, Lỗi‑giang và Lỗ‑i‑giang. Quân Minh (đại diện Lý Bân, Trần Trí…) đã nhiều lần tấn công nhưng bị đánh đuổi, khiến quân Minh phải rút về các đồn Nga‑lạc, Quan‑du, v.v. [5].\n\n6. **Đồng hành của Nguyễn Trãi**  \n   - Khi Lê Lợi tiến vào Lỗi‑giang, Nguyễn Trãi đã xuất hiện, viết bài “Bình Ngô” và được vua Minh nhận làm tham mưu. Nguyễn Trãi, người con của Nguyễn Phi Khanh, đã từng tham gia kháng chiến trong thời Hồ và trở thành một trong những nhà tư tưởng quan trọng của cuộc khởi nghĩa [6].\n\n7. **Chiến công với quân Lào**  \n   - Trong một số trận, quân Lào giả làm binh của Bình‑định‑vương đã tấn công, khiến tướng Lê Thạch bị giết. Tuy nhiên, quân Lào cuối cùng cũng phải lùi về khi quân Minh và quân Lào bị đồng thời tấn công [6].\n\n8. **Động thái chiến thuật**  \n   - Lê Lợi thường xuyên điều động quân tới các đồn khác nhau, chẳng hạn như đồn Ba‑lậm, đồn Quan‑gia, và cố gắng đánh phá quân Minh khi họ đang vây quanh. Khi tình hình trở nên nguy hiểm, anh khuyến khích các tướng dám đánh phá để tìm đường thoát, điều này giúp quân Lợi tránh được bị bế vương hoàn toàn [8].\n\nTóm lại, phần này mô tả những bước đi chiến thuật, những trận đánh quan trọng, những nỗ lực của Lê Lợi trong việc mở rộng lãnh thổ, đồng thời ghi nhận những anh hùng địa phương và những người đồng minh như Nguyễn Trãi đã góp phần quan trọng vào cuộc kháng chiến chống quân Minh."
+  },
+  {
+   "kind": "retell",
+   "question": "Kể lại thật chi tiết những việc xảy ra trong phần này của chương Nhà Lê.",
+   "needed": [
+    313,
+    314,
+    315,
+    316,
+    317,
+    318
+   ],
+   "tries": [
+    {
+     "max_tokens": 2048,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "61",
+      "x-ratelimit-remaining-tokens": "3948",
+      "x-ratelimit-reset-requests": "9h21m36s",
+      "x-ratelimit-reset-tokens": "30.389s"
+     },
+     "first_thought_s": 0.781,
+     "usage": {
+      "queue_time": 0.283635818,
+      "prompt_tokens": 2817,
+      "prompt_time": 0.159825761,
+      "completion_tokens": 932,
+      "completion_time": 0.968645085,
+      "total_tokens": 3749,
+      "total_time": 1.128470846,
+      "completion_tokens_details": {
+       "reasoning_tokens": 15
+      }
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "first_piece_s": 0.812,
+   "total_s": 1.75,
+   "answer": "Trong phần này của Chương XV “Nhà Lê” (đề cập tới thời kỳ Lê Thái Tổ và những chính sách, hành động của ông), các sự kiện và chính sách chính được ghi lại như sau:\n\n1. **Chính sách cai trị và hành chính**  \n   - Khi Lê Thái Tổ (Bình Định Vương) ra Nghệ An và thành lập Đông Đô, ông chia nước thành bốn đạo, sau đó mới bổ thêm một đạo nữa gọi là Hải Tây Đạo, bao gồm các tỉnh Thanh Hóa, Nghệ An, Tân Bình và Thuận Hóa.  \n   - Mỗi đạo có quan Hành Khiển giữ sổ sách quân‑ dân.  \n   - Căn cứ quy định dân số, các xã được phân thành đại xã (≥100 người, 3 quan), trung‑xã (≥50 người, 2 quan), tiểu xã (≥10 người, 1 quan).  \n   - Để giảm bất bình giàu‑nghèo, vua Thái Tổ ban hành **phép quân‑điền**: chia công điền, công thổ cho mọi người, kể cả quan đại thần, người già yếu, cho mọi người có một phần ruộng.  \n\n2. **Chiến tranh và quan hệ với nhà Minh**  \n   - Lê Thái Tổ phải “lấy cớ” lập con cháu nhà Trần để cầu hòa với nhà Minh, vì vậy tôn Trần Cao lên làm vua.  \n   - Sau khi Trần Cao bị bắt và chết, Lê Lợi (Bình Định Vương) lên ngôi, đặt quốc hiệu Đại Việt.  \n   - Năm 1428 (mậu‑thân), Lê Thái Tổ cố gắng cầu phong tại Tàu nhưng nhà Minh từ chối, nên ông bắt con cháu nhà Trần làm vua.  \n   - Sau đó, mỗi ba năm Lê Thái Tổ phải “cống” nhà Minh một lần, thường đúc hai người bằng vàng gọi là “đại thân kim nhân”.  \n\n3. **Cải cách giáo dục**  \n   - Vua Thái Tổ thành lập trường Quốc tử giám tại kinh đô và mở các nhà học, đặt thầy dạy Nho học ở các phủ, lộ.  \n   - Các quan văn, quan vũ từ tứ phẩm trở xuống phải thi Minh kinh khoa (quan văn thi kinh‑sử, quan vũ thi vũ‑kinh).  \n   - Mọi người, kể cả người tu đạo Phật, Lão, cũng phải thi kinh điển của đạo đó; thi trúng mới được tăng, thi hỏng phải trở lại làm ăn.  \n\n4. **Luật lệ mới**  \n   - Đặt ra hệ thống tội lỗi theo hình luật nhà Đường: tội xuy, tội trượng, tội đồ, tội lưu và tội tử.  \n   - Mỗi loại tội được chia thành các bậc (ví dụ tội xuy 5 bậc từ 10 roi đến 50 roi, tội trượng 5 bậc từ 60 đến 100 trượng, v.v.).  \n\n5. **Quy định về xử lý tội phạm**  \n   - Người phạm tội ăn trộm, ăn cắp tự thú nhận có thể giảm tội.  \n   - Đối với người phạm tội nghiêm trọng như đánh bốc, đánh cờ, rượu chè, có các hình phạt nghiêm khắc: chặt ngón tay, đánh 100 trượng, v.v.  \n\nNhững thông tin trên tóm lược các chính sách cai trị, giáo dục, luật lệ và các sự kiện quan trọng trong giai đoạn Lê Thái Tổ, phản ánh cách ông xây dựng một nhà nước ổn định, đồng thời duy trì mối quan hệ với các thế lực lân cận."
+  }
+ ]
+}
