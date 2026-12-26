@@ -1,0 +1,70 @@
+{
+  "hardware": {
+    "machine": "laptop (Windows, Docker Desktop)",
+    "docker_architecture": "x86_64",
+    "docker_processors": 12,
+    "docker_memory_mb": 3917,
+    "processor": "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz",
+    "limits": "Docker VM 4 GB; night mode, CPU max 99%"
+  },
+  "book": {
+    "pages": 8,
+    "chunks": 18,
+    "seconds": 37.5
+  },
+  "seconds_to_passages": {
+    "questions": 10,
+    "median": 0.17,
+    "slowest": 0.68
+  },
+  "idle_memory_mb": {
+    "proxy": 32,
+    "web": 87,
+    "worker": 183,
+    "api": 130,
+    "redis": 10,
+    "s3": 86,
+    "qdrant": 83,
+    "db": 70,
+    "ollama": 1711
+  },
+  "peak": {
+    "proxy": {
+      "memory_mb": 34,
+      "cpu_percent": 46.02
+    },
+    "web": {
+      "memory_mb": 87,
+      "cpu_percent": 0.35
+    },
+    "worker": {
+      "memory_mb": 190,
+      "cpu_percent": 12.26
+    },
+    "api": {
+      "memory_mb": 164,
+      "cpu_percent": 60.65
+    },
+    "redis": {
+      "memory_mb": 10,
+      "cpu_percent": 0.57
+    },
+    "s3": {
+      "memory_mb": 97,
+      "cpu_percent": 2.91
+    },
+    "qdrant": {
+      "memory_mb": 96,
+      "cpu_percent": 16.6
+    },
+    "db": {
+      "memory_mb": 76,
+      "cpu_percent": 27.61
+    },
+    "ollama": {
+      "memory_mb": 1755,
+      "cpu_percent": 640.08
+    }
+  },
+  "peak_total_memory_mb": 2497
+}

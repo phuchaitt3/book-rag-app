@@ -18,13 +18,13 @@
 | Hetzner, 8 GB | Paid | About EUR 8.49 a month before tax (search summary) | Paid; reported sold out in autumn 2026 |
 | The owner's laptop behind a free [Cloudflare quick tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) | None | | No Server-Sent Events, the address changes at each restart, and the laptop must stay on |
 
-**Limits of the Oracle server.** It can be out of stock in a region for a time. Oracle may take back a server that for 7 days stays under 20% on processor (95th percentile), network and memory, all three; whether the app's memory use alone stays above 20% (2.4 GB) is not measured. Oracle cut the free size to the present one in June 2026 (search summary), so it can change again.
+**Limits of the Oracle server.** It can be out of stock in a region for a time. Oracle may take back a server that for 7 days stays under 20% on processor (95th percentile), network and memory, all three; the app's memory use alone stays below 20% (1.9 GB measured, 2.4 GB needed). Oracle cut the free size to the present one in June 2026 (search summary), so it can change again.
 
-**ARM.** Qdrant, Redis, SeaweedFS and `pg_textsearch` 1.6.1 are published for ARM. Our own images have not been built for it.
+**ARM.** Qdrant, Redis, SeaweedFS and `pg_textsearch` 1.6.1 are published for ARM. Our own images build and run on it, but preparing a book is slow: about 16 s a passage on two processors ([measured](../operations/hosting.md#measured)).
 
 **Why the answer model is not on the server.** With both models on a laptop's processor the first word took 16.9 s (median of 10 answers), and two questions at once failed at the app's 30 s limit ([load test](../benchmarks/load-test.md)). A server with two processors is probably slower (inference). [Groq's free plan](https://console.groq.com/docs/rate-limits) allows 8,000 tokens a minute and 200,000 a day for `openai/gpt-oss-20b`; at about 3,000 tokens a question that is 2 questions a minute and about 65 a day (calculated). Groq [does not keep request text by default](https://console.groq.com/docs/your-data). That it needs no card comes from search summaries only. This replaces the paid vendor of [ADR 0013](../adr/0013-hosted-answer-model-first.md) for the demo only: the text still leaves our server, so the demo holds only books that are free to share. Answer quality with this model is not measured.
 
-**Still open for the deploy (#23):** the embedding model's speed on two ARM processors, total memory, a hosted Compose file with its own passwords, a web image for production, an address with HTTPS, backups, and what a reader sees when the daily limit is used up ([#517](https://github.com/phuchaitt3/book-rag-app/issues/517)).
+**Still open for the deploy (#23):** how books get onto the server, the web address, backups, and what a reader sees when the daily limit is used up ([#517](https://github.com/phuchaitt3/book-rag-app/issues/517)).
 
 ## Problem
 

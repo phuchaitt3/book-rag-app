@@ -268,7 +268,12 @@ def _llm(settings: Settings) -> LLM:
     if settings.llm_provider == "ollama":
         return OllamaLLM(settings.llm_model, settings.ollama_url)
     if settings.llm_provider == "openai":
-        return OpenAICompatLLM(settings.llm_model, settings.llm_base_url, settings.llm_api_key)
+        return OpenAICompatLLM(
+            settings.llm_model,
+            settings.llm_base_url,
+            settings.llm_api_key,
+            settings.llm_reasoning_effort,
+        )
     raise ValueError(f"unknown llm provider {settings.llm_provider!r}")
 
 

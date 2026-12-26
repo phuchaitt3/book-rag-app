@@ -60,6 +60,8 @@ class Settings(BaseSettings):
     ollama_url: str = "http://127.0.0.1:11434"
     llm_base_url: str = "http://127.0.0.1:8080"
     llm_api_key: str = ""
+    # "openai" only, for a model that thinks before it answers: "low", "medium" or "high".
+    llm_reasoning_effort: str = ""
     # Chat limits (#191). Retrieval (embedding the question plus the search) gets
     # `retrieval_timeout` seconds. The model stream may pause at most `llm_idle_timeout` seconds
     # between pieces and run at most `llm_total_timeout` seconds in all. Each signed-in user may
