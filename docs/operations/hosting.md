@@ -8,7 +8,7 @@ For [#23](https://github.com/phuchaitt3/book-rag-app/issues/23). **Nothing is ho
 browser ── 443 ──> proxy (Caddy) ──> web app
                         │
                         └─ /backend/... ──> API ──> Postgres, Qdrant, Redis, file store, Ollama
-                                             └────> Groq (writes the answers)
+                                             └────> Groq (writes the answers), Cloudflare (embeds books and questions)
 ```
 
 - **One entrance.** Only the proxy has open ports: 443, and 80, which sends visitors to 443. It gets the HTTPS certificate by itself.
@@ -34,12 +34,14 @@ On the server, in a clone of the repository, once Docker is installed and the do
    POSTGRES_PASSWORD=$(openssl rand -hex 32)
    BETTER_AUTH_SECRET=$(openssl rand -hex 32)
    LLM_API_KEY=
+   CLOUDFLARE_ACCOUNT_ID=
+   CLOUDFLARE_API_TOKEN=
    AUTH_SIGN_UP=open
    END
    ```
 
-2. Open the file, put in the real domain and the Groq key.
-3. `docker compose up -d --build`. The first start downloads the embedding model (about 1.2 GB).
+2. Open the file, put in the real domain, the Groq key, and the account ID and key from Cloudflare (dashboard, "Workers AI", "Use REST API").
+3. `docker compose up -d --build`. The first start downloads the embedding model (about 1.2 GB), which stands in when Cloudflare fails ([ADR 0021](../adr/0021-hosted-embeddings-with-local-stand-in.md)).
 4. Make your account on the site, change `AUTH_SIGN_UP` to `closed`, and run `docker compose up -d` again.
 
 Letters and digits only in `POSTGRES_PASSWORD`, because it becomes part of an address. The database reads it only when it is first created: to change it later, change it in Postgres too (`ALTER ROLE`).
@@ -52,12 +54,13 @@ Oracle blocks ports 80 and 443 in two places: the network's security list, and t
 
 ```sh
 export SITE_DOMAIN=bookrag.localhost AUTH_SIGN_UP=open LLM_PROVIDER=fake LLM_API_KEY=none CHAT_RATE_LIMIT=60
+export EMBEDDING_PROVIDER=ollama EMBED_BATCH_SIZE=1 CLOUDFLARE_ACCOUNT_ID=none CLOUDFLARE_API_TOKEN=none
 export POSTGRES_PASSWORD=$(openssl rand -hex 32) BETTER_AUTH_SECRET=$(openssl rand -hex 32)
 docker compose -f compose.yaml -f compose.ollama.yaml -f compose.hosted.yaml up -d --build
 uv run python infra/hosted/check.py --domain bookrag.localhost
 ```
 
-The [Hosted check workflow](../../.github/workflows/hosted-check.yml) does the same on a free ARM machine whenever the setup changes. Checked by hand as well (laptop, 2026-12-26): with sign-up closed a new account is refused and an existing one signs in; five wrong passwords, each with a made-up visitor address, are stopped after the third; the proxy cannot connect to Postgres, Redis, Qdrant or the file store.
+The [Hosted check workflow](../../.github/workflows/hosted-check.yml) does the same on a free ARM machine whenever the setup changes, with the local embedding model. Started by hand it can use Cloudflare instead, which needs the two values as secrets of the repository. Checked by hand as well (laptop, 2026-12-26): with sign-up closed a new account is refused and an existing one signs in; five wrong passwords, each with a made-up visitor address, are stopped after the third; the proxy cannot connect to Postgres, Redis, Qdrant or the file store.
 
 ## Back up and restore
 
@@ -89,7 +92,23 @@ infra/hosted/restore.sh <folder of a backup> # into an empty copy only
 
 ## Measured
 
-One run on each machine, 2026-12-26: an 8-page generated PDF (18 passages), then 10 questions, one after the other. The answers were fake. Raw files: [results](../../experiments/hosted/results/).
+### With Cloudflare's embeddings (the default here)
+
+One run each on the ARM test machine (Neoverse-N2, 2 of 4 processors switched on), 2026-12-27, with 10 questions one after the other and fake answers. The log shows that the local model never stood in. Raw files: [8 pages](../../experiments/hosted/results/2026-12-27-arm-cloudflare.json), [300 pages](../../experiments/hosted/results/2026-12-27-arm-cloudflare-300-pages.json).
+
+| | 8 pages, Cloudflare | 8 pages, local model | 300 pages, Cloudflare |
+|---|---|---|---|
+| Passages | 18 | 18 | 691 |
+| Until the book was ready | **2.6 s** | 291 s | **20.7 s** |
+| Until the passages for a question arrived, median (slowest) | 0.22 s (0.55 s) | 0.6 s (1.4 s) | 0.25 s (0.73 s) |
+| Highest memory of all parts together | 0.6 GB | 1.9 GB | 0.7 GB |
+
+- **Preparing a book is no longer the limit.** The books are generated text; scanned pages still need the server's own processors and are not measured.
+- **The stand-in is not in these figures.** Its model is not loaded until it is needed: then memory rises to about the local model's 1.9 GB, and the first question also waits for the model to load (not measured on ARM).
+
+### With the local embedding model
+
+These are also the figures for the time the local model stands in. One run on each machine, 2026-12-26: an 8-page generated PDF (18 passages), then 10 questions, one after the other. The answers were fake. Raw files: [results](../../experiments/hosted/results/).
 
 | | ARM test machine | Laptop |
 |---|---|---|
@@ -104,7 +123,7 @@ What this means for a server with 2 processors and 12 GB:
 
 - **Memory is not the limit.** Even with several books in Postgres and Qdrant there is a lot of room. Not covered: scanned pages, large books, and what the system itself uses.
 - **Preparing a book is.** At 16 s a passage, 600 passages take about 2.7 hours (calculated; roughly a 300-page book, at the 2 passages a page of our synthetic books). Meanwhile a question waits for the passage being embedded, up to 16 s of the 20 s it is allowed (calculated, not measured). The chosen server's processor is an older kind and may be slower still (inference).
-- **Oracle may see the server as idle.** It can take back a server that stays under 20% on processor, network and memory for 7 days. 1.9 GB is 16% of 12 GB, so the app's memory alone does not prevent that.
+- **Oracle may see the server as idle.** It can take back a server that stays under 20% on processor, network and memory for 7 days. 1.9 GB is 16% of 12 GB, and with Cloudflare the app uses about 0.6 GB, so its memory alone does not prevent that.
 
 A first ARM run let the containers use only 2 of 4 active processors. Ollama's threads then probably slowed each other down: a question took 3.2 s (median) and the book 320 s. The run above has the other two switched off.
 
@@ -131,8 +150,8 @@ Checked against the real service on 2026-12-27 ([#168](https://github.com/phucha
 
 ## Not done yet
 
-- **How books get onto the server.** Chosen by the owner on 2026-12-26: a hosted embedding service, so that preparing a book does not wait for the server's processor. Also considered: preparing books on the laptop and restoring them here (works today, for the first fill only), and preparing them on the server (about 2.7 hours for 600 passages). Not built; the plan is on [#23](https://github.com/phuchaitt3/book-rag-app/issues/23).
 - **What the reader sees when an answer is cut off at the length limit.** Nothing: it looks finished ([#600](https://github.com/phuchaitt3/book-rag-app/issues/600)). Seen on 1 of 11 long requests above, at the new limit too.
+- **A report when the local model stands in.** Only a warning in the log ("hosted embedder failed") says so, and a wrong or expired key shows up as slowness.
 - **Backups outside the server.** They are made on the server itself, so losing the server loses them too. Chosen by the owner on 2026-12-26: Oracle's file storage (20 GB free). It does not protect against losing the Oracle account, which takes both. Not built. Nothing reports a backup that failed or did not run.
 - **What a reader sees when the daily limit is used up** ([#517](https://github.com/phuchaitt3/book-rag-app/issues/517)). What Groq then answers was not seen either. `CHAT_RATE_LIMIT` is 2 questions a minute for each user here, near what the free plan allows for everyone together.
 - **Reporting the processor use of the API**, the signal for a second copy (ADR 0018).

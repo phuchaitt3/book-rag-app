@@ -118,5 +118,29 @@
    "gained": 0
   },
   "passes": true
+ },
+ "cloudflare": {
+  "at": "2026-12-26T17:14:52+00:00",
+  "server": "cloudflare,https://api.cloudflare.com,@cf/baai/bge-m3",
+  "cosine_median": 0.999963,
+  "cosine_min": 0.999661,
+  "questions": 208,
+  "hit5_today": 182,
+  "new_questions_on_stored_chunks": {
+   "hit5": 182,
+   "lost": 0,
+   "gained": 0
+  },
+  "todays_questions_on_new_chunks": {
+   "hit5": 182,
+   "lost": 0,
+   "gained": 0
+  },
+  "all_new": {
+   "hit5": 182,
+   "lost": 0,
+   "gained": 0
+  },
+  "passes": true
  }
 }

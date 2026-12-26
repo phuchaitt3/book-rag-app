@@ -25,6 +25,13 @@ x-hosted: &hosted
 x-api-database: &api-database
   DATABASE_URL: postgresql+asyncpg://bookrag:${POSTGRES_PASSWORD:?set it, see docs/operations/hosting.md}@db:5432/bookrag
 
+x-embedding: &embedding
+  # Books and questions are embedded by Cloudflare's free service; the local model stands in when
+  # that fails (ADR 0021). "ollama" uses the local model only.
+  EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-cloudflare}
+  CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:?set it, see docs/operations/hosting.md}
+  CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:?set it, see docs/operations/hosting.md}
+
 x-auth-env: &auth-env
   DATABASE_URL: postgresql://bookrag:${POSTGRES_PASSWORD:?set it, see docs/operations/hosting.md}@db:5432/bookrag
   BETTER_AUTH_URL: https://${SITE_DOMAIN:?set it, see docs/operations/hosting.md}
@@ -91,7 +98,7 @@ services:
   api:
     <<: *hosted
     environment:
-      <<: *api-database
+      <<: [*api-database, *embedding]
       ENVIRONMENT: production
       LOG_FORMAT: json
       CORS_ORIGINS: '["https://${SITE_DOMAIN}"]'
@@ -115,8 +122,11 @@ services:
   worker:
     <<: *hosted
     environment:
-      <<: *api-database
+      <<: [*api-database, *embedding]
       LOG_FORMAT: json
+      # Passages per request. The hosted service gains from more; the stand-in still gets one at a
+      # time. With EMBEDDING_PROVIDER=ollama set this to 1 (ADR 0017).
+      EMBED_BATCH_SIZE: ${EMBED_BATCH_SIZE:-32}
     extra_hosts: !reset []
 
   auth-migrate:

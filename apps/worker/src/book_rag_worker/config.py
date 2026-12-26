@@ -30,8 +30,11 @@ class WorkerSettings(BaseSettings):
     s3_access_key: str = "local"
     s3_secret_key: str = "local"
     s3_region: str = "auto"
-    embedding_provider: str = "ollama"  # "ollama", or "fake" (no model, for tests)
+    embedding_provider: str = "ollama"  # "ollama", "cloudflare" or "fake" (no model)
     embedding_model: str = "bge-m3"
+    # "cloudflare" only: its hosted bge-m3; the model at `ollama_url` stands in (ADR 0021).
+    cloudflare_account_id: str = ""
+    cloudflare_api_token: str = ""
     ollama_url: str = "http://127.0.0.1:11434"
     # Chunks per embedding request. A question waits for the whole request in front of it, so small
     # is better with Ollama, which gains nothing from larger ones. Measure again for another

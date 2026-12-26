@@ -17,6 +17,14 @@ def test_vectors_of_one_request_come_back_in_the_order_of_the_texts() -> None:
     assert vectors("llamacpp", reply) == [[1.0], [2.0]]
 
 
+def test_cloudflare_takes_the_account_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "acc")
+    path, body = request("cloudflare", "@cf/baai/bge-m3", ["x"])
+    assert path == "/client/v4/accounts/acc/ai/run/@cf/baai/bge-m3"
+    assert body == {"text": ["x"]}
+    assert vectors("cloudflare", {"result": {"data": [[1.0]]}}) == [[1.0]]
+
+
 def test_an_unknown_server_is_refused() -> None:
     with pytest.raises(ValueError, match="unknown server"):
         request("other", "m", ["x"])

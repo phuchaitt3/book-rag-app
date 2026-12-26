@@ -19,8 +19,9 @@ SECRETS = {
     "POSTGRES_PASSWORD": "test-database-password",
     "BETTER_AUTH_SECRET": "test-cookie-secret",
     "LLM_API_KEY": "test-answer-key",
+    "CLOUDFLARE_API_TOKEN": "test-embedding-key",
 }
-SETTINGS = {**SECRETS, "SITE_DOMAIN": "books.example"}
+SETTINGS = {**SECRETS, "SITE_DOMAIN": "books.example", "CLOUDFLARE_ACCOUNT_ID": "test-account"}
 ONE_SHOT = {"migrate", "auth-migrate", "ollama-pull"}
 
 pytestmark = pytest.mark.skipif(shutil.which("docker") is None, reason="needs Docker Compose")
@@ -77,6 +78,7 @@ def test_each_secret_reaches_only_the_services_that_use_it(services: dict[str, A
         return {name for name, s in services.items() if value in json.dumps(s)}
 
     assert holders(SECRETS["LLM_API_KEY"]) == {"api"}
+    assert holders(SECRETS["CLOUDFLARE_API_TOKEN"]) == {"api", "worker"}
     assert holders(SECRETS["BETTER_AUTH_SECRET"]) == {"web", "auth-migrate"}
 
 
