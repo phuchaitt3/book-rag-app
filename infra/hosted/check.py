@@ -37,6 +37,7 @@ class Site:
         self.domain = domain
         self.cookies: dict[str, str] = {}
         self.tls = ssl.create_default_context()
+        self.tls.minimum_version = ssl.TLSVersion.TLSv1_2
         if domain.endswith(".localhost"):
             self.tls.check_hostname = False
             self.tls.verify_mode = ssl.CERT_NONE
