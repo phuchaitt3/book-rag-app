@@ -109,6 +109,7 @@ class QdrantIndex:
         # vectors) and no acorn won the trial at the real sizes (PREREG-491.md, item 9).
         self.full_scan_kb: int | None = 500
         self.acorn = False  # also look at neighbours of neighbours when a filter drops many
+        self.exact = False  # no graph: compare with every chunk of the books
 
     async def create(self) -> None:
         await self.client.create_collection(
@@ -184,11 +185,19 @@ class QdrantIndex:
             search_params=models.SearchParams(
                 hnsw_ef=self.ef,
                 acorn=models.AcornSearchParams(enable=True) if self.acorn else None,
+                exact=self.exact,
             ),
             limit=limit,
             with_payload=False,
         )
         return [UUID(str(p.id)) for p in answer.points]
+
+    async def estimate(self, book_ids: Sequence[UUID]) -> int:
+        """About how many chunks these books have, from the index on the book id."""
+        answer = await self.client.count(
+            self.collection, count_filter=_books_filter(book_ids), exact=False
+        )
+        return answer.count
 
     async def all_ids(self) -> set[UUID]:
         out: set[UUID] = set()

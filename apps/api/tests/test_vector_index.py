@@ -6,6 +6,7 @@ import random
 import time
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
+from typing import Any
 from uuid import UUID, uuid4
 
 import grpc
@@ -153,6 +154,28 @@ async def test_finds_the_same_chunks_in_the_same_order_as_postgres(
     assert found == await SqlChunkSearcher(sessions).vector_search(
         books[:2], vector, 10, owner_id="o"
     )
+
+
+async def test_small_selections_are_compared_exactly_and_large_ones_use_the_graph(
+    sessions: Sessions, index: VectorIndex, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The graph misses chunks of small books, so the choice depends on all books together."""
+    books = [await add_book(sessions, "o") for _ in range(2)]
+    for book in books:
+        await copy(sessions, index, book)
+    asked: list[bool | None] = []
+    query = index._client.query_points
+
+    async def spy(*args: Any, **kwargs: Any) -> Any:
+        asked.append(kwargs["search_params"].exact)
+        return await query(*args, **kwargs)
+
+    monkeypatch.setattr(index._client, "query_points", spy)
+    monkeypatch.setattr(vector_index, "EXACT_CHUNKS", len(TEXTS))
+    vector = await question()
+    assert len(await index.search(books[:1], vector, 30)) == len(TEXTS)
+    assert len(await index.search(books, vector, 30)) == 2 * len(TEXTS)
+    assert asked == [True, False]
 
 
 async def test_only_the_owners_chunks_come_back(sessions: Sessions, index: VectorIndex) -> None:

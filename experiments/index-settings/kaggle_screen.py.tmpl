@@ -33,7 +33,7 @@ sh("""echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.
 sh("DEBIAN_FRONTEND=noninteractive apt-get install -y postgresql-17 "
    "postgresql-17-pgvector='0.8.7-*' postgresql-17-pg-textsearch='1.6.1*'")
 sh(f"{sys.executable} -m pip install -q 'sqlalchemy[asyncio]' asyncpg alembic pgvector "
-   "pydantic-settings numpy pyarrow huggingface_hub")
+   "pydantic-settings numpy pyarrow huggingface_hub qdrant-client==1.20.1")
 
 # The repo pins Python below 3.13 but Kaggle has 3.13: use the bundled sources, install no package.
 env = {**os.environ, "PYTHONPATH": f"{B}/api/src:{B}/rag/src", "PYTHONUNBUFFERED": "1"}

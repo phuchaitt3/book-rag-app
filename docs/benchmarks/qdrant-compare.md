@@ -85,7 +85,7 @@ Disk size is not a saving as it stands: the vectors also stay in the Postgres ta
 - **The queries are passages, not user questions,** which is easier for a vector index.
 - **Both stores fit in memory.** A small server would read more from disk.
 - **Postgres ran with safe-write settings off, Qdrant did not,** so load and build times favour Postgres.
-- **These books are larger than today's.** The one real book has 359 to 392 chunks, so a chat over ten such books covers about 4,000 chunks, not 25,000.
+- **These books are larger than today's.** The one real book has 359 to 392 chunks, so a chat over ten such books covers about 4,000 chunks, not 25,000. Qdrant's index does worse on small books than these figures show; the app therefore compares every chunk up to 20,000 ([trial for #561](../../experiments/qdrant-ships/PREREG-561.md#small-books-a-trial-that-chooses-the-setting-before-any-full-run)).
 
 ## Rerun
 
