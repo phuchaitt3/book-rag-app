@@ -1,0 +1,74 @@
+# Starts the hosted copy (compose.hosted.yaml) on a free ARM machine, held to the size of the chosen
+# server (2 processors, 12 GB), and checks it from the outside (#23). The answers are fake: a run
+# needs no key. Result and figures: docs/operations/hosting.md.
+name: Hosted check
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - compose.yaml
+      - compose.ollama.yaml
+      - compose.hosted.yaml
+      - infra/**
+      - apps/*/Dockerfile
+      - apps/web/next.config.ts
+      - .github/workflows/hosted-check.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hosted-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    env:
+      COMPOSE_FILE: compose.yaml:compose.ollama.yaml:compose.hosted.yaml
+      SITE_DOMAIN: bookrag.localhost
+      AUTH_SIGN_UP: open
+      LLM_PROVIDER: fake
+      LLM_API_KEY: none
+      # The check asks faster than the hosted limit allows.
+      CHAT_RATE_LIMIT: "60"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Passwords for this run
+        run: |
+          for name in POSTGRES_PASSWORD BETTER_AUTH_SECRET; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - name: Build
+        run: docker compose build --quiet
+      # Set before the start: Ollama picks its number of threads from the processors it sees then.
+      - name: Hold every container to processors 0 and 1
+        run: |
+          { echo "services:"
+            docker compose config --services | sed 's/.*/  &: { cpuset: "0,1" }/'
+          } > cpus.yaml
+          echo "COMPOSE_FILE=$COMPOSE_FILE:cpus.yaml" >> "$GITHUB_ENV"
+      - name: Start
+        run: docker compose up -d
+      - name: Check
+        run: |
+          export CHECK_MACHINE="GitHub ubuntu-24.04-arm"
+          export CHECK_PROCESSOR="$(lscpu | sed -n 's/^Model name: *//p')"
+          export CHECK_LIMITS="all containers on processors 0 and 1"
+          uv run --frozen python infra/hosted/check.py --domain "$SITE_DOMAIN" --out hosted-check.json
+      - name: State at the end
+        if: always()
+        run: docker compose ps -a; docker compose logs --tail 40; free -m
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-check
+          path: hosted-check.json
+          if-no-files-found: ignore
