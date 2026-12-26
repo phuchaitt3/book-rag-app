@@ -4,7 +4,7 @@ Measured 2026-12-24 ([#491](https://github.com/phuchaitt3/book-rag-app/issues/49
 
 ## Result
 
-**No switch yet, at any size: the rule asks for the cheaper Postgres fix to be tested first ([#521](https://github.com/phuchaitt3/book-rag-app/issues/521), index settings).** Qdrant met every target at every size in both runs. Postgres missed one, always in the same case: a chat over ten large books. If that miss survives #521, Qdrant is the measured alternative.
+**No switch yet, at any size: the rule asks for the cheaper Postgres fix to be tested first ([#521](https://github.com/phuchaitt3/book-rag-app/issues/521), index settings).** Qdrant met every target at every size in both runs. Postgres missed one, always in the same case: a chat over ten large books. If that miss survives #521, Qdrant is the measured alternative. **Update 2026-12-25:** it survives at 1,000,000 chunks only ([index-settings.md](index-settings.md)); the owner chooses the next step.
 
 | Size | What Postgres misses (case C) | Qdrant in the same case | Outcome by the rule |
 |---|---|---|---|
@@ -39,7 +39,7 @@ Rates come in fixed steps (5, 10, 14, 20, 28, 40, 57, 80, 113, ...) of 30 s each
 
 ## Why Postgres misses, and what that says about the fix
 
-- **200,000: it uses the vector index, which misses one in ten.** The index looks at a short list of candidates (40 by default). Without a book filter, a list of 200 raised recall from about 0.90 to 0.99 here, as in [#418](pgvector-scale.md). Whether it does so with the filter is what #521 measures.
+- **200,000: it uses the vector index, which misses one in ten.** The index looks at a short list of candidates (40 by default). Without a book filter, a list of 200 raised recall from about 0.90 to 0.99 here, as in [#418](pgvector-scale.md). With the filter, the order of the rows helped and a longer list hardly did ([#521](index-settings.md)).
 - **500,000 and more: it reads all 25,000 rows of the ten books instead.** That is exact but costs 237 to 368 ms of processor time per search, against 51 to 110 ms for both stores together in the Qdrant arm. The median is still 171 to 197 ms. The high p95 comes from stretches in which searches pile up: 80 to 225 of the 1,500 took over 1 s, in 2 to 4 stretches per run. What starts a stretch was not found.
 - So a setting that makes the index accurate enough, and makes Postgres use it, could fix both. If it does not, one partition per book or a dedicated store is next.
 

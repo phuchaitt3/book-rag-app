@@ -391,6 +391,31 @@ async def measure_with(
     res: dict,
 ) -> None:
     """The judged cases, the rate steps and case D. Fills `res` as it goes, so a stop keeps it."""
+    await judged_cases(r, arm, searcher, drivers, paths, n_books, step, res)
+    a, c = r.st.args, r.corpus
+    bench.guard(r.st)
+    specs = bench.make_specs("D", a.n_queries, random.Random(f"{a.seed}-D-{step}"), c, 0)
+    before = await paths()
+    calls = await bench.sequential(searcher, specs)
+    res["D"] = {
+        **bench.seq_report(calls),
+        "paths": scans_between(before, await paths()),
+        **bench.recall_report(c, specs, calls),
+    }
+    bench.save(r.st)
+
+
+async def judged_cases(
+    r: Run,
+    arm: str,
+    searcher,
+    drivers: Drivers,
+    paths: Paths,
+    n_books: int,
+    step: str,
+    res: dict,
+) -> None:
+    """Cases A to C at the judged rate, each followed by its rate steps."""
     a, c = r.st.args, r.corpus
     res["cases"], res["rates"] = {}, {}
     for case in JUDGED_CASES:
@@ -416,16 +441,6 @@ async def measure_with(
         passed = row["total"]["p95_ms"] <= MAX_P95_MS and not errors
         res["rates"][case] = await rates(r, drivers, case, n_books, step, passed)
         bench.save(r.st)
-    bench.guard(r.st)
-    specs = bench.make_specs("D", a.n_queries, random.Random(f"{a.seed}-D-{step}"), c, 0)
-    before = await paths()
-    calls = await bench.sequential(searcher, specs)
-    res["D"] = {
-        **bench.seq_report(calls),
-        "paths": scans_between(before, await paths()),
-        **bench.recall_report(c, specs, calls),
-    }
-    bench.save(r.st)
 
 
 class Added:
