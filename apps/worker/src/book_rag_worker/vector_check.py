@@ -29,8 +29,8 @@ from book_rag_api.observability import configure_logging
 from book_rag_api.vector_checks import CheckRecord, save_check
 from book_rag_api.vector_index import VectorIndex
 from book_rag_worker.config import WorkerSettings, get_worker_settings
+from book_rag_worker.ingest import is_transient
 from book_rag_worker.lease import Lease, take
-from book_rag_worker.transient import is_transient
 from book_rag_worker.vector_copy import copy_book, read_rows
 
 log = logging.getLogger(__name__)
