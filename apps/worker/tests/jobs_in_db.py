@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from book_rag_api.auth import DEV_OWNER
 from book_rag_api.jobs import enqueue_ingestion
 from book_rag_api.models import Book, Chunk, IngestionJob
+from book_rag_api.vector_index import VectorIndex
 
 
 async def add_book(engine: AsyncEngine, storage_key: str = "book.pdf") -> uuid.UUID:
@@ -41,3 +42,14 @@ async def chunk_state(engine: AsyncEngine, book_id: uuid.UUID) -> tuple[list[int
             )
         ).all()
     return sorted(r[0] for r in rows), sum(1 for r in rows if r[1])
+
+
+async def chunk_ids(engine: AsyncEngine, book_id: uuid.UUID) -> set[uuid.UUID]:
+    async with AsyncSession(engine) as session:
+        return set(await session.scalars(select(Chunk.id).where(Chunk.book_id == book_id)))
+
+
+async def assert_same_in_both(engine: AsyncEngine, index: VectorIndex, book_id: uuid.UUID) -> None:
+    ids = await chunk_ids(engine, book_id)
+    assert ids
+    assert await index.ids(book_id) == ids

@@ -13,6 +13,7 @@ import uuid
 from collections.abc import Coroutine
 from dataclasses import dataclass, field
 from datetime import timedelta
+from functools import partial
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from celery import Celery, bootsteps, signals
@@ -27,12 +28,14 @@ from book_rag_api.models import EMBEDDING_DIM, IngestionJob
 from book_rag_api.rate_limit import short_timeout_redis
 from book_rag_api.storage import S3Storage
 from book_rag_api.tracing import OtelTracer, build_tracing, instrument_engine
+from book_rag_api.vector_index import VectorIndex
 from book_rag_worker import ingest
 from book_rag_worker.config import WorkerSettings
 from book_rag_worker.ingest import ReadPdf, return_to_queue, run_ingestion
 from book_rag_worker.lease import take_lease
 from book_rag_worker.repair import repair_within
 from book_rag_worker.storage import LocalStorage
+from book_rag_worker.vector_copy import copy_book
 
 if TYPE_CHECKING:
     from opentelemetry.sdk.trace import TracerProvider
@@ -138,6 +141,7 @@ class Worker:
                 self.embedder,
                 self.settings.embed_batch_size,
                 self.page_reader,
+                partial(self._copy, engine) if self.settings.vector_store == "qdrant" else None,
             )
         )
         keep = asyncio.create_task(lease.keep())
@@ -156,6 +160,16 @@ class Worker:
         finally:
             await _cancel(keep)
             await lease.release()
+
+    async def _copy(self, engine: AsyncEngine, book_id: uuid.UUID) -> None:
+        # A new client for each copy: it belongs to one event loop and to one process, and next to
+        # an upload it costs nothing.
+        index = VectorIndex(self.settings.qdrant_url)
+        try:
+            await index.ensure()
+            await copy_book(engine, index, book_id)
+        finally:
+            await index.aclose()
 
     def handle_message(self, job_id: str) -> None:
         """The Celery task. Runs in a pool process (on Windows in the only process)."""

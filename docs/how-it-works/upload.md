@@ -58,7 +58,10 @@ The page then asks for progress every two seconds and shows pages read and chunk
 5. **Store the chunks.** They replace whatever an earlier attempt left, so a rerun makes no duplicates. The keyword index covers them from this moment.
 6. **Embed them.** Chunks go to the embedder one per request, and each vector is saved before the next chunk is sent. Questions use the same embedder and wait for the request in front of them, so a request is kept short ([ADR 0017](../adr/0017-one-chunk-per-embedding-request.md)).
    - Changing the embedder means embedding every stored book again, because vectors from two models cannot be compared. The app has no command for that and does not notice a mix: today each book must be uploaded again.
-7. **Mark the job succeeded.** Only now can the book be asked about.
+7. **Copy the vectors to Qdrant,** only when it is the vector store (`VECTOR_STORE=qdrant`; still being built, [#561](https://github.com/phuchaitt3/book-rag-app/issues/561)). Postgres keeps every vector, so Qdrant can always be filled again ([ADR 0020](../adr/0020-vector-search-in-qdrant.md)).
+   - The worker compares which chunks each store holds, writes the missing ones and removes old ones. A copy that was interrupted therefore goes on where it stopped.
+   - At the end it counts. A Qdrant that lost its data halfway would confirm the later writes all the same.
+8. **Mark the job succeeded.** Only now can the book be asked about.
 
 ## When something fails
 
@@ -67,6 +70,7 @@ The page then asks for progress every two seconds and shows pages read and chunk
 | What happens | Result |
 |---|---|
 | A model server or the database is briefly unreachable | The job returns to the queue and is retried up to twice, waiting longer each time |
+| Qdrant or the database goes away during the copy to Qdrant | The worker tries the copy again for up to 10 minutes. After that it counts as a failed attempt, and the next one embeds the book again |
 | The PDF is unreadable, or no text is found in it, also after its scanned pages were read | The job fails at once with the reason |
 | The worker is asked to stop | It has 20 seconds to finish; after that the job goes back to the queue |
 | The reader deletes the book while it is processed | The worker stops at its next write to the database, such as the next page read or chunk embedded. Nothing of the book is left |
@@ -85,4 +89,4 @@ Until its latest job succeeds, a book is refused for questions. Without that rul
 
 ## Where to look in the code
 
-`apps/api/src/book_rag_api/books.py` and `jobs.py`; `apps/worker/src/book_rag_worker/ingest.py`, `worker.py`, `lease.py` and `repair.py`; `packages/rag/src/book_rag/parsing/pdf.py`, `reading/` and `chunking/chunker.py`; `apps/web/src/app/upload-form.tsx`.
+`apps/api/src/book_rag_api/books.py` and `jobs.py`; `apps/worker/src/book_rag_worker/ingest.py`, `vector_copy.py`, `worker.py`, `lease.py` and `repair.py`; `packages/rag/src/book_rag/parsing/pdf.py`, `reading/` and `chunking/chunker.py`; `apps/web/src/app/upload-form.tsx`.

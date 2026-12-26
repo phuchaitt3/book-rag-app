@@ -4,13 +4,13 @@ import asyncio
 import logging
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from urllib.error import HTTPError, URLError
 
 from sqlalchemy import delete, select, update
-from sqlalchemy.exc import InterfaceError, OperationalError
+from sqlalchemy.exc import DBAPIError, InterfaceError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from book_rag.chunking import Chunk as ParsedChunk
@@ -25,6 +25,8 @@ from book_rag_api.observability import bind_log_context
 log = logging.getLogger(__name__)
 
 ReadPdf = Callable[[str], bytes]
+# Brings the vector store in line with one finished book (vector_copy.py).
+CopyBook = Callable[[uuid.UUID], Awaitable[object]]
 
 # Spans per ingestion stage (#225). `__main__` installs a real tracer when
 # OTEL_EXPORTER_OTLP_ENDPOINT is set; until then every span is a no-op.
@@ -45,6 +47,13 @@ MAX_ATTEMPTS = 3
 RETRY_WAIT_BASE = 3.0
 # While embedding, `progress_at` is written at most this often.
 PROGRESS_INTERVAL = 10.0
+# Seconds a run goes on trying to copy its vectors while a store is away, and between two tries.
+# Giving up costs a run, and the next one embeds the whole book again.
+COPY_PATIENCE = 600.0
+COPY_PAUSE = 5.0
+# What Postgres says about itself: connection lost (08), shutting down, crashed or starting (57P).
+# SQLAlchemy reports these as a plain `DBAPIError`, or not at all while connecting.
+_DATABASE_AWAY = ("08", "57P")
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,6 +77,9 @@ def is_transient(exc: BaseException) -> bool:
     """Connection errors, timeouts and server-side HTTP errors; bad input is not transient."""
     if isinstance(exc, HTTPError):
         return exc.code >= 500 or exc.code == 429
+    from_database = exc.orig if isinstance(exc, DBAPIError) else exc
+    if str(getattr(from_database, "sqlstate", None)).startswith(_DATABASE_AWAY):
+        return True
     return isinstance(
         exc, ConnectionError | TimeoutError | URLError | OperationalError | InterfaceError
     )
@@ -251,6 +263,24 @@ async def _start(engine: AsyncEngine, job_id: uuid.UUID) -> Run | None:
         return run
 
 
+async def _copy_patiently(engine: AsyncEngine, run: Run, copy: CopyBook) -> None:
+    """Only the copy is tried again, because the chunks and their vectors are safe in Postgres."""
+    give_up = time.monotonic() + COPY_PATIENCE
+    while True:
+        try:
+            # Raises when the book was deleted or this run was given up, which ends the waiting.
+            await _update_job(engine, run, stage="copy", progress_at=_now())
+            await copy(run.book_id)
+            return
+        except Exception as exc:
+            if not is_transient(exc) or time.monotonic() >= give_up:
+                raise
+            log.warning(
+                "job %s: the copy is tried again: %s: %s", run.job_id, type(exc).__name__, exc
+            )
+        await asyncio.sleep(COPY_PAUSE)
+
+
 async def _run(
     engine: AsyncEngine,
     run: Run,
@@ -258,6 +288,7 @@ async def _run(
     embedder: Embedder,
     batch_size: int,
     page_reader: PageReader | None,
+    copy: CopyBook | None,
 ) -> None:
     if embedder.dimension != EMBEDDING_DIM:
         raise ValueError(f"embedder dimension {embedder.dimension} != column {EMBEDDING_DIM}")
@@ -340,6 +371,10 @@ async def _run(
             batches += 1
         span.set_attribute("batches", batches)
 
+    if copy is not None:
+        with _tracer.span("ingest.copy", book_id=str(book_id), chunks=len(to_embed)):
+            await _copy_patiently(engine, run, copy)
+
     await _update_job(engine, run, status="succeeded", stage=None, finished_at=_now())
 
 
@@ -350,13 +385,15 @@ async def run_ingestion(
     embedder: Embedder,
     batch_size: int = 1,
     page_reader: PageReader | None = None,
+    copy: CopyBook | None = None,
 ) -> float | None:
     """Run a waiting job once. A failure is recorded on the job (status `failed`), not raised.
 
     After a transient failure with starts left the job is `queued` again, and the return value is
     the number of seconds to wait before the next run; otherwise it is None. A job that is not
     waiting is left alone. With a `page_reader`, flagged image-only pages are read in a `read`
-    stage; without one they are skipped (and an all-flagged book fails).
+    stage; without one they are skipped (and an all-flagged book fails). With a `copy`, the job
+    succeeds only after the vectors are in the vector store too.
 
     Cancelling leaves the job `running`: the caller knows whether it may still write to it.
     """
@@ -366,7 +403,9 @@ async def run_ingestion(
             log.info("ingestion job %s is not waiting; nothing to do", job_id)
             return None
         with bind_log_context(book_id=run.book_id):
-            return await _run_and_record(engine, run, read_pdf, embedder, batch_size, page_reader)
+            return await _run_and_record(
+                engine, run, read_pdf, embedder, batch_size, page_reader, copy
+            )
 
 
 async def _run_and_record(
@@ -376,10 +415,11 @@ async def _run_and_record(
     embedder: Embedder,
     batch_size: int,
     page_reader: PageReader | None,
+    copy: CopyBook | None,
 ) -> float | None:
     try:
         with _tracer.span("ingest.job", job_id=str(run.job_id), attempts=run.attempts):
-            await _run(engine, run, read_pdf, embedder, batch_size, page_reader)
+            await _run(engine, run, read_pdf, embedder, batch_size, page_reader, copy)
         return None
     except Exception as exc:
         # Also when the reader deletes the book, and its job and chunks go with it (#537): whichever

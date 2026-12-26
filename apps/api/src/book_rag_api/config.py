@@ -70,8 +70,8 @@ class Settings(BaseSettings):
     llm_total_timeout: float = Field(default=180.0, gt=0)
     chat_rate_limit: int = Field(default=30, ge=0)
     redis_url: str | None = None
-    # Where vectors are searched (ADR 0020). "qdrant" needs the books' vectors copied there first,
-    # which is still being built (#561); until then only "postgres" answers questions.
+    # Where vectors are searched (ADR 0020); the worker needs the same value. With "qdrant" every
+    # upload is copied there. Copying the books from before is still being built (#561).
     vector_store: Literal["postgres", "qdrant"] = "postgres"
     # Qdrant's gRPC port, not its HTTP port 6333.
     qdrant_url: str = "http://127.0.0.1:6334"

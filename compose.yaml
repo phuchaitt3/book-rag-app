@@ -77,7 +77,7 @@ services:
       CORS_ORIGINS: '["http://localhost:3000"]'
       S3_ENDPOINT_URL: http://s3:8333
       REDIS_URL: redis://redis:6379/0
-      # "qdrant" cannot answer questions yet: nothing copies the vectors there (#561).
+      # "qdrant" needs `--profile qdrant`. Books uploaded before are not copied there yet (#561).
       VECTOR_STORE: ${VECTOR_STORE:-postgres}
       QDRANT_URL: http://qdrant:6334
       # The host's Ollama, for the question embedding and the answer.
@@ -133,6 +133,9 @@ services:
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-1}
       # Chunks per embedding request: docs/adr/0017-one-chunk-per-embedding-request.md.
       EMBED_BATCH_SIZE: ${EMBED_BATCH_SIZE:-1}
+      # The same as the API's.
+      VECTOR_STORE: ${VECTOR_STORE:-postgres}
+      QDRANT_URL: http://qdrant:6334
       # Reading image-only pages: "none" skips them, "tesseract" (in the worker image) or "ollama"
       # (a vision model on the host; pull it first). docs/benchmarks/page-readers.md compares them.
       PAGE_READER: ${PAGE_READER:-tesseract}
