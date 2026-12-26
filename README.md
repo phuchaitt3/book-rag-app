@@ -15,17 +15,17 @@ This page covers the goals, the parts, what is finished and how to run it. To un
 
 ## Goals and priorities
 
-This is a portfolio project built to show production-grade engineering, so **scalability and operability come before features**. These are design targets, and much of this is not built yet. When two choices conflict, the order is:
+This is a portfolio project built to show production-grade engineering, so **scalability and operability come before features**. These are the targets; [Status](#status) says what is built and [How far it scales](#how-far-it-scales) what is measured. When two choices conflict, the order is:
 
 1. **Scales without redesign:** target a stateless API behind autoscaling compute, pooled database connections, an index strategy for vector search, and slow work (ingestion) kept off the request path.
 2. **Measured, not assumed:** target answer quality tracked with an evaluation set in CI, and performance claims backed by numbers.
-3. **Reproducible:** one command runs it locally, pre-commit runs the same lint and type checks as CI (CI also runs tests and builds), and deploy configuration is to live in git.
+3. **Reproducible:** one command runs it locally, pre-commit runs the same lint and type checks as CI (CI also runs tests and builds), and the deploy configuration is in git.
 4. **Portable:** plain Postgres and containers, so no single vendor is required. Vendor-specific tooling is adopted only when it earns its place.
 5. **Features** follow, in small reviewed pull requests.
 
 ## Learning goal
 
-This project is also how its author is learning system design. Each architecture choice is written up as an [architecture decision record](docs/adr/README.md): the options, the trade-offs, the reasoning, and what would change at 1000x the load. The process is in [docs/design](docs/design/README.md).
+This project is also how its author is learning system design. Each architecture choice is written up as an [architecture decision record](docs/adr/README.md): the options, the trade-offs, the reasoning, and the next step as load grows. The process is in [docs/design](docs/design/README.md).
 
 ## Stack
 
@@ -37,6 +37,7 @@ This project is also how its author is learning system design. Each architecture
 | Vector search | Qdrant, a copy that Postgres can refill |
 | Queue and shared counts | Redis (upload queue with Celery; questions per user, answers in progress) |
 | File store | any S3-compatible store, for the uploaded PDFs |
+| Monitoring | Prometheus metrics, Grafana dashboard, alert rules, OpenTelemetry traces (Jaeger) |
 | Tooling | uv workspace, pnpm workspace, ruff, mypy (strict), pytest, GitHub Actions |
 
 ## Layout
@@ -46,12 +47,15 @@ apps/web        Next.js frontend
 apps/api        FastAPI backend
 apps/worker     background worker: turns an uploaded PDF into searchable chunks
 packages/rag    RAG core (pure Python, unit-tested)
-infra/          database init and deploy configs
+infra/          database image, setup and checks for a server
+docs/           how it works, decision records, benchmarks, operations
+evals/          evaluation set and scoring, run in CI
+experiments/    scripts and raw results behind the benchmarks
 ```
 
 ## Architecture
 
-Every part in the picture exists and runs locally; nothing is hosted yet ([Status](#status)). Decisions behind it: [docs/adr/](docs/adr/). How an upload and a question run through it, step by step: [how it works](docs/how-it-works/README.md).
+Every part in the picture exists and runs locally; nothing is hosted yet. Decisions behind it: [docs/adr/](docs/adr/). How an upload and a question run through it, step by step: [how it works](docs/how-it-works/README.md).
 
 ```mermaid
 flowchart LR
@@ -97,6 +101,21 @@ An answer is built from hybrid retrieval (vector search in Qdrant, [ADR 0020](do
 
 **The reranker is off by default**, because it needs an NVIDIA GPU to be fast enough; `pnpm stack:up:rerank` starts the stack with it. Without it, the app catches few of the questions a book does not answer ([how often, with and without](docs/how-it-works/question.md#answer-or-say-not-found)).
 
+## How far it scales
+
+Every figure comes from one machine at a time, never from a hosted copy. What can be copied, what is shared and what gives way first: [running and scaling](docs/how-it-works/running-and-scaling.md).
+
+| Part | Measured so far | Next step |
+|---|---|---|
+| API | One process is at its edge at about 160 people chatting plus 160 reading, because its processor is full. Two containers do about 1.5 times the work of one (models faked, one laptop, 60 s per step; [load test](docs/benchmarks/load-test.md)) | Add a copy when one uses more than 60% of its processor ([ADR 0018](docs/adr/0018-one-fixed-copy-on-one-server.md)); the app does not report that use yet ([#595](https://github.com/phuchaitt3/book-rag-app/issues/595)). Five copies fit the database's connection limit |
+| Answer model | The first limit with real models: a local Ollama fails most questions when far more arrive than it can answer. A shared limit of 4 answers at once turns those failures into a quick "try again" ([load test](docs/benchmarks/load-test.md)) | A hosted model, with its own limit ([ADR 0013](docs/adr/0013-hosted-answer-model-first.md)) |
+| Embedder | One Ollama server gets no faster with more requests at once, so more workers do not finish uploads sooner ([measured](docs/operations/worker-concurrency.md)) | Compare servers that embed several texts together ([#579](https://github.com/phuchaitt3/book-rag-app/issues/579)) |
+| Search | Every target met at 1,000,000 synthetic chunks: 95% of searches within 146 ms (1,500 searches per case, 2 runs; [results](docs/benchmarks/qdrant-ships.md)) | None needed yet; the keyword search in Postgres is the slower half |
+| Upload queue | 200 very short test jobs a second in three of three repeats ([results](docs/benchmarks/queue-compare.md)) | None needed yet |
+| Large uploads | Not tested under load. The API holds each PDF, up to 50 MB, in memory | Pass the file on in pieces ([#594](https://github.com/phuchaitt3/book-rag-app/issues/594)) |
+
+Postgres, Qdrant, Redis and the file store run as one copy each, so the app stops or loses a function when one of them does ([what happens then](docs/how-it-works/running-and-scaling.md#what-can-be-copied-and-what-is-shared)). Not measured: the whole app with many users and real models.
+
 ## Status
 
 | Area | State |
@@ -111,7 +130,9 @@ An answer is built from hybrid retrieval (vector search in Qdrant, [ADR 0020](do
 | Web: upload with progress, streaming chat with citation chips | done; checked once by hand against the running Compose stack on 2026-12-09 (commit `7c031e3`, a laptop, bge-m3 and the default `qwen2.5:0.5b-instruct`, #370): a 10-page text PDF cut from a book (the cut file has no bookmarks) uploaded, the progress bar ran through ingestion, one question streamed a full answer, and six citation chips appeared, the first pointing to the page that holds the fact asked. One manual local run on a short PDF, not an automated test (#231); answer quality, speed and section names are not checked |
 | Evaluation set and CI eval job | CI job done (`.github/workflows/eval.yml`); **eval in CI:** deterministic harness with fake providers, no model, no paid API; plumbing/regression scores, not model quality; baseline (n=6 answerable, 7 questions): citation hit 100.0%, cited-answer hit 50.0%, token F1 0.8333 (n=6); the job fails when a score drops below `evals/baseline.json` ([note](docs/benchmarks/answer-eval.md)) |
 | Sign-in with email and password, per-user libraries | built (Better Auth, [ADR 0006](docs/adr/0006-better-auth.md)); automated tests cover the tokens and that one user cannot reach another's books; checked with two users and real uploads in the running app on 2026-12-23 ([#410](https://github.com/phuchaitt3/book-rag-app/issues/410)); no password reset or email verification yet ([#443](https://github.com/phuchaitt3/book-rag-app/issues/443)) |
-| Hosted demo | planned |
+| Scaling: stateless API, shared limits in Redis, upload queue, load tests | done on one machine ([How far it scales](#how-far-it-scales)); nothing adds copies by itself |
+| Monitoring: metrics, service levels, alert rules, runbook, tracing | done for local runs ([service levels](docs/operations/slo.md), [runbook](docs/operations/runbook.md)) |
+| Hosted demo | not online yet; the setup for one server is ready and was checked on a test machine ([hosting](docs/operations/hosting.md), [#23](https://github.com/phuchaitt3/book-rag-app/issues/23)) |
 
 The milestone plan and open work are tracked in this repository's pull requests and issues.
 
@@ -146,8 +167,8 @@ docker exec ollama ollama pull qwen2.5:0.5b-instruct
 Then start the stack:
 
 ```sh
-pnpm stack:up      # Postgres, Qdrant, Redis, API on :8000, web on :3000 (all in Docker)
-pnpm stack:down    # stop and remove everything (data is kept in the db-data volume)
+pnpm stack:up      # databases, file store, worker, API on :8000, web on :3000 (all in Docker)
+pnpm stack:down    # stop and remove everything (books, accounts and PDFs are kept in Docker volumes)
 pnpm stack:dev     # same as up, in the foreground with hot reload (docker compose watch)
 ```
 
@@ -176,6 +197,7 @@ The home page shows whether the API is reachable. `GET /healthz` is liveness; `G
 uv sync
 uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
 pnpm lint:web && pnpm typecheck:web && pnpm build:web
+pnpm test:web      # needs an empty Postgres of its own in AUTH_TEST_DATABASE_URL
 ```
 
 **Database tests use a real Postgres, and queue tests a real Redis.** Tests that touch SQL (migrations, search, chat, books, worker ingestion) start a throw-away container of the app's own database image ([infra/db](infra/db/Dockerfile): pgvector and pg_textsearch; built on first use) through testcontainers; they are not mocked. CI runs them in the default `uv run pytest` job on GitHub's runners (which have Docker) with no Postgres service configured, so a new SQL test needs no CI change. Locally, Docker must be running or these tests error. Copy the `postgres()` fixture in `apps/api/tests/test_migrations.py` for a new one. Only embedders, rerankers and LLMs are faked.
@@ -202,7 +224,7 @@ pre-commit run --all-files    # run by hand
 
 ## Configuration
 
-Settings are read from environment variables. Copy [.env.example](.env.example) to `.env` (git-ignored) to override the defaults; the Docker Compose stack works without it.
+Settings are read from environment variables. Copy [.env.example](.env.example) to `.env` (git-ignored) to override the defaults; the Docker Compose stack works without it. The table holds the settings most setups need; `.env.example` has more.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -222,6 +244,9 @@ Settings are read from environment variables. Copy [.env.example](.env.example) 
 | `QDRANT_URL` | `http://127.0.0.1:6334` (Compose sets its own) | API and worker: Qdrant's gRPC port, used with `VECTOR_STORE=qdrant`. Compose publishes no port for its Qdrant, which has no login, so a program outside Docker needs `VECTOR_STORE=postgres` or a Qdrant of its own |
 | `WEB_CONCURRENCY` | `1` | API processes in one container. Keep 1 where a platform can add containers; before raising it, read [docs/operations/api-processes.md](docs/operations/api-processes.md) |
 | `SHUTDOWN_DRAIN_TIMEOUT` | `20` | Seconds the API waits at shutdown for answers still streaming before it closes its pools; see [docs/operations/shutdown.md](docs/operations/shutdown.md) |
+| `LLM_PROVIDER`, `LLM_MODEL` | `ollama`, `qwen2.5:0.5b-instruct` | API only: who writes the answers. `openai` means any server with an OpenAI-compatible API, at `LLM_BASE_URL` with `LLM_API_KEY` |
+| `ANSWER_LIMIT` | `4` | API only: answers in progress at once, over all API copies that share a Redis; `0` turns the limit off. 4 was measured for Ollama on one laptop graphics card, so set it again for another model server; `pnpm stack:up:ollama` without a graphics card uses 1 ([ADR 0015](docs/adr/0015-shared-limit-on-answers-in-progress.md)) |
+| `CHAT_RATE_LIMIT` | `30` | API only: questions one user may ask per minute; `0` turns the limit off |
 | `MAX_UNFINISHED_BOOKS` | `3` | API only: books one user may have waiting or being processed; the next upload gets 429. `0` turns the limit off. The number is a judgement, not a measurement ([docs/how-it-works/running-and-scaling.md](docs/how-it-works/running-and-scaling.md#two-limits-on-questions-one-on-uploads)) |
 | `WORKER_CONCURRENCY` | `1` | Worker only: uploaded books one worker processes at once, each in its own process. More helps only when the embedding service answers several requests at once, which Ollama with default settings does not; read [docs/operations/worker-concurrency.md](docs/operations/worker-concurrency.md) |
 | `EMBED_BATCH_SIZE` | `1` | Worker only: chunks sent to the embedding service in one request. With Ollama a question waits for the whole request in front of it, and larger requests are no faster; measure again for another embedding service ([ADR 0017](docs/adr/0017-one-chunk-per-embedding-request.md)) |
