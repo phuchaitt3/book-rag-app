@@ -24,7 +24,7 @@ The API reads the `ingestion_jobs` table at each scrape (all owners) and exports
 
 ## Vectors in Qdrant
 
-Only with `VECTOR_STORE=qdrant` and `REDIS_URL` set, the API also exports what the workers' last check of Qdrant found: `vector_index_books_out_of_step`, the books it could not put right, and `vector_index_check_age_seconds`, the time since it finished. If the result cannot be read, the last known one stays and its age grows, so a check that has stopped raises an alert too (`VectorIndexOutOfStep`, `VectorIndexCheckStale`).
+With `REDIS_URL` set, the API also exports what the workers' last check of Qdrant found: `vector_index_books_out_of_step`, the books it could not put right, and `vector_index_check_age_seconds`, the time since it finished. If the result cannot be read, the last known one stays and its age grows, so a check that has stopped raises an alert too (`VectorIndexOutOfStep`, `VectorIndexCheckStale`).
 
 ## Alerting
 

@@ -4,7 +4,7 @@ Part of [how it works](README.md). Nothing is hosted yet: every measurement link
 
 ## What runs
 
-`pnpm stack:up` starts these containers: web app, API, worker, Postgres, Redis and the file store, plus two that run once to create the tables. The models are apart:
+`pnpm stack:up` starts these containers: web app, API, worker, Postgres, Qdrant, Redis and the file store, plus two that run once to create the tables. The models are apart:
 
 - **Embedder and answer model:** Ollama, either on the host or added with `pnpm stack:up:ollama`.
 - **Reranker:** its own container, added with `compose.reranker.yaml`, and it needs an NVIDIA card. Ollama cannot serve a reranker.
@@ -17,7 +17,8 @@ Commands and settings are in the [README](../../README.md#run-locally).
 |---|---|---|
 | API | yes, behind a load balancer | It keeps no conversation, and the limits are counted in Redis, so any copy can take any request ([how](../operations/api-processes.md)) |
 | Worker | yes, started side by side | The queue hands each job to one of them. They share one embedder, so more workers do not help once it is busy ([how](../operations/worker-concurrency.md)) |
-| Postgres | one | It accepts 97 connections by default, which caps the copies: at most five API processes with one worker, before the pools or the limit are changed ([how](../operations/api-processes.md)). Workers take few: one for each job at once, plus one ([how](../operations/worker-concurrency.md)) |
+| Postgres | one | It accepts 97 connections by default, which caps the copies: at most five API processes with one worker, before the pools or the limit are changed ([how](../operations/api-processes.md)). Workers take few: one for each job at once, plus two for the checks of the queue and of Qdrant ([how](../operations/worker-concurrency.md)) |
+| Qdrant | one | It holds a copy of the vectors. If it stops, questions get "search is unavailable" and uploads wait up to 10 minutes at their last step. If its data is lost, a worker fills it again from Postgres: about 3 minutes for 200,000 chunks ([ADR 0020](../adr/0020-vector-search-in-qdrant.md)) |
 | Web app | yes, not tested | Sign-in sessions and the counts of failed sign-ins are in Postgres, so copies share them. Each copy adds up to 5 database connections |
 | Redis | one | It holds the upload queue and the short-lived counts behind the limits, and saves to disk once per second. If it stops, answers continue and each API process counts alone; uploads are accepted and wait until it is back. If its data is lost, the workers rebuild the queue from Postgres ([ADR 0019](../adr/0019-celery-and-the-job-row-decides.md)) |
 | File store | one | Locally a single container. Any S3-compatible service can replace it by changing settings |
@@ -41,9 +42,7 @@ It does not shorten a queue that many users with a few books each make together;
 - **Many questions, real model:** the model server. Without the shared limit most questions failed under three times its capacity; with it none failed, and the surplus was told to try again (same page, "Answers in progress").
 - **Many uploads, real embedder:** the embedder. One request already keeps the graphics card busy, so more jobs at once finish no sooner ([measured](../operations/worker-concurrency.md)).
 - **Questions during an upload:** with both models on one graphics card, the answer model. In a test of 159 questions during one upload, 21 failed. The wait for the embedder itself is short, because an upload sends one chunk per request ([measured](../benchmarks/uploads-and-questions.md), [ADR 0017](../adr/0017-one-chunk-per-embedding-request.md)).
-- **Many books:** search across ten large books misses its target first, already at 200,000 chunks in the database. With books of 1,000 chunks it holds up to 500,000 ([pgvector at scale](../benchmarks/pgvector-scale.md); Postgres settings that fix it up to 500,000 are measured but not in the app ([index settings](../benchmarks/index-settings.md)); the planned step is Qdrant, [#561](https://github.com/phuchaitt3/book-rag-app/issues/561)).
-  - **At 200,000 chunks it is inaccurate.** Postgres uses the vector index, which missed about one in ten of the 30 nearest chunks. The likely reason is its short list of candidates; a longer list is tested next.
-  - **At 500,000 it is slow.** Postgres reads all chunks of the ten books instead. That misses nothing and usually takes about 0.2 seconds, but 39 to 65 of 300 searches took over a second. The cause was not found.
+- **Many books:** the keyword search in Postgres. Every target is still met at 1,000,000 chunks, but there it takes 129 to 145 ms (p95) in chats over ten books and Qdrant 21 to 26 ms ([measured](../benchmarks/qdrant-ships.md), 1,500 searches per case in each of 2 runs, synthetic chunks). Before Qdrant it was the search by meaning, already at 200,000 chunks ([pgvector at scale](../benchmarks/pgvector-scale.md)).
 
 **Not measured:** the whole app with many users and real models, and the answer quality of the default 0.5B model.
 

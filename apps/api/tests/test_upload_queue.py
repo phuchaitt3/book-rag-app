@@ -29,7 +29,11 @@ def broker() -> Iterator[RedisContainer]:
 @asynccontextmanager
 async def api(database_url: str, redis: str) -> AsyncIterator[AsyncClient]:  # noqa: F811
     settings = Settings(
-        environment="test", database_url=database_url, redis_url=redis, max_unfinished_books=0
+        environment="test",
+        database_url=database_url,
+        redis_url=redis,
+        vector_store="postgres",
+        max_unfinished_books=0,
     )
     app = create_app(settings, storage=FakeStorage())
     async with (

@@ -43,7 +43,9 @@ def embedder() -> DeletingEmbedder:
 
 @pytest.fixture
 def worker(storage: Path, embedder: DeletingEmbedder) -> Worker:
-    return build_worker(WorkerSettings(storage_dir=storage), embedder=embedder)
+    return build_worker(
+        WorkerSettings(storage_dir=storage, vector_store="postgres"), embedder=embedder
+    )
 
 
 async def delete_book(engine: AsyncEngine, book_id: uuid.UUID) -> None:

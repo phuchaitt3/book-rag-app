@@ -24,7 +24,8 @@ This project is also how its author is learning system design. Each architecture
 |---|---|
 | Web | Next.js 16 (App Router), TypeScript, Tailwind CSS |
 | API | FastAPI, Pydantic settings, SQLAlchemy 2 (async) |
-| Data | PostgreSQL + pgvector |
+| Data | PostgreSQL (books, texts, keyword search, every vector) |
+| Vector search | Qdrant, a copy that Postgres can refill |
 | Queue and shared counts | Redis (upload queue with Celery; questions per user, answers in progress) |
 | File store | any S3-compatible store, for the uploaded PDFs |
 | Tooling | uv workspace, pnpm workspace, ruff, mypy (strict), pytest, GitHub Actions |
@@ -52,7 +53,8 @@ flowchart LR
         W[Next.js web]
         A[FastAPI API]
         K[Worker]
-        DB[(PostgreSQL + pgvector)]
+        DB[(PostgreSQL)]
+        V[(Qdrant)]
         S[(File store)]
         Q[(Redis)]
     end
@@ -67,10 +69,12 @@ flowchart LR
     W -->|accounts| DB
     A -->|read public keys to check tokens| W
     A -->|queue uploads, count questions and answers in progress| Q
-    A -->|save book and job, search chunks| DB
+    A -->|save book and job, search by keyword, read chunks| DB
+    A -->|search by meaning| V
     A -->|save PDF| S
     K -->|take job| Q
     K -->|store chunks and vectors| DB
+    K -->|copy vectors| V
     K -->|read PDF| S
     A -->|embed question| E
     A -->|re-order results| R
@@ -131,7 +135,7 @@ docker exec ollama ollama pull qwen2.5:0.5b-instruct
 Then start the stack:
 
 ```sh
-pnpm stack:up      # Postgres + pgvector, API on :8000, web on :3000 (all in Docker)
+pnpm stack:up      # Postgres, Qdrant, Redis, API on :8000, web on :3000 (all in Docker)
 pnpm stack:down    # stop and remove everything (data is kept in the db-data volume)
 pnpm stack:dev     # same as up, in the foreground with hot reload (docker compose watch)
 ```
@@ -140,7 +144,7 @@ A one-shot `migrate` service creates the database tables before the API and work
 
 The ports answer on this machine only (`127.0.0.1`), not on your network: the stack has a public database password, a file store with no login, and an API that accepts a user name without a sign-in.
 
-**Shared model volumes.** The downloaded models are in two volumes with fixed names, `ollama-models` and `tei-models` (the reranker). Every Compose project on the machine uses the same two, and so does the `docker run` command above, so a second stack (`docker compose -p <name> …`) downloads no models. The database and uploads stay separate per project.
+**Shared model volumes.** The downloaded models are in two volumes with fixed names, `ollama-models` and `tei-models` (the reranker). Every Compose project on the machine uses the same two, and so does the `docker run` command above, so a second stack (`docker compose -p <name> …`) downloads no models. The database, the vectors in Qdrant and the uploads stay separate per project.
 
 - Compose warns that the volume "already exists but was created for project …". This is expected.
 - A second stack may start while the first is still downloading. When Ollama starts, it deletes files that belong to no model, but the pinned version (0.40.17) leaves files younger than about an hour alone (tested: kept at 55 minutes, deleted at 65). Only a download that takes longer than that could lose a finished part; starting the stack again downloads it.
@@ -205,6 +209,8 @@ Settings are read from environment variables. Copy [.env.example](.env.example) 
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset (tracing off) | OTLP/HTTP collector for traces, for example `http://127.0.0.1:4318` (Jaeger from `compose.observability.yaml`). Unset: no tracer provider or exporter is created. API and worker; see [docs/operations/tracing.md](docs/operations/tracing.md) |
 | `DATABASE_URL` | local Compose Postgres (`postgresql+asyncpg://...`) | Async SQLAlchemy connection URL |
 | `REDIS_URL` | API: unset; worker: `redis://127.0.0.1:6379/0` (Compose sets both) | The Redis with the upload queue and the shared limits. Without it the API counts in its own process, and uploads wait until a worker finds them; the worker needs it. Compose publishes no port for its Redis, which has no login, so a worker outside Docker needs a Redis of its own |
+| `VECTOR_STORE` | `qdrant` | API and worker, the same value for both: where vectors are searched. `postgres` needs no Qdrant; it is the way back, and it serves programs outside Docker, such as the [MCP server](docs/mcp.md). Before returning to `qdrant`, [fill it](docs/operations/runbook.md#filling-qdrant-from-postgres) |
+| `QDRANT_URL` | `http://127.0.0.1:6334` (Compose sets its own) | API and worker: Qdrant's gRPC port, used with `VECTOR_STORE=qdrant`. Compose publishes no port for its Qdrant, which has no login, so a program outside Docker needs `VECTOR_STORE=postgres` or a Qdrant of its own |
 | `WEB_CONCURRENCY` | `1` | API processes in one container. Keep 1 where a platform can add containers; before raising it, read [docs/operations/api-processes.md](docs/operations/api-processes.md) |
 | `SHUTDOWN_DRAIN_TIMEOUT` | `20` | Seconds the API waits at shutdown for answers still streaming before it closes its pools; see [docs/operations/shutdown.md](docs/operations/shutdown.md) |
 | `MAX_UNFINISHED_BOOKS` | `3` | API only: books one user may have waiting or being processed; the next upload gets 429. `0` turns the limit off. The number is a judgement, not a measurement ([docs/how-it-works/running-and-scaling.md](docs/how-it-works/running-and-scaling.md#two-limits-on-questions-one-on-uploads)) |

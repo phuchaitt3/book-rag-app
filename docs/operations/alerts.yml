@@ -160,7 +160,7 @@ groups:
           summary: An ingestion job has waited over 15 minutes in the queue or run over an hour
           runbook: docs/operations/runbook.md#ingestionstuck
 
-      # Only with VECTOR_STORE=qdrant. A worker checks every 5 minutes, so 15 minutes are three
+      # A worker checks every 5 minutes, so 15 minutes are three
       # checks in a row that could not put these books right.
       - alert: VectorIndexOutOfStep
         expr: max(vector_index_books_out_of_step) > 0

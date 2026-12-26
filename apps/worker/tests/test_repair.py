@@ -145,7 +145,10 @@ async def test_the_worker_waits_for_a_redis_that_answers_slowly(
     """Reading a long queue takes Redis longer than a chat request may wait for it (0.25 s)."""
     job_id = await add_job(engine)
     settings = WorkerSettings(
-        database_url=database_url, redis_url=redis_url(broker), embedding_provider="fake"
+        database_url=database_url,
+        redis_url=redis_url(broker),
+        vector_store="postgres",
+        embedding_provider="fake",
     )
     worker = build_worker(settings)
     assert await worker._repair() == []

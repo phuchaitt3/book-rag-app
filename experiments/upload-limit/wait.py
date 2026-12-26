@@ -70,6 +70,7 @@ def worker(url: str, broker: str, root: Path) -> Iterator[subprocess.Popen[bytes
     env = {
         "DATABASE_URL": url,
         "REDIS_URL": broker,
+        "VECTOR_STORE": "postgres",
         "STORAGE_DIR": str(root),
         "PAGE_READER": "none",
         "EMBED_BATCH_SIZE": "1",
@@ -94,7 +95,11 @@ async def one_run(
         redis.flushall()  # the worker before this one was killed
     app = create_app(
         Settings(
-            environment="test", database_url=url, redis_url=broker, max_unfinished_books=limit
+            environment="test",
+            database_url=url,
+            redis_url=broker,
+            vector_store="postgres",  # as in the recorded runs
+            max_unfinished_books=limit,
         ),
         storage=Folder(root),
     )

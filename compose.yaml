@@ -42,16 +42,20 @@ services:
     volumes:
       - redis-data:/data
 
-  # Vector search (ADR 0020), still being built (#561): starts only with `--profile qdrant`. No
-  # published port, because Qdrant has no login here, and no backup, because Postgres holds every
-  # vector and can fill it again.
+  # Vector search (ADR 0020). No published port, because Qdrant has no login here, and no backup,
+  # because Postgres holds every vector and can fill it again.
   qdrant:
     image: qdrant/qdrant:v1.20.0@sha256:9bfc89f9914fc14876a88c05270685921a55b8877b254a98bcc1cc2f0a424cd2
-    profiles: ["qdrant"]
     environment:
       QDRANT__TELEMETRY_DISABLED: "true"
     volumes:
       - qdrant-data:/qdrant/storage
+    # The image has no curl. A worker checks Qdrant as it starts, and again only 5 minutes later.
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/6334"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   # One-shot: creates or upgrades the tables, then exits. The api and worker wait for it.
   migrate:
@@ -77,9 +81,9 @@ services:
       CORS_ORIGINS: '["http://localhost:3000"]'
       S3_ENDPOINT_URL: http://s3:8333
       REDIS_URL: redis://redis:6379/0
-      # "qdrant" needs `--profile qdrant`. For the books uploaded before, first see "Filling Qdrant
-      # from Postgres" in docs/operations/runbook.md.
-      VECTOR_STORE: ${VECTOR_STORE:-postgres}
+      # "postgres" is the way back (ADR 0020). A stack with books from before Qdrant: see "Moving an
+      # existing stack to Qdrant" in docs/operations/runbook.md.
+      VECTOR_STORE: ${VECTOR_STORE:-qdrant}
       QDRANT_URL: http://qdrant:6334
       # The host's Ollama, for the question embedding and the answer.
       OLLAMA_URL: http://host.docker.internal:11434
@@ -108,9 +112,12 @@ services:
       - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:8000:8080"
-    # Redis is not waited for: without it the API still answers (rate_limit.py) and accepts uploads.
+    # Redis and Qdrant are not waited for: without Redis the API still answers (rate_limit.py), and
+    # without either it accepts uploads.
     depends_on:
       redis:
+        condition: service_started
+      qdrant:
         condition: service_started
       db:
         condition: service_healthy
@@ -135,7 +142,7 @@ services:
       # Chunks per embedding request: docs/adr/0017-one-chunk-per-embedding-request.md.
       EMBED_BATCH_SIZE: ${EMBED_BATCH_SIZE:-1}
       # The same as the API's.
-      VECTOR_STORE: ${VECTOR_STORE:-postgres}
+      VECTOR_STORE: ${VECTOR_STORE:-qdrant}
       QDRANT_URL: http://qdrant:6334
       # Reading image-only pages: "none" skips them, "tesseract" (in the worker image) or "ollama"
       # (a vision model on the host; pull it first). docs/benchmarks/page-readers.md compares them.
@@ -149,6 +156,8 @@ services:
     depends_on:
       redis:
         condition: service_started
+      qdrant:
+        condition: service_healthy
       db:
         condition: service_healthy
       s3:

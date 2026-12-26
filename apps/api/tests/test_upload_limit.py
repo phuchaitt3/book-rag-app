@@ -41,7 +41,12 @@ async def open_api(database_url: str) -> AsyncIterator[OpenApi]:  # noqa: F811
 
         async def start(storage: FakeStorage, limit: int) -> AsyncClient:
             app = create_app(
-                Settings(environment="test", database_url=database_url, max_unfinished_books=limit),
+                Settings(
+                    environment="test",
+                    database_url=database_url,
+                    vector_store="postgres",
+                    max_unfinished_books=limit,
+                ),
                 storage=storage,
             )
             await stack.enter_async_context(app.router.lifespan_context(app))

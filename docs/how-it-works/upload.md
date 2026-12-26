@@ -58,7 +58,7 @@ The page then asks for progress every two seconds and shows pages read and chunk
 5. **Store the chunks.** They replace whatever an earlier attempt left, so a rerun makes no duplicates. The keyword index covers them from this moment.
 6. **Embed them.** Chunks go to the embedder one per request, and each vector is saved before the next chunk is sent. Questions use the same embedder and wait for the request in front of them, so a request is kept short ([ADR 0017](../adr/0017-one-chunk-per-embedding-request.md)).
    - Changing the embedder means embedding every stored book again, because vectors from two models cannot be compared. The app has no command for that and does not notice a mix: today each book must be uploaded again.
-7. **Copy the vectors to Qdrant,** only when it is the vector store (`VECTOR_STORE=qdrant`; still being built, [#561](https://github.com/phuchaitt3/book-rag-app/issues/561)). Postgres keeps every vector, so Qdrant can always be filled again ([ADR 0020](../adr/0020-vector-search-in-qdrant.md)).
+7. **Copy the vectors to Qdrant,** where questions search them. Postgres keeps every vector, so Qdrant can always be filled again ([ADR 0020](../adr/0020-vector-search-in-qdrant.md)).
    - The worker compares which chunks each store holds, writes the missing ones and removes old ones. A copy that was interrupted therefore goes on where it stopped.
    - At the end it counts. A Qdrant that lost its data halfway would confirm the later writes all the same.
 8. **Mark the job succeeded.** Only now can the book be asked about.

@@ -22,7 +22,8 @@ from book_rag_worker.worker import Worker, build_worker
 
 
 def make_worker(storage: Path, embedder: FakeEmbedder) -> Worker:
-    return build_worker(WorkerSettings(storage_dir=storage, embed_batch_size=4), embedder=embedder)
+    settings = WorkerSettings(storage_dir=storage, embed_batch_size=4, vector_store="postgres")
+    return build_worker(settings, embedder=embedder)
 
 
 @pytest.fixture

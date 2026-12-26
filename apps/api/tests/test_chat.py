@@ -96,8 +96,11 @@ async def make_client(
     owner: str = DEV_OWNER,
     **settings: float | str,
 ) -> AsyncIterator[AsyncClient]:
+    """The chat over chunks that are in Postgres only; test_vector_index.py asks through Qdrant."""
     app = create_app(
-        Settings(environment="test", database_url=database_url, **settings),  # type: ignore[arg-type]
+        Settings(  # type: ignore[arg-type]
+            environment="test", database_url=database_url, vector_store="postgres", **settings
+        ),
         storage=object(),  # type: ignore[arg-type]
         llm=llm,  # type: ignore[arg-type]
         embedder=embedder or FakeEmbedder(EMBEDDING_DIM),  # type: ignore[arg-type]

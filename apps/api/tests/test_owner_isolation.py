@@ -1,10 +1,10 @@
 """User A cannot list, read, chat with, delete or poll user B's book (#230).
 
 Another owner's book is 404, never 403, so a caller cannot tell it from a book that does not
-exist. Needs Docker (a Postgres container), like the other database tests.
+exist. Needs Docker (a Postgres and a Qdrant container), like the other database tests.
 """
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
@@ -13,13 +13,16 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from test_books import FakeStorage, make_pdf
 from test_chat import database_url  # noqa: F401
+from testcontainers.core.container import DockerContainer
+from throwaway_db import qdrant_container, qdrant_url
 
 from book_rag.providers import FakeEmbedder, FakeLLM
 from book_rag_api.auth import DEV_USER_HEADER
 from book_rag_api.config import Settings
 from book_rag_api.main import create_app
 from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, IngestionJob
-from book_rag_api.retrieval import SqlChunkSearcher
+from book_rag_api.retrieval import QdrantChunkSearcher, SqlChunkSearcher
+from book_rag_api.vector_index import VectorIndex
 
 TEXTS = ["Sông Hồng chảy qua Hà Nội", "Núi Fansipan cao nhất Đông Dương"]
 
@@ -38,7 +41,21 @@ class World:
     owner_b: str
 
 
-async def seed(engine_url: str, owner: str) -> tuple[UUID, UUID]:
+@pytest.fixture(scope="module")
+def qdrant() -> Iterator[DockerContainer]:
+    with qdrant_container() as container:
+        yield container
+
+
+@pytest.fixture
+async def index(qdrant: DockerContainer) -> AsyncIterator[VectorIndex]:
+    index = VectorIndex(qdrant_url(qdrant))
+    await index.ensure()
+    yield index
+    await index.aclose()
+
+
+async def seed(engine_url: str, index: VectorIndex, owner: str) -> tuple[UUID, UUID]:
     engine = create_async_engine(engine_url)
     vectors = await FakeEmbedder(EMBEDDING_DIM).embed(TEXTS)
     book = Book(id=uuid4(), title=f"book of {owner}", owner_id=owner, storage_key=f"k/{owner}.pdf")
@@ -46,25 +63,31 @@ async def seed(engine_url: str, owner: str) -> tuple[UUID, UUID]:
     async with AsyncSession(engine, expire_on_commit=False) as session, session.begin():
         session.add(book)
         await session.flush()
-        session.add_all(
-            Chunk(book_id=book.id, ordinal=i, text=t, page=i + 1, embedding=v)
+        chunks = [
+            Chunk(id=uuid4(), book_id=book.id, ordinal=i, text=t, page=i + 1, embedding=v)
             for i, (t, v) in enumerate(zip(TEXTS, vectors, strict=True))
-        )
+        ]
+        session.add_all(chunks)
         session.add(job)
         await session.flush()
         job_id = job.id
+    await index.upsert(book.id, [c.id for c in chunks], vectors)
     await engine.dispose()
     return book.id, job_id
 
 
 @pytest.fixture
-async def world(database_url: str) -> AsyncIterator[World]:  # noqa: F811
+async def world(
+    database_url: str,  # noqa: F811
+    qdrant: DockerContainer,
+    index: VectorIndex,
+) -> AsyncIterator[World]:
     owner_a, owner_b = f"a-{uuid4()}", f"b-{uuid4()}"
-    a_book, a_job = await seed(database_url, owner_a)
-    b_book, b_job = await seed(database_url, owner_b)
+    a_book, a_job = await seed(database_url, index, owner_a)
+    b_book, b_job = await seed(database_url, index, owner_b)
     storage = FakeStorage()
     app = create_app(
-        Settings(environment="test", database_url=database_url),
+        Settings(environment="test", database_url=database_url, qdrant_url=qdrant_url(qdrant)),
         storage=storage,
         llm=FakeLLM("ok [1]"),
         embedder=FakeEmbedder(EMBEDDING_DIM),
@@ -148,23 +171,27 @@ async def test_an_upload_belongs_to_the_uploader(world: World) -> None:
     assert (await world.a.get(f"/ingestion-jobs/{job_id}")).status_code == 200
 
 
-async def test_retrieval_sql_returns_nothing_for_another_owners_book(world: World) -> None:
+async def test_a_search_returns_nothing_for_another_owners_book(
+    world: World, index: VectorIndex
+) -> None:
     engine = create_async_engine(world.database_url)
-    searcher = SqlChunkSearcher(async_sessionmaker(engine, expire_on_commit=False))
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
     [vector] = await FakeEmbedder(EMBEDDING_DIM).embed([TEXTS[0]])
+    book = [world.b_book]
     try:
-        # The owner finds the passages, by BM25 and by vector.
-        assert await searcher.text_search([world.b_book], "Hà Nội", 5, owner_id=world.owner_b)
-        assert await searcher.vector_search([world.b_book], vector, 5, owner_id=world.owner_b)
-        # Anyone else gets none, through the same SQL.
-        assert await searcher.text_search([world.b_book], "Hà Nội", 5, owner_id=world.owner_a) == []
-        assert await searcher.vector_search([world.b_book], vector, 5, owner_id=world.owner_a) == []
-        assert await searcher.text_search([world.b_book], "Hà Nội", 5, owner_id="nobody") == []
+        for searcher in (QdrantChunkSearcher(sessions, index), SqlChunkSearcher(sessions)):
+            # The owner finds the passages, by BM25 and by vector.
+            assert await searcher.text_search(book, "Hà Nội", 5, owner_id=world.owner_b)
+            assert await searcher.vector_search(book, vector, 5, owner_id=world.owner_b)
+            # Anyone else gets none, through the same code.
+            for other in (world.owner_a, "nobody"):
+                assert await searcher.text_search(book, "Hà Nội", 5, owner_id=other) == []
+                assert await searcher.vector_search(book, vector, 5, owner_id=other) == []
     finally:
         await engine.dispose()
 
 
-async def test_mcp_tools_are_scoped_to_their_owner(world: World) -> None:
+async def test_mcp_tools_are_scoped_to_their_owner(world: World, index: VectorIndex) -> None:
     from mcp.server.mcpserver.exceptions import ToolError
 
     from book_rag.providers import FakeReranker
@@ -174,7 +201,7 @@ async def test_mcp_tools_are_scoped_to_their_owner(world: World) -> None:
     engine = create_async_engine(world.database_url)
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     retriever = HybridRetriever(
-        SqlChunkSearcher(sessions), FakeEmbedder(EMBEDDING_DIM), FakeReranker()
+        QdrantChunkSearcher(sessions, index), FakeEmbedder(EMBEDDING_DIM), FakeReranker()
     )
     mine = BookIndex(sessions, retriever, owner_id=world.owner_b, retrieval_timeout=10)
     theirs = BookIndex(sessions, retriever, owner_id=world.owner_a, retrieval_timeout=10)

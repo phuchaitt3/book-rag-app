@@ -19,6 +19,7 @@ jobs:
     env:
       PART: ${{ matrix.part }}
       JOBS: "150"
+      VECTOR_STORE: postgres # as in the recorded runs, which are older than Qdrant (#561)
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6

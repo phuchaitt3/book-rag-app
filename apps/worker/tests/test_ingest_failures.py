@@ -75,7 +75,7 @@ class HoldingEmbedder(CountingEmbedder):
 
 
 def make_worker(storage: Path, embedder: FakeEmbedder, timing: Timing | None = None) -> Worker:
-    settings = WorkerSettings(storage_dir=storage, embed_batch_size=BATCH)
+    settings = WorkerSettings(storage_dir=storage, embed_batch_size=BATCH, vector_store="postgres")
     return build_worker(settings, embedder=embedder, timing=timing)
 
 
