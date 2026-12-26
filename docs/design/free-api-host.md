@@ -1,8 +1,30 @@
 # Brief: a free API host with no card
 
-**Needed for:** [#305](https://github.com/phuchaitt3/book-rag-app/issues/305), which re-plans [#23](https://github.com/phuchaitt3/book-rag-app/issues/23)   **Status:** draft; recommendation below, owner decides on #23. Nothing is deployed. Vendor facts checked 2026-11-24 on the pages linked; free tiers change often, so recheck before the deploy. **Open until:** [#23](https://github.com/phuchaitt3/book-rag-app/issues/23)
+**Needed for:** [#305](https://github.com/phuchaitt3/book-rag-app/issues/305), which re-plans [#23](https://github.com/phuchaitt3/book-rag-app/issues/23)   **Status:** decided 2026-12-26, see below. Nothing is deployed. Vendor facts checked 2026-11-24 on the pages linked; free tiers change often, so recheck before the deploy. **Open until:** [#23](https://github.com/phuchaitt3/book-rag-app/issues/23)
 
 **Changed on 2026-12-25:** [ADR 0018](../adr/0018-one-fixed-copy-on-one-server.md) puts all parts together on one server. The recommendation below covers the API alone and is what remains if #23 finds no server within its budget.
+
+**Decided on 2026-12-26 (owner):** the whole app goes on an Oracle Cloud Always Free server, and Groq's free plan writes the answers. See the next section; the rest of this page is the older comparison for the API alone.
+
+## The whole app on a free server (checked 2026-12-26)
+
+[ADR 0018](../adr/0018-one-fixed-copy-on-one-server.md) needs one server that holds every part. The owner now accepts a card when it only proves identity and nothing is charged; paid services stay out.
+
+| Host | Card | Size | Why or why not |
+|---|---|---|---|
+| **[Oracle Cloud Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)** (chosen) | Credit or debit card [to prove identity](https://www.oracle.com/cloud/free/faq/); no prepaid or virtual card | 2 ARM processors, 12 GB, 200 GB disk | The only lasting free server found that is large enough |
+| [Azure for Students](https://azure.microsoft.com/en-us/pricing/offers/ms-azr-0170p) | None; needs a full-time student's school email | $100 for 12 months | A 2-processor, 4 GB server costs about $31 to $41 a month in Southeast Asia ([price list](https://prices.azure.com/api/retail/prices)), so 2 to 3 months |
+| Google Cloud free server | Not checked | [One e2-micro](https://cloud.google.com/free/docs/free-cloud-features), 1 GB | Too small |
+| Hetzner, 8 GB | Paid | About EUR 8.49 a month before tax (search summary) | Paid; reported sold out in autumn 2026 |
+| The owner's laptop behind a free [Cloudflare quick tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) | None | | No Server-Sent Events, the address changes at each restart, and the laptop must stay on |
+
+**Limits of the Oracle server.** It can be out of stock in a region for a time. Oracle may take back a server that for 7 days stays under 20% on processor (95th percentile), network and memory, all three; whether the app's memory use alone stays above 20% (2.4 GB) is not measured. Oracle cut the free size to the present one in June 2026 (search summary), so it can change again.
+
+**ARM.** Qdrant, Redis, SeaweedFS and `pg_textsearch` 1.6.1 are published for ARM. Our own images have not been built for it.
+
+**Why the answer model is not on the server.** With both models on a laptop's processor the first word took 16.9 s (median of 10 answers), and two questions at once failed at the app's 30 s limit ([load test](../benchmarks/load-test.md)). A server with two processors is probably slower (inference). [Groq's free plan](https://console.groq.com/docs/rate-limits) allows 8,000 tokens a minute and 200,000 a day for `openai/gpt-oss-20b`; at about 3,000 tokens a question that is 2 questions a minute and about 65 a day (calculated). Groq [does not keep request text by default](https://console.groq.com/docs/your-data). That it needs no card comes from search summaries only. This replaces the paid vendor of [ADR 0013](../adr/0013-hosted-answer-model-first.md) for the demo only: the text still leaves our server, so the demo holds only books that are free to share. Answer quality with this model is not measured.
+
+**Still open for the deploy (#23):** the embedding model's speed on two ARM processors, total memory, a hosted Compose file with its own passwords, a web image for production, an address with HTTPS, backups, and what a reader sees when the daily limit is used up ([#517](https://github.com/phuchaitt3/book-rag-app/issues/517)).
 
 ## Problem
 
