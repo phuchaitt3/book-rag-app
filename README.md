@@ -4,6 +4,15 @@ Ask questions about PDFs and get answers with citations to the section and page.
 
 > Work in progress. This is the rebuild of a [university project](https://github.com/phuchaitt3/book-rag) (v1).
 
+## Where to read next
+
+This page covers the goals, the parts, what is finished and how to run it. To understand how the app behaves and why it is built this way, read in this order:
+
+1. [How it works](docs/how-it-works/README.md): the parts, what is stored and the main choices, on one page.
+2. The detail pages: [uploading a book](docs/how-it-works/upload.md), [asking a question](docs/how-it-works/question.md), and [running and scaling](docs/how-it-works/running-and-scaling.md).
+3. [Decision records](docs/adr/README.md): the options and trade-offs behind each choice.
+4. [Benchmarks](docs/benchmarks/README.md): the measurements behind the numbers.
+
 ## Goals and priorities
 
 This is a portfolio project built to show production-grade engineering, so **scalability and operability come before features**. These are design targets, and much of this is not built yet. When two choices conflict, the order is:
@@ -84,7 +93,9 @@ flowchart LR
 
 The diagram groups boxes by where they run. The page's JavaScript calls the API directly: the web app serves the page and signs people in, but questions and answers do not pass through it. The worker is a separate process (`apps/worker`) that parses, chunks and embeds a book; one runs today and more can run. Each model sits behind a provider interface and is a fake, Ollama or a hosted service.
 
-An answer is built from hybrid retrieval (vector search in Qdrant, [ADR 0020](docs/adr/0020-vector-search-in-qdrant.md), plus BM25 keyword search in Postgres, [ADR 0012](docs/adr/0012-bm25-design-comparison.md)), a cross-encoder rerank step (bge-reranker-v2-m3 served by Hugging Face TEI; local runs only so far, [ADR 0009](docs/adr/0009-reranker-local-tei-service.md)), and a streamed LLM reply that cites book, section and page. Every model sits behind an interface, so local, test and production runs differ only in configuration.
+An answer is built from hybrid retrieval (vector search in Qdrant, [ADR 0020](docs/adr/0020-vector-search-in-qdrant.md), plus BM25 keyword search in Postgres, [ADR 0012](docs/adr/0012-bm25-design-comparison.md)), an optional cross-encoder rerank step (bge-reranker-v2-m3 served by Hugging Face TEI; local runs only so far, [ADR 0009](docs/adr/0009-reranker-local-tei-service.md)), and a streamed LLM reply that cites book, section and page. Every model sits behind an interface, so local, test and production runs differ only in configuration.
+
+**The reranker is off by default**, because it needs an NVIDIA GPU to be fast enough; `pnpm stack:up:rerank` starts the stack with it. Without it, the app catches few of the questions a book does not answer ([how often, with and without](docs/how-it-works/question.md#answer-or-say-not-found)).
 
 ## Status
 
