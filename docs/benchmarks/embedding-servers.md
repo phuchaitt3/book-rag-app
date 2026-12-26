@@ -70,8 +70,11 @@ Vector search alone, 208 seen questions on 359 chunks. Today's server finds the 
 | llama.cpp's server, 32-bit | 1.0000 (1.0000) | 182 of 208 | 182 of 208 | met |
 | llama.cpp's server, 8-bit | 0.9991 (0.9982) | 182 of 208 | 181 of 208 | met |
 | TEI | not run yet | | | |
+| Cloudflare Workers AI, hosted (2026-12-27) | 1.0000 (0.9997) | 182 of 208 | 182 of 208 | met |
 
-So A2 and B1 need no book embedded again. Made on the PC (GTX 1060), without timing. Raw: [same.json](../../experiments/load/results/embed-servers/same.json).
+So A2 and B1 need no book embedded again. Made on the PC (GTX 1060), without timing.
+
+The Cloudflare row is not an option of this comparison; it is for the hosted copy ([ADR 0021](../adr/0021-hosted-embeddings-with-local-stand-in.md)). Its reference vectors were made again on the laptop (GTX 1660 Ti) with the same Ollama version and model. Raw: [same.json](../../experiments/load/results/embed-servers/same.json).
 
 ### Seen in a trial on the PC, not a result (2026-12-26)
 

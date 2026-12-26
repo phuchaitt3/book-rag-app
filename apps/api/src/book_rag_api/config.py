@@ -55,8 +55,11 @@ class Settings(BaseSettings):
     # match the one the worker used to embed the chunks.
     llm_provider: str = "ollama"
     llm_model: str = "qwen2.5:0.5b-instruct"
-    embedding_provider: str = "ollama"
+    embedding_provider: str = "ollama"  # "ollama", "cloudflare" or "fake"
     embedding_model: str = "bge-m3"
+    # "cloudflare" only: its hosted bge-m3; the model at `ollama_url` stands in (ADR 0021).
+    cloudflare_account_id: str = ""
+    cloudflare_api_token: str = ""
     ollama_url: str = "http://127.0.0.1:11434"
     llm_base_url: str = "http://127.0.0.1:8080"
     llm_api_key: str = ""

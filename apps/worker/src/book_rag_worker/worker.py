@@ -23,7 +23,13 @@ from celery import Celery, bootsteps, signals
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from book_rag.providers import Embedder, FakeEmbedder, OllamaEmbedder
+from book_rag.providers import (
+    CloudflareEmbedder,
+    Embedder,
+    FakeEmbedder,
+    FallbackEmbedder,
+    OllamaEmbedder,
+)
 from book_rag.reading import OllamaPageReader, PageReader, TesseractReader
 from book_rag_api.db import create_engine
 from book_rag_api.jobs import INGEST_TASK, create_queue, send_ingestion
@@ -72,6 +78,13 @@ def create_embedder(settings: WorkerSettings) -> Embedder:
         return FakeEmbedder(EMBEDDING_DIM)
     if settings.embedding_provider == "ollama":
         return OllamaEmbedder(settings.embedding_model, EMBEDDING_DIM, settings.ollama_url)
+    if settings.embedding_provider == "cloudflare":
+        return FallbackEmbedder(
+            CloudflareEmbedder(
+                settings.cloudflare_account_id, settings.cloudflare_api_token, EMBEDDING_DIM
+            ),
+            OllamaEmbedder(settings.embedding_model, EMBEDDING_DIM, settings.ollama_url),
+        )
     raise ValueError(f"unknown embedding provider {settings.embedding_provider!r}")
 
 

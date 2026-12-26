@@ -1,10 +1,20 @@
 # Starts the hosted copy (compose.hosted.yaml) on a free ARM machine with 2 processors, as many as the
 # chosen server has, and checks it from the outside (#23). The answers are fake: a run
-# needs no key. Result and figures: docs/operations/hosting.md.
+# needs no key, unless it is started by hand with the hosted embedder. Result and figures: docs/operations/hosting.md.
 name: Hosted check
 
 on:
   workflow_dispatch:
+    inputs:
+      embedder:
+        description: Who embeds the book and the questions (cloudflare needs its two secrets)
+        type: choice
+        options: [ollama, cloudflare]
+        default: ollama
+      pages:
+        description: Pages of the generated book (about 2 passages each)
+        type: number
+        default: 8
   pull_request:
     paths:
       - compose.yaml
@@ -34,6 +44,11 @@ jobs:
       AUTH_SIGN_UP: open
       LLM_PROVIDER: fake
       LLM_API_KEY: none
+      EMBEDDING_PROVIDER: ${{ inputs.embedder || 'ollama' }}
+      EMBED_BATCH_SIZE: ${{ inputs.embedder == 'cloudflare' && '32' || '1' }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ inputs.embedder == 'cloudflare' && secrets.CLOUDFLARE_ACCOUNT_ID || 'none' }}
+      CLOUDFLARE_API_TOKEN: ${{ inputs.embedder == 'cloudflare' && secrets.CLOUDFLARE_API_TOKEN || 'none' }}
+      PAGES: ${{ inputs.pages || 8 }}
       # The check asks faster than the hosted limit allows.
       CHAT_RATE_LIMIT: "60"
     steps:
@@ -63,7 +78,13 @@ jobs:
           export CHECK_MACHINE="GitHub ubuntu-24.04-arm"
           export CHECK_PROCESSOR="$(lscpu | sed -n 's/^Model name: *//p')"
           export CHECK_LIMITS="processors 2 and 3 switched off"
-          uv run --frozen python infra/hosted/check.py --domain "$SITE_DOMAIN" --out hosted-check.json
+          uv run --frozen python infra/hosted/check.py --domain "$SITE_DOMAIN" --pages "$PAGES" --out hosted-check.json
+      # The local model stands in without an error, and its times would be taken for the service's.
+      - name: The hosted embedder did the work
+        if: inputs.embedder == 'cloudflare'
+        run: |
+          test "$(docker compose exec -T api printenv EMBEDDING_PROVIDER)" = cloudflare
+          if docker compose logs api worker | grep "hosted embedder failed"; then exit 1; fi
       - name: Back up a copy with one book
         run: |
           uv run --frozen python infra/hosted/check_backup.py before --domain "$SITE_DOMAIN" --state "$RUNNER_TEMP/state.json"
