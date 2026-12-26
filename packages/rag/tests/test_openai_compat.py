@@ -213,7 +213,8 @@ async def test_waits_as_long_as_the_server_asks(stub: Stub, no_backoff: None) ->
     stub.replies = [refusal(429, retry_after="0.3")]
     started = time.monotonic()
     assert await ask(stub) == ["Xin", " chào"]
-    assert time.monotonic() - started >= 0.3
+    # Windows' clock moves in steps of about 0.016 s, so a full wait can read as 0.296 s.
+    assert time.monotonic() - started >= 0.28
 
 
 async def test_does_not_wait_longer_than_the_reader_would(stub: Stub) -> None:
