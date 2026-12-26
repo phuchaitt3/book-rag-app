@@ -1,0 +1,61 @@
+# Pre-registration: does the app's own Qdrant search meet the targets? (#561)
+
+Written 2026-12-26, before any run of this test and before its code. Smoke runs only look for bugs and give the expected run time; nothing from them is a result. A target, case or rule changed after a full run has been seen makes the affected result exploratory, and the result page says so.
+
+Plan: Opus 5.6, 2026-12-26, not checked by anyone else.
+
+## Question
+
+May Qdrant become the default ([ADR 0020](../../docs/adr/0020-vector-search-in-qdrant.md))? The comparison of [#491](../qdrant-compare/PREREG-491.md) answered for test code. This test answers for the code that ships: the app's search, its copy from Postgres and its check, with the package versions of the lockfile.
+
+## Setup
+
+- **As in #491:** data, books, held-back queries, cases, 30 results per search, target limits, rate steps, processors, Postgres and Qdrant versions, machine type (Kaggle, 4 virtual processors, about 32 GB). The measuring code is imported, not copied.
+- **Different from #491:** Qdrant only, and Postgres without its vector index, as after the switch. The search effort is the app's fixed 256 at every size, not chosen per size. Qdrant is filled by the app's check program from an empty start, not by the test. Every book has a finished job, as in the app.
+- **Six runs, side by side:** 200,000, 500,000 and 1,000,000 chunks, each with query seeds 418 (a) and 419 (b). Sizes are not compared with each other.
+- **The check runs once in the middle of each judged measurement** (300 s), because the app starts one every 300 s. Its cost to searches is therefore inside the judged figures. No check runs during the rate steps.
+
+## Targets
+
+For each of the cases A (one book of 1,000 chunks), B (ten of 1,000) and C (ten of 2,500), at each size:
+
+1. mean recall@30 against an exact scan at least 0.95,
+2. p95 of the whole search (vectors and keywords together) at most 300 ms at 5 searches a second, 1,500 searches,
+3. no errors.
+
+And at each size, compared id by id by code that is not the app's:
+
+4. Postgres and Qdrant hold the same chunks after the first fill, after a check that had to repair damage made on purpose (a book gone, some chunks of a book gone, a book that Postgres does not have), and after Qdrant was killed in the middle of a book's copy and one check ran.
+
+Targets 1 to 3 are those of #491; their reasons are there. Target 4 replaces its "after the repairs, both stores hold exactly the same ids".
+
+## Rule
+
+- **Pass:** every target is met at every size in both runs. The switch goes on.
+- **Fail:** the same target is missed, in the same case and size, in both runs. Postgres stays the default, and the owner gets the figures.
+- **The runs disagree:** that size is run a third time with seed 420, after asking the owner because it takes over 30 minutes. A target then counts as met when two of the three runs meet it.
+- A run that stopped early is repeated and does not count.
+
+## The check: settled here, does not decide the switch
+
+- **How often it runs.** Judged is the time of a pass with nothing to repair at 1,000,000 chunks, as the program logs it: the median of 5 passes, and the higher of the two runs. Up to 5 s, the interval stays 5 minutes. Over 5 s, the interval becomes 60 times that time, rounded up to whole 5 minutes, so that a check never takes more than 1/60 of the time. The 1/60 is the agents' judgement, no published value was looked for.
+- **How many jobs a worker may run.** [worker-concurrency.md](../../docs/operations/worker-concurrency.md) allows 5 with 768 MB, calculated from 97 MiB for a check that has copied nothing. The highest memory of the check's own, also while it fills Qdrant, replaces that figure. Five jobs take about 529 MiB (between the measured 440 for 4 and 618 for 6) of the 691 MiB allowed, so above 162 MiB the page says 4.
+
+## Reported, not judged
+
+- The time of the two halves of a check, Qdrant's count and the Postgres query, separately; the time of a check while searches run.
+- The time and memory of the first fill, which is also the move to Qdrant and the repair after a lost disk.
+- The highest rate per case, as in #491. If it is more than two steps below the lower of the two runs of #491, in both runs, the cause is found before the switch. One step is within the spread between two runs.
+- Case D (one book of 100,000 chunks); the time until an added book of 1,000 chunks is found.
+- The memory of its own that a job process needs for the copy, in a process started the way the worker starts it.
+- If Kaggle gives another processor model than in #491 (Intel Xeon, 2.20 GHz), the targets still count, because they are absolute; the rates are then not compared.
+
+## Limits known in advance
+
+- Those of #491: passages as queries, sender and stores on one machine, both stores fit in memory, Postgres with safe-write settings off.
+- About 1,000 chunks per book. Real books have about 400, so the same number of chunks means more books, which the check counts one by one.
+- The heaviest step has no trial of its own at 1,000,000 chunks. #491 ran the same searches at that size, with about 20 GB of memory to spare; the check program is new there.
+
+## Stop
+
+A run stops and keeps its results after 5 hours, under 2 GB of available memory or under 5 GB of free disk.
