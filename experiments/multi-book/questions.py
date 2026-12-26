@@ -239,7 +239,7 @@ def tocheck(book: str, work: Path) -> None:
             f"  [{e['chunk']}] ({chunks[e['chunk']]['section'].split(' > ')[-1]}) {e['text']}"
             for e in r["evidence"]
         )
-        blocks.append(f"## {i}\nquestion:\n{opts}\nmarked:\n{ev}")
+        blocks.append(f"## {i} ({r['length']})\nquestion:\n{opts}\nmarked:\n{ev}")
     (work / "check-input.txt").write_text("\n\n".join(blocks) + "\n", encoding="utf-8")
     print(len(blocks), "questions,", sum(map(len, blocks)), "characters for the checker")
 
@@ -248,6 +248,12 @@ def build(book: str, work: Path) -> None:
     chunks = chunks_of(book)
     d, rescued = collect(book, work)
     verdicts = {r["id"]: r for r in load(work / "checked.jsonl")}
+    # The checker may rewrite a question; its text passes the same leak check as the drafts.
+    whole = [norm(c["text"]) for c in chunks]
+    rewrites = {i: norm(v["rewrite"]) for i, v in verdicts.items() if v.get("rewrite")}
+    copied = [i for i, q in rewrites.items() if any(q in w for w in whole)]
+    if copied:
+        raise SystemExit(f"rewritten questions copied from the book, reword them: {copied}")
     kept: list[Row] = []
     dropped: list[Row] = []
     for i, r in d.items():
@@ -258,7 +264,9 @@ def build(book: str, work: Path) -> None:
         v = verdicts.get(i)
         good = [e for e in r["evidence"] if v and e["chunk"] in v["good"]]
         if v and v["keep"] and good:
-            question = r["options"]["abc".index(v["pick"])]
+            question = v.get("rewrite") or r["options"]["abc".index(v["pick"])]
+            # A cut question may leave its length class, so the label follows the final text.
+            base["length"] = "short" if len(words(question)) <= SHORT_MAX else "normal"
             q_words = set(words(question))
             overlap = max(
                 len(q_words & set(words(chunks[e["chunk"]]["text"]))) / len(q_words) for e in good
@@ -269,6 +277,8 @@ def build(book: str, work: Path) -> None:
             if r["kind"] == "passage":
                 row["found_by"] = "writer"
                 row["source_chunk"] = r["chunk"]
+            if v.get("rewrite"):
+                row["rewritten"] = True
             kept.append(row)
         else:
             why = "no answer found" if not r["evidence"] else (v or {}).get("why", "copied wording")

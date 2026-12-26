@@ -10,7 +10,7 @@ sentence numbers, never copied text. No agent uses the app's search.
 | 3. Reword (only stage 1) | Sonnet, medium | the question alone, style examples | three wordings |
 | 4. Read for answers | Sonnet, medium, three agents | the whole book in parts, all questions | sentence numbers per question |
 | 5. Read again | dropped | not run | (see below) |
-| 6. Check | Opus, medium | each question's wordings and its marked sentences, nothing else | keep or drop, the wording, the good passages |
+| 6. Check | Opus, medium | each question's wordings and its marked sentences, nothing else | keep or drop, the wording or a rewritten question, the good passages |
 
 ## Fixed before writing
 
@@ -30,7 +30,46 @@ sentence numbers, never copied text. No agent uses the app's search.
   proportion to section size, at most three drafts per title.
 - **A passage answers a question** when someone who reads only that passage gets a correct answer to
   what was asked. The same topic, or a hint, is not enough.
-  A question with two parts counts as answered when its first or main part is.
+  (Until 2026-12-26 a question with two parts counted as answered when its first part was; now no
+  question may have two parts, see "Stricter rules".)
+
+## Stricter rules, after a sample of the first book
+
+Owner's decision, 2026-12-23; written down 2026-12-26. The owner read 10 random customs questions
+that the checker had passed, and 5 had a flaw: two asked two things and only one was answered, one
+did not say which religion it meant, one had a marked passage about something else, one was
+awkwardly worded. The first checker could only pick one of the given wordings, so it had no way to
+repair a question.
+
+**The rules changed after looking at a sample of questions, but before any search was run.** No
+score could have influenced them. For the customs book they were applied by a second check of the
+144 kept questions; its verdicts are in `drafts/customs/checked.jsonl`, the first ones in
+`drafts/customs/checked-first.jsonl`. For the other books they apply from stage 1.
+
+Writing (stages 1 to 3) and checking (stage 6) use the same four rules:
+
+1. **One thing per question.** When half of a question is unanswered, nobody can say whether the
+   search did well. A list ("gồm những lễ vật gì") is one thing; "what and by whom" is two.
+2. **The subject is named.** One search covers one book here but the question must make sense to
+   someone who does not know which: which religion, which ceremony, which method.
+3. **Every marked passage answers.** A passage on a neighbouring subject would count as a hit when
+   the search found nothing useful.
+4. **Natural wording.** A question nobody would type measures the wrong thing.
+
+The checker may now rewrite, but only to narrow or reword. The readers looked for answers to the
+original question, so a wider or different one could have answers that nobody marked. `build` refuses
+a rewritten question that is a string of the book, as it does for the drafts. Considered and not
+done: having the readers read the book again for the rewritten questions (about 0.7 million weighted
+tokens). Narrowing adds no answers, with one exception: until now the readers judged a two-part
+question by its first part, so when the second part is kept, look for passages they passed over.
+That was done by hand for the customs questions cut this way and found one passage
+(`drafts/customs/read-fixes.jsonl`).
+
+Result for the customs book: 143 of 144 questions kept, 47 of them changed (25 asked two things, 17
+wording, 5 did not name their subject or were broader than their passage), 1 dropped, 6 passages
+removed and 1 added. In 10 questions both halves were answered and the first was still kept, because
+of rule 1. The chat that ran the check read the evidence of all 47 changed questions and
+corrected 4 verdicts (marked `"by": "chat"`). The counts rest on one checker's judgement.
 
 ## Stage 5 dropped
 
@@ -51,6 +90,9 @@ counted as "no answer found" may have one. `reread` stays in the script.
 > "the text" or "the author says". Prefer something particular to this passage. Today's Vietnamese,
 > no hyphens between syllables. `short`: at most 9 syllables, may be a search phrase with no question
 > mark. `normal`: 10-25 syllables. Give a short answer and the sentence numbers that hold it.
+> Ask one thing only: never join two questions with "và" or a comma. Name the subject fully: which
+> religion, ceremony, game or method, so that someone who does not know the book understands it.
+> Read the question aloud: would a person today really type it?
 
 ### 2. Write without the passage
 
@@ -59,14 +101,17 @@ counted as "no answer found" may have one. `reread` stays in the script.
 > a novel, a family argument, a trip, plain curiosity) and note that situation in a few words. Then
 > write the one question that person would type. Do not guess what the book says and do not aim for
 > something it surely answers. Do not open the book or search for it. Not every question may be of the
-> form "X là gì". Lengths as above.
+> form "X là gì". Lengths as above. Ask one thing only: never join two questions with "và" or a
+> comma. Name the subject fully (which religion, ceremony, game or method); the title is not shown
+> with the question. Read the question aloud: would a person today really type it?
 
 ### 3. Reword
 
 > For each question write three different wordings that ask for exactly the same thing, as people who
 > have not read the book would type it today. Change the words, not the meaning or the kind of
 > answer. Keep names. Replace old or bookish words by everyday ones. Add nothing. Stay in the length
-> class.
+> class. Keep the subject named and the question about one thing. Avoid stiff, translated-sounding
+> wording.
 
 ### 4. Read for answers
 
@@ -78,7 +123,22 @@ counted as "no answer found" may have one. `reread` stays in the script.
 
 ### 6. Check
 
-> For each question decide from the marked sentences alone. `good`: the passages that really answer
-> it. Drop the question if none does, if it cannot be understood on its own, or if it is not a
-> question a person would ask. `pick`: the wording that keeps the meaning, is answered by the good
-> passages, and has the fewest words that only someone who had read the answer would know.
+> Judge each question from scratch, from its wordings and marked sentences alone, but do not change
+> a question that breaks no rule.
+>
+> 1. One thing per question. Cut a question that asks two things to the half that every good passage
+>    answers; if both are answered, keep the first. A question for one list asks one thing.
+> 2. The subject is named. Someone who does not know which book is searched must understand which
+>    religion, ceremony, game or method is meant. No padding when it is already clear.
+> 3. Every marked passage must answer. Judge each by itself against the final question. The same
+>    topic, a hint, or an answer to a neighbouring question is not enough; leave it out of `good`.
+> 4. Natural wording. Fix stiff, translated-sounding, garbled or ambiguous wording, and words only
+>    someone who had read the answer would know. Short search phrases are natural.
+>
+> First choice: `pick` the best given wording. Otherwise `rewrite` it. A rewrite may only narrow or
+> reword, never ask something the original did not. Do not put the answer in the question or copy a
+> phrase of the passage. Stay in the length class when that is natural. Drop the question if no
+> passage answers it even then, or if nobody would ask it. `why`: at most 20 words.
+
+The second check of the customs book also saw which wording had been chosen, and was told to keep it
+unless a rule was broken, so that the changes count the flaws.
