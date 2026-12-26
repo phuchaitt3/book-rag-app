@@ -1,4 +1,11 @@
 from book_rag.providers.base import LLM, Embedder, Message, Reranker
+from book_rag.providers.errors import (
+    LLMError,
+    LLMLimitReached,
+    LLMRefused,
+    LLMTimeout,
+    LLMUnavailable,
+)
 from book_rag.providers.fake import FakeEmbedder, FakeLLM, FakeReranker
 from book_rag.providers.ollama import OllamaEmbedder, OllamaLLM
 from book_rag.providers.openai_compat import OpenAICompatLLM
@@ -10,6 +17,11 @@ __all__ = [
     "FakeEmbedder",
     "FakeLLM",
     "FakeReranker",
+    "LLMError",
+    "LLMLimitReached",
+    "LLMRefused",
+    "LLMTimeout",
+    "LLMUnavailable",
     "Message",
     "OllamaEmbedder",
     "OllamaLLM",

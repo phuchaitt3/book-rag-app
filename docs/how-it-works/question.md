@@ -84,9 +84,18 @@ The server keeps no conversation. The browser tab holds it and sends the newest 
 |---|---|
 | Embedder | 503, "search is unavailable". There is no fallback to keyword search alone |
 | Reranker | An answer, from the merged order |
-| Answer model | The citations, then an error. The same happens if the model sends nothing for 30 seconds or takes over 180 in all |
+| Answer model | The citations, then an error. A hosted model is first tried again (below). The same happens if the model sends nothing for 30 seconds or takes over 180 in all |
 | Redis | An answer. Each API process counts its own limits until Redis is back |
+
+**Trying a hosted model again.** Too many requests this minute, a server error or a lost connection may pass, so the question is sent up to 3 times. The wait is the one the service asks for, or else a random one of up to 1 and then 2 seconds. A wrong key, a refused request or a used-up daily or spending limit is final and fails at once.
+
+- **Only before the first word.** After it, a second try would repeat text the reader already has. An answer that breaks off ends in an error, never as if it were complete.
+- **Only within 20 seconds,** so the first word can still arrive before the 30-second limit. A service that hangs uses that time up, so a hang is not tried again.
+- **Cost:** a waiting question keeps its place among the answers in progress, so fewer others can start.
+- **Not checked yet against the real service:** a wait of over 60 seconds is read as a daily limit, because a limit per minute clears sooner ([#168](https://github.com/phuchaitt3/book-rag-app/issues/168)).
+
+A model run through Ollama is not tried again.
 
 ## Where to look in the code
 
-`apps/api/src/book_rag_api/routers/chat.py`, `retrieval.py`, `lexical.py`, `prompts.py`, `rate_limit.py`, `answer_slots.py` and `config.py` (the settings above); `packages/rag/src/book_rag/retrieval/`; `apps/web/src/app/chat.tsx`. The search and rerank numbers were tested together on one book, and none changed ([result](../benchmarks/retrieval-settings.md)).
+`apps/api/src/book_rag_api/routers/chat.py`, `retrieval.py`, `lexical.py`, `prompts.py`, `rate_limit.py`, `answer_slots.py` and `config.py` (the settings above); `packages/rag/src/book_rag/retrieval/` and `providers/`; `apps/web/src/app/chat.tsx`. The search and rerank numbers were tested together on one book, and none changed ([result](../benchmarks/retrieval-settings.md)).
