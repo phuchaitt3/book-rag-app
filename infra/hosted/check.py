@@ -178,11 +178,8 @@ def check_entrance(site: Site) -> None:
     check("the API refuses the local user header", status == 401, status)
 
 
-def sign_in(site: Site) -> dict[str, str]:
-    account = {
-        "email": f"check-{secrets.token_hex(4)}@example.com",
-        "password": secrets.token_hex(16),
-    }
+def sign_in(site: Site, account: dict[str, str]) -> dict[str, str]:
+    """Make the account, sign in, and return the header the API wants."""
     status, seen = site.call("POST", "/api/auth/sign-up/email", {**account, "name": "Check"})
     check("an account can be made while sign-up is open", status == 200, (status, seen))
     site.cookies.clear()
@@ -219,8 +216,9 @@ def upload(site: Site, token: dict[str, str], pages: int, limit: float) -> tuple
     return seen["book"]["id"], seconds, job["chunks_total"]
 
 
-def ask(site: Site, token: dict[str, str], book: str, page: int) -> tuple[float, list[str]]:
-    """Seconds until the passages arrive (embed the question, then search), and the events."""
+def ask(site: Site, token: dict[str, str], book: str, page: int) -> tuple[float, list[str], Any]:
+    """Seconds until the passages arrive (embed the question, then search), the events, and the
+    passages."""
     question = f"When did the {SUBJECTS[page % len(SUBJECTS)]} on page {page + 1} open?"
     started = time.perf_counter()
     response = site.open(
@@ -229,12 +227,14 @@ def ask(site: Site, token: dict[str, str], book: str, page: int) -> tuple[float,
         json.dumps({"question": question, "book_ids": [book]}).encode(),
         {**token, "Content-Type": "application/json"},
     )
-    events, first = [], 0.0
+    events, first, passages = [], 0.0, None
     for line in response:
         if line.startswith(b"event: "):
             events.append(line.decode().split()[1])
             first = first or time.perf_counter() - started
-    return first, events
+        elif line.startswith(b"data: ") and events == ["citations"]:
+            passages = json.loads(line[6:])
+    return first, events, passages
 
 
 def hardware() -> dict[str, Any]:
@@ -260,7 +260,11 @@ def main() -> None:
 
     site = Site(args.domain)
     check_entrance(site)
-    token = sign_in(site)
+    account = {
+        "email": f"check-{secrets.token_hex(4)}@example.com",
+        "password": secrets.token_hex(16),
+    }
+    token = sign_in(site, account)
 
     usage = Usage()
     usage.sample()
@@ -270,12 +274,12 @@ def main() -> None:
     answers = [ask(site, token, book, page) for page in range(args.questions)]
     usage.stop.set()
     usage.join()
-    whole = all(events[0] == "citations" and events[-1] == "done" for _, events in answers)
-    check("every question gets passages and an answer", whole, [e for _, e in answers])
+    whole = all(events[0] == "citations" and events[-1] == "done" for _, events, _ in answers)
+    check("every question gets passages and an answer", whole, [e for _, e, _ in answers])
     status, _ = site.call("DELETE", f"/backend/books/{book}", headers=token)
     check("the book can be deleted", status == 204, status)
 
-    waits = sorted(first for first, _ in answers)
+    waits = sorted(first for first, _, _ in answers)
     result = {
         "hardware": hardware(),
         "book": {"pages": args.pages, "chunks": chunks, "seconds": round(seconds, 1)},

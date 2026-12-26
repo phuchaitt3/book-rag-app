@@ -12,6 +12,8 @@ on:
       - compose.hosted.yaml
       - infra/**
       - apps/*/Dockerfile
+      - apps/api/src/book_rag_api/stored_files.py
+      - apps/api/src/book_rag_api/storage.py
       - apps/web/next.config.ts
       - .github/workflows/hosted-check.yml
 
@@ -62,6 +64,37 @@ jobs:
           export CHECK_PROCESSOR="$(lscpu | sed -n 's/^Model name: *//p')"
           export CHECK_LIMITS="processors 2 and 3 switched off"
           uv run --frozen python infra/hosted/check.py --domain "$SITE_DOMAIN" --out hosted-check.json
+      - name: Back up a copy with one book
+        run: |
+          uv run --frozen python infra/hosted/check_backup.py before --domain "$SITE_DOMAIN" --state "$RUNNER_TEMP/state.json"
+          infra/hosted/backup.sh "$RUNNER_TEMP/first"
+      # What a new server has: the images, and none of the data. Its passwords are other ones, and
+      # sign-up is closed, so only an account from the backup can get in.
+      - name: Throw the copy away and choose new passwords
+        run: |
+          docker compose down
+          for name in db s3 redis qdrant proxy; do docker volume rm "book-rag-hosted_$name-data"; done
+          for name in POSTGRES_PASSWORD BETTER_AUTH_SECRET; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          echo "AUTH_SIGN_UP=closed" >> "$GITHUB_ENV"
+      - name: Restore into the empty copy
+        run: |
+          time infra/hosted/restore.sh "$RUNNER_TEMP"/first/*
+          uv run --frozen python infra/hosted/check_backup.py after --domain "$SITE_DOMAIN" --state "$RUNNER_TEMP/state.json"
+      - name: The PDFs are the same, and a copy in use is left alone
+        run: |
+          infra/hosted/backup.sh "$RUNNER_TEMP/second"
+          for copy in first second; do
+            mkdir "$RUNNER_TEMP/$copy-files"
+            tar -xf "$RUNNER_TEMP/$copy"/*/files.tar -C "$RUNNER_TEMP/$copy-files"
+          done
+          test "$(find "$RUNNER_TEMP/first-files" -name '*.pdf' | wc -l)" = 1
+          diff -r "$RUNNER_TEMP/first-files" "$RUNNER_TEMP/second-files"
+          if infra/hosted/restore.sh "$RUNNER_TEMP"/first/*; then echo "it overwrote a copy in use"; exit 1; fi
+          uv run --frozen python infra/hosted/check_backup.py after --domain "$SITE_DOMAIN" --state "$RUNNER_TEMP/state.json"
       - name: State at the end
         if: always()
         run: docker compose ps -a; docker compose logs --tail 40; docker compose logs ollama | grep -iE "thread|cpu" | tail -20; free -m
