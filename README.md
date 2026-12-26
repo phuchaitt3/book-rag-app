@@ -25,7 +25,7 @@ This project is also how its author is learning system design. Each architecture
 | Web | Next.js 16 (App Router), TypeScript, Tailwind CSS |
 | API | FastAPI, Pydantic settings, SQLAlchemy 2 (async) |
 | Data | PostgreSQL + pgvector |
-| Shared counts | Redis (questions per user, answers in progress) |
+| Queue and shared counts | Redis (upload queue with Celery; questions per user, answers in progress) |
 | File store | any S3-compatible store, for the uploaded PDFs |
 | Tooling | uv workspace, pnpm workspace, ruff, mypy (strict), pytest, GitHub Actions |
 
@@ -52,7 +52,7 @@ flowchart LR
         W[Next.js web]
         A[FastAPI API]
         K[Worker]
-        DB[(PostgreSQL + pgvector, also the job queue)]
+        DB[(PostgreSQL + pgvector)]
         S[(File store)]
         Q[(Redis)]
     end
@@ -66,10 +66,11 @@ flowchart LR
     A -.->|answer, streamed| U
     W -->|accounts| DB
     A -->|read public keys to check tokens| W
-    A -->|count questions and answers in progress| Q
-    A -->|save book, enqueue job, search chunks| DB
+    A -->|queue uploads, count questions and answers in progress| Q
+    A -->|save book and job, search chunks| DB
     A -->|save PDF| S
-    K -->|take job, store chunks and vectors| DB
+    K -->|take job| Q
+    K -->|store chunks and vectors| DB
     K -->|read PDF| S
     A -->|embed question| E
     A -->|re-order results| R
@@ -155,7 +156,7 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pyt
 pnpm lint:web && pnpm typecheck:web && pnpm build:web
 ```
 
-**Database tests use a real Postgres.** Tests that touch SQL (migrations, search, chat, books, worker ingestion) start a throw-away container of the app's own database image ([infra/db](infra/db/Dockerfile): pgvector and pg_textsearch; built on first use) through testcontainers; they are not mocked. CI runs them in the default `uv run pytest` job on GitHub's runners (which have Docker) with no Postgres service configured, so a new SQL test needs no CI change. Locally, Docker must be running or these tests error. Copy the `postgres()` fixture in `apps/api/tests/test_migrations.py` for a new one. Only embedders, rerankers and LLMs are faked.
+**Database tests use a real Postgres, and queue tests a real Redis.** Tests that touch SQL (migrations, search, chat, books, worker ingestion) start a throw-away container of the app's own database image ([infra/db](infra/db/Dockerfile): pgvector and pg_textsearch; built on first use) through testcontainers; they are not mocked. CI runs them in the default `uv run pytest` job on GitHub's runners (which have Docker) with no Postgres service configured, so a new SQL test needs no CI change. Locally, Docker must be running or these tests error. Copy the `postgres()` fixture in `apps/api/tests/test_migrations.py` for a new one. Only embedders, rerankers and LLMs are faked.
 
 ### Supply-chain checks
 
@@ -194,9 +195,11 @@ Settings are read from environment variables. Copy [.env.example](.env.example) 
 | `LOG_FORMAT` | `text` | Log format of the API and the worker: `text` (plain, for local work) or `json` (one JSON object per line with `timestamp`, `level`, `logger`, `message` and, where known, `request_id`, `book_id`, `job_id`). Every API response carries `X-Request-ID` (the caller's, or a generated one); errors the API raises are `application/problem+json` (RFC 9457) with the same `request_id`. With tracing on, JSON log lines also carry `trace_id` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset (tracing off) | OTLP/HTTP collector for traces, for example `http://127.0.0.1:4318` (Jaeger from `compose.observability.yaml`). Unset: no tracer provider or exporter is created. API and worker; see [docs/operations/tracing.md](docs/operations/tracing.md) |
 | `DATABASE_URL` | local Compose Postgres (`postgresql+asyncpg://...`) | Async SQLAlchemy connection URL |
+| `REDIS_URL` | API: unset; worker: `redis://127.0.0.1:6379/0` (Compose sets both) | The Redis with the upload queue and the shared limits. Without it the API counts in its own process, and uploads wait until a worker finds them; the worker needs it. Compose publishes no port for its Redis, which has no login, so a worker outside Docker needs a Redis of its own |
 | `WEB_CONCURRENCY` | `1` | API processes in one container. Keep 1 where a platform can add containers; before raising it, read [docs/operations/api-processes.md](docs/operations/api-processes.md) |
 | `SHUTDOWN_DRAIN_TIMEOUT` | `20` | Seconds the API waits at shutdown for answers still streaming before it closes its pools; see [docs/operations/shutdown.md](docs/operations/shutdown.md) |
-| `WORKER_CONCURRENCY` | `1` | Worker only: uploaded books one worker processes at once. More helps only when the embedding service answers several requests at once, which Ollama with default settings does not; read [docs/operations/worker-concurrency.md](docs/operations/worker-concurrency.md) |
+| `MAX_UNFINISHED_BOOKS` | `3` | API only: books one user may have waiting or being processed; the next upload gets 429. `0` turns the limit off. The number is a judgement, not a measurement ([docs/how-it-works/running-and-scaling.md](docs/how-it-works/running-and-scaling.md#two-limits-on-questions-one-on-uploads)) |
+| `WORKER_CONCURRENCY` | `1` | Worker only: uploaded books one worker processes at once, each in its own process. More helps only when the embedding service answers several requests at once, which Ollama with default settings does not; read [docs/operations/worker-concurrency.md](docs/operations/worker-concurrency.md) |
 | `EMBED_BATCH_SIZE` | `1` | Worker only: chunks sent to the embedding service in one request. With Ollama a question waits for the whole request in front of it, and larger requests are no faster; measure again for another embedding service ([ADR 0017](docs/adr/0017-one-chunk-per-embedding-request.md)) |
 | `SHUTDOWN_TIMEOUT` | `20` | Worker only: seconds the running ingestion jobs may take to finish after SIGTERM; those still running are returned to the queue |
 | `CORS_ORIGINS` | `["http://localhost:3000"]` | Origins allowed to call the API (JSON list) |

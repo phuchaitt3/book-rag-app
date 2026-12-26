@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from test_chat import database_url, event_loop_policy  # noqa: F401
+from test_chat import database_url  # noqa: F401
 
 from book_rag.providers import LLM, Message
 from book_rag.retrieval import RetrievedChunk

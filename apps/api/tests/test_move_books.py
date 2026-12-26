@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
-from test_chat import database_url, event_loop_policy  # noqa: F401
+from test_chat import database_url  # noqa: F401
 
 from book_rag_api.auth import DEV_OWNER
 from book_rag_api.db import create_engine

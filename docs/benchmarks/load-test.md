@@ -272,6 +272,8 @@ Machine: desktop PC, Intel i3-8100 (4 cores, all given to Docker), 8.3 GB for Do
 
 ## Jobs per worker against more workers (#467)
 
+> **2026-12-25: the queue has changed since.** It moved from Postgres to Redis, and each job now has a process of its own ([ADR 0019](../adr/0019-celery-and-the-job-row-decides.md)). The figures for memory, connections and stopping below describe the old queue; the new ones, from the same program on another machine, are on [the operations page](../operations/worker-concurrency.md). The choice of one job per worker is unchanged, because it follows from the embedder.
+
 ### Fixed before the runs (2026-12-24)
 
 **Question.** One worker finishes about 2 small PDFs per second because it runs one job at a time and mostly waits. Is it better to let one worker run several jobs (`WORKER_CONCURRENCY`) or to run more workers, and where does each stop helping?

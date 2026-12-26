@@ -1,12 +1,8 @@
-# The answer-limit test (#408): real models in one Ollama container, and the Redis that the API copies
-# share. Used with compose.yaml and compose.lb.yaml; answers.sh starts it. Ollama runs on the
+# The answer-limit test (#408): real models in one Ollama container; the API copies share the Redis of
+# compose.yaml, which also holds the upload queue and saves to disk (it did not in the runs of
+# 2026-12-24 and 2026-12-25). Used with compose.yaml and compose.lb.yaml; answers.sh starts it. Ollama runs on the
 # processor unless compose.answers.gpu.yaml is added. Pins: compose.yaml and compose.ollama.yaml.
 services:
-  redis:
-    image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
-    command: ["redis-server", "--save", "", "--appendonly", "no"]
-    cpus: 1
-    mem_limit: 128m
   ollama:
     image: ollama/ollama@sha256:ccc42bcd3d5fcf7ab0d532b300382154e1a4da56fc666bdb313b78ebdd912754
     environment:
@@ -27,15 +23,13 @@ services:
     environment:
       LOAD_REAL_MODELS: "1"
       OLLAMA_URL: http://ollama:11434
-      REDIS_URL: redis://redis:6379/0
       ANSWER_LIMIT: ${LOAD_ANSWER_LIMIT:-0}
       ANSWER_WAIT: ${LOAD_ANSWER_WAIT:-3}
       ANSWER_MAX_WAITING: ${LOAD_ANSWER_MAX_WAITING:-8}
     depends_on:
-      redis: {condition: service_started}
       ollama-pull: {condition: service_completed_successfully}
   worker:
-    command: ["sh", "-c", "python -m book_rag_worker init && exec python -m book_rag_worker run"]
+    command: ["python", "-m", "book_rag_worker"]
     environment:
       OLLAMA_URL: http://ollama:11434
       EMBED_BATCH_SIZE: ${LOAD_EMBED_BATCH_SIZE:-1}  # chunks per request of an upload; 1 is the product's default (#515)

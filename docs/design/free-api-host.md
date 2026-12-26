@@ -2,6 +2,8 @@
 
 **Needed for:** [#305](https://github.com/phuchaitt3/book-rag-app/issues/305), which re-plans [#23](https://github.com/phuchaitt3/book-rag-app/issues/23)   **Status:** draft; recommendation below, owner decides on #23. Nothing is deployed. Vendor facts checked 2026-11-24 on the pages linked; free tiers change often, so recheck before the deploy. **Open until:** [#23](https://github.com/phuchaitt3/book-rag-app/issues/23)
 
+**Changed on 2026-12-25:** [ADR 0018](../adr/0018-one-fixed-copy-on-one-server.md) puts all parts together on one server. The recommendation below covers the API alone and is what remains if #23 finds no server within its budget.
+
 ## Problem
 
 #23 planned Cloud Run for the API, which needs a billing account with a card. The project rule is free tiers with no card. Which free host runs the API container, and what does the web app show while that host is asleep?

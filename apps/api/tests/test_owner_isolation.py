@@ -8,13 +8,11 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
-import procrastinate
 import pytest
 from httpx import ASGITransport, AsyncClient
-from procrastinate import testing
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from test_books import FakeStorage, make_pdf
-from test_chat import database_url, event_loop_policy  # noqa: F401
+from test_chat import database_url  # noqa: F401
 
 from book_rag.providers import FakeEmbedder, FakeLLM
 from book_rag_api.auth import DEV_USER_HEADER
@@ -68,7 +66,6 @@ async def world(database_url: str) -> AsyncIterator[World]:  # noqa: F811
     app = create_app(
         Settings(environment="test", database_url=database_url),
         storage=storage,
-        queue=procrastinate.App(connector=testing.InMemoryConnector()),
         llm=FakeLLM("ok [1]"),
         embedder=FakeEmbedder(EMBEDDING_DIM),
     )

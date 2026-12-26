@@ -25,7 +25,7 @@ By the reading rule of the plan, all checks passed means "feasible as it is".
 
 **What the runs do not say**
 
-- **Which signal should add a copy.** Response times are information only here, because the slowest requests differ by 41 to 95% between equal runs on these machines ([trial](../../experiments/scaling/TRIAL-runner.md)). Steps C to F of [the longer plan](../../experiments/scaling/PREREG-512.md) are for that question.
+- **Which signal should add a copy.** Response times are information only here, because the slowest requests differ by 41 to 95% between equal runs on these machines ([trial](../../experiments/scaling/TRIAL-runner.md)). That was measured apart: [scaling.md](scaling.md).
 - **That readers notice nothing when load jumps.** They do. Load rose tenfold within 15 s, and until the new copies were ready the slowest 5% of answers took 4 to 25 s to begin, with both rules (limit in the load tests: 1 s). In only one of six runs did they get back under 1 s within 90 s and stay there. Part of this is the load itself: on the slowest machine, 300 users were too many even for three copies.
 - **Real models, several machines, a lost machine, HTTPS, a hosted cluster and its price** were not tried.
 - **A killed copy always costs the answers it was writing.** No platform changes that; keeping them needs another design ([#494](https://github.com/phuchaitt3/book-rag-app/issues/494)).
@@ -36,21 +36,21 @@ By the reading rule of the plan, all checks passed means "feasible as it is".
 |---|---|
 | A worker told to stop while it is starting ignores it and is killed after 30 s (30.6 to 32.0 s in three of three runs, against 1.0 to 1.8 s for a worker that has been running for 20 s) | [#543](https://github.com/phuchaitt3/book-rag-app/issues/543) |
 | The web image only runs the development server | part of the first deployment, [#23](https://github.com/phuchaitt3/book-rag-app/issues/23) |
-| An update at three API copies starts a fourth. With one worker and the web app that could open 104 database connections, over the 97 allowed (calculated; the most seen with three copies was 60) | known limit ([api-processes.md](../operations/api-processes.md)): update at two copies, or let an old copy go before the new one starts |
+| An update at three API copies starts a fourth. With one worker and the web app that could open 104 database connections, over the 97 allowed (calculated; the most seen with three copies was 60) | known limit at the time of the runs. Since the upload queue moved to Redis, four copies can open 71, which fits ([api-processes.md](../operations/api-processes.md)) |
 
 None of these is special to Kubernetes: any platform that adds and removes copies meets them.
 
 ## Is it worth it here?
 
-**Recommendation: not now.** Keep the containers as they are, so that the move stays possible. This is the reading of the model that ran the test, not a measured result, and the owner decides.
+**Recommendation: not now.** Keep the containers as they are, so that the move stays possible. This was the reading of the model that ran the test. [Decision 0018](../adr/0018-one-fixed-copy-on-one-server.md) follows it.
 
-- **The platform is not what limits the app.** All copies share one limit of 4 answers in progress, because they share one model server ([ADR 0015](../adr/0015-shared-limit-on-answers-in-progress.md)), and the database connections allow three API copies. The runs here raised the first limit to 500 to test the platform at all.
+- **The platform is not what limits the app.** All copies share one limit of 4 answers in progress, because they share one model server ([ADR 0015](../adr/0015-shared-limit-on-answers-in-progress.md)), and the database connections allowed three API copies (five since the upload queue moved to Redis). The runs here raised the first limit to 500 to test the platform at all.
 - **Managed platforms cover the same needs.** By their documentation, several add copies on processor use or on requests in progress, and one has scaling on waiting work built in ([notes](../../experiments/scaling/platforms.md)). None was tried.
 - **It has a fixed cost.** About 1.1 GiB of memory before the app starts, and a cluster that somebody must update and watch.
 
 **What would change this:**
 
-- a signal that steps C to F show to be needed and that the managed platforms lack;
+- a needed signal that the managed platforms lack (the runs since then showed none);
 - a stop time too short for the answers, for example the 10 s of Cloud Run against the up to 20 s the app waits;
 - the need to run the model servers in the same system, or to move between hosts.
 

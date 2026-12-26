@@ -36,14 +36,14 @@ sequenceDiagram
 
 ## Before the search
 
-1. **Limits.** A user may ask 30 questions a minute; beyond that the reply is 429. All users together may have 4 answers in progress; when those places are taken a question waits up to 3 seconds, then gets 503 "try again" ([why both](running-and-scaling.md#two-limits)).
+1. **Limits.** A user may ask 30 questions a minute; beyond that the reply is 429. All users together may have 4 answers in progress; when those places are taken a question waits up to 3 seconds, then gets 503 "try again" ([why both](running-and-scaling.md#two-limits-on-questions-one-on-uploads)).
 2. **The books.** A question covers 1 to 10 books. Each must belong to the user, and its latest upload job must have succeeded.
 
 ## Finding the chunks
 
 1. **The search text.** The previous question is joined to the new one, so "and in chapter 3?" still finds something. Earlier answers are left out, because a long one would drown the question. A model that rewrites the question is still to be measured ([#347](https://github.com/phuchaitt3/book-rag-app/issues/347)).
 2. **Two searches at once**, both in Postgres, each returning up to 30 chunks over all chosen books:
-   - **By meaning:** the chunks whose vectors are nearest the question's. It finds passages that say the same thing in other words.
+   - **By meaning:** the chunks whose vectors are nearest the question's. It finds passages that say the same thing in other words. In small and medium books Postgres compares all chunks. When the chosen books hold many, it may use an index that looks only at likely candidates, which is faster but can miss some ([what that costs](running-and-scaling.md#what-gives-way-first)).
    - **By keyword:** *BM25*, a formula in which a rare query word counts for more than a common one. It finds names, numbers and exact phrases. Pairs of neighbouring words count too, because a Vietnamese word is often two syllables ([ADR 0012](../adr/0012-bm25-design-comparison.md)).
 3. **Merge.** The two searches score on different scales, so only positions are used: a chunk earns 1 / (60 + its rank) from each list it is in (*Reciprocal Rank Fusion*). A chunk that both searches like beats one that only a single search likes.
 4. **Rerank**, if a reranker is running. It reads the question together with each of the top 20 chunks and puts them in a new order. That is slower than comparing vectors, but finds the right chunk more often ([results](../benchmarks/e2e-real-model.md)). If it fails or takes over 10 seconds, the merged order is used ([ADR 0009](../adr/0009-reranker-local-tei-service.md)).
@@ -53,7 +53,12 @@ sequenceDiagram
 
 If nothing was found, or the best chunk scores below a cut-off, the app sends a fixed reply without citations and does not call the model. This keeps the model from inventing an answer the book does not hold.
 
-Reranked and merged scores are on different scales, so each has its own cut-off. How often it refuses rightly and wrongly: [abstain, "Current default"](../benchmarks/abstain.md).
+How well this works depends on the reranker, which is off by default:
+
+- **Without it, the check is weak.** It refused 18 of 136 questions that the test book does not answer (13.2%, 95% interval 8.5 to 20.0). The other questions went to the model, which can then invent an answer. The merged score comes from positions only, so a chunk that both searches put first scores high even when it fits badly. This was measured before the keyword search was replaced, and not again since.
+- **With it, the check is useful.** It refused 55 of 68 such questions (80.9%, 70.0 to 88.5), and wrongly refused 5 of 104 that the book does answer (4.8%, 2.1 to 10.8).
+
+Reranked and merged scores are on different scales, so each has its own cut-off. Both results come from one book ([details](../benchmarks/abstain.md)).
 
 ## Writing the answer
 

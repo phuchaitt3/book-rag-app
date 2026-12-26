@@ -16,7 +16,7 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from test_chat import database_url, event_loop_policy, make_client  # noqa: F401
+from test_chat import database_url, make_client  # noqa: F401
 
 from book_rag.providers import FakeEmbedder, Message
 from book_rag_api.auth import DEV_OWNER

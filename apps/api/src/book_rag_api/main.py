@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Annotated
 
-import procrastinate
+from celery import Celery
 from fastapi import Depends, FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
@@ -77,14 +77,14 @@ def create_app(
     settings: Settings | None = None,
     *,
     storage: ObjectStorage | None = None,
-    queue: procrastinate.App | None = None,
+    queue: Celery | None = None,
     llm: LLM | None = None,
     embedder: Embedder | None = None,
     reranker: Reranker | None = None,
     span_exporter: "SpanExporter | None" = None,
 ) -> FastAPI:
-    """Tests pass a fake `storage`, an in-memory `queue`, and fake `llm`, `embedder` and
-    `reranker`, and may pass a `span_exporter` to turn tracing on without a collector (#225)."""
+    """Tests pass a fake `storage`, `llm`, `embedder` and `reranker`, and may pass a
+    `span_exporter` to turn tracing on without a collector (#225)."""
     settings = settings or get_settings()
     metrics = Metrics()
     provider = build_tracing(settings.otel_exporter_otlp_endpoint, exporter=span_exporter)
@@ -101,7 +101,9 @@ def create_app(
         if provider is not None:
             instrument_engine(app.state.engine, provider)
         app.state.storage = storage or _s3_storage(settings)
-        app.state.queue = queue or create_queue(settings.database_url)
+        app.state.queue = queue or (
+            create_queue(settings.redis_url) if settings.redis_url else None
+        )
         app.state.llm = llm or _llm(settings)
         app.state.chat_limiter = build_limiter(
             settings.redis_url, "chat", settings.chat_rate_limit, window=60.0
@@ -130,8 +132,7 @@ def create_app(
             tracer=tracer,
         )
         try:
-            async with app.state.queue.open_async():
-                yield
+            yield
         finally:
             # The server has stopped taking connections. Let answers still streaming finish
             # (up to the drain timeout) before the pools they use are closed.
@@ -142,6 +143,8 @@ def create_app(
                     left,
                     settings.shutdown_drain_timeout,
                 )
+            if app.state.queue is not None:
+                app.state.queue.close()
             await app.state.chat_limiter.aclose()
             await app.state.answer_slots.aclose()
             await app.state.engine.dispose()

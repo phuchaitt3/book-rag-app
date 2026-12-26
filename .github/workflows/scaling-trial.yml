@@ -1,14 +1,15 @@
 # Trial of #512: does the scaling test's stack run on a standard GitHub-hosted runner, and how far
-# apart are equal runs? Plan and limits: experiments/scaling/TRIAL-runner.md. Started by hand.
+# apart are equal runs? Plan and limits: experiments/scaling/TRIAL-runner.md. The modes sizes and
+# steps run steps C to F of experiments/scaling/PREREG-512.md. Started by hand.
 name: Scaling trial
 
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: smoke runs one short job; full runs three equal jobs
+        description: full or smoke of the trial; sizes, steps-smoke, steps or steps-fast (C only) of the longer plan
         type: choice
-        options: [full, smoke]
+        options: [full, smoke, sizes, steps-smoke, steps, steps-fast]
         default: full
 
 permissions:
@@ -21,9 +22,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: ${{ fromJSON(inputs.mode == 'smoke' && '[1]' || '[1,2,3]') }}
+        part: ${{ fromJSON(inputs.mode == 'steps-fast' && '["fast"]' || startsWith(inputs.mode, 'steps') && '["fast","slow","workers"]' || inputs.mode == 'sizes' && '["sizes"]' || '["trial"]') }}
+        job: ${{ fromJSON((inputs.mode == 'full' || inputs.mode == 'steps' || inputs.mode == 'steps-fast') && '[1,2,3]' || '[1]') }}
     env:
       MODE: ${{ inputs.mode }}
+      PART: ${{ matrix.part }}
+      JOB: ${{ matrix.job }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -41,7 +45,13 @@ jobs:
         run: bash experiments/scaling/up.sh
       - name: Runs
         working-directory: experiments/scaling
-        run: uv run --no-project --with psutil python trial.py "$MODE"
+        run: |
+          if [ "$PART" = trial ]; then
+            uv run --no-project --with psutil python trial.py "$MODE"
+          else
+            if [ "$MODE" = steps-smoke ]; then size=smoke; else size=full; fi
+            PYTHONPATH=../load uv run --frozen --with psutil python steps.py "$size" "$PART" "$JOB"
+          fi
       - name: State at the end
         if: always()
         run: |
@@ -52,7 +62,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scaling-trial-${{ matrix.job }}
+          name: scaling-${{ matrix.part }}-${{ matrix.job }}
           path: |
             experiments/scaling/results
             experiments/scaling/raw

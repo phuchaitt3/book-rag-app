@@ -10,7 +10,6 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from test_chat import (  # noqa: F401
     database_url,
-    event_loop_policy,
     make_client,
     parse_sse,
 )

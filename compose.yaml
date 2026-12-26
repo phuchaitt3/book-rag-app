@@ -32,11 +32,15 @@ services:
     volumes:
       - s3-data:/data
 
-  # The count behind the chat limit, shared by all API copies (#399). It lives for a minute, so
-  # nothing is saved to disk. No published port: Redis has no login here.
+  # The upload queue (ADR 0019), and the counts behind the chat limits, shared by all API copies
+  # (#399). Every change is appended to a file that reaches the disk once per second. The second a
+  # power cut may lose costs no upload: the worker finds waiting books in Postgres and sends their
+  # messages again. No published port: Redis has no login here.
   redis:
     image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
-    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    command: ["redis-server", "--save", "", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - redis-data:/data
 
   # One-shot: creates or upgrades the tables, then exits. The api and worker wait for it.
   migrate:
@@ -89,7 +93,7 @@ services:
       - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:8000:8080"
-    # Redis is not waited for: without it the API still answers (rate_limit.py).
+    # Redis is not waited for: without it the API still answers (rate_limit.py) and accepts uploads.
     depends_on:
       redis:
         condition: service_started
@@ -107,9 +111,11 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://bookrag:bookrag@db:5432/bookrag
       S3_ENDPOINT_URL: http://s3:8333
+      # The upload queue. The worker starts without Redis too, and connects when it is there.
+      REDIS_URL: redis://redis:6379/0
       # The host's Ollama; set EMBEDDING_PROVIDER=fake to run without a model.
       OLLAMA_URL: http://host.docker.internal:11434
-      # Ingestion jobs at once in this worker: docs/operations/worker-concurrency.md.
+      # Ingestion jobs at once in this worker, each in its own process: docs/operations/worker-concurrency.md.
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-1}
       # Chunks per embedding request: docs/adr/0017-one-chunk-per-embedding-request.md.
       EMBED_BATCH_SIZE: ${EMBED_BATCH_SIZE:-1}
@@ -123,6 +129,8 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
+      redis:
+        condition: service_started
       db:
         condition: service_healthy
       s3:
@@ -173,4 +181,5 @@ services:
 
 volumes:
   db-data:
+  redis-data:
   s3-data:

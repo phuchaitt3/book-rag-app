@@ -10,6 +10,7 @@ data:
   # High, so it never refuses here, but above 0: only then is the shared count kept in Redis.
   ANSWER_LIMIT: "500"
   CHAT_RATE_LIMIT: "0"
+  MAX_UNFINISHED_BOOKS: "0"
   ENVIRONMENT: development
   ABSTAIN_BELOW_FUSED: "0"
   FAKE_FIRST_TOKEN_DELAY: "0.8"
@@ -74,7 +75,7 @@ spec:
         - name: worker
           image: docker.io/library/scale512-worker:1
           imagePullPolicy: Never
-          command: ["sh", "-c", "python -m book_rag_worker init && exec python /load/loadworker.py"]
+          command: ["python", "/load/loadworker.py"]
           envFrom: [{configMapRef: {name: app}}]
           resources: {requests: {cpu: 500m, memory: 256Mi}, limits: {cpu: 500m, memory: 768Mi}}
           volumeMounts: [{name: load, mountPath: /load, readOnly: true}]

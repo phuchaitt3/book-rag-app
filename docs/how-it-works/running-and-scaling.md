@@ -17,18 +17,23 @@ Commands and settings are in the [README](../../README.md#run-locally).
 |---|---|---|
 | API | yes, behind a load balancer | It keeps no conversation, and the limits are counted in Redis, so any copy can take any request ([how](../operations/api-processes.md)) |
 | Worker | yes, started side by side | The queue hands each job to one of them. They share one embedder, so more workers do not help once it is busy ([how](../operations/worker-concurrency.md)) |
-| Postgres | one | It accepts 97 connections by default, which caps the copies: at most three API processes with one worker, or three workers with one API process, before the pools or the limit are changed |
+| Postgres | one | It accepts 97 connections by default, which caps the copies: at most five API processes with one worker, before the pools or the limit are changed ([how](../operations/api-processes.md)). Workers take few: one for each job at once, plus one ([how](../operations/worker-concurrency.md)) |
 | Web app | yes, not tested | Sign-in sessions and the counts of failed sign-ins are in Postgres, so copies share them. Each copy adds up to 5 database connections |
-| Redis | one | It holds only short-lived counts. If it stops, answers continue and each API process counts alone |
+| Redis | one | It holds the upload queue and the short-lived counts behind the limits, and saves to disk once per second. If it stops, answers continue and each API process counts alone; uploads are accepted and wait until it is back. If its data is lost, the workers rebuild the queue from Postgres ([ADR 0019](../adr/0019-celery-and-the-job-row-decides.md)) |
 | File store | one | Locally a single container. Any S3-compatible service can replace it by changing settings |
 | Model servers | one of each | Every question and every upload uses the embedder; every answer uses the answer model |
 
-## Two limits
+## Two limits on questions, one on uploads
 
 - **Per user, 30 questions a minute:** stops one person taking more than their share.
 - **For everyone, 4 answers in progress:** protects the model server, which works on a fixed number of answers and queues the rest. A hundred people asking once each pass the first limit and would still flood it ([ADR 0015](../adr/0015-shared-limit-on-answers-in-progress.md)).
+- **Per user, 3 unfinished books:** a book counts while it waits or is being processed. The next upload is refused with the reason, and there is room again when one of the three finishes, fails or is deleted. Workers take books in the order they came, so without this limit everyone waits behind one person's fifty books. In a test with fake models, a second user waited 16.0 s behind a user who sent 20 books, 3.2 s with the limit, and 1.0 s with nobody in front (medians of 3 runs, [results](../benchmarks/upload-limit.md)).
 
 The 4 was measured for Ollama on one laptop graphics card. Another model server needs its own number.
+
+The 3 is a judgement, because there is no real traffic to derive it from; `MAX_UNFINISHED_BOOKS` changes it. The count is read from the job records in Postgres and not from the queue, so it holds for several API copies and also when Redis is away. Uploads per hour were not limited instead, because that does not shorten a queue that is already long. Taking turns between users would refuse nobody, but it is not built: workers take books in the order they came.
+
+It does not shorten a queue that many users with a few books each make together; that needs more workers.
 
 ## What gives way first
 
@@ -37,13 +42,28 @@ The 4 was measured for Ollama on one laptop graphics card. Another model server 
 - **Many uploads, real embedder:** the embedder. One request already keeps the graphics card busy, so more jobs at once finish no sooner ([measured](../operations/worker-concurrency.md)).
 - **Questions during an upload:** with both models on one graphics card, the answer model. In a test of 159 questions during one upload, 21 failed. The wait for the embedder itself is short, because an upload sends one chunk per request ([measured](../benchmarks/uploads-and-questions.md), [ADR 0017](../adr/0017-one-chunk-per-embedding-request.md)).
 - **Many books:** search across ten large books misses its target first, already at 200,000 chunks in the database. With books of 1,000 chunks it holds up to 500,000 ([pgvector at scale](../benchmarks/pgvector-scale.md); next step [#521](https://github.com/phuchaitt3/book-rag-app/issues/521)).
+  - **At 200,000 chunks it is inaccurate.** Postgres uses the vector index, which missed about one in ten of the 30 nearest chunks. The likely reason is its short list of candidates; a longer list is tested next.
+  - **At 500,000 it is slow.** Postgres reads all chunks of the ten books instead. That misses nothing and usually takes about 0.2 seconds, but 39 to 65 of 300 searches took over a second. The cause was not found.
 
 **Not measured:** the whole app with many users and real models, and the answer quality of the default 0.5B model.
 
+## Where it runs, and when it grows
+
+<!-- numcheck: ok: 60% is a setting, not a result -->
+
+Decided, not deployed yet ([ADR 0018](../adr/0018-one-fixed-copy-on-one-server.md)):
+
+1. **First: one copy of each part on one server.** Nothing adds copies by itself. One API copy carries more than the model side does.
+2. **More API copies when the processor is busy:** above 60% of a copy's limit through a busy hour, while few questions are refused for lack of an answer place. Five copies are the most before the database's connection limit has to change, four if an update starts an extra one.
+3. **More workers when books wait,** and only once the embedder can serve several requests at once.
+4. **Then a managed platform** that adds copies on processor use: when the peak is short, or when one lost server may no longer stop the app. Kubernetes only if such a platform lacks something; the app does run on it ([checked](../benchmarks/kubernetes.md) with fake models).
+
+Both signals were compared with others under a jump in load ([measured](../benchmarks/scaling.md)).
+
 ## Open choices
 
-- Moving the upload queue to Redis: decided, not built ([#502](https://github.com/phuchaitt3/book-rag-app/issues/502)).
-- Where the app runs as it grows ([#512](https://github.com/phuchaitt3/book-rag-app/issues/512); it does run on Kubernetes, [checked](../benchmarks/kubernetes.md) with fake models), and the first deployment ([#23](https://github.com/phuchaitt3/book-rag-app/issues/23)).
+- The first deployment: which server, at what price ([#23](https://github.com/phuchaitt3/book-rag-app/issues/23)).
+- Who runs the answer model once the app is hosted: a paid vendor first, because a rented graphics card costs money even when idle. Which vendor is not chosen. Book text would then leave our servers ([ADR 0013](../adr/0013-hosted-answer-model-first.md)).
 
 ## Watching and stopping it
 
@@ -51,4 +71,4 @@ The 4 was measured for Ollama on one laptop graphics card. Another model server 
 
 ## Where to look in the code
 
-`compose.yaml` and the other `compose.*.yaml` files; `apps/api/src/book_rag_api/config.py`, `rate_limit.py` and `answer_slots.py`; `apps/worker/src/book_rag_worker/config.py`.
+`compose.yaml` and the other `compose.*.yaml` files; `apps/api/src/book_rag_api/config.py`, `rate_limit.py`, `answer_slots.py`, `books.py` and `jobs.py` (the upload limit); `apps/worker/src/book_rag_worker/config.py`.
