@@ -59,6 +59,34 @@ uv run python infra/hosted/check.py --domain bookrag.localhost
 
 The [Hosted check workflow](../../.github/workflows/hosted-check.yml) does the same on a free ARM machine whenever the setup changes. Checked by hand as well (laptop, 2026-12-26): with sign-up closed a new account is refused and an existing one signs in; five wrong passwords, each with a made-up visitor address, are stopped after the third; the proxy cannot connect to Postgres, Redis, Qdrant or the file store.
 
+## Back up and restore
+
+```sh
+infra/hosted/backup.sh                       # into ~/book-rag-backups
+infra/hosted/restore.sh <folder of a backup> # into an empty copy only
+```
+
+**What is in a backup:** the whole database (accounts, books, passages, their vectors) and the uploaded PDFs. The app stays in use while it is made. The newest 7 stay (`BACKUP_KEEP`). It holds password hashes, e-mail addresses and every uploaded book, so keep it as private as the server.
+
+**What is not:**
+
+- Qdrant: the restore fills it again from Postgres.
+- `.env`. A new server gets new passwords, and the restore works with them.
+- The keys that sign the login tokens. They are locked with the old `BETTER_AUTH_SECRET`, so the restore removes them and the web app makes new ones. Everybody signs in again, with the password they had.
+- Redis: the worker finds waiting books in Postgres.
+
+**Every night**, on the server (`crontab -e`; the path is where the repository is):
+
+```
+0 3 * * * $HOME/book-rag-app/infra/hosted/backup.sh >> $HOME/book-rag-backup.log 2>&1
+```
+
+**Bring one back:** do steps 1 and 2 of "Start it" on the new server, copy the backup folder there, and run `restore.sh` in place of step 3. It checks the files first, and stops without a change when the copy already has an account or a book. To go back to an older state on the same server, first put the data aside or remove it by hand; the script never does that.
+
+**The same way brings prepared books to a new server:** run this stack on a faster machine, make the account and upload the books there, back up, and restore on the server. It works for the first fill only. Adding a book to a server in use needs its own import, which does not exist.
+
+**Checked** on the laptop (2026-12-26, one 2-page book of 5 passages, fake answers): the copy was backed up, its data removed, and the backup restored into an empty copy with other passwords and sign-up closed. The account signed in, both questions found the same passages in the same order, the PDF was the same, and a second restore was refused. The backup took 8 s and the restore 54 s. The [Hosted check workflow](../../.github/workflows/hosted-check.yml) repeats this on an ARM machine. Not checked: a large backup, a backup from an older version of the app, and one made on the laptop and restored on ARM.
+
 ## Measured
 
 One run on each machine, 2026-12-26: an 8-page generated PDF (18 passages), then 10 questions, one after the other. The answers were fake. Raw files: [results](../../experiments/hosted/results/).
@@ -84,7 +112,7 @@ A first ARM run let the containers use only 2 of 4 active processors. Ollama's t
 
 - **How books get onto the server**, given the time above: prepare them on a faster machine and copy the data over, or use a hosted embedding model. Decide before the deploy.
 - **A real answer from Groq.** The checks use a fake answer model. With the first key: does an answer fit in 512 tokens, which includes the model's thinking (`LLM_REASONING_EFFORT` is `low` here)?
-- **Backups** of Postgres and the file store. Qdrant needs none: it is filled again from Postgres.
+- **A place for backups outside the server.** They are made on the server itself, so losing the server loses them too. Nothing reports a backup that failed or did not run.
 - **What a reader sees when the daily limit is used up** ([#517](https://github.com/phuchaitt3/book-rag-app/issues/517)) and retries ([#168](https://github.com/phuchaitt3/book-rag-app/issues/168)). `CHAT_RATE_LIMIT` is 2 questions a minute for each user here, near what the free plan allows for everyone together.
 - **Reporting the processor use of the API**, the signal for a second copy (ADR 0018).
 - **Password reset** ([#443](https://github.com/phuchaitt3/book-rag-app/issues/443)): a forgotten password cannot be reset.
