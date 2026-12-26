@@ -47,3 +47,4 @@ What would change the answer: vectors that no longer match (Cloudflare may chang
 ## Change log
 
 - 2026-12-27: first version ([#23](https://github.com/phuchaitt3/book-rag-app/issues/23)).
+- 2026-12-27: measured on the ARM test machine: 691 passages ready in 20.7 s, one run ([figures](../operations/hosting.md#measured)). The decision is unchanged ([#23](https://github.com/phuchaitt3/book-rag-app/issues/23)).

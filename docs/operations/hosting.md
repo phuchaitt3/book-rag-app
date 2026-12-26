@@ -92,7 +92,23 @@ infra/hosted/restore.sh <folder of a backup> # into an empty copy only
 
 ## Measured
 
-With the local embedding model. One run on each machine, 2026-12-26: an 8-page generated PDF (18 passages), then 10 questions, one after the other. The answers were fake. Raw files: [results](../../experiments/hosted/results/).
+### With Cloudflare's embeddings (the default here)
+
+One run each on the ARM test machine (Neoverse-N2, 2 of 4 processors switched on), 2026-12-27, with 10 questions one after the other and fake answers. The log shows that the local model never stood in. Raw files: [8 pages](../../experiments/hosted/results/2026-12-27-arm-cloudflare.json), [300 pages](../../experiments/hosted/results/2026-12-27-arm-cloudflare-300-pages.json).
+
+| | 8 pages, Cloudflare | 8 pages, local model | 300 pages, Cloudflare |
+|---|---|---|---|
+| Passages | 18 | 18 | 691 |
+| Until the book was ready | **2.6 s** | 291 s | **20.7 s** |
+| Until the passages for a question arrived, median (slowest) | 0.22 s (0.55 s) | 0.6 s (1.4 s) | 0.25 s (0.73 s) |
+| Highest memory of all parts together | 0.6 GB | 1.9 GB | 0.7 GB |
+
+- **Preparing a book is no longer the limit.** The books are generated text; scanned pages still need the server's own processors and are not measured.
+- **The stand-in is not in these figures.** Its model is not loaded until it is needed: then memory rises to about the local model's 1.9 GB, and the first question also waits for the model to load (not measured on ARM).
+
+### With the local embedding model
+
+These are also the figures for the time the local model stands in. One run on each machine, 2026-12-26: an 8-page generated PDF (18 passages), then 10 questions, one after the other. The answers were fake. Raw files: [results](../../experiments/hosted/results/).
 
 | | ARM test machine | Laptop |
 |---|---|---|
@@ -107,13 +123,13 @@ What this means for a server with 2 processors and 12 GB:
 
 - **Memory is not the limit.** Even with several books in Postgres and Qdrant there is a lot of room. Not covered: scanned pages, large books, and what the system itself uses.
 - **Preparing a book is.** At 16 s a passage, 600 passages take about 2.7 hours (calculated; roughly a 300-page book, at the 2 passages a page of our synthetic books). Meanwhile a question waits for the passage being embedded, up to 16 s of the 20 s it is allowed (calculated, not measured). The chosen server's processor is an older kind and may be slower still (inference).
-- **Oracle may see the server as idle.** It can take back a server that stays under 20% on processor, network and memory for 7 days. 1.9 GB is 16% of 12 GB, so the app's memory alone does not prevent that.
+- **Oracle may see the server as idle.** It can take back a server that stays under 20% on processor, network and memory for 7 days. 1.9 GB is 16% of 12 GB, and with Cloudflare the app uses about 0.6 GB, so its memory alone does not prevent that.
 
 A first ARM run let the containers use only 2 of 4 active processors. Ollama's threads then probably slowed each other down: a question took 3.2 s (median) and the book 320 s. The run above has the other two switched off.
 
 ## Not done yet
 
-- **The hosted embedding service on the ARM test machine.** Built ([ADR 0021](../adr/0021-hosted-embeddings-with-local-stand-in.md)), and its vectors match ours; the time for a book and 10 questions there is not measured yet. Nothing but a warning in the log ("hosted embedder failed") reports that the local model is standing in.
+- **A report when the local model stands in.** Only a warning in the log ("hosted embedder failed") says so, and a wrong or expired key shows up as slowness.
 - **A real answer from Groq.** The checks use a fake answer model. With the first key: does an answer fit in 512 tokens, which includes the model's thinking (`LLM_REASONING_EFFORT` is `low` here)?
 - **Backups outside the server.** They are made on the server itself, so losing the server loses them too. Chosen by the owner on 2026-12-26: Oracle's file storage (20 GB free). It does not protect against losing the Oracle account, which takes both. Not built. Nothing reports a backup that failed or did not run.
 - **What a reader sees when the daily limit is used up** ([#517](https://github.com/phuchaitt3/book-rag-app/issues/517)) and retries ([#168](https://github.com/phuchaitt3/book-rag-app/issues/168)). `CHAT_RATE_LIMIT` is 2 questions a minute for each user here, near what the free plan allows for everyone together.
