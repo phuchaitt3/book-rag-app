@@ -1,0 +1,10 @@
+{"hardware": {"system": "Windows 10 (10.0.19045)", "processor": "Intel64 Family 6 Model 158 Stepping 11, GenuineIntel, 4 threads", "gpu": "NVIDIA GeForce GTX 1060 6GB, 6144 MiB, 3424 MiB, 120.00 W, 1961 MHz, 581.80", "docker": "4 CPUs, 8284323840 bytes"}}
+{"version": "loop", "saving": true, "median_ms": 6.4, "p95_ms": 8.05, "min_ms": 6.12, "runs": 100}
+{"version": "graph", "saving": true, "median_ms": 53.86, "p95_ms": 62.16, "min_ms": 46.73, "runs": 100}
+{"version": "loop", "saving": false, "median_ms": 0.26, "p95_ms": 0.71, "min_ms": 0.25, "runs": 100}
+{"version": "graph", "saving": false, "median_ms": 10.31, "p95_ms": 20.52, "min_ms": 9.95, "runs": 100}
+{"graph_minus_loop": true, "saving": true, "median_ms": 47.14, "p95_ms": 55.89, "min_ms": 40.57, "runs": 100, "limit_ms": 100}
+{"graph_minus_loop": true, "saving": false, "median_ms": 10.04, "p95_ms": 19.47, "min_ms": 9.69, "runs": 100, "limit_ms": 100}
+{"part_of_graph": "open, set up and close the SQLite file", "median_ms": 8.24, "p95_ms": 10.93, "min_ms": 7.07, "runs": 100}
+{"part_of_graph": "compile the graph", "median_ms": 0.9, "p95_ms": 1.1, "min_ms": 0.81, "runs": 100}
+gpu_run quiet: during the run, other programs used 15.6% of the processors on average (highest 18%), over 10% during 100% of the time; most: MsMpEng.exe 8.3%, System 5.4%, Iris.exe 0.5%

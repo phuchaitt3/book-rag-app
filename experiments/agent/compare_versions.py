@@ -39,7 +39,7 @@ for folder in (EVALS, ROOT / "apps" / "api" / "tests"):
 VERSIONS = {"loop": ("agent_loop", "run_loop"), "graph": ("agent_graph", "run_graph")}
 TAGS = ("resume", "retry", "progress")
 SEED = 243
-REPEATS = 200
+REPEATS = 100
 
 
 def show(**row: Any) -> None:
