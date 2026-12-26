@@ -97,4 +97,4 @@ python scripts/kaggle_run.py push qdrant-full-a
 python scripts/kaggle_run.py wait qdrant-full-a
 ```
 
-The same for `qdrant-full-b`. The full runs were built from commit `eea82c3`. Raw results and every latency are in [experiments/qdrant-compare/results](../../experiments/qdrant-compare/results).
+The same for `qdrant-full-b`. The full runs were built from commit `eea82c3`. Check that commit out first: the app has since dropped its vector index in Postgres and the search settings that go with it (#561), so newer code measures something else. Raw results and every latency are in [experiments/qdrant-compare/results](../../experiments/qdrant-compare/results).

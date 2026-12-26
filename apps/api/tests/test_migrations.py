@@ -51,7 +51,7 @@ async def test_upgrade_creates_extension_and_tables(database_url: str) -> None:
                     text("SELECT indexname FROM pg_indexes WHERE tablename='chunks'")
                 )
             ).scalars()
-            assert {"ix_chunks_embedding_hnsw", "ix_chunks_bm25"} <= set(indexes)
+            assert "ix_chunks_bm25" in set(indexes)
 
             # Insert a chunk and find it through both retrieval paths.
             vector = "[" + ",".join(["0.1"] * EMBEDDING_DIM) + "]"
@@ -307,5 +307,40 @@ async def test_queue_migration_drops_the_old_queue_and_keeps_the_waiting_jobs(
             jobs = await conn.execute(text("SELECT status, attempts FROM ingestion_jobs"))
             assert jobs.all() == [("queued", 0)]
             await conn.execute(text("DROP FUNCTION procrastination()"))
+    finally:
+        await engine.dispose()
+
+
+async def test_vector_index_migration_keeps_the_vectors_both_ways(database_url: str) -> None:
+    """0011 drops only the index, and going back builds it as 0001 did."""
+    config = alembic_config(database_url)
+    await asyncio.to_thread(command.downgrade, config, "base")
+    await asyncio.to_thread(command.upgrade, config, "0010")
+    index = text("SELECT indexdef FROM pg_indexes WHERE indexname = 'ix_chunks_embedding_hnsw'")
+    vectors = text("SELECT count(embedding) FROM chunks")
+
+    engine = create_async_engine(database_url)
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(
+                text(
+                    "WITH b AS (INSERT INTO books (id, title, owner_id)"
+                    " VALUES (gen_random_uuid(), 'Old', 'dev-user') RETURNING id)"
+                    " INSERT INTO chunks (id, book_id, ordinal, text, embedding)"
+                    " SELECT gen_random_uuid(), id, 0, 'x', CAST(:v AS vector) FROM b"
+                ),
+                {"v": "[" + ",".join(["0.1"] * EMBEDDING_DIM) + "]"},
+            )
+            before = (await conn.execute(index)).scalar_one()
+
+        await asyncio.to_thread(command.upgrade, config, "0011")
+        async with engine.connect() as conn:
+            assert (await conn.execute(index)).scalar_one_or_none() is None
+            assert (await conn.execute(vectors)).scalar_one() == 1
+
+        await asyncio.to_thread(command.downgrade, config, "0010")
+        async with engine.connect() as conn:
+            assert (await conn.execute(index)).scalar_one() == before
+            assert (await conn.execute(vectors)).scalar_one() == 1
     finally:
         await engine.dispose()

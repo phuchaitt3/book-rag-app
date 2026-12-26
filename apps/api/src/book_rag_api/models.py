@@ -102,13 +102,6 @@ class Chunk(Base):
 
     __table_args__ = (
         UniqueConstraint("book_id", "ordinal", name="uq_chunks_book_id_ordinal"),
-        Index(
-            "ix_chunks_embedding_hnsw",
-            "embedding",
-            postgresql_using="hnsw",
-            postgresql_with={"m": 16, "ef_construction": 64},
-            postgresql_ops={"embedding": "vector_cosine_ops"},
-        ),
         # The keyword search's index (ADR 0012); migration 0009 also creates the function.
         Index(
             "ix_chunks_bm25",

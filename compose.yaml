@@ -4,8 +4,8 @@ services:
   db:
     # Postgres with pgvector and pg_textsearch, the keyword search's index (ADR 0012).
     build: infra/db
-    # Docker's default /dev/shm is 64 MB; a parallel HNSW build with a large maintenance_work_mem
-    # (2GB) asks Postgres for a shared-memory segment that size and fails without this.
+    # An upper limit, not a reservation. Postgres builds an index in parallel in shared memory, up to
+    # `maintenance_work_mem`; with Docker's default of 64 MB a build with 2 GB failed.
     shm_size: 3g
     environment:
       POSTGRES_USER: bookrag
