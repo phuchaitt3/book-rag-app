@@ -11,7 +11,7 @@ Part of [how it works](README.md). Nothing is hosted yet: every measurement link
 
 Commands and settings are in the [README](../../README.md#run-locally).
 
-On a server a proxy comes in front and is the only part with open ports; the answers come from Groq instead of Ollama ([hosting](../operations/hosting.md)).
+On a server a proxy comes in front and is the only part with open ports; the answers come from Groq instead of Ollama, and Cloudflare embeds books and questions, with Ollama as the stand-in ([hosting](../operations/hosting.md)).
 
 ## What can be copied, and what is shared
 

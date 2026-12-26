@@ -16,10 +16,12 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from book_rag.providers import (
     LLM,
+    CloudflareEmbedder,
     Embedder,
     FakeEmbedder,
     FakeLLM,
     FakeReranker,
+    FallbackEmbedder,
     OllamaEmbedder,
     OllamaLLM,
     OpenAICompatLLM,
@@ -282,6 +284,13 @@ def _embedder(settings: Settings) -> Embedder:
         return FakeEmbedder(EMBEDDING_DIM)
     if settings.embedding_provider == "ollama":
         return OllamaEmbedder(settings.embedding_model, EMBEDDING_DIM, settings.ollama_url)
+    if settings.embedding_provider == "cloudflare":
+        return FallbackEmbedder(
+            CloudflareEmbedder(
+                settings.cloudflare_account_id, settings.cloudflare_api_token, EMBEDDING_DIM
+            ),
+            OllamaEmbedder(settings.embedding_model, EMBEDDING_DIM, settings.ollama_url),
+        )
     raise ValueError(f"unknown embedding provider {settings.embedding_provider!r}")
 
 

@@ -1,4 +1,5 @@
 from book_rag.providers.base import LLM, Embedder, Message, Reranker
+from book_rag.providers.cloudflare import CloudflareEmbedder, FallbackEmbedder
 from book_rag.providers.errors import (
     LLMError,
     LLMLimitReached,
@@ -13,10 +14,12 @@ from book_rag.providers.tei import TeiReranker
 
 __all__ = [
     "LLM",
+    "CloudflareEmbedder",
     "Embedder",
     "FakeEmbedder",
     "FakeLLM",
     "FakeReranker",
+    "FallbackEmbedder",
     "LLMError",
     "LLMLimitReached",
     "LLMRefused",

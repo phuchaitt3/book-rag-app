@@ -82,7 +82,7 @@ The server keeps no conversation. The browser tab holds it and sends the newest 
 
 | What is down | What the reader sees |
 |---|---|
-| Embedder | 503, "search is unavailable". There is no fallback to keyword search alone |
+| Embedder | 503, "search is unavailable". There is no fallback to keyword search alone. On the server Cloudflare embeds, and the local model stands in when that fails, so both must be down ([ADR 0021](../adr/0021-hosted-embeddings-with-local-stand-in.md)) |
 | Reranker | An answer, from the merged order |
 | Answer model | The citations, then an error. A hosted model is first tried again (below). The same happens if the model sends nothing for 30 seconds or takes over 180 in all |
 | Redis | An answer. Each API process counts its own limits until Redis is back |
