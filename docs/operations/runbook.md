@@ -107,7 +107,13 @@ Not an alert. For a stack with books from before Qdrant became the default (#561
 
 Without steps 1 and 2 nothing is lost either: the worker fills Qdrant as soon as it starts, and until a book's turn comes, questions about it get "search is unavailable". That took about 3 minutes for 200,000 chunks.
 
-To go back, start both with `VECTOR_STORE=postgres`. No data has to move, because Postgres holds every vector.
+To go back, start both with `VECTOR_STORE=postgres`. No data has to move, because Postgres holds every vector. It has no vector index since migration 0011, so it compares every chunk of the chosen books: exact, and about 0.2 s (median) for ten books of 2,500 chunks, but at 5 searches a second they piled up at times and took over 1 s ([measured](../benchmarks/qdrant-compare.md#why-postgres-misses-and-what-that-says-about-the-fix)).
+
+## Upgrading a database to migration 0011 (no vector index in Postgres)
+
+Not an alert, and nothing to prepare. For a stack from before Qdrant became the default, follow the section above; its step 1 runs this migration too. A stack that still searches in Postgres keeps working without the index. The vectors stay; only the index goes, and its disk space is free at once. Dropping it waits for running searches and holds up new ones for that moment.
+
+Going back to Postgres does not need the index (the section above). A version from before this migration does need it. While this version is still checked out, rebuild the index with `docker compose run --rm migrate alembic downgrade 0010`, then start the old version. Uploads wait meanwhile. The build took about 1.5 minutes at 200,000 chunks and 10 at 1 million with `maintenance_work_mem` at 10 GB; with the default of 64 MB it takes much longer, so raise it first on a large database (`ALTER DATABASE bookrag SET maintenance_work_mem = '2GB'`, and `RESET` it afterwards). Do not create the index for this version: the search no longer sets what makes the index safe with a book filter, and could return too few passages.
 
 ## Upgrading a database to migration 0010 (upload queue in Redis)
 

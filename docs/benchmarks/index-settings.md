@@ -89,4 +89,4 @@ python scripts/kaggle_run.py wait index-full-1m-a
 python experiments/index-settings/judge.py
 ```
 
-The same for `1m-b`, `500k-a`, `500k-b`, `200k-a` and `200k-b`. The last command applies the rule to the files in [experiments/index-settings/results](../../experiments/index-settings/results), which hold the raw results and every latency. The full runs were built from commit `f8985eb`.
+The same for `1m-b`, `500k-a`, `500k-b`, `200k-a` and `200k-b`. The last command applies the rule to the files in [experiments/index-settings/results](../../experiments/index-settings/results), which hold the raw results and every latency. The full runs were built from commit `f8985eb`. Check that commit out first: the app has since dropped its vector index in Postgres and the search settings that go with it (#561), so newer code measures something else.

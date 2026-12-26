@@ -84,7 +84,7 @@ flowchart LR
 
 The diagram groups boxes by where they run. The page's JavaScript calls the API directly: the web app serves the page and signs people in, but questions and answers do not pass through it. The worker is a separate process (`apps/worker`) that parses, chunks and embeds a book; one runs today and more can run. Each model sits behind a provider interface and is a fake, Ollama or a hosted service.
 
-An answer is built from hybrid retrieval (vector search plus BM25 keyword search, both in Postgres: [ADR 0012](docs/adr/0012-bm25-design-comparison.md)), a cross-encoder rerank step (bge-reranker-v2-m3 served by Hugging Face TEI; local runs only so far, [ADR 0009](docs/adr/0009-reranker-local-tei-service.md)), and a streamed LLM reply that cites book, section and page. Every model sits behind an interface, so local, test and production runs differ only in configuration.
+An answer is built from hybrid retrieval (vector search in Qdrant, [ADR 0020](docs/adr/0020-vector-search-in-qdrant.md), plus BM25 keyword search in Postgres, [ADR 0012](docs/adr/0012-bm25-design-comparison.md)), a cross-encoder rerank step (bge-reranker-v2-m3 served by Hugging Face TEI; local runs only so far, [ADR 0009](docs/adr/0009-reranker-local-tei-service.md)), and a streamed LLM reply that cites book, section and page. Every model sits behind an interface, so local, test and production runs differ only in configuration.
 
 ## Status
 
@@ -152,8 +152,6 @@ The ports answer on this machine only (`127.0.0.1`), not on your network: the st
 - To keep the models safe from `-v` in every project, create the volumes by hand before the first start: `docker volume create ollama-models` and `docker volume create tei-models`. Compose 5.8.1 does not delete a volume it did not create.
 - To delete the models on purpose, stop every stack that uses them, then `docker volume rm ollama-models tei-models`.
 - Volumes named `<project>_ollama-models` or `<project>_tei-models` are left from before the names were fixed. Nothing uses them; remove them with `docker volume rm` to free the space.
-
-For a large HNSW index build (100k+ chunks), raise `maintenance_work_mem` in the session that runs `CREATE INDEX` (for example `SET maintenance_work_mem = '2GB'`); the db service has `shm_size: 3g` in `compose.yaml` so the parallel workers get enough shared memory (Docker's default `/dev/shm` is 64 MB).
 
 The home page shows whether the API is reachable. `GET /healthz` is liveness; `GET /readyz` also checks the database.
 

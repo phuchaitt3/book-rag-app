@@ -52,3 +52,4 @@ The decision rests on these assumptions, all estimates: the corpus sizes above, 
 - 2026-12-24: replaced the estimate "comfortable to roughly 100x" with the measured limits, and named the next step and its trigger; the decision is unchanged ([#418](https://github.com/phuchaitt3/book-rag-app/issues/418)).
 - 2026-12-24: added the result of the Qdrant comparison: the cheaper fix is tested first, the decision is unchanged ([#491](https://github.com/phuchaitt3/book-rag-app/issues/491)).
 - 2026-12-26: the owner chose Qdrant for vector search; [ADR 0020](0020-vector-search-in-qdrant.md) replaces that part once it is switched on. Keyword search and the rest stand ([#561](https://github.com/phuchaitt3/book-rag-app/issues/561)).
+- 2026-12-26: the HNSW index and its `hnsw.iterative_scan` safeguard are removed; vectors are searched in Qdrant and stay stored here ([ADR 0020](0020-vector-search-in-qdrant.md), [#561](https://github.com/phuchaitt3/book-rag-app/issues/561)).

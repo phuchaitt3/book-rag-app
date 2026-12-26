@@ -75,4 +75,4 @@ python scripts/kaggle_run.py push pgvector-full-a
 python scripts/kaggle_run.py wait pgvector-full-a
 ```
 
-The same for `pgvector-full-b`. The counted run was built from commit `8a3ddd8`. Raw results and every latency are in [experiments/pgvector-scale/results](../../experiments/pgvector-scale/results); `run1` is the first run (two sizes), `run3` the second. Run 2 was started with an old package by mistake; it was not read. `judge` in `bench_lib.py` applies the rule to the result files.
+The same for `pgvector-full-b`. The counted run was built from commit `8a3ddd8`. Check that commit out first: the app has since dropped its vector index in Postgres and the search settings that go with it (#561), so newer code measures something else. Raw results and every latency are in [experiments/pgvector-scale/results](../../experiments/pgvector-scale/results); `run1` is the first run (two sizes), `run3` the second. Run 2 was started with an old package by mistake; it was not read. `judge` in `bench_lib.py` applies the rule to the result files.
