@@ -1,6 +1,6 @@
 # Embedding many books at once: which server? (#579)
 
-**Status:** plan, 2026-12-26. No result yet.
+**Status:** in progress, 2026-12-26. The plan is fixed and target 3 is checked for A2 and B1; the timing runs are not done.
 
 **Question.** When several books are uploaded at once, should the app keep one Ollama server that embeds text by text, store the model in another number format, use a server that computes several texts together, or give uploads their own copy of the model?
 
@@ -32,7 +32,7 @@ All on the laptop, at the embedding server alone, with four uploads at once and 
 
 **Why A2 is there.** On this card 16-bit was about 4 times slower than 32-bit for the reranker ([design 0009](../design/0009-reranker-local-tei-service.md)), and Ollama serves `bge-m3` in 16-bit. If the same holds here, a cheap change of file explains part of what a new server would seem to gain. A gain from the format belongs to this kind of card; a gain from batching does not.
 
-**B1 needs its batch raised.** Its server puts texts of different requests into one batch (read in its source, `tools/server/server-context.cpp`, 2026-12-26), but the default batch of 512 tokens holds about one chunk. It runs here with 4,096 tokens and 8 slots.
+**B1 needs its batch raised.** Its server puts texts of different requests into one batch (read in its source, `tools/server/server-context.cpp`, 2026-12-26), but the default batch of 512 tokens holds about one chunk. It runs here with 4,096 tokens and 8 slots. B2 gets 4,096 tokens too, or 2,048 if it runs out of graphics memory at the start, as the reranker did next to Ollama ([design 0009](../design/0009-reranker-local-tei-service.md)); the results say which.
 
 ### Runs
 
@@ -55,3 +55,24 @@ Script: [embed_servers.py](../../experiments/load/embed_servers.py). Every serve
 The page also says whether the choice changes with either number at half or twice its value.
 
 **Known in advance.** One laptop card in night mode, synthetic text, the embedding server alone. A bigger card has more room to compute texts together, so batching may gain more there than here. The whole app is measured after the choice, before the default changes.
+
+## Results
+
+### Same answers (2026-12-26)
+
+Vector search alone, 208 seen questions on 359 chunks. Today's server finds the right chunk in the top 5 for 182 of 208.
+
+| Server and format | Cosine to today's vectors, median (lowest) | New questions on stored chunks | Today's questions on new chunks | Target 3 |
+|---|---|---|---|---|
+| Ollama, 32-bit | 1.0000 (1.0000) | 182 of 208 | 182 of 208 | met |
+| Ollama, 8-bit | 0.9991 (0.9983) | 182 of 208 | 182 of 208 | met |
+| llama.cpp's server, 16-bit | 1.0000 (1.0000) | 182 of 208 | 182 of 208 | met |
+| llama.cpp's server, 32-bit | 1.0000 (1.0000) | 182 of 208 | 182 of 208 | met |
+| llama.cpp's server, 8-bit | 0.9991 (0.9982) | 182 of 208 | 181 of 208 | met |
+| TEI | not run yet | | | |
+
+So A2 and B1 need no book embedded again. Made on the PC (GTX 1060), without timing. Raw: [same.json](../../experiments/load/results/embed-servers/same.json).
+
+### Seen in a trial on the PC, not a result (2026-12-26)
+
+To check the script, A, A2, C and B1 ran for 3 s a step on the PC's GTX 1060, an older card than the laptop's. Today's setup made about 9 chunks per second there with four uploads, against 2.47 on the laptop (one minute). Each step had 2 to 4 questions, so the waits say nothing. The setups differ in more than the card, so this proves no cause, but it fits the idea behind A2: the laptop's card is slow in 16-bit. If so, most of the shortfall belongs to that card and not to embedding text by text, and the ADR has to say so.
