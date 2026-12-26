@@ -6,11 +6,11 @@ sentence numbers, never copied text. No agent uses the app's search.
 | Stage | Model | Sees | Returns |
 |---|---|---|---|
 | 1. Write from a passage | Sonnet, medium | 60 random passages, style examples | question, short answer, sentence numbers |
-| 2. Write without the passage | Sonnet, medium | 100 section titles, style examples | the reader's situation, question |
+| 2. Write without the passage | Sonnet, medium | 100 section titles (novel: 40 lines), style examples | the reader's situation, question |
 | 3. Reword (only stage 1) | Sonnet, medium | the question alone, style examples | three wordings |
 | 4. Read for answers | Sonnet, medium, three agents | the whole book in parts, all questions | sentence numbers per question |
 | 5. Read again | dropped | not run | (see below) |
-| 6. Check | Opus, medium | each question's wordings and its marked sentences, nothing else | keep or drop, the wording or a rewritten question, the good passages |
+| 6. Check | Opus, medium | each question's wordings and its marked sentences with a little context, nothing else | keep or drop, the wording or a rewritten question, the good passages |
 
 ## Fixed before writing
 
@@ -71,6 +71,31 @@ removed and 1 added. In 10 questions both halves were answered and the first was
 of rule 1. The chat that ran the check read the evidence of all 47 changed questions and
 corrected 4 verdicts (marked `"by": "chat"`). The counts rest on one checker's judgement.
 
+## The novel
+
+Fixed 2026-12-26, before any question on the novel was written. *Tắt đèn* has 163 passages and 27
+chapters that are only numbered, so there are no titles to write from.
+
+- **Questions without the passage: 40.** The writer sees `topics-novel.txt`: eight lines such as a
+  back cover gives (place, family, main people, main turns of the story, no outcome), at most five
+  questions per line. The cap does what "three per title" does elsewhere: more questions on one line
+  would be the same question again. 100, the number for the customs book, would be 12 per line and
+  more than one for every two passages. Fewer than 40 would leave too few to report apart from the
+  passage questions; at 40 the uncertainty is already about 15 points either way at 95%. The number is
+  our judgement, not a measurement.
+- **These questions are less blind** than those of the other books. The lines tell part of the plot,
+  and the novel is taught in school, so the writing model probably knows it. The lines were written
+  from general knowledge and a web summary, by a chat that had seen four passages of the book.
+- **Questions from a passage: 60**, as for every book. That is more than one passage in three.
+- **The subject of a question about a novel is a person and a moment.** "Vì sao chị Dậu khóc?" has many
+  answers in the book; the question must say enough to mean one of them. The novel's own title is not
+  required: it is not in the passages, and one search covers one book.
+- **Pronouns.** A passage may say "chị ta" or "nó" where the question has a name. It counts when
+  nothing in the passage points to someone else.
+- **The checker sees some context** (all books from here on): up to 300 characters of the same passage
+  on each side of the marked sentences, because a line of dialogue does not say who speaks. The app
+  returns whole passages, so this is still less than a user gets.
+
 ## Stage 5 dropped
 
 Owner's decision, 2026-12-23, before the checker ran. In the parts they read, the first readers
@@ -94,9 +119,13 @@ counted as "no answer found" may have one. `reread` stays in the script.
 > religion, ceremony, game or method, so that someone who does not know the book understands it.
 > Read the question aloud: would a person today really type it?
 
+For the novel, "which religion, ceremony, game or method" becomes: "which person, by name or by role
+('lý trưởng', 'vợ Nghị Quế'), and which moment, when that person does the same thing more than once."
+
 ### 2. Write without the passage
 
-> You see only section titles of a book on Vietnamese customs from 1915. For each, first imagine a
+> You see only section titles of {the book in a few words, e.g. "a book on Vietnamese customs from
+> 1915"}. For each, first imagine a
 > person today with a real reason to look something up (a wedding or funeral at home, a school essay,
 > a novel, a family argument, a trip, plain curiosity) and note that situation in a few words. Then
 > write the one question that person would type. Do not guess what the book says and do not aim for
@@ -104,6 +133,10 @@ counted as "no answer found" may have one. `reread` stays in the script.
 > form "X là gì". Lengths as above. Ask one thing only: never join two questions with "và" or a
 > comma. Name the subject fully (which religion, ceremony, game or method); the title is not shown
 > with the question. Read the question aloud: would a person today really type it?
+
+For the novel: "You see only a few lines about the novel, as on a back cover. Each line comes five
+times: write five questions about different things. If you know the novel, do not use what you know
+beyond these lines", and the subject is a person and a moment, as in prompt 1.
 
 ### 3. Reword
 
@@ -129,7 +162,8 @@ counted as "no answer found" may have one. `reread` stays in the script.
 > 1. One thing per question. Cut a question that asks two things to the half that every good passage
 >    answers; if both are answered, keep the first. A question for one list asks one thing.
 > 2. The subject is named. Someone who does not know which book is searched must understand which
->    religion, ceremony, game or method is meant. No padding when it is already clear.
+>    religion, ceremony, game or method is meant (in the novel: which person and which moment). No
+>    padding when it is already clear.
 > 3. Every marked passage must answer. Judge each by itself against the final question. The same
 >    topic, a hint, or an answer to a neighbouring question is not enough; leave it out of `good`.
 > 4. Natural wording. Fix stiff, translated-sounding, garbled or ambiguous wording, and words only
@@ -139,6 +173,9 @@ counted as "no answer found" may have one. `reread` stays in the script.
 > reword, never ask something the original did not. Do not put the answer in the question or copy a
 > phrase of the passage. Stay in the length class when that is natural. Drop the question if no
 > passage answers it even then, or if nobody would ask it. `why`: at most 20 words.
+
+The marked sentences stand between `>>` and `<<`, with a little of the same passage around them.
+Judge what the passage tells, with that context.
 
 The second check of the customs book also saw which wording had been chosen, and was told to keep it
 unless a rule was broken, so that the changes count the flaws.

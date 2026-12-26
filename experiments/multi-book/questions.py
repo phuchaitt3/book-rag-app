@@ -32,6 +32,8 @@ SHORT_SHARE = 0.4  # fixed before writing; reason in PROMPTS.md
 SHORT_MAX = 9  # syllables
 MIN_CHARS = 300  # as in book-testset/generate.py: shorter chunks rarely hold a full fact
 PER_TITLE = 3  # passage-free drafts from one title
+PER_TOPIC = 5  # the same for a line of topics-<book>.txt, used when sections have only numbers
+CONTEXT = 300  # characters around the marked sentences that the checker also sees
 PART_CHARS = 34_000  # one Read call per part
 MIN_EVIDENCE = 25  # letters after norm(); shorter evidence could match by accident
 
@@ -112,14 +114,24 @@ def sample(book: str, work: Path) -> None:
     # Titles are drawn in proportion to section size, as passages are, at most PER_TITLE each.
     used: Counter[str] = Counter()
     titles: list[str] = []
-    while len(titles) < N_FREE:
-        title = rng.choice(chunks)["section"]
-        if used[title] < PER_TITLE and " > " in title:
-            used[title] += 1
-            titles.append(title)
+    topics = HERE / f"topics-{book}.txt"
+    if topics.exists():
+        lines = topics.read_text(encoding="utf-8").splitlines()
+        titles = [t for t in lines if t for _ in range(PER_TOPIC)]
+        used.update(titles)
+    else:
+        room = PER_TITLE * len({c["section"] for c in chunks if " > " in c["section"]})
+        if room < N_FREE:
+            raise SystemExit(f"titles for only {room} questions: write {topics.name}")
+        while len(titles) < N_FREE:
+            title = rng.choice(chunks)["section"]
+            if used[title] < PER_TITLE and " > " in title:
+                used[title] += 1
+                titles.append(title)
+        titles.sort()
     f_rows = [
         {"id": f"f{i:03d}", "length": k, "title": t}
-        for i, (t, k) in enumerate(zip(sorted(titles), lengths(N_FREE, rng), strict=True), 1)
+        for i, (t, k) in enumerate(zip(titles, lengths(len(titles), rng), strict=True), 1)
     ]
     save(work / "f-titles.jsonl", f_rows)
 
@@ -178,10 +190,11 @@ def marks(work: Path, pattern: str) -> dict[str, set[str]]:
 
 def reread(book: str, work: Path) -> None:
     d, found = drafts(work), marks(work, "read-*.jsonl")
-    left = [r for i, r in d.items() if r["kind"] == "passage-free" and not found.get(i)]
+    free = {i: r for i, r in d.items() if r["kind"] == "passage-free"}
+    left = [r for i, r in free.items() if not found.get(i)]
     text = "\n".join(f"{r['id']}: {r['question']}" for r in left)
     (work / "questions-reread.txt").write_text(text + "\n", encoding="utf-8")
-    print(len(left), "of", N_FREE, "passage-free questions have no answer after the first read")
+    print(len(left), "of", len(free), "passage-free questions have no answer after the first read")
 
 
 def resolve(chunks: list[Row], ids: set[str]) -> tuple[list[Row], list[str]]:
@@ -227,6 +240,15 @@ def collect(book: str, work: Path) -> tuple[dict[str, Row], set[str]]:
     return d, {i for i in second if second[i] and not first.get(i)}
 
 
+def in_context(whole: str, part: str) -> str:
+    """The marked sentences as >>...<<, with a little of the passage around them."""
+    at = whole.index(part)
+    before, after = whole[:at], whole[at + len(part) :]
+    left = ("…" if len(before) > CONTEXT else "") + before[-CONTEXT:]
+    right = after[:CONTEXT] + ("…" if len(after) > CONTEXT else "")
+    return " ".join(f"{left}>>{part}<<{right}".split())
+
+
 def tocheck(book: str, work: Path) -> None:
     chunks = chunks_of(book)
     d, _ = collect(book, work)
@@ -236,7 +258,8 @@ def tocheck(book: str, work: Path) -> None:
             continue
         opts = "\n".join(f"  {chr(97 + k)}) {q}" for k, q in enumerate(r["options"]))
         ev = "\n".join(
-            f"  [{e['chunk']}] ({chunks[e['chunk']]['section'].split(' > ')[-1]}) {e['text']}"
+            f"  [{e['chunk']}] ({chunks[e['chunk']]['section'].split(' > ')[-1]}) "
+            + in_context(" ".join(sentences(chunks[e["chunk"]]["text"])), e["text"])
             for e in r["evidence"]
         )
         blocks.append(f"## {i} ({r['length']})\nquestion:\n{opts}\nmarked:\n{ev}")
