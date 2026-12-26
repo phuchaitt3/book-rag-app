@@ -86,6 +86,10 @@ vars = { __ARGS__ = "--small-size 40 --steps 325 --qdrant-probe --probe-kb 500 -
 slug = "book-rag-qdrant-limit"
 vars = { __ARGS__ = "--small-size 400 --steps 1125 --qdrant-probe --probe-kb 500 --probe-tiny 100 --probe-modes plain,exact --probe-cases T40,T100,T200,T400,M25,M50,M100 --tag limit" }
 
+[kernels.qdrant-limit-1m]
+slug = "book-rag-qdrant-limit-1m"
+vars = { __ARGS__ = "--small-size 400 --steps 2375 --qdrant-probe --probe-kb 500 --probe-tiny 100 --probe-modes plain,exact --probe-cases T40,T100,T200,T400,M25,M50,M100,M200,D --tag limit1m" }
+
 # The two copies: other query seeds and the other store first.
 [kernels.qdrant-full-a]
 slug = "book-rag-qdrant-full-a"

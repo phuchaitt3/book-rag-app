@@ -102,6 +102,19 @@ Written before it runs. `qdrant-limit`: the same 500,000 chunks at 500 KB withou
 - **Choice:** the smallest of 4,000, 10,000, 20,000 and 40,000 chunks above which every measured selection reaches a mean recall of 0.95 through the graph. If the 40,000 chunks in books of 100 miss it too, the limit is 40,000, and larger selections of such small books are a stated limit. Recall goes before processor time here: at 40,000 chunks the exact comparison needs 20 to 29 ms, against 3 to 12 for the graph, and stays below `acorn`.
 - The run also times how the app learns the number of chunks: Qdrant's estimate from its index on the book id.
 
+**Result at 500,000 chunks** (2026-12-26, `qdrant-limit` version 1, same machine type, 4 segments, 379 s). Mean recall through the graph, and Qdrant's processor time per search (ms), graph against exact:
+
+| Chunks chosen | Books of 100 | Books of 400 |
+|---|---|---|
+| 4,000 | **0.468**, 5.5 / 3.9 | 0.965, 8.8 / 3.9 (first trial) |
+| 10,000 | **0.873**, 6.0 / 7.6 | **0.935**, 10.5 / 8.2 |
+| 20,000 | **0.934**, 6.4 / 13.5 | **0.9497**, 11.4 / 14.6 |
+| 40,000 | 0.979, 7.4 / 25.0 | 0.977, 12.1 / 27.4 |
+
+So the limit is **20,000 chunks**. Asking Qdrant for the number of chunks takes 1.4 to 3.6 ms and 0.5 to 1.2 ms of its processor time. Its estimate is up to 17% too low for many books, so a few searches just above the limit are compared exactly too, which costs time and no recall.
+
+**The same at 1,000,000 chunks**, `qdrant-limit-1m`, written before it runs: a larger collection has more segments, and a limit that fails there would mean repeating the full runs. Same rule. The limit is the higher of the two. M200 (80,000 chunks) and D are reported, to show what lies beyond.
+
 ## Stop
 
 A run stops and keeps its results after 5 hours, under 2 GB of available memory or under 5 GB of free disk.
