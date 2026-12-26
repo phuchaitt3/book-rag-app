@@ -267,6 +267,7 @@ async def connections_opened() -> int:
 # ---------------------------------------------------------------- measuring one arm
 
 Paths = Callable[[], Awaitable[dict[str, int]]]
+During = Callable[[str], Awaitable[None]]
 
 
 async def rates(
@@ -389,9 +390,10 @@ async def measure_with(
     n_books: int,
     step: str,
     res: dict,
+    during: During | None = None,
 ) -> None:
     """The judged cases, the rate steps and case D. Fills `res` as it goes, so a stop keeps it."""
-    await judged_cases(r, arm, searcher, drivers, paths, n_books, step, res)
+    await judged_cases(r, arm, searcher, drivers, paths, n_books, step, res, during)
     a, c = r.st.args, r.corpus
     bench.guard(r.st)
     specs = bench.make_specs("D", a.n_queries, random.Random(f"{a.seed}-D-{step}"), c, 0)
@@ -414,8 +416,12 @@ async def judged_cases(
     n_books: int,
     step: str,
     res: dict,
+    during: During | None = None,
 ) -> None:
-    """Cases A to C at the judged rate, each followed by its rate steps."""
+    """Cases A to C at the judged rate, each followed by its rate steps.
+
+    `during` gets the case and runs next to its judged searches, not next to the rate steps (#561).
+    """
     a, c = r.st.args, r.corpus
     res["cases"], res["rates"] = {}, {}
     for case in JUDGED_CASES:
@@ -427,7 +433,10 @@ async def judged_cases(
         say(f"{step} {arm} case {case}: {n} calls at {a.qps}/s")
         before = await paths()
         clock, cpu, t = CpuClock(), time.process_time(), time.perf_counter()
+        beside = asyncio.create_task(during(case)) if during else None
         calls = await bench.run_rate(searcher, specs, a.qps)
+        if beside is not None:
+            await beside
         share = (time.process_time() - cpu) / (time.perf_counter() - t)
         used_cpu = clock.used(n)
         used = scans_between(before, await paths())
