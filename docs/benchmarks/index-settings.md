@@ -4,7 +4,7 @@ Measured 2026-12-25 ([#521](https://github.com/phuchaitt3/book-rag-app/issues/52
 
 ## Result
 
-**No candidate passes at every size, so nothing ships by the rule, and the owner chooses between a split by book and Qdrant.** Both candidates meet every target at 200,000 and 500,000 chunks, in both runs. At 1,000,000 each fails one case, in both runs.
+**No candidate passes at every size, so nothing ships by the rule, and the owner chooses between a split by book and Qdrant.** The owner chose Qdrant on 2026-12-26 ([#561](https://github.com/phuchaitt3/book-rag-app/issues/561)). Both candidates meet every target at 200,000 and 500,000 chunks, in both runs. At 1,000,000 each fails one case, in both runs.
 
 | Candidate | What it changes | 200,000 | 500,000 | 1,000,000 |
 |---|---|---|---|---|
