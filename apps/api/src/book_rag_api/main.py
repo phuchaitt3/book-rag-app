@@ -275,6 +275,7 @@ def _llm(settings: Settings) -> LLM:
             settings.llm_base_url,
             settings.llm_api_key,
             settings.llm_reasoning_effort,
+            settings.llm_max_tokens,
         )
     raise ValueError(f"unknown llm provider {settings.llm_provider!r}")
 

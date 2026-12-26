@@ -127,11 +127,32 @@ What this means for a server with 2 processors and 12 GB:
 
 A first ARM run let the containers use only 2 of 4 active processors. Ollama's threads then probably slowed each other down: a question took 3.2 s (median) and the book 320 s. The run above has the other two switched off.
 
+## The answer model
+
+Checked against the real service on 2026-12-27 ([#168](https://github.com/phuchaitt3/book-rag-app/issues/168)): `openai/gpt-oss-20b` on Groq's free plan, with little thinking (`low`), from a PC at home. The app's own prompt and adapter were used, with 6 passages of the public-domain history book for each question. The passages were chosen by the script, evidence included, not by the app's search. Script: [groq_check.py](../../experiments/hosted/groq_check.py); raw files: [first run](../../experiments/hosted/results/2026-12-27-groq.json), [long answers](../../experiments/hosted/results/2026-12-27-groq-long.json).
+
+**The answer length limit is 2,048 tokens here, not the app's 512.** The rule set before the first run was that 512 is enough if none of 24 answers is cut off or empty. Three were cut off, so it is not. In a second run with a limit of 2,048, 11 long requests (the three above and 8 of the form "retell this part of the chapter in detail") gave 10 whole answers of 486 to 1,235 tokens. The eleventh repeated one table row until the limit, which no limit would mend. The rule for choosing was the smallest of 1,024, 1,536 and 2,048 that is at least 1.25 times the longest answer; counting the 10 whole answers, that is 2,048. The higher limit did not take more of the minute's tokens in advance.
+
+| 24 questions, one at a time, limit 512 | Median | Highest |
+|---|---|---|
+| Until the first word | 0.95 s | 1.45 s |
+| Until the end | 1.0 s | 1.5 s |
+| Tokens sent | 3,003 | 3,181 |
+| Tokens written, thinking included | 116 | 512 (cut off) |
+
+**Limits seen.** 8,000 tokens a minute, and 100 requests a day by the service's reply (`x-ratelimit-limit-requests`, with one coming back every 14.4 minutes). A refused try counted as a request too. The 200,000 tokens a day are used up first, after about 65 questions.
+
+**Four questions at once** were all answered: three within 1 s, the fourth after two refusals and 19.7 s. So `ANSWER_LIMIT` stays 4: the tokens of the minute run out before the places do. One try, so a rough figure.
+
+**Refusals.** Too many tokens in a minute: 429 with a wait of 6 and 12 s. Wrong key: 401. Unknown model: 404. The app sorted all three correctly into "try again" and "final".
+
+**Answer quality is not measured, and these answers show reasons to measure it.** Of the 16 questions whose evidence was among the passages, 3 were answered with "the passages do not say". At least one answer contradicts itself (who had to retreat on the Bạch Đằng river), and one Vietnamese question got an English reply. The model still gets the sampling settings meant for Qwen ([#391](https://github.com/phuchaitt3/book-rag-app/issues/391)); whether that matters is not tested.
+
 ## Not done yet
 
+- **What the reader sees when an answer is cut off at the length limit.** Nothing: it looks finished ([#600](https://github.com/phuchaitt3/book-rag-app/issues/600)). Seen on 1 of 11 long requests above, at the new limit too.
 - **A report when the local model stands in.** Only a warning in the log ("hosted embedder failed") says so, and a wrong or expired key shows up as slowness.
-- **A real answer from Groq.** The checks use a fake answer model. With the first key: does an answer fit in 512 tokens, which includes the model's thinking (`LLM_REASONING_EFFORT` is `low` here)?
 - **Backups outside the server.** They are made on the server itself, so losing the server loses them too. Chosen by the owner on 2026-12-26: Oracle's file storage (20 GB free). It does not protect against losing the Oracle account, which takes both. Not built. Nothing reports a backup that failed or did not run.
-- **What a reader sees when the daily limit is used up** ([#517](https://github.com/phuchaitt3/book-rag-app/issues/517)) and retries ([#168](https://github.com/phuchaitt3/book-rag-app/issues/168)). `CHAT_RATE_LIMIT` is 2 questions a minute for each user here, near what the free plan allows for everyone together.
+- **What a reader sees when the daily limit is used up** ([#517](https://github.com/phuchaitt3/book-rag-app/issues/517)). What Groq then answers was not seen either. `CHAT_RATE_LIMIT` is 2 questions a minute for each user here, near what the free plan allows for everyone together.
 - **Reporting the processor use of the API**, the signal for a second copy (ADR 0018).
 - **Password reset** ([#443](https://github.com/phuchaitt3/book-rag-app/issues/443)): a forgotten password cannot be reset.

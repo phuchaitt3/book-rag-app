@@ -130,6 +130,12 @@ async def test_sends_the_reasoning_effort_when_set(stub: Stub) -> None:
     assert stub.seen[0]["body"]["reasoning_effort"] == "low"
 
 
+async def test_sends_the_answer_length_it_was_given(stub: Stub) -> None:
+    llm = OpenAICompatLLM("m", f"http://127.0.0.1:{stub.server_port}", max_tokens=2048)
+    [p async for p in llm.stream([Message("user", "hi")])]
+    assert stub.seen[0]["body"]["max_tokens"] == 2048
+
+
 HANG_UP: Reply = (0, {}, b"")
 PIECE = b'data: {"choices": [{"delta": {"content": "Xin"}}]}\n\n'
 
@@ -207,7 +213,8 @@ async def test_waits_as_long_as_the_server_asks(stub: Stub, no_backoff: None) ->
     stub.replies = [refusal(429, retry_after="0.3")]
     started = time.monotonic()
     assert await ask(stub) == ["Xin", " chào"]
-    assert time.monotonic() - started >= 0.3
+    # Windows' clock moves in steps of about 0.016 s, so a full wait can read as 0.296 s.
+    assert time.monotonic() - started >= 0.28
 
 
 async def test_does_not_wait_longer_than_the_reader_would(stub: Stub) -> None:

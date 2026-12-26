@@ -86,6 +86,8 @@ def test_production_settings(services: dict[str, Any]) -> None:
     assert services["api"]["environment"]["ENVIRONMENT"] == "production"
     assert services["web"]["environment"]["AUTH_SIGN_UP"] == "closed"
     assert services["web"]["build"]["target"] == "hosted"
+    # 512, the app's default, cut off 3 of 24 answers of the hosted model (#168).
+    assert services["api"]["environment"]["LLM_MAX_TOKENS"] == "2048"
 
 
 def test_every_lasting_service_restarts_and_limits_its_logs(services: dict[str, Any]) -> None:
