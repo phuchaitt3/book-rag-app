@@ -1,0 +1,47 @@
+# The only entrance of a hosted copy (docs/operations/hosting.md). Caddy gets and renews the HTTPS
+# certificate for SITE_DOMAIN by itself; for a name ending in .localhost it signs one of its own.
+{
+	admin off
+	servers {
+		protocols h1 h2
+	}
+}
+
+{$SITE_DOMAIN} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# The API, on the same address as the web app. Only the routes the web app uses: /metrics,
+	# /readyz and the API's own documentation pages stay inside.
+	handle_path /backend/* {
+		@used path /healthz /chat /books /books/* /ingestion-jobs/*
+		handle @used {
+			# A little over the API's own limit (MAX_UPLOAD_BYTES, 50 MB), so the API words the refusal.
+			request_body {
+				max_size 55MB
+			}
+			reverse_proxy api:8080 {
+				# The API ignores this header in production; it must not even arrive.
+				header_up -X-Dev-User
+			}
+		}
+		handle {
+			respond 404
+		}
+	}
+
+	handle {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy web:3000 {
+			# AUTH_CLIENT_IP_HEADER: always overwritten here, so a visitor cannot choose the value.
+			header_up X-Real-IP {remote_host}
+		}
+	}
+}

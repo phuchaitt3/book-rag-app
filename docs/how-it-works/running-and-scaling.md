@@ -1,6 +1,6 @@
 # Running and scaling
 
-Part of [how it works](README.md). Nothing is hosted yet: every measurement linked here comes from a single machine.
+Part of [how it works](README.md). Nothing is hosted yet: every measurement linked here comes from a single machine. The setup for a server is ready ([hosting](../operations/hosting.md)).
 
 ## What runs
 
@@ -10,6 +10,8 @@ Part of [how it works](README.md). Nothing is hosted yet: every measurement link
 - **Reranker:** its own container, added with `compose.reranker.yaml`, and it needs an NVIDIA card. Ollama cannot serve a reranker.
 
 Commands and settings are in the [README](../../README.md#run-locally).
+
+On a server a proxy comes in front and is the only part with open ports; the answers come from Groq instead of Ollama ([hosting](../operations/hosting.md)).
 
 ## What can be copied, and what is shared
 

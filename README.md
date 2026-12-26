@@ -240,7 +240,7 @@ When `BETTER_AUTH_URL` is not a local address, the web app and its `auth:migrate
 
 Leave `ENVIRONMENT` unset for the API, or set it to `production`. New accounts are closed by default: to make the first one, set `AUTH_SIGN_UP=open`, create it, then remove the setting and restart.
 
-Sign-in is limited per visitor (3 tries in 10 seconds) and per account (10 failed tries, then a wait of 10 minutes). A browser that has signed in to the account before is counted apart, so someone guessing the password does not lock its owner out there. `compose.yaml` is for local use only: its passwords are public.
+Sign-in is limited per visitor (3 tries in 10 seconds) and per account (10 failed tries, then a wait of 10 minutes). A browser that has signed in to the account before is counted apart, so someone guessing the password does not lock its owner out there. `compose.yaml` is for local use only: its passwords are public. The setup for a server is `compose.hosted.yaml`, which sets all of this: [docs/operations/hosting.md](docs/operations/hosting.md).
 
 ### Books from before accounts
 

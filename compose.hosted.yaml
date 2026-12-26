@@ -1,0 +1,145 @@
+# The whole app on one server, open to the internet (#23, ADR 0018). Steps, settings and the memory
+# of each part: docs/operations/hosting.md.
+#   docker compose -f compose.yaml -f compose.ollama.yaml -f compose.hosted.yaml up -d --build
+# On the server COMPOSE_FILE in .env names the three files, so no command can leave one out.
+#
+# A layer over compose.yaml, not a copy, so image versions and health checks have one source. What a
+# hosted copy must never take from there is replaced here: the public passwords, the development
+# mode of the API and the published ports. scripts/test_hosted_compose.py checks the result, for
+# services added later too. A setting written `:?` has no default: without it nothing starts.
+#
+# Redis, Qdrant and the file store have no login. They are safe only because no port of theirs is
+# published and the proxy is not on their network.
+name: book-rag-hosted
+
+x-hosted: &hosted
+  # Back after a crash or a restart of the server.
+  restart: unless-stopped
+  # Docker keeps logs without limit by default, until the disk is full.
+  logging: &logging
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+x-api-database: &api-database
+  DATABASE_URL: postgresql+asyncpg://bookrag:${POSTGRES_PASSWORD:?set it, see docs/operations/hosting.md}@db:5432/bookrag
+
+x-auth-env: &auth-env
+  DATABASE_URL: postgresql://bookrag:${POSTGRES_PASSWORD:?set it, see docs/operations/hosting.md}@db:5432/bookrag
+  BETTER_AUTH_URL: https://${SITE_DOMAIN:?set it, see docs/operations/hosting.md}
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set it, see docs/operations/hosting.md}
+  # The proxy overwrites this header on every request (infra/hosted/Caddyfile).
+  AUTH_CLIENT_IP_HEADER: x-real-ip
+  # "open" only while the first account is made.
+  AUTH_SIGN_UP: ${AUTH_SIGN_UP:-closed}
+
+services:
+  proxy:
+    <<: *hosted
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?set it, see docs/operations/hosting.md}
+    # The only published ports. A copy that forgets PUBLIC_BIND can be reached from its own machine
+    # only; the server sets 0.0.0.0. Port 80 answers the certificate check and sends visitors to 443.
+    ports:
+      - "${PUBLIC_BIND:-127.0.0.1}:80:80"
+      - "${PUBLIC_BIND:-127.0.0.1}:443:443"
+    volumes:
+      - ./infra/hosted/Caddyfile:/etc/caddy/Caddyfile:ro
+      # The certificate and its key. Kept, because the issuer limits how often a new one is made.
+      - proxy-data:/data
+    networks: [edge]
+    depends_on:
+      - web
+      - api
+
+  db:
+    <<: *hosted
+    environment:
+      # Read only when the database is first created; changing it later needs ALTER ROLE too.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it, see docs/operations/hosting.md}
+    ports: !reset []
+
+  s3:
+    <<: *hosted
+    ports: !reset []
+
+  redis:
+    <<: *hosted
+
+  qdrant:
+    <<: *hosted
+
+  ollama:
+    <<: *hosted
+    environment:
+      # Keep the embedding model loaded. By default it leaves after 5 quiet minutes, and the next
+      # question waits for it to load.
+      OLLAMA_KEEP_ALIVE: "-1"
+
+  ollama-pull:
+    logging: *logging
+    # The embedding model only: the answers come from the hosted service.
+    entrypoint: ["ollama", "pull", "bge-m3"]
+
+  migrate:
+    logging: *logging
+    environment:
+      <<: *api-database
+
+  api:
+    <<: *hosted
+    environment:
+      <<: *api-database
+      ENVIRONMENT: production
+      LOG_FORMAT: json
+      CORS_ORIGINS: '["https://${SITE_DOMAIN}"]'
+      AUTH_ISSUER: https://${SITE_DOMAIN}
+      LLM_PROVIDER: ${LLM_PROVIDER:-openai}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.groq.com/openai}
+      LLM_MODEL: ${LLM_MODEL:-openai/gpt-oss-20b}
+      LLM_API_KEY: ${LLM_API_KEY:?set it, see docs/operations/hosting.md}
+      # This model's thinking counts toward the 512 tokens of an answer.
+      LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT-low}
+      ANSWER_LIMIT: ${ANSWER_LIMIT:-4}
+      # Questions a minute for one user. The free plan of the answer service allows about 2 a minute
+      # for everyone together (docs/design/free-api-host.md).
+      CHAT_RATE_LIMIT: ${CHAT_RATE_LIMIT:-2}
+    ports: !reset []
+    extra_hosts: !reset []
+    networks: [default, edge]
+
+  worker:
+    <<: *hosted
+    environment:
+      <<: *api-database
+      LOG_FORMAT: json
+    extra_hosts: !reset []
+
+  auth-migrate:
+    logging: *logging
+    build:
+      target: build
+      args: &web-args
+        NEXT_PUBLIC_API_URL: /backend
+    environment:
+      <<: *auth-env
+
+  web:
+    <<: *hosted
+    build:
+      target: hosted
+      args: *web-args
+    environment:
+      <<: *auth-env
+      NEXT_PUBLIC_API_URL: /backend
+    ports: !reset []
+    networks: [default, edge]
+
+networks:
+  # The proxy sees the web app and the API, and nothing behind them.
+  edge:
+
+volumes:
+  proxy-data:
