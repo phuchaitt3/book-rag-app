@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import text
+from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from throwaway_db import postgres
 
@@ -54,7 +54,7 @@ class _StubSession:
     async def scalar(self, _stmt: object) -> None:
         return None
 
-    async def scalars(self, _stmt: object) -> list[Chunk]:
+    async def execute(self, _stmt: object) -> list[object]:
         return []
 
 
@@ -122,6 +122,24 @@ async def test_vector_search_finds_the_nearest_chunk(
     found = await SqlChunkSearcher(sessions).vector_search([book_id], vector, 2, owner_id=DEV_OWNER)
     assert found[0].text == TEXTS[1]
     assert found[0].page == 2
+
+
+async def test_vector_search_does_not_load_the_vectors(
+    seeded: tuple[async_sessionmaker[AsyncSession], UUID],
+) -> None:
+    """Nothing reads them, and they were over half of the app's work per search (#506)."""
+    sessions, book_id = seeded
+    statements: list[str] = []
+    engine = sessions.kw["bind"].sync_engine
+    event.listen(engine, "before_cursor_execute", lambda *args: statements.append(args[2]))
+    await SqlChunkSearcher(sessions).vector_search(
+        [book_id], [1.0] * EMBEDDING_DIM, 2, owner_id=DEV_OWNER
+    )
+    [search] = [s for s in statements if "FROM chunks" in s]
+    # The vector stays in the WHERE and ORDER BY parts, so only the loaded columns count.
+    loaded = search.split("FROM chunks")[0]
+    assert "chunks.text" in loaded
+    assert "embedding" not in loaded
 
 
 async def test_hybrid_retrieval_end_to_end(
