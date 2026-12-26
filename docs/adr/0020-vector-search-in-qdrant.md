@@ -57,7 +57,7 @@ The choice of A would change if the code that ships misses the targets that the 
 - **After Qdrant lost data,** a chat can miss passages until the check has repaired the book. If Qdrant returns nothing for finished books, the app refuses instead of answering.
 - Equal counts can hide different contents, for example after Postgres is restored from an old backup. A full rebuild, which compares every id, follows such a restore.
 - **Switching and going back** are one setting. Once the Postgres index is gone, going back first rebuilds it: about 1.5 minutes at 200,000 chunks, 10 minutes at 1 million (measured).
-- One search effort serves all sizes, the more thorough of the two the test chose between.
+- One search effort serves all sizes, the more thorough of the two the test chose between. Up to 20,000 chunks in the chosen books, Qdrant compares every chunk instead, because its index misses chunks when a search covers several small books ([trial](../../experiments/qdrant-ships/PREREG-561.md#small-books-a-trial-that-chooses-the-setting-before-any-full-run)).
 - Postgres still sets the pace: at 1 million chunks it used 88 to 102 ms of processor time per search for keywords and texts, Qdrant 7 ms.
 - Changing the embedding model ([#514](https://github.com/phuchaitt3/book-rag-app/issues/514)) must refill Qdrant too, and the agreement between stores ([#516](https://github.com/phuchaitt3/book-rag-app/issues/516)) now covers one more.
 - Next step as load grows: the keyword search in Postgres, not Qdrant, is expected to be the first limit.
@@ -65,3 +65,4 @@ The choice of A would change if the code that ships misses the targets that the 
 ## Change log
 
 - 2026-12-26: written before the build ([#561](https://github.com/phuchaitt3/book-rag-app/issues/561)).
+- 2026-12-26: searches over few chunks compare every one of them (Consequences). In a trial at 500,000 chunks, ten books of 100 chunks had a recall of 0.17 through the index. The decision is unchanged.

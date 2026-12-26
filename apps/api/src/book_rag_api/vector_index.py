@@ -22,11 +22,14 @@ BOOK_ID = "book_id"
 # Measured in docs/benchmarks/qdrant-compare.md. `HNSW_EF` is how many candidates a search looks
 # at: the test chose 128 or 256 per size, and 128 left too little room above the target recall.
 # Qdrant gives a book its own links in the graph once a segment holds `FULL_SCAN_KB` of its vectors
-# (500 KB is 125 vectors); a smaller book is compared vector by vector.
+# (500 KB is 125 vectors). A search over several smaller books goes through the graph all the same
+# and misses many of their chunks, so up to `EXACT_CHUNKS` chunks are compared one by one instead:
+# measured in experiments/qdrant-ships/PREREG-561.md, "Small books".
 HNSW_M = 16
 HNSW_EF_CONSTRUCT = 64
 HNSW_EF = 256
 FULL_SCAN_KB = 500
+EXACT_CHUNKS = 20_000
 
 # Ids in one request; an id takes about 40 bytes.
 ID_PAGE = 5000
@@ -211,12 +214,20 @@ class VectorIndex:
         self, book_ids: Sequence[UUID], embedding: Sequence[float], limit: int
     ) -> list[UUID]:
         """Ids of the nearest chunks of these books, best first, whoever owns them."""
+        books = _of_books(book_ids)
         with _translated():
+            # An estimate from the index on the book id. Up to 17% too low for many books, which
+            # sends a few searches more to the exact comparison.
+            size = await self._client.count(
+                self._collection, count_filter=books, exact=False, timeout=SEARCH_TIMEOUT
+            )
             answer = await self._client.query_points(
                 self._collection,
                 query=list(embedding),
-                query_filter=_of_books(book_ids),
-                search_params=models.SearchParams(hnsw_ef=HNSW_EF),
+                query_filter=books,
+                search_params=models.SearchParams(
+                    hnsw_ef=HNSW_EF, exact=size.count <= EXACT_CHUNKS
+                ),
                 limit=limit,
                 with_payload=False,
                 timeout=SEARCH_TIMEOUT,

@@ -115,6 +115,24 @@ So the limit is **20,000 chunks**. Asking Qdrant for the number of chunks takes 
 
 **The same at 1,000,000 chunks**, `qdrant-limit-1m`, written before it runs: a larger collection has more segments, and a limit that fails there would mean repeating the full runs. Same rule. The limit is the higher of the two. M200 (80,000 chunks) and D are reported, to show what lies beyond.
 
+**Result at 1,000,000 chunks** (2026-12-26, version 1, same machine type, 7 segments, 662 s), same columns:
+
+| Chunks chosen | Books of 100 | Books of 400 | One book |
+|---|---|---|---|
+| 4,000 | **0.416**, 7.0 / 4.0 | not run | |
+| 10,000 | **0.709**, 7.6 / 7.6 | **0.947**, 19.3 / 9.9 | |
+| 20,000 | **0.913**, 8.5 / 13.3 | 0.958, 22.2 / 18.1 | |
+| 40,000 | 0.956, 9.7 / 25.3 | 0.981, 24.9 / 35.3 | 1.000, 2.9 / 22.5 |
+| 80,000 | not run | 0.981, 27.5 / 67.8 | |
+
+**The limit stays 20,000 chunks** (`EXACT_CHUNKS` in the app's `vector_index.py`; the graph setting stays at 500 KB without `acorn`). These are figures from one run each on tuning queries, not results.
+
+**What this means for the full runs**, fixed before any of them:
+
+- Cases, targets and the rule stay as they are, and **no case with small books is added**. Up to 20,000 chunks the app compares every chunk, so the size of the books no longer matters there; A (1,000 chunks) and B (10,000) test that path. C (25,000) and D (100,000) test the graph.
+- B is no longer the same search as in #491, so its highest rate is reported but not compared with #491. For A and C the comparison stays.
+- **Limits that stay:** just above 20,000 chunks in very small books the graph may miss the target (books of 100: 0.913 at 20,000 and 0.956 at 40,000, nothing measured between). Even where the mean passes, single searches can find nothing: the worst search over 40,000 chunks in books of 100 had a recall of 0. Item 3 of "Added after the trial runs" is settled by this section.
+
 ## Stop
 
 A run stops and keeps its results after 5 hours, under 2 GB of available memory or under 5 GB of free disk.
