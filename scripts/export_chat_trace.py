@@ -70,7 +70,12 @@ async def chat_trace(database_url: str) -> list[dict[str, object]]:
 
     exporter = InMemorySpanExporter()
     app = create_app(
-        Settings(environment="test", database_url=database_url, reranker_provider="fake"),
+        Settings(
+            environment="test",
+            database_url=database_url,
+            vector_store="postgres",
+            reranker_provider="fake",
+        ),
         storage=object(),  # type: ignore[arg-type]
         llm=FakeLLM("Sông Hồng chảy qua Hà Nội [1]"),
         embedder=FakeEmbedder(EMBEDDING_DIM),

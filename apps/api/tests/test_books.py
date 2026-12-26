@@ -66,6 +66,7 @@ async def client(database_url: str, storage: FakeStorage) -> AsyncIterator[Async
     settings = Settings(
         environment="test",
         database_url=database_url,
+        vector_store="postgres",
         max_upload_bytes=100_000,
         max_upload_pages=3,
     )

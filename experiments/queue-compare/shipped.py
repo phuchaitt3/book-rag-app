@@ -76,7 +76,7 @@ def report_cpu() -> None:
 def run_worker() -> int:
     subprocess.Popen([sys.executable, __file__, "report-cpu"])
     worker_module.run_ingestion = small_job  # type: ignore[assignment]
-    return build_worker(WorkerSettings(embedding_provider="fake")).start()
+    return build_worker(WorkerSettings(embedding_provider="fake", vector_store="postgres")).start()
 
 
 # ---------------------------------------------------------------- rate
@@ -263,7 +263,7 @@ def add_messages(redis: Redis, jobs: list[str]) -> None:
 
 def time_repair(sizes: list[int]) -> None:
     redis = Redis.from_url(REDIS_URL)
-    settings = WorkerSettings(embedding_provider="fake")
+    settings = WorkerSettings(embedding_provider="fake", vector_store="postgres")
     worker = build_worker(settings, timing=Timing(repair_limit=600))
 
     def one_pass() -> tuple[float, list[uuid.UUID]]:

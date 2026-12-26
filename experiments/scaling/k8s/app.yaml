@@ -7,6 +7,8 @@ data:
   DATABASE_URL: postgresql+asyncpg://bookrag:bookrag@172.30.12.10:5432/bookrag
   S3_ENDPOINT_URL: http://172.30.12.11:8333
   REDIS_URL: redis://172.30.12.12:6379/0
+  # As in the recorded runs; this stack has no Qdrant, the default since #561.
+  VECTOR_STORE: postgres
   # High, so it never refuses here, but above 0: only then is the shared count kept in Redis.
   ANSWER_LIMIT: "500"
   CHAT_RATE_LIMIT: "0"

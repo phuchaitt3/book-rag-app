@@ -81,14 +81,14 @@ One entry per alert in [alerts.yml](alerts.yml). Targets: [slo.md](slo.md). The 
 
 ## VectorIndexOutOfStep
 
-**Symptom.** Ticket, only with `VECTOR_STORE=qdrant`. Three checks in a row found books whose vectors in Qdrant differ from Postgres and could not put them right (`vector_index_books_out_of_step`). Answers about these books can miss passages.
+**Symptom.** Ticket. Three checks in a row found books whose vectors in Qdrant differ from Postgres and could not put them right (`vector_index_books_out_of_step`). Answers about these books can miss passages.
 **Likely causes.** Qdrant answers but refuses writes, for example because its disk is full; a fault with one book.
 **Checks.** `docker compose logs worker --since 15m` and look for `could not check the vectors of book`: the line names the book and the error. `docker compose logs qdrant --since 15m` and the free space of its volume.
 **Fix.** Give Qdrant room or restart it. The next check, at most 5 minutes later, repairs the books. To check at once: `docker compose exec worker python -m book_rag_worker.vector_check`. If Qdrant's data is damaged, delete its volume: Postgres holds every vector, and the check fills an empty Qdrant again.
 
 ## VectorIndexCheckStale
 
-**Symptom.** Ticket, only with `VECTOR_STORE=qdrant`. No check of the vectors has finished for over 30 minutes (`vector_index_check_age_seconds`), so a gap in Qdrant would go unnoticed.
+**Symptom.** Ticket. No check of the vectors has finished for over 30 minutes (`vector_index_check_age_seconds`), so a gap in Qdrant would go unnoticed.
 **Likely causes.** Qdrant is down (questions then fail too); no worker is running, or it has `VECTOR_STORE=postgres`; Redis is down, because the check takes its turn and leaves its result there; a first fill of a large Qdrant is still going on.
 **Checks.** `docker compose ps`. In the worker logs: `the check of the vectors did not finish` gives the reason, and `vectors checked in` marks a finished one.
 **Fix.** Restore what is down; a running worker checks again within 5 minutes. A first fill needs nothing: it took about 3 minutes for 200,000 chunks ([ADR 0020](../adr/0020-vector-search-in-qdrant.md)).
@@ -96,6 +96,18 @@ One entry per alert in [alerts.yml](alerts.yml). Targets: [slo.md](slo.md). The 
 ## Filling Qdrant from Postgres
 
 Not an alert. Start Qdrant, then run `docker compose exec worker python -m book_rag_worker.vector_check --full`, also while the app still searches in Postgres. It compares the ids of every finished book, where the regular check compares only their number, so also run it after a time in which `VECTOR_STORE` was `postgres`: a book uploaded again meanwhile can have the same number of vectors but other ones. It says how many books it put right and exits with 1 if any is left, or if another check is running.
+
+## Moving an existing stack to Qdrant
+
+Not an alert. For a stack with books from before Qdrant became the default (#561). Fill it first, then switch, so that no question fails:
+
+1. Start the new version, still searching in Postgres: `VECTOR_STORE=postgres docker compose up -d --build`.
+2. Fill Qdrant: `docker compose exec worker python -m book_rag_worker.vector_check --full`.
+3. Switch: `docker compose up -d`.
+
+Without steps 1 and 2 nothing is lost either: the worker fills Qdrant as soon as it starts, and until a book's turn comes, questions about it get "search is unavailable". That took about 3 minutes for 200,000 chunks.
+
+To go back, start both with `VECTOR_STORE=postgres`. No data has to move, because Postgres holds every vector.
 
 ## Upgrading a database to migration 0010 (upload queue in Redis)
 

@@ -1,6 +1,6 @@
 # 0020: Vector search moves to Qdrant, a copy that Postgres can rebuild
 
-**Status:** Planned (built and switched on in [#561](https://github.com/phuchaitt3/book-rag-app/issues/561))   **Date:** 2026-12-26
+**Status:** Accepted (in use since 2026-12-26, [#561](https://github.com/phuchaitt3/book-rag-app/issues/561))   **Date:** 2026-12-26
 **Decided by:** owner (Qdrant, and the plan), agents (the details)   **Confidence:** high for Qdrant at 1 million chunks, medium for the check's interval
 **Supersedes:** the vector part of [ADR 0002](0002-postgres-pgvector-hybrid-search.md). Keyword search, texts and all other data stay in Postgres.
 
@@ -66,3 +66,5 @@ The choice of A would change if the code that ships misses the targets that the 
 
 - 2026-12-26: written before the build ([#561](https://github.com/phuchaitt3/book-rag-app/issues/561)).
 - 2026-12-26: searches over few chunks compare every one of them (Consequences). In a trial at 500,000 chunks, ten books of 100 chunks had a recall of 0.17 through the index. The decision is unchanged.
+- 2026-12-26: Qdrant is the default. The code that ships met every target in both runs at each size ([qdrant-ships.md](../benchmarks/qdrant-ships.md)), and the check stays at every 5 minutes. The Postgres index is removed in a change of its own.
+- 2026-12-26: `postgres` stays as a setting, for the way back and for programs outside Docker (the [MCP server](../mcp.md)), which cannot reach Qdrant because its port is not published.

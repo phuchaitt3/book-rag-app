@@ -70,10 +70,10 @@ class Settings(BaseSettings):
     llm_total_timeout: float = Field(default=180.0, gt=0)
     chat_rate_limit: int = Field(default=30, ge=0)
     redis_url: str | None = None
-    # Where vectors are searched (ADR 0020); the worker needs the same value. With "qdrant" every
-    # upload is copied there, and a worker's check copies the books from before: fill Qdrant first
-    # (docs/operations/runbook.md, "Filling Qdrant from Postgres").
-    vector_store: Literal["postgres", "qdrant"] = "postgres"
+    # Where vectors are searched (ADR 0020); the worker needs the same value. "postgres" is the way
+    # back. Before returning to "qdrant", fill it (docs/operations/runbook.md, "Filling Qdrant from
+    # Postgres").
+    vector_store: Literal["postgres", "qdrant"] = "qdrant"
     # Qdrant's gRPC port, not its HTTP port 6333.
     qdrant_url: str = "http://127.0.0.1:6334"
     # Answers in progress at once, over all API copies when `redis_url` is set (ADR 0015); 0 turns

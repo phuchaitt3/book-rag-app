@@ -1,6 +1,6 @@
 # 0002: PostgreSQL with pgvector and full-text search, no separate vector database
 
-**Status:** Accepted; its vector part is to be superseded by [0020](0020-vector-search-in-qdrant.md) (planned)   **Date:** 2026-10-30
+**Status:** Accepted; its vector part is superseded by [0020](0020-vector-search-in-qdrant.md)   **Date:** 2026-10-30
 **Decided by:** agents (before study-design mode)   **Confidence:** medium
 **Review:** [#35](https://github.com/phuchaitt3/book-rag-app/issues/35)   **Study note:** [docs/design/0002-postgres-pgvector-hybrid-search.md](../design/0002-postgres-pgvector-hybrid-search.md)
 

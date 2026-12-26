@@ -27,6 +27,16 @@ services:
     command: ["redis-server", "--save", "", "--appendonly", "yes", "--appendfsync", "everysec"]
     cpus: 1
     mem_limit: 128m
+  qdrant:
+    # Vector search (ADR 0020): the image of the root compose.yaml.
+    image: qdrant/qdrant:v1.20.0@sha256:9bfc89f9914fc14876a88c05270685921a55b8877b254a98bcc1cc2f0a424cd2
+    environment: {QDRANT__TELEMETRY_DISABLED: "true"}
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/6334"]
+      interval: 3s
+      retries: 20
+    cpus: 1
+    mem_limit: 512m
   migrate:
     build: {context: ../.., dockerfile: apps/api/Dockerfile}
     working_dir: /app/apps/api
@@ -46,6 +56,9 @@ services:
       PYTHONPATH: /load
       DATABASE_URL: "postgresql+asyncpg://bookrag:bookrag@db:5432/bookrag"
       S3_ENDPOINT_URL: http://s3:8333
+      # The runs recorded up to 2026-12-26 searched in Postgres: VECTOR_STORE=postgres repeats them.
+      VECTOR_STORE: ${VECTOR_STORE:-qdrant}
+      QDRANT_URL: http://qdrant:6334
       REDIS_URL: redis://redis:6379/0  # with both limits below off, the API uses it for uploads only
       CHAT_RATE_LIMIT: "0"
       ANSWER_LIMIT: "0"  # the recorded chat runs are older than this limit (ADR 0015)
@@ -63,6 +76,7 @@ services:
     depends_on:
       db: {condition: service_healthy}
       redis: {condition: service_started}
+      qdrant: {condition: service_healthy}
       s3: {condition: service_started}
       migrate: {condition: service_completed_successfully}
     cpus: ${LOAD_API_CPUS:-1}
@@ -73,6 +87,8 @@ services:
     environment:
       DATABASE_URL: "postgresql+asyncpg://bookrag:bookrag@db:5432/bookrag"
       REDIS_URL: redis://redis:6379/0
+      VECTOR_STORE: ${VECTOR_STORE:-qdrant}
+      QDRANT_URL: http://qdrant:6334
       S3_ENDPOINT_URL: http://s3:8333
       FAKE_BATCH_DELAY: ${FAKE_BATCH_DELAY:-0.3}
       EMBED_BATCH_SIZE: 32  # the delay above is per request; 32 keeps uploads as in the recorded runs
@@ -81,6 +97,7 @@ services:
     depends_on:
       db: {condition: service_healthy}
       redis: {condition: service_started}
+      qdrant: {condition: service_healthy}
       s3: {condition: service_started}
       migrate: {condition: service_completed_successfully}
     cpus: 1

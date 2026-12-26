@@ -9,7 +9,7 @@ Metrics ([ADR 0010](../adr/), [slo.md](slo.md)) give aggregates: "first token p9
 ```sh
 docker compose -f compose.observability.yaml up -d jaeger     # UI http://127.0.0.1:16686
 export OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318      # OTLP over HTTP
-uv run uvicorn book_rag_api.main:app                          # and, for ingestion: uv run python -m book_rag_worker
+VECTOR_STORE=postgres uv run uvicorn book_rag_api.main:app                          # and, for ingestion: uv run python -m book_rag_worker
 ```
 
 The worker needs a Redis at `REDIS_URL`; the one in Compose has no port open to your machine. Without a `.env` file, set `ENVIRONMENT=development` for the API if a script calls it with the `X-Dev-User` header; to use the web app's sign-in, set `AUTH_ISSUER=http://localhost:3000`.

@@ -115,6 +115,7 @@ async def traced_client(
         Settings(
             environment="test",
             database_url=database_url,
+            vector_store="postgres",
             reranker_provider="fake",
             # This test is about the spans of an answered request, so abstaining is off.
             abstain_below_reranked=None,
