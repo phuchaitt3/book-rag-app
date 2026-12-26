@@ -192,6 +192,13 @@ class QdrantIndex:
         )
         return [UUID(str(p.id)) for p in answer.points]
 
+    async def estimate(self, book_ids: Sequence[UUID]) -> int:
+        """About how many chunks these books have, from the index on the book id."""
+        answer = await self.client.count(
+            self.collection, count_filter=_books_filter(book_ids), exact=False
+        )
+        return answer.count
+
     async def all_ids(self) -> set[UUID]:
         out: set[UUID] = set()
         offset = None

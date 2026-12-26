@@ -751,20 +751,20 @@ def load_corpus(st: State, n_small: int) -> tuple[list, Any, np.ndarray, list[st
 
 APP_EF = 256  # the search effort of the app (HNSW_EF in vector_index.py)
 TINY_PARTS = 4
-MANY_BOOKS = 100
 
 
 async def probe_case(index, case: str, corpus: Corpus, n_books: int) -> dict:
     """Recall, cost and search path of one case at the settings `index` has now."""
     from qdrant_arm import telemetry
 
-    make, rng = "B" if case in "TM" else case, random.Random(f"probe-{case}")
+    kind, many, rng = case[0], int(case[1:] or 10), random.Random(f"probe-{case}")
+    make = "B" if kind in "TM" else kind
     specs = bench.make_specs(make, TUNING_QUERIES, rng, corpus, n_books)
-    if case == "M":  # many books: case B with more normal ones added
+    if many > 10:  # case B with more books of the same kind
         small = [b.index for b in corpus.books[:n_books] if b.kind == "small"]
         for spec in specs:
             others = [b for b in small if b not in spec.books]
-            spec.books.extend(rng.sample(others, MANY_BOOKS - len(spec.books)))
+            spec.books.extend(rng.sample(others, many - len(spec.books)))
     scores = []
     paths = search_paths(await asyncio.to_thread(telemetry))
     for spec in specs:
@@ -775,12 +775,22 @@ async def probe_case(index, case: str, corpus: Corpus, n_books: int) -> dict:
     clock, t = CpuClock(), time.perf_counter()
     for spec in specs:
         await index.search([book_uuid(b) for b in spec.books], spec.qvec.tolist(), K)
+    wall, used = time.perf_counter() - t, clock.used(len(specs))
+    # The app has to know how many chunks a search covers before it chooses the exact comparison.
+    clock, t = CpuClock(), time.perf_counter()
+    counts = [await index.estimate([book_uuid(b) for b in spec.books]) for spec in specs]
     return {
         "chunks": sum(e - s for s, e in bench.ranges_of(corpus, specs[0].books)),
         "recall_mean": round(float(np.mean(scores)), 4),
         "recall_min": round(min(scores), 4),
-        "wall_ms": round((time.perf_counter() - t) * 1000 / len(specs), 2),
-        **clock.used(len(specs)),
+        "wall_ms": round(wall * 1000 / len(specs), 2),
+        **used,
+        "count": {
+            "min": min(counts),
+            "max": max(counts),
+            "wall_ms": round((time.perf_counter() - t) * 1000 / len(specs), 2),
+            **clock.used(len(specs)),
+        },
         "paths": {k: n - paths.get(k, 0) for k, n in after.items() if n != paths.get(k, 0)},
     }
 
@@ -789,8 +799,8 @@ async def probe_settings(st: State) -> None:
     """Which Qdrant settings find the chunks of cases A, B and C at the real sizes, and at what
     processor time. Tuning queries only, no Postgres: it chooses the settings of the full runs.
 
-    With `--probe-tiny` the last books of the last step are cut in four, and there are three more
-    cases (#561): T, ten of those; M, 100 normal books; D, the one big book.
+    With `--probe-tiny` the last books of the last step are cut in four, and there are more
+    cases (#561): T, those; M, normal books; D, the one big book. T100 is 100 books.
     """
     from qdrant_arm import QdrantIndex, QdrantServer
 
@@ -807,11 +817,11 @@ async def probe_settings(st: State) -> None:
             corpus.book_of[b.start : b.end] = b.index
         held = {**tuning, **{b: tuning[p] for b, p in parent.items()}}
         cut = replace(corpus, books=books, held_by_book=held)
-        cases = {case: cut for case in (*JUDGED_CASES, "M", "D")}
         # `make_specs` draws case B from the "small" books, so here the tiny ones carry that name.
         renamed = [replace(b, kind="small" if b.kind == "tiny" else "other") for b in books]
-        cases["T"] = replace(cut, books=renamed)
-    r: Any = SimpleNamespace(tuning=cases["B"])
+        only_tiny = replace(cut, books=renamed)
+        cases = {x: only_tiny if x[0] == "T" else cut for x in a.probe_cases.split(",")}
+    r: Any = SimpleNamespace(tuning=cut if a.probe_tiny else cases["B"])
     server = QdrantServer(a.qdrant_bin, a.qdrant_root, Path(a.out) / f"qdrant-{a.tag}.log")
     for n_small in steps:
         n_books = len(books) if a.probe_tiny else MID_BOOKS + 1 + n_small
@@ -836,7 +846,7 @@ async def probe_settings(st: State) -> None:
                     "disk_bytes": folder_bytes(server.storage),
                 }
                 st.results["steps"][f"{total}-{kb}"] = out
-                for mode in ("plain", "acorn", "exact"):
+                for mode in a.probe_modes.split(","):
                     index.acorn, index.exact = mode == "acorn", mode == "exact"
                     row = {} if index.exact else await tune(r, index, n_books)
                     index.ef = APP_EF
@@ -946,6 +956,8 @@ def main() -> None:
     )
     p.add_argument("--qdrant-probe", action="store_true", help="only `probe_settings`")
     p.add_argument("--probe-kb", default="default,500", help="its full_scan_threshold values")
+    p.add_argument("--probe-cases", default="A,B,C,T10,M100,D", help="with --probe-tiny")
+    p.add_argument("--probe-modes", default="plain,acorn,exact")
     p.add_argument("--probe-tiny", type=int, default=0, help="books it cuts in four (case T)")
     p.add_argument("--no-setup", action="store_true", help="Postgres is already running")
     args = p.parse_args()

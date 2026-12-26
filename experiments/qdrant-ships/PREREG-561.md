@@ -77,6 +77,31 @@ Written 2026-12-26, before the trial. Plan: Opus 5.6, 2026-12-26, not checked by
 - **Cause:** the run also counts Qdrant's search path (graph, or vector by vector). The suspicion in item 3 above holds if B goes through the graph at 500 KB and a lower limit repairs its recall.
 - The chosen setting then has to meet the targets above in the full runs, like everything else in the app.
 
+### What the trial showed, and a departure from the choice above
+
+2026-12-26, `qdrant-small` version 1, Kaggle, 4 processors at 2.20 GHz, 500,000 chunks in 4 segments, 973 s. Mean recall and Qdrant's processor time per search (ms), 100 searches each:
+
+| Setting | A: 1 × 400 | B: 10 × 400 | C: 10 × 1,000 | T: 10 × 100 | M: 100 × 400 | D: 1 × 40,000 | Mean time |
+|---|---|---|---|---|---|---|---|
+| **500 KB, plain** (the app) | 1.000, 2.6 | 0.965, 8.8 | 0.997, 4.6 | **0.174**, 8.2 | 0.971, 12.2 | 1.000, 2.6 | 6.5 |
+| 100 KB, plain | 1.000, 2.3 | **0.939**, 8.1 | 0.999, 8.4 | **0.704**, 2.9 | 0.976, 11.8 | 1.000, 6.8 | 6.7 |
+| 10 KB, plain | 1.000, 2.3 | **0.890**, 7.0 | 0.999, 8.4 | **0.923**, 2.7 | 0.969, 10.8 | 1.000, 6.3 | 6.2 |
+| 500 KB, `acorn` | 1.000, 14.0 | 1.000, 56.7 | 0.999, 17.3 | **0.544**, 19.4 | 0.998, 54.5 | 1.000, 11.2 | 28.9 |
+| 100 KB, `acorn` | 1.000, 14.0 | 0.994, 53.4 | 1.000, 43.1 | 0.982, 16.7 | 0.999, 51.9 | 1.000, 33.3 | 35.4 |
+| 10 KB, `acorn` | 1.000, 15.3 | 1.000, 45.5 | 0.999, 44.9 | 0.984, 11.2 | 0.998, 51.0 | 1.000, 37.1 | 34.2 |
+| every chunk compared (at 500 KB) | 1.000, 1.3 | 1.000, 3.9 | 1.000, 6.3 | 1.000, 1.9 | 1.000, 28.6 | 1.000, 20.5 | 10.4 |
+
+- **Cause:** half confirmed. B and T do go through the graph at 500 KB, and links for smaller books help T. They do not repair B, which gets worse. A mean hides searches that found nothing: at 500 KB the worst search in B, T and M had a recall of 0.
+- **The choice as written picks 10 KB with `acorn`**, because two `acorn` settings reach 0.95 in all six cases. **It is not followed.** It needs about 12 times the processor time of the exact comparison in B and 6 times in T, and in the 18,000-chunk smoke run the same setting had a recall of 0.74 in T. The rule compared graph settings only with each other when one of them passed; that was a mistake in the rule. Taken instead is its second branch: compare every chunk up to a limit, the graph above it. Decided by Opus 5.6 after seeing the figures, not checked by anyone else. The full runs judge the outcome with targets fixed before.
+- By that branch the graph setting stays at 500 KB without `acorn`, the cheapest in C, M and D, and the limit would be 4,000 chunks (B). But 4,000 leaves a gap that nothing here measured: many books of 100, a little above the limit.
+
+### The limit: a second, shorter trial
+
+Written before it runs. `qdrant-limit`: the same 500,000 chunks at 500 KB without `acorn`, selections of 4,000, 10,000, 20,000 and 40,000 chunks in books of 100 (T40 to T400), and of 10,000, 20,000 and 40,000 in books of 400 (M25 to M100).
+
+- **Choice:** the smallest of 4,000, 10,000, 20,000 and 40,000 chunks above which every measured selection reaches a mean recall of 0.95 through the graph. If the 40,000 chunks in books of 100 miss it too, the limit is 40,000, and larger selections of such small books are a stated limit. Recall goes before processor time here: at 40,000 chunks the exact comparison needs 20 to 29 ms, against 3 to 12 for the graph, and stays below `acorn`.
+- The run also times how the app learns the number of chunks: Qdrant's estimate from its index on the book id.
+
 ## Stop
 
 A run stops and keeps its results after 5 hours, under 2 GB of available memory or under 5 GB of free disk.
