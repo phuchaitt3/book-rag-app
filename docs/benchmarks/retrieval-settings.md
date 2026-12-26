@@ -13,7 +13,7 @@ Issue #417, 2026-12-25. The rules were fixed before the runs, and each later cha
 | Chunk size / overlap | 1,200 / 150 characters | **keep** | At equal prompt length no size is better; 2,400 is worse by 7.7 points |
 | Always repeat the last sentence (#414) | no | **keep** | -1.4 points [-4.8, 1.9] on the 208 questions |
 | Abstain cut-offs | 0.6929 reranked, 0.0299 fused | **unchanged** | Nothing they depend on changed, so no new check was needed |
-| HNSW values | 16 / 64 / 40 | not tested here | #521 |
+| HNSW values | 16 / 64 / 40 | not tested here | [#521](index-settings.md) |
 | BM25 `k1` and `b` | 1.2 / 0.75 | **not swept** | They stay at the usual defaults; no claim that they are best for this book |
 
 No new setting is offered to users. That stays the owner's choice.
