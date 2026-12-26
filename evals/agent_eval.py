@@ -11,8 +11,6 @@ Arms, all on the same retriever (hybrid search, reranker off):
 - single-shot: one `POST /books/{id}/chat` with the compound question, `top_k` 6; the chunks are
   the `citations` event, the answer is the streamed reply;
 - agent: `book_agent.run_agent` over the MCP server (stdio subprocess), up to MAX_STEPS turns;
-- loop, graph: the two versions of #350 (`agent_loop.run_loop`, `agent_graph.run_graph`) in place
-  of `run_agent`, each with its state saved after every step;
 - control (retrieval only): one MCP `search_book` with the compound question and k = CONTROL_K,
   to see how much of the agent's gain is just more passages.
 
@@ -36,9 +34,8 @@ import random
 import statistics
 import subprocess
 import sys
-import tempfile
 import time
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -210,22 +207,6 @@ def hardware() -> dict[str, str]:
     }
 
 
-def agent_arm(name: str) -> Callable[..., Awaitable[book_agent.AgentRun]]:
-    """The run function of an agent arm. LangGraph is imported only for the arm that needs it."""
-    if name == "loop":
-        from agent_loop import run_loop
-
-        return run_loop
-    if name == "graph":
-        from agent_graph import run_graph
-
-        return run_graph
-    return book_agent.run_agent
-
-
-AGENT_ARMS = ("agent", "loop", "graph")
-
-
 async def main() -> None:
     env = os.environ
     book_id = env["BOOK_ID"]
@@ -294,7 +275,6 @@ async def main() -> None:
         "seed": seed,
         "pairs": len(pairs),
     }
-    saved = tempfile.TemporaryDirectory()  # the agents' saved states; removed when the run ends
     async with (
         Client(server) as mcp,
         httpx.AsyncClient(base_url=env.get("API_URL", "http://localhost:8000"), timeout=300) as api,
@@ -324,12 +304,11 @@ async def main() -> None:
                         "tool_calls": 1,
                     }
                 )
-            for arm in (a for a in arms if a in AGENT_ARMS):
-                extra = {} if arm == "agent" else {"save_to": Path(saved.name) / f"{arm}-{i}"}
-                run = await agent_arm(arm)(
-                    model, backend, question, max_steps=max_steps, mode=mode, **extra
+            if "agent" in arms:
+                run = await book_agent.run_agent(
+                    model, backend, question, max_steps=max_steps, mode=mode
                 )
-                per_arm[arm].append(
+                per_arm["agent"].append(
                     {
                         **base,
                         **score(pair, texts, run.seen, run.cited, run.answer, len(run.seen)),

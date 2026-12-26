@@ -1,13 +1,10 @@
-"""The tool-using agent (#243) driven by a scripted fake model and a fake tool backend.
-
-The cases that run a question go through all three versions: the first loop (`run_agent`), and the
-loop and the LangGraph graph of #350, which must behave the same.
+"""The tool-using agent loop (#243) driven by a scripted fake model and a fake tool backend.
 
 No model, no network, no database: the loop, the step cap, the passage numbering, the JSON
 action protocol and the two-hop pair builder are plain code.
 """
 
-import importlib
+import importlib.util
 import sys
 from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
@@ -20,23 +17,15 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def load(name: str) -> ModuleType:
-    """By its plain name, so every module of `evals/` shares one `book_agent`."""
-    if str(ROOT / "evals") not in sys.path:
-        sys.path.insert(0, str(ROOT / "evals"))
-    return importlib.import_module(name)
-
-
-VERSIONS = {
-    "first": ("book_agent", "run_agent"),
-    "loop": ("agent_loop", "run_loop"),
-    "graph": ("agent_graph", "run_graph"),
-}
-
-
-@pytest.fixture(params=VERSIONS)
-def run_version(request: pytest.FixtureRequest) -> Any:
-    module, function = VERSIONS[request.param]
-    return getattr(load(module), function)
+    sys.path.insert(0, str(ROOT / "evals"))
+    spec = importlib.util.spec_from_file_location(
+        f"{name}_under_test", ROOT / "evals" / f"{name}.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 @pytest.fixture(scope="module")
@@ -105,13 +94,13 @@ def call(ba: ModuleType, name: str, **args: Any) -> Any:
     return ba.ModelReply("", (ba.ToolCall(name, args),))
 
 
-async def test_search_then_answer_cites_the_passages_used(ba: ModuleType, run_version: Any) -> None:
+async def test_search_then_answer_cites_the_passages_used(ba: ModuleType) -> None:
     model = ScriptedModel(
         [call(ba, "search_book", query="alpha"), ba.ModelReply("Alpha [1], beta [2].")]
     )
     backend = FakeBackend(ba)
 
-    run = await run_version(model, backend, "q?", max_steps=3)
+    run = await ba.run_agent(model, backend, "q?", max_steps=3)
 
     assert run.answer == "Alpha [1], beta [2]."
     assert (run.steps, run.model_calls, run.capped, run.error) == (1, 2, False, None)
@@ -127,13 +116,11 @@ async def test_search_then_answer_cites_the_passages_used(ba: ModuleType, run_ve
     assert "book_id" not in model.seen[0][1][0]["function"]["parameters"]["properties"]
 
 
-async def test_the_loop_stops_at_the_step_cap_and_forces_an_answer(
-    ba: ModuleType, run_version: Any
-) -> None:
+async def test_the_loop_stops_at_the_step_cap_and_forces_an_answer(ba: ModuleType) -> None:
     model = ScriptedModel([call(ba, "search_book", query="again")])  # never stops asking
     backend = FakeBackend(ba)
 
-    run = await run_version(model, backend, "q?", max_steps=3)
+    run = await ba.run_agent(model, backend, "q?", max_steps=3)
 
     assert run.capped and run.steps == 3
     assert run.model_calls == 4 == len(model.seen)  # the cap, then one forced final call
@@ -142,19 +129,17 @@ async def test_the_loop_stops_at_the_step_cap_and_forces_an_answer(
     assert [c for c, _ in backend.calls].count("search_book") == 3
 
 
-async def test_zero_steps_means_one_model_call_with_no_tools(
-    ba: ModuleType, run_version: Any
-) -> None:
+async def test_zero_steps_means_one_model_call_with_no_tools(ba: ModuleType) -> None:
     model = ScriptedModel([ba.ModelReply("no tools")])
 
-    run = await run_version(model, FakeBackend(ba), "q?", max_steps=0)
+    run = await ba.run_agent(model, FakeBackend(ba), "q?", max_steps=0)
 
     assert run.capped and run.answer == "no tools" and run.model_calls == 1
     assert not run.tool_calls
 
 
 async def test_get_passage_takes_numbers_and_bad_calls_come_back_as_errors(
-    ba: ModuleType, run_version: Any
+    ba: ModuleType,
 ) -> None:
     model = ScriptedModel(
         [
@@ -168,7 +153,7 @@ async def test_get_passage_takes_numbers_and_bad_calls_come_back_as_errors(
     )
     backend = FakeBackend(ba)
 
-    run = await run_version(model, backend, "q?", max_steps=6)
+    run = await ba.run_agent(model, backend, "q?", max_steps=6)
 
     assert ("get_passage", {"chunk_id": B, "context": 1}) in backend.calls
     assert [c["ok"] for c in run.tool_calls] == [True, True, False, False, False]
@@ -179,25 +164,21 @@ async def test_get_passage_takes_numbers_and_bad_calls_come_back_as_errors(
     assert run.answer == "done [1]" and run.error is None
 
 
-async def test_a_model_failure_ends_the_question_not_the_run(
-    ba: ModuleType, run_version: Any
-) -> None:
+async def test_a_model_failure_ends_the_question_not_the_run(ba: ModuleType) -> None:
     class Broken:
         async def reply(self, messages: Any, tools: Any) -> Any:
             raise ConnectionError("ollama is down")
 
-    run = await run_version(Broken(), FakeBackend(ba), "q?")
+    run = await ba.run_agent(Broken(), FakeBackend(ba), "q?")
 
     assert run.error == "ConnectionError: ollama is down" and run.answer == ""
 
 
-async def test_an_answer_without_valid_markers_cites_nothing(
-    ba: ModuleType, run_version: Any
-) -> None:
+async def test_an_answer_without_valid_markers_cites_nothing(ba: ModuleType) -> None:
     backend = FakeBackend(ba)
     model = ScriptedModel([call(ba, "search_book", query="x"), ba.ModelReply("no markers [7]")])
 
-    run = await run_version(model, backend, "q?")
+    run = await ba.run_agent(model, backend, "q?")
 
     assert run.cited == [] and run.citations == []
     assert all(name != "cite" for name, _ in backend.calls)
@@ -236,6 +217,20 @@ async def test_ollama_model_native_and_json_requests(ba: ModuleType) -> None:
     assert sent[0]["stream"] is False and sent[0]["options"]["temperature"] == 0
     with pytest.raises(ValueError):
         ba.OllamaToolModel("m", mode="other")
+
+
+async def test_the_reply_cap_is_sent_only_when_set(ba: ModuleType) -> None:
+    sent: list[dict[str, Any]] = []
+
+    def post(url: str, payload: dict[str, Any]) -> Iterator[dict[str, Any]]:
+        sent.append(payload["options"])
+        yield {"message": {"content": "ok"}}
+
+    await ba.OllamaToolModel("m", num_predict=512, post=post).reply([], None)
+    await ba.OllamaToolModel("m", post=post).reply([], None)
+
+    assert sent[0]["num_predict"] == 512
+    assert "num_predict" not in sent[1]
 
 
 def test_pairs_are_deterministic_and_in_different_chunks(ae: ModuleType) -> None:
