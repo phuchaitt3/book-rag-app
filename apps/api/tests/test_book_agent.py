@@ -219,6 +219,20 @@ async def test_ollama_model_native_and_json_requests(ba: ModuleType) -> None:
         ba.OllamaToolModel("m", mode="other")
 
 
+async def test_the_reply_cap_is_sent_only_when_set(ba: ModuleType) -> None:
+    sent: list[dict[str, Any]] = []
+
+    def post(url: str, payload: dict[str, Any]) -> Iterator[dict[str, Any]]:
+        sent.append(payload["options"])
+        yield {"message": {"content": "ok"}}
+
+    await ba.OllamaToolModel("m", num_predict=512, post=post).reply([], None)
+    await ba.OllamaToolModel("m", post=post).reply([], None)
+
+    assert sent[0]["num_predict"] == 512
+    assert "num_predict" not in sent[1]
+
+
 def test_pairs_are_deterministic_and_in_different_chunks(ae: ModuleType) -> None:
     chunks = [(f"id{i}", ae.norm(f"evidence {'x' * i}")) for i in range(6)]
     rows = [{"id": f"q{i}", "evidence": f"Evidence {'x' * (i % 6)}"} for i in range(12)]

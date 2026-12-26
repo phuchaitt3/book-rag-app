@@ -1,0 +1,1298 @@
+{
+ "summary": {
+  "label": "350-0.5b-loop-1",
+  "book_id": "4f7cd8b4-d8e7-4066-be6e-b457eb8a1a2c",
+  "commit": "bcdfbaa",
+  "started": "2026-12-26T21:52:27+0700",
+  "hardware": {
+   "system": "Windows 10 (10.0.19045)",
+   "processor": "Intel64 Family 6 Model 158 Stepping 11, GenuineIntel, 4 threads",
+   "gpu": "NVIDIA GeForce GTX 1060 6GB, 6144 MiB, 3878 MiB, 120.00 W, 1961 MHz, 581.80",
+   "docker": "4 CPUs, 8284323840 bytes"
+  },
+  "model": "qwen2.5:0.5b-instruct",
+  "mode": "json",
+  "num_predict": 512,
+  "max_steps": 4,
+  "top_k": 6,
+  "control_k": 12,
+  "seed": 243,
+  "pairs": 40,
+  "arms": {
+   "loop": {
+    "questions": 40,
+    "both_hit_seen": {
+     "pct": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "part_hit_seen": {
+     "pct": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "both_hit_cited": {
+     "pct": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "part_hit_cited": {
+     "pct": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "chunks_seen": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "tool_calls": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "seconds": {
+     "mean": 2.87,
+     "ci95": [
+      1.81,
+      4.08
+     ]
+    },
+    "token_f1": {
+     "mean": 0.08,
+     "ci95": [
+      0.06,
+      0.1
+     ]
+    },
+    "reference_recall": {
+     "mean": 0.21,
+     "ci95": [
+      0.16,
+      0.26
+     ]
+    },
+    "answers_without_marker_pct": 95.0,
+    "marker_invalid": 2,
+    "errors": 1,
+    "capped": 0
+   }
+  }
+ },
+ "results": {
+  "loop": [
+   {
+    "pair": [
+     "c303-blind",
+     "c183-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.011940298507462687,
+    "reference_recall": 0.2857142857142857,
+    "answer": "{\n  \"action\": \"answer\",\n  \"answer\": \"Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận? Mộc Thạnh đã hành động ra sao khi tin Liễu Thăng bại trận",
+    "seconds": 14.112320500003989,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c121-blind",
+     "c326-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.09090909090909091,
+    "reference_recall": 0.15384615384615385,
+    "answer": "1. Lý Thái Tông bắt bao nhiêu tù binh Chiêm Thành sau khi chiếm thành Phật Thệ? 2. Quan thời vua Lê Thánh Tông bao nhiêu tuổi thì được nghỉ hưu?",
+    "seconds": 1.7456915000002482,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c105-blind",
+     "c243-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.09523809523809523,
+    "reference_recall": 0.14285714285714285,
+    "answer": "Hồ Quý Ly truyền ngôi cho vua Đinh Tiên Hoàng để cùng trị quốc.",
+    "seconds": 0.7994286000030115,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c111-blind",
+     "c220-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.05128205128205128,
+    "reference_recall": 0.2,
+    "answer": "Lê Long Đĩnh thường chơi trò chơi 'Xe đạp' và 'Xe đạp' trong các buổi tối. Người nào đã dâng sớ xin vua Trần Dụ Tông chém bảy quyền thần là Trần Dụ Tông.",
+    "seconds": 1.510525099998631,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c221-blind",
+     "c108-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.025316455696202528,
+    "reference_recall": 0.09090909090909091,
+    "answer": "Vào năm 1368, vua Chiêm Thành đòi vùng đất của An Nam là vùng đất An Nam. An Nam là một vùng đất thuộc vùng đất An Nam, nằm ở phía tây bắc của Việt Nam. Vua Chiêm Thành đã muốn chiếm đóng An Nam, nhưng An Nam đã phản kháng và vua Chiêm Thành đã phải trả giá bằng việc đòi lại vùng đất của An Nam. ",
+    "seconds": 1.748621099999582,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c182-blind",
+     "c339-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.12499999999999997,
+    "reference_recall": 0.11538461538461539,
+    "answer": "Hai hoàng tử nhà Trần là Trần Hán và Trần Huy. Vua Lê Hiến Tông cai trị đất nước theo đường lối ",
+    "seconds": 1.5829755999948247,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c86-blind",
+     "c169-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.08695652173913043,
+    "reference_recall": 0.14285714285714285,
+    "answer": "1284 Trần Quốc Tuấn duyệt quân ở vùng Bắc Bộ, đánh đuổi quân Tàu về Bắc. ",
+    "seconds": 1.3669154000017443,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c193-blind",
+     "c232-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.03846153846153846,
+    "reference_recall": 0.2,
+    "answer": "Vua Trần Nhân Tông giao cho vua Trần Thuận Tông chỉ huy các vương hầu để phòng thủ khi quân Nguyên tấn công. Vua Trần Thuận Tông là vua Trần Nhân Tông của thời kỳ Tông triều. Niên hiệu của vua Trần Thuận Tông là Niên Tông. ",
+    "seconds": 2.2891699000028893,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c317-blind",
+     "c338-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.10526315789473684,
+    "reference_recall": 0.5,
+    "answer": "1. 12 tuổi: 12 tuổi là tuổi bắt đầu của phạm tội lưu trở xuống được đóng tiền chuộc trong Việt Nam sử lược thời Lê. 2. 12 tuổi: 12 tuổi là tuổi bắt đầu của việc bổ nhiệm Cầm Công làm Tuyên úy đại sứ sau khi Cầm Công mất. ",
+    "seconds": 2.22486470000149,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c284-blind",
+     "c278-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.0,
+    "reference_recall": 0.0,
+    "answer": "Quan thiếu úy đã nêu kế hoạch tấn công Nghệ An trước trong chiến dịch chống quân Minh năm 1424 là Nguyễn Duy Trinh. ",
+    "seconds": 1.2925925000017742,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c344-blind",
+     "c280-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 1,
+    "marker_valid": false,
+    "token_f1": 0.03555555555555556,
+    "reference_recall": 0.2857142857142857,
+    "answer": "{\n  \"action\": \"answer\",\n  \"answer\": \"Trịnh Duy Sản mưu lập vua khác rồi giết vua Tương Dực cùng những ai là: [1] 1. Tương Dực, 2. Bình Định Vương, 3. Nguyễn Duy Trinh, 4. Nguyễn Duy Trinh, 5. Nguyễn Duy Trinh, 6. Nguyễn Duy Trinh, 7. Nguyễn Duy Trinh, 8. Nguyễn Duy Trinh, 9. Nguyễn Duy Trinh, 10. Nguyễn Duy Trinh, 11. Nguyễn Duy Trinh, 12. Nguyễn Duy Trinh, 13. Nguyễn Duy Trinh, 14. Nguyễn Duy Trinh, 15. Nguyễn Duy Trinh, 16. Nguyễn Duy Trinh, 17. Nguyễn Duy Trinh, 18. Nguyễn Duy Trinh, 19. Nguyễn Duy Trinh, 20. Nguyễn Duy Trinh, 21. Nguyễn Duy Trinh, 22. Nguyễn Duy Trinh, 23. Nguyễn Duy Trinh, 24. Nguyễn Duy Trinh, 25. Nguyễn Duy Trinh, 26. Nguyễn Duy Trinh, 27. Nguyễn Duy Trinh, 28. Nguyễn Duy Trinh, 29. Nguyễn Duy Trinh, 30. Nguyễn Duy Trinh, 31. Nguyễn Duy Trinh, 32. Nguyễn Duy Trinh, 33. Nguyễn Duy Trinh, 34. Nguyễn Duy Trinh, 35. Nguyễn Duy Trinh, 36. Nguyễn Duy Trinh, 37. Nguyễn Duy Trinh, 38. Nguyễn Duy Trinh, 39. Nguyễn Duy Trinh, 40. Nguyễn Duy Trinh, 41. Nguyễn Duy Trinh, 42. Nguyễn Duy Trinh, 43. Nguyễn Duy Trinh, 44. Nguyễn Duy Trinh, 45. Nguyễn Duy Trinh, 46. Nguyễn Duy Trinh, 47. Nguyễn Duy Trinh, 48. Nguyễn Duy Trinh, 49.",
+    "seconds": 11.088389199998346,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c260-blind",
+     "c321-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.0,
+    "reference_recall": 0.0,
+    "answer": "Giản Định Đế dùng niên hiệu 1442 khi khởi nghĩa chống quân Minh. ",
+    "seconds": 1.0852719000031357,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c170-blind",
+     "c62-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.0,
+    "reference_recall": 0.0,
+    "answer": "{\n  \"action\": \"answer\",\n  \"answer\": \"Vua nước Lâm Ấp năm 433 thời Tống Văn Đế là Tống Văn Đế. Tên của ông là Tống Văn Đế, một trong những vua lớn nhất của Tống. Ông được thành lập vào năm 398, là một trong những vua lớn nhất của Tống. Ông được thành lập bởi Tống Văn Đế, một trong những vua lớn nhất của Tống. Ông được thành lập vào năm 398, là một trong những vua lớn nhất của Tống. Ông được thành lập vào năm 398, là một trong những vua lớn nhất của Tống. Ông được thành lập vào năm 398, là một trong những vua lớn nhất của Tống. Ông được thành lập vào năm 398, là một trong những vua lớn nhất của Tống. Ông được thành lập vào năm 398, là một trong những vua lớn nhất của Tống. Ông được thành lập vào năm 398, là một trong những vua lớn nhất của Tống. Ông được thành lập vào năm 398, là một trong những vua lớn nhất của Tống. Ông được thành lập vào năm 398, là một trong những vua lớn nhất của Tống. Ông được thành lập vào năm 398, là một trong những vua lớn nhất của Tống. Ông được thành lập vào năm 398, là một trong những vua lớn nhất của Tống. Ông được thành lập vào năm 398, là một trong những vua lớn nhất của Tống. Ông được thành lập vào năm 398, là một trong những vua lớn nhất của Tống. Ông được thành lập vào năm 398, là một trong những vua lớn nhất của Tống. Ông được thành lập vào năm 398, là một trong những vua lớn nhất của Tống. Ông được thành lập vào năm 398, là một trong những vua lớn nhất của Tống. Ông được thành lập vào năm 398, là một trong những vua lớn nhất của Tống. Ông được thành lập vào năm 398, là một trong những vua lớn nhất của Tống. Ông được thành lập vào năm 398, là một trong những vua",
+    "seconds": 11.70607249999739,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c215-blind",
+     "c100-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.1142857142857143,
+    "reference_recall": 0.15384615384615385,
+    "answer": "Nguyễn Duy, một tướng chỉ huy của quân Ngưu Hống, đã giết quân Ngưu Hống tại trại Trịnh Kỳ vào năm 1377. ",
+    "seconds": 1.533173200004967,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c93-blind",
+     "c20-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.028571428571428574,
+    "reference_recall": 0.3333333333333333,
+    "answer": "{\n  \"action\": \"answer\",\n  \"answer\": \"Đức Phật Thích Ca Mâu Ni xuất thân từ gia đình của ông bà, vị trí chính thức là vị vua của Ấn Độ. Vào thời Hùng vương thứ 6, toán giặc của Hùng vương này có thể là quân đội của các vị vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua vua v",
+    "seconds": 11.342285999999149,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c254-blind",
+     "c230-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.2222222222222222,
+    "reference_recall": 0.16666666666666666,
+    "answer": "Nguyễn Duy Trinh",
+    "seconds": 0.6837734000000637,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c173-blind",
+     "c66-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.03571428571428572,
+    "reference_recall": 0.2857142857142857,
+    "answer": "Hưng Đạo vương viết tác phẩm 'Hưng Đạo vương' trước khi đưa ra bài hịch khuyên bảo tướng sĩ. 'Hưng Đạo vương' là một tác phẩm văn học của Hưng Đạo vương, một nhà thơ và nhà văn nổi tiếng của thời kỳ Tống. Bài hịch này được viết để khuyên bảo các tướng sĩ, đề cập đến các vấn đề quan trọng trong quân sự và chiến lược. 'Hưng Đạo vương' được xem là một trong những tác phẩm văn học nổi tiếng nhất của Hưng Đạo vương và được coi là một trong những tác phẩm văn học quan trọng nhất của Tống. ",
+    "seconds": 3.6446955999999773,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c2-blind",
+     "c113-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.05714285714285714,
+    "reference_recall": 0.0625,
+    "answer": "Hồi xưa người Việt ghi chép lịch sử bằng chữ Việt Nam. Lý Công Uẩn quê ở Hà Nội.",
+    "seconds": 1.212744800002838,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c289-blind",
+     "c208-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.20512820512820512,
+    "reference_recall": 0.6666666666666666,
+    "answer": "Hưng Đạo Vương được ban tước hiệu Thái sư, Thượng phụ, Thượng quốc công, Bình bắc đại nguyên súy khi làm Thái sư, Thượng phụ, Thượng quốc công, Bình bắc đại nguyên súy. ",
+    "seconds": 2.2696844000020064,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c134-blind",
+     "c148-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.1714285714285714,
+    "reference_recall": 0.25,
+    "answer": "1. Lý Thường Kiệt quê ở Hà Nội. 2. Trần Thủ Độ bắt vua Trần Thái Tông phế Chiêu Thánh xuống làm vua.",
+    "seconds": 0.7876876000009361,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c36-blind",
+     "c164-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.125,
+    "reference_recall": 0.15384615384615385,
+    "answer": "Triệu Đà lập nước Nam Việt. Triệu Đà là một nhà lãnh đạo và nhà nước của Việt Nam. ",
+    "seconds": 0.5887647999988985,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c142-blind",
+     "c186-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.1081081081081081,
+    "reference_recall": 0.25,
+    "answer": "1. Trần thị là người được phong Thái úy Thuận lưu bá. 2. Toa Đô mất mạng ra sao khi bị quân đội nhà Trần bao vây tấn công?",
+    "seconds": 0.8347154000002774,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c241-blind",
+     "c13-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.031413612565445025,
+    "reference_recall": 0.6,
+    "answer": "{\n  \"action\": \"answer\",\n  \"answer\": \"Người Trung Quốc gọi người Việt là Giao Chỉ do họ có ngón chân cái đặc biệt, có thể là do họ có một số đặc điểm khác nhau như: 1) Ngón chân cái của họ có thể thay đổi theo thời gian, có thể thay đổi từ chân trái sang chân phải hoặc ngược lại. 2) Ngón chân cái của họ có thể thay đổi theo thời gian, có thể thay đổi từ chân trái sang chân phải hoặc ngược lại. 3) Ngón chân cái của họ có thể thay đổi theo thời gian, có thể thay đổi từ chân trái sang chân phải hoặc ngược lại. 4) Ngón chân cái của họ có thể thay đổi theo thời gian, có thể thay đổi từ chân trái sang chân phải hoặc ngược lại. 5) Ngón chân cái của họ có thể thay đổi theo thời gian, có thể thay đổi từ chân trái sang chân phải hoặc ngược lại. 6) Ngón chân cái của họ có thể thay đổi theo thời gian, có thể thay đổi từ chân trái sang chân phải hoặc ngược lại. 7) Ngón chân cái của họ có thể thay đổi theo thời gian, có thể thay đổi từ chân trái sang chân phải hoặc ngược lại. 8) Ngón chân cái của họ có thể thay đổi theo thời gian, có thể thay đổi từ chân trái sang chân phải hoặc ngược lại. 9) Ngón chân cái của họ có thể thay đổi theo thời gian, có thể thay đổi từ chân trái sang chân phải hoặc ngược lại. 10) Ngón chân cái của họ có thể thay đổi theo thời gian, có thể thay đổi từ chân trái sang chân phải hoặc ngược lại. 11) Ngón chân cái của họ có thể thay đổi theo thời gian, có thể thay đổi từ chân trái sang chân phải hoặc ngược lại. 12) Ngón chân cái của họ có thể thay đổi theo thời gian, có thể thay đổi từ chân trái sang chân phải hoặc ngược lại. 13) Ngón chân cái của họ có thể thay đổi theo thời gian, có thể thay đổi từ chân trái sang chân phải hoặc ngược lại. 14",
+    "seconds": 10.620836299996881,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c236-blind",
+     "c53-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.15384615384615383,
+    "reference_recall": 0.16666666666666666,
+    "answer": "Sĩ Nhiếp quê ở nước Việt Nam.",
+    "seconds": 0.48088120000466006,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c290-blind",
+     "c35-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.0,
+    "reference_recall": 0.0,
+    "answer": "",
+    "seconds": 2.8964177000016207,
+    "error": "HTTPError: HTTP Error 500: Internal Server Error",
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 0,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c33-blind",
+     "c131-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 2,
+    "marker_valid": false,
+    "token_f1": 0.03846153846153846,
+    "reference_recall": 0.2,
+    "answer": "Trung Quốc thời nhà Ân, mỗi tỉnh có bao nhiêu mẫu ruộng theo luật? [1] 10 tỉnh, mỗi tỉnh có 10 mẫu ruộng theo luật. 2) Lý Thường Kiệt phục kích quân Tống ở đâu năm 1076? [2] 1076, Lý Thường Kiệt phục kích quân Tống ở Hà Nội. ",
+    "seconds": 1.4734758999984479,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c240-blind",
+     "c318-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.10526315789473684,
+    "reference_recall": 0.058823529411764705,
+    "answer": "Đạo Tông",
+    "seconds": 0.45928879999701167,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c57-blind",
+     "c196-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.2702702702702703,
+    "reference_recall": 0.4166666666666667,
+    "answer": "Bà Triệu mặc quần áo màu xanh dương khi chiến đấu. Sau thất bại ở Vân Đồn, quân Nguyên gặp vấn đề về lương thực. ",
+    "seconds": 0.9670763999965857,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c28-blind",
+     "c275-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.03783783783783784,
+    "reference_recall": 0.3333333333333333,
+    "answer": "{\n  \"action\": \"answer\",\n  \"answer\": \"Trong câu hỏi 1, Trọng Thủy tự vẫn ở chỗ sau khi an táng Mị Châu. Câu hỏi 2 nói về những người Việt theo phe nhà Minh, làm quan lớn và càng ỷ thế giặc mà tàn ác hơn người Trung Quốc là ai. Câu hỏi 1 và 2 không liên quan đến câu hỏi 1. Câu hỏi 1 không phải là câu hỏi 2. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 1 không phải là câu hỏi 2. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu hỏi 2 không phải là câu hỏi 1. Câu",
+    "seconds": 7.154282699993928,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c304-blind",
+     "c332-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.07272727272727272,
+    "reference_recall": 0.16666666666666666,
+    "answer": "Lê Lợi cử Bạch Hằng đi sứ nhà Minh mang biểu và đồ cống. Bạch Hằng là một trong những người được cử đi sứ nhà Minh, và ông ấy mang biểu và đồ cống để truyền đạt thông điệp cho nhà Minh. ",
+    "seconds": 0.9371386999991955,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c201-blind",
+     "c65-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.04545454545454545,
+    "reference_recall": 0.1111111111111111,
+    "answer": "Nguyễn Duy Trinh đã hiến kế để vua Nhân Tông xử tử Ô Mã Nhi. Lý Nam Đế đã giao quyền chỉ huy quân đội cho Nguyễn Duy Trinh để đối phó với quân Lương. ",
+    "seconds": 0.7873487000033492,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c327-blind",
+     "c81-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.13793103448275865,
+    "reference_recall": 0.5,
+    "answer": "Đạo Tông chia nước ta thành 12 đạo. Thời Bắc thuộc lần 3, khi Trung Quốc có nội chiến, Giao Châu tự chủ bao lâu?",
+    "seconds": 0.8573627000005217,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c244-blind",
+     "c335-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.163265306122449,
+    "reference_recall": 0.5,
+    "answer": "Hãy trả lời cả hai câu hỏi sau. (1) Hồ Quý Ly quy định ai từ bao nhiêu tuổi trở lên phải đăng ký vào sổ hộ tịch? (2) Lê Thánh Tông sai bao nhiêu lính đánh Chiêm Thành năm 1470? ",
+    "seconds": 1.2945696999959182,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c207-blind",
+     "c313-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.0,
+    "reference_recall": 0.0,
+    "answer": "1. 1080-1082",
+    "seconds": 0.3857480000006035,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c334-blind",
+     "c52-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.0,
+    "reference_recall": 0.0,
+    "answer": "Nguyễn Duy Trinh",
+    "seconds": 0.3332026999996742,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c123-blind",
+     "c80-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.08695652173913045,
+    "reference_recall": 0.16666666666666666,
+    "answer": "Cao Biền giao cho Cao Cao làm Tiết độ sứ Giao Châu khi ông đi Tây Xuyên.",
+    "seconds": 0.5451172999964911,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c305-blind",
+     "c8-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.10416666666666667,
+    "reference_recall": 0.2777777777777778,
+    "answer": "Trương Phụ xin biến đất Việt thành một vùng đất mới, với các vùng đất khác nhau như miền Bắc, miền Trung, miền Nam và miền Tây. Sách Việt Nam sử lược dựa trên tài liệu của nhà văn Nguyễn Tri order, ông đã viết một số bài học về văn học Việt Nam. Bài học này bao gồm việc sử dụng ngôn ngữ, cách diễn đạt và cách tiếp cận đối với các vấn đề văn học. ",
+    "seconds": 1.5186702999999397,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c234-blind",
+     "c348-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.0,
+    "reference_recall": 0.0,
+    "answer": "{\n  \"action\": \"answer\",\n  \"answer\": \"Mạc Đăng Dung đưa vua Chiêu Tông tới nơi 1. 1. 2. 2. 3. 3. 4. 4. 5. 5. 6. 6. 7. 7. 8. 8. 9. 9. 10. 10. 11. 11. 12. 12. 13. 13. 14. 14. 15. 15. 16. 16. 17. 17. 18. 18. 19. 19. 20. 20. 21. 21. 22. 22. 23. 23. 24. 24. 25. 25. 26. 26. 27. 27. 28. 28. 29. 29. 30. 30. 31. 31. 32. 32. 33. 33. 34. 34. 35. 35. 36. 36. 37. 37. 38. 38. 39. 39. 40. 40. 41. 41. 42. 42. 43. 43. 44. 44. 45. 45. 46. 46. 47. 47. 48. 48. 49. 49. 50. 50. 51. 51. 52. 52. 53. 53. 54. 54. 55. 55. 56. 56. 57. 57. 58. 58. 59. 59. 60. 60. 61. 61. 62. 62. 63. 63",
+    "seconds": 6.64286980000179,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c139-blind",
+     "c266-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.10526315789473685,
+    "reference_recall": 0.125,
+    "answer": "Tô Hiến Thành mất vào ngày 15 tháng 12 năm 1910. ",
+    "seconds": 0.8794305999981589,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c149-blind",
+     "c85-blind"
+    ],
+    "seen": 0,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.14285714285714285,
+    "reference_recall": 0.2,
+    "answer": "Trần Thủ Độ đã xử lý con cháu nhà Lý bằng cách đưa họ đến nhà Lý. Kiều Công Tiễn cầu cứu người bị Ngô Quyền kéo quân đánh, nhưng người đó không thể cứu được. ",
+    "seconds": 0.9875711999993655,
+    "error": null,
+    "tool_calls": 0,
+    "steps": 0,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [],
+    "citations": []
+   }
+  ]
+ }
+}

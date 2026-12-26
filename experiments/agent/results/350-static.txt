@@ -1,0 +1,7 @@
+{"version": "loop", "median_ms": 200.87, "p95_ms": 212.2, "min_ms": 190.22, "runs": 10}
+{"version": "graph", "median_ms": 1717.07, "p95_ms": 1757.21, "min_ms": 1697.8, "runs": 10}
+gpu_run quiet: during the run, other programs used 20.9% of the processors on average (highest 25.3%), over 10% during 100% of the time; most: MsMpEng.exe 7.6%, System 5.3%, msedge.exe 2.7%
+{"version": "loop", "total": 52, "base": 30, "resume": 11, "retry": 8, "progress": 3}
+{"version": "graph", "total": 71, "base": 47, "resume": 13, "retry": 7, "progress": 4}
+{"graph_against_loop_pct": 36.5, "limit_pct": -20}
+{"commit": "e83a0d6", "packages": 21, "installed": 21, "megabytes": 14.0, "changed_versions": [], "kilobytes_each": {"aiosqlite": 56, "distro": 117, "jsonpatch": 189, "jsonpointer": 27, "langchain-core": 2534, "langchain-protocol": 25, "langgraph": 1160, "langgraph-checkpoint": 239, "langgraph-checkpoint-sqlite": 164, "langgraph-prebuilt": 156, "langgraph-sdk": 746, "langsmith": 5373, "meteorjson": 323, "ormsgpack": 379, "requests-toolbelt": 146, "sniffio": 23, "sqlite-vec": 292, "tenacity": 98, "uuid-utils": 438, "xxhash": 130, "zstandard": 1429}}
