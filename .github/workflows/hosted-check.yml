@@ -48,24 +48,23 @@ jobs:
           done
       - name: Build
         run: docker compose build --quiet
-      # Set before the start: Ollama picks its number of threads from the processors it sees then.
-      - name: Hold every container to processors 0 and 1
+      # Switched off, not only forbidden to the containers: Ollama starts a thread for each processor
+      # the machine has, and four threads on two processors slow each other down.
+      - name: Switch off processors 2 and 3
         run: |
-          { echo "services:"
-            docker compose config --services | sed 's/.*/  &: { cpuset: "0,1" }/'
-          } > cpus.yaml
-          echo "COMPOSE_FILE=$COMPOSE_FILE:cpus.yaml" >> "$GITHUB_ENV"
+          echo 0 | sudo tee /sys/devices/system/cpu/cpu2/online /sys/devices/system/cpu/cpu3/online
+          test "$(nproc)" = 2
       - name: Start
         run: docker compose up -d
       - name: Check
         run: |
           export CHECK_MACHINE="GitHub ubuntu-24.04-arm"
           export CHECK_PROCESSOR="$(lscpu | sed -n 's/^Model name: *//p')"
-          export CHECK_LIMITS="all containers on processors 0 and 1"
+          export CHECK_LIMITS="processors 2 and 3 switched off"
           uv run --frozen python infra/hosted/check.py --domain "$SITE_DOMAIN" --out hosted-check.json
       - name: State at the end
         if: always()
-        run: docker compose ps -a; docker compose logs --tail 40; free -m
+        run: docker compose ps -a; docker compose logs --tail 40; docker compose logs ollama | grep -iE "thread|cpu" | tail -20; free -m
       - uses: actions/upload-artifact@v4
         if: always()
         with:
