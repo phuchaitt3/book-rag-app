@@ -1,5 +1,5 @@
-# Starts the hosted copy (compose.hosted.yaml) on a free ARM machine, held to the size of the chosen
-# server (2 processors, 12 GB), and checks it from the outside (#23). The answers are fake: a run
+# Starts the hosted copy (compose.hosted.yaml) on a free ARM machine with 2 processors, as many as the
+# chosen server has, and checks it from the outside (#23). The answers are fake: a run
 # needs no key. Result and figures: docs/operations/hosting.md.
 name: Hosted check
 
