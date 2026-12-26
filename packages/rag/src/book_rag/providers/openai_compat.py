@@ -18,12 +18,16 @@ from book_rag.providers.base import Message
 # Posts a JSON payload and yields the raw lines of the response body.
 LinePostFn = Callable[[str, dict[str, Any], dict[str, str]], Iterator[bytes]]
 
+# Groq's network refuses Python's own name ("Python-urllib/3.12") with 403, "error code: 1010",
+# before it looks at the key (seen 2026-12-26, #23).
+USER_AGENT = "book-rag-app"
+
 
 def http_post_lines(url: str, payload: dict[str, Any], headers: dict[str, str]) -> Iterator[bytes]:
     request = urllib.request.Request(
         url,
         data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json", **headers},
+        headers={"Content-Type": "application/json", "User-Agent": USER_AGENT, **headers},
         method="POST",
     )
     with urllib.request.urlopen(request, timeout=300) as response:
@@ -52,11 +56,15 @@ class OpenAICompatLLM:
         model: str,
         base_url: str = "http://127.0.0.1:8080",
         api_key: str = "",
+        reasoning_effort: str = "",
         post: LinePostFn = http_post_lines,
     ) -> None:
         self._model = model
         self._url = f"{base_url.rstrip('/')}/v1/chat/completions"
         self._headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+        # Only for models that think before they answer: how much. The thinking counts toward
+        # `max_tokens` below. Not sent when empty, because servers refuse it for other models.
+        self._reasoning = {"reasoning_effort": reasoning_effort} if reasoning_effort else {}
         self._post = post
 
     async def stream(self, messages: Sequence[Message]) -> AsyncIterator[str]:
@@ -70,6 +78,7 @@ class OpenAICompatLLM:
             "temperature": 0.7,
             "top_p": 0.8,
             "max_tokens": 512,
+            **self._reasoning,
         }
         pieces = parse_sse_pieces(self._post(self._url, payload, self._headers))
         sentinel = object()
