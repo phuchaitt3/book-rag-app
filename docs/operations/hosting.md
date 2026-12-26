@@ -85,7 +85,7 @@ infra/hosted/restore.sh <folder of a backup> # into an empty copy only
 
 **The same way brings prepared books to a new server:** run this stack on a faster machine, make the account and upload the books there, back up, and restore on the server. It works for the first fill only. Adding a book to a server in use needs its own import, which does not exist.
 
-**Checked** on the laptop (2026-12-26, one 2-page book of 5 passages, fake answers): the copy was backed up, its data removed, and the backup restored into an empty copy with other passwords and sign-up closed. The account signed in, both questions found the same passages in the same order, the PDF was the same, and a second restore was refused. The backup took 8 s and the restore 54 s. The [Hosted check workflow](../../.github/workflows/hosted-check.yml) repeats this on an ARM machine. Not checked: a large backup, a backup from an older version of the app, and one made on the laptop and restored on ARM.
+**Checked** on the laptop (2026-12-26, one 2-page book of 5 passages, fake answers): the copy was backed up, its data removed, and the backup restored into an empty copy with other passwords and sign-up closed. The account signed in, both questions found the same passages in the same order, the PDF was the same, and a second restore was refused. The backup took 8 s and the restore 54 s. The [Hosted check workflow](../../.github/workflows/hosted-check.yml) repeats this on an ARM machine, where the restore took 23 s. Not checked: a large backup, a backup from an older version of the app, and one made on the laptop and restored on ARM.
 
 ## Measured
 
@@ -110,9 +110,9 @@ A first ARM run let the containers use only 2 of 4 active processors. Ollama's t
 
 ## Not done yet
 
-- **How books get onto the server**, given the time above: prepare them on a faster machine and copy the data over, or use a hosted embedding model. Decide before the deploy.
+- **How books get onto the server.** Chosen by the owner on 2026-12-26: a hosted embedding service, so that preparing a book does not wait for the server's processor. Also considered: preparing books on the laptop and restoring them here (works today, for the first fill only), and preparing them on the server (about 2.7 hours for 600 passages). Not built; the plan is on [#23](https://github.com/phuchaitt3/book-rag-app/issues/23).
 - **A real answer from Groq.** The checks use a fake answer model. With the first key: does an answer fit in 512 tokens, which includes the model's thinking (`LLM_REASONING_EFFORT` is `low` here)?
-- **A place for backups outside the server.** They are made on the server itself, so losing the server loses them too. Nothing reports a backup that failed or did not run.
+- **Backups outside the server.** They are made on the server itself, so losing the server loses them too. Chosen by the owner on 2026-12-26: Oracle's file storage (20 GB free). It does not protect against losing the Oracle account, which takes both. Not built. Nothing reports a backup that failed or did not run.
 - **What a reader sees when the daily limit is used up** ([#517](https://github.com/phuchaitt3/book-rag-app/issues/517)) and retries ([#168](https://github.com/phuchaitt3/book-rag-app/issues/168)). `CHAT_RATE_LIMIT` is 2 questions a minute for each user here, near what the free plan allows for everyone together.
 - **Reporting the processor use of the API**, the signal for a second copy (ADR 0018).
 - **Password reset** ([#443](https://github.com/phuchaitt3/book-rag-app/issues/443)): a forgotten password cannot be reset.
