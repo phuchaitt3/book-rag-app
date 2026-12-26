@@ -7,7 +7,7 @@ Agents decide the architecture and record it here, following the `workflow:adr` 
 | # | Decision | Status | Decided by |
 |---|---|---|---|
 | [0001](0001-monorepo-uv-pnpm.md) | Monorepo with a uv workspace and a pnpm workspace | Accepted | owner |
-| [0002](0002-postgres-pgvector-hybrid-search.md) | PostgreSQL with pgvector and full-text search, no separate vector database | Accepted | agents |
+| [0002](0002-postgres-pgvector-hybrid-search.md) | PostgreSQL with pgvector and full-text search, no separate vector database | Accepted; vector part to be superseded by 0020 | agents |
 | [0003](0003-model-provider-interfaces.md) | Every model sits behind a provider interface | Accepted | agents |
 | [0004](0004-ingestion-queue-in-postgres.md) | Ingestion queue in Postgres (Procrastinate), no Redis | Superseded by 0014 | agents |
 | [0005](0005-application-first-then-evals.md) | Build the application first, then improve the RAG logic against an eval set | Accepted | agents |
@@ -25,6 +25,7 @@ Agents decide the architecture and record it here, following the `workflow:adr` 
 | [0017](0017-one-chunk-per-embedding-request.md) | Uploads and questions keep sharing one embedding server; an upload sends one chunk per request | Accepted | owner |
 | [0018](0018-one-fixed-copy-on-one-server.md) | One fixed copy of each part on one server first; a busy processor is the signal for more API copies, waiting books for workers | Accepted | agents (host and spending: owner) |
 | [0019](0019-celery-and-the-job-row-decides.md) | Celery carries the upload queue, and the job row in Postgres decides | Accepted | owner (Celery), agents |
+| [0020](0020-vector-search-in-qdrant.md) | Vector search moves to Qdrant, a copy that Postgres can rebuild | Planned | owner (Qdrant, plan), agents |
 
 ## Template for new records
 
