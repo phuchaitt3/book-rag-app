@@ -59,21 +59,27 @@ async def _serve(
     engine = make_engine(*pool)
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     await open_all(engine, pool[0])
-    client = None
+    client = index = None
     if tune is not None:
         from tuned_search import CandidateSearcher  # of the index-settings test (#521)
 
         searcher: Any = CandidateSearcher(sessions, **tune)
     elif arm == "postgres":
         searcher = LightSearcher(sessions)
+    elif arm == "app":  # the search that ships (#561)
+        from book_rag_api.retrieval import QdrantChunkSearcher
+        from book_rag_api.vector_index import VectorIndex
+
+        index = VectorIndex("http://127.0.0.1:6334")
+        searcher = QdrantChunkSearcher(sessions, index)
     else:
         from qdrant_arm import URL, QdrantIndex, QdrantSearcher
         from qdrant_client import AsyncQdrantClient
 
         client = AsyncQdrantClient(url=URL, prefer_grpc=True, timeout=120)
-        index = QdrantIndex(client, collection, bench.DIM)
-        index.ef = ef
-        searcher = QdrantSearcher(index, sessions)
+        old = QdrantIndex(client, collection, bench.DIM)
+        old.ef = ef
+        searcher = QdrantSearcher(old, sessions)
     try:
         while (job := await asyncio.to_thread(pipe.recv)) is not None:
             specs, due, start, limit_s = job
@@ -90,6 +96,8 @@ async def _serve(
     finally:
         if client is not None:
             await client.close()
+        if index is not None:
+            await index.aclose()
         await engine.dispose()
 
 
