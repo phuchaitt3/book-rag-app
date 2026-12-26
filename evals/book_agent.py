@@ -211,6 +211,7 @@ class OllamaToolModel:
         mode: str = "native",
         base_url: str = "http://127.0.0.1:11434",
         num_ctx: int = 8192,
+        num_predict: int | None = None,  # most tokens per reply; None: no cap
         post: PostFn = http_post,
     ) -> None:
         if mode not in ("native", "json"):
@@ -218,7 +219,9 @@ class OllamaToolModel:
         self.model = model
         self.mode = mode
         self._url = f"{base_url.rstrip('/')}/api/chat"
-        self._num_ctx = num_ctx
+        self._options: dict[str, Any] = {"num_ctx": num_ctx, "temperature": 0}
+        if num_predict is not None:
+            self._options["num_predict"] = num_predict
         self._post = post
 
     async def reply(
@@ -228,7 +231,7 @@ class OllamaToolModel:
             "model": self.model,
             "messages": messages,
             "stream": False,
-            "options": {"num_ctx": self._num_ctx, "temperature": 0},
+            "options": self._options,
         }
         if self.mode == "native" and tools:
             payload["tools"] = list(tools)

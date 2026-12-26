@@ -20,7 +20,8 @@ Arms, all on the same retriever (hybrid search, reranker off):
 
 Environment: BOOK_ID (required), API_URL, DATABASE_URL, QUESTIONS, LABEL, OUT_DIR, PAIRS (40),
 SEED (243), MAX_STEPS (4), MODEL (qwen2.5:3b-instruct), MODE (native|json), OLLAMA_URL, TOP_K (6),
-CONTROL_K (12), ARMS (single,agent,control), LIMIT (0 = all pairs), VECTOR_STORE (postgres).
+CONTROL_K (12), ARMS (single,agent,control), LIMIT (0 = all pairs), VECTOR_STORE (postgres),
+NUM_PREDICT (0 = no cap on the length of a reply).
 
 The results file is written again after every question, so a stopped run keeps what it measured.
 """
@@ -260,7 +261,10 @@ async def main() -> None:
         pairs = pairs[:limit]
     print(f"{len(pairs)} pairs from {len(questions)} blind questions", flush=True)
 
-    model = book_agent.OllamaToolModel(model_name, mode=mode, base_url=ollama_url)
+    num_predict = int(env.get("NUM_PREDICT", "0")) or None
+    model = book_agent.OllamaToolModel(
+        model_name, mode=mode, base_url=ollama_url, num_predict=num_predict
+    )
     server = StdioServerParameters(
         command=sys.executable,
         args=["-m", "book_rag_api.mcp_server"],
@@ -283,6 +287,7 @@ async def main() -> None:
         "hardware": hardware(),
         "model": model_name,
         "mode": mode,
+        "num_predict": num_predict,
         "max_steps": max_steps,
         "top_k": top_k,
         "control_k": control_k,
