@@ -104,7 +104,7 @@ The milestone plan and open work are tracked in this repository's pull requests 
 
 Requires Docker and pnpm. [uv](https://docs.astral.sh/uv/) is needed only for the checks below.
 
-**Ollama in Compose (simplest).** An add-on file runs Ollama with the stack and downloads the two models (about 1.5 GB, once; they stay in the `ollama-models` volume). The API and the worker wait for the download, so the first start takes a few minutes:
+**Ollama in Compose (simplest).** An add-on file runs Ollama with the stack and downloads the two models (about 1.5 GB, once per machine; they stay in the `ollama-models` volume). The API and the worker wait for the download, so the first start takes a few minutes:
 
 ```sh
 pnpm stack:up:ollama        # CPU, works on any machine
@@ -139,6 +139,15 @@ pnpm stack:dev     # same as up, in the foreground with hot reload (docker compo
 A one-shot `migrate` service creates the database tables before the API and worker start; run `docker compose run --rm migrate` to apply new migrations to an existing volume. A second one, `auth-migrate`, creates and updates the sign-in tables. `pnpm stack:up` runs both by itself. If you start only the web app against an existing database, run `docker compose run --rm auth-migrate` first; without its tables, sign-in fails.
 
 The ports answer on this machine only (`127.0.0.1`), not on your network: the stack has a public database password, a file store with no login, and an API that accepts a user name without a sign-in.
+
+**Shared model volumes.** The downloaded models are in two volumes with fixed names, `ollama-models` and `tei-models` (the reranker). Every Compose project on the machine uses the same two, and so does the `docker run` command above, so a second stack (`docker compose -p <name> …`) downloads no models. The database and uploads stay separate per project.
+
+- Compose warns that the volume "already exists but was created for project …". This is expected.
+- A second stack may start while the first is still downloading. When Ollama starts, it deletes files that belong to no model, but the pinned version (0.40.17) leaves files younger than about an hour alone (tested: kept at 55 minutes, deleted at 65). Only a download that takes longer than that could lose a finished part; starting the stack again downloads it.
+- Do not use `docker compose down -v`. Tested with Compose 5.8.1: it leaves a shared volume alone when another project created it or a container still uses it, but the project that created it deletes the models for every stack, and `-v` always deletes that project's database and uploads. Other Compose versions may not have this protection.
+- To keep the models safe from `-v` in every project, create the volumes by hand before the first start: `docker volume create ollama-models` and `docker volume create tei-models`. Compose 5.8.1 does not delete a volume it did not create.
+- To delete the models on purpose, stop every stack that uses them, then `docker volume rm ollama-models tei-models`.
+- Volumes named `<project>_ollama-models` or `<project>_tei-models` are left from before the names were fixed. Nothing uses them; remove them with `docker volume rm` to free the space.
 
 For a large HNSW index build (100k+ chunks), raise `maintenance_work_mem` in the session that runs `CREATE INDEX` (for example `SET maintenance_work_mem = '2GB'`); the db service has `shm_size: 3g` in `compose.yaml` so the parallel workers get enough shared memory (Docker's default `/dev/shm` is 64 MB).
 
