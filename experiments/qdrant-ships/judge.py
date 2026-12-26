@@ -53,6 +53,8 @@ def problems(run: dict, size: str, copy: str) -> list[str]:
             out.append(f"{name} is {run['args'][name]}, planned {value}")
     if list(run["steps"]) != [size]:
         return [*out, f"it holds the sizes {list(run['steps'])}"]
+    if not run["steps"][size]["ids"]["crashed"]["missing_in_qdrant"]:
+        out.append("the crash left nothing to repair")
     checks = run["steps"][size]["checks"]
     if len(checks["quiet"]) != 5:
         out.append(f"{len(checks['quiet'])} quiet checks, planned 5")

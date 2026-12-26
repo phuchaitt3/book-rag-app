@@ -15,6 +15,7 @@ import os
 import subprocess
 import sys
 import time
+import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
 from importlib.metadata import version
@@ -42,7 +43,9 @@ from book_rag_worker.worker import build_worker
 HERE = Path(__file__).resolve().parent
 REPO = HERE / "repo"  # the packages in their places, as the lockfile needs them
 PASSES = 5
-KILL_AFTER_S = 0.005
+# Seconds from the start of a write until Qdrant is killed. #491 lost its 500 vectors at 5 ms in
+# both runs; a small write is saved by then, so the next values are tried until chunks are missing.
+KILL_AFTER_S = (0.005, 0.001, 0.0)
 PACKAGES = ("numpy", "sqlalchemy", "asyncpg", "pgvector", "qdrant-client", "grpcio", "celery")
 
 
@@ -227,9 +230,10 @@ async def damage(t: Test) -> None:
 class KilledIndex(VectorIndex):
     """The app's index, but Qdrant is killed while write number `last` is on its way."""
 
-    def __init__(self, server: QdrantServer, last: int) -> None:
+    def __init__(self, server: QdrantServer, last: int, kill_after_s: float) -> None:
         super().__init__(QDRANT_URL)
         self.server, self.last, self.writes = server, last, 0
+        self.kill_after_s = kill_after_s
 
     async def upsert(self, *args) -> None:
         self.writes += 1
@@ -237,19 +241,16 @@ class KilledIndex(VectorIndex):
             return await super().upsert(*args)
         write = asyncio.create_task(super().upsert(*args))
         await asyncio.sleep(0)  # the write starts: preparing it holds up this thread
-        await asyncio.sleep(KILL_AFTER_S)
+        await asyncio.sleep(self.kill_after_s)
         self.server.kill()
         await write
 
 
-async def crash(t: Test) -> None:
-    """Qdrant dies in the middle of a book's copy; one check has to put it right."""
-    added, conn = compare.Added(t.r), await compare.connect()
-    book = added.rows(1)[0]
-    await added.write_postgres(conn, 1)
-    out = t.res["crash"] = {}
+async def killed_copy(t: Test, book: uuid.UUID, writes: int, kill_after_s: float) -> dict:
+    """Copy a book with the app's code, kill Qdrant during its last write, and start it again."""
+    out: dict = {"kill_after_s": kill_after_s}
     engine = create_engine(bench.ASYNC_DSN, pool_size=1, max_overflow=0)
-    index = KilledIndex(t.server, last=-(-added.size // BATCH))
+    index = KilledIndex(t.server, writes, kill_after_s)
     try:
         await copy_book(engine, index, book)
     except ConnectionError as error:
@@ -257,13 +258,28 @@ async def crash(t: Test) -> None:
     finally:
         await index.aclose()
         await engine.dispose()
-    if index.writes != index.last or "copy_failed" not in out:
+    if index.writes != writes or "copy_failed" not in out:
         raise RuntimeError(f"Qdrant was not killed during the copy: {out}")
     out["writes"] = index.writes
     await t.client.close()
     out["restart_s"] = t.server.start()
     t.connect_qdrant()
-    await t.compare_ids("crashed")
+    return out
+
+
+async def crash(t: Test) -> None:
+    """Qdrant dies in the middle of a book's copy; one check has to put it right."""
+    added, conn = compare.Added(t.r), await compare.connect()
+    book = added.rows(1)[0]
+    await added.write_postgres(conn, 1)
+    out = t.res["crash"] = {"tries": []}
+    for kill_after_s in KILL_AFTER_S:
+        tried = await killed_copy(t, book, -(-added.size // BATCH), kill_after_s)
+        tried["missing"] = (await t.compare_ids("crashed"))["missing_in_qdrant"]
+        out["tries"].append(tried)
+        if tried["missing"]:
+            break
+        await t.index.delete_book(book)  # the write was saved before the kill: once more
     out["check"] = await t.check()
     await t.compare_ids("after_crash")
     await t.index.delete_book(book)

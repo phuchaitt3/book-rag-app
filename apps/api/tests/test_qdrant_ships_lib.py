@@ -46,7 +46,8 @@ def _step(recall: float = 0.98, p95: float = 100, errors: int = 0, same: bool = 
         },
         "rates": {c: {"held": 57, "at_least": False} for c in "ABC"},
         "ids": {
-            **{m: ids for m in ("after_fill", "after_damage", "damaged", "crashed")},
+            **{m: ids for m in ("after_fill", "after_damage", "damaged")},
+            "crashed": {**ids, "missing_in_qdrant": 500, "equal": False},
             "after_crash": {**ids, "equal": same},
         },
         "fill": check,
@@ -182,6 +183,9 @@ def test_the_judge_refuses_a_run_that_does_not_count(tmp_path: Path) -> None:
     assert changed(lambda run, check: check.update(repaired=1))
     assert changed(lambda run, check: check.update(after_s=300.4))
     assert changed(lambda run, check: run["args"].update(seconds=20))
+    crashed = copy.deepcopy(good)
+    crashed["steps"]["200000"]["ids"]["crashed"]["missing_in_qdrant"] = 0
+    assert judge.problems(crashed, "200000", "a") == ["the crash left nothing to repair"]
     assert judge.problems(good, "200000", "b") == ["seed is 418, planned 419"]
 
     _write(tmp_path, {(size, x): _run(size, x) for size in judge.SIZES for x in "ab"})
