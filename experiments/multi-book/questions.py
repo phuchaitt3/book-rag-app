@@ -33,7 +33,7 @@ SHORT_MAX = 9  # syllables
 MIN_CHARS = 300  # as in book-testset/generate.py: shorter chunks rarely hold a full fact
 PER_TITLE = 3  # passage-free drafts from one title
 PER_TOPIC = 5  # the same for a line of topics-<book>.txt, used when sections have only numbers
-CONTEXT = 300  # characters around the marked sentences that the checker also sees
+BEFORE, AFTER = 200, 100  # characters around the marked sentences that the checker also sees
 PART_CHARS = 34_000  # one Read call per part
 MIN_EVIDENCE = 25  # letters after norm(); shorter evidence could match by accident
 
@@ -244,8 +244,8 @@ def in_context(whole: str, part: str) -> str:
     """The marked sentences as >>...<<, with a little of the passage around them."""
     at = whole.index(part)
     before, after = whole[:at], whole[at + len(part) :]
-    left = ("…" if len(before) > CONTEXT else "") + before[-CONTEXT:]
-    right = after[:CONTEXT] + ("…" if len(after) > CONTEXT else "")
+    left = ("…" if len(before) > BEFORE else "") + before[-BEFORE:]
+    right = after[:AFTER] + ("…" if len(after) > AFTER else "")
     return " ".join(f"{left}>>{part}<<{right}".split())
 
 

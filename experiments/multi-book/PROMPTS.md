@@ -92,9 +92,22 @@ chapters that are only numbered, so there are no titles to write from.
   required: it is not in the passages, and one search covers one book.
 - **Pronouns.** A passage may say "chị ta" or "nó" where the question has a name. It counts when
   nothing in the passage points to someone else.
-- **The checker sees some context** (all books from here on): up to 300 characters of the same passage
-  on each side of the marked sentences, because a line of dialogue does not say who speaks. The app
+- **The checker sees some context** (all books from here on): 200 characters of the same passage before
+  the marked sentences and 100 after, because a line of dialogue does not say who speaks. The app
   returns whole passages, so this is still less than a user gets.
+
+Result: 96 of 100 questions kept (59 from a passage, 37 without), 34 of them short. 2 had no answer,
+2 were dropped. The checker used one of the given wordings for 70 and rewrote 26: in 17 the subject
+or moment was open, 6 wording, 2 asked two things, 1 was too broad. It removed 62 of 247 marked
+passages, mostly the same person in another scene. The chat read every verdict against the marked
+sentences and changed 5 (`"by": "chat"` in `drafts/novel/checked.jsonl`).
+
+- Limits: the writer of the passage-free questions said that it knew the novel and that f010, f019, f023
+  and f033 may lean on that. Three pairs ask nearly the same (p59 and f036, p26 and f026, p18 and
+  f015), one from each kind; they count twice when the two kinds are added up.
+- The two first-stage readers had half the book each. Without being told, they marked the source
+  passage of all 60 passage questions, but for p03 not the sentences the writer had used: the writer
+  had mistaken who was speaking.
 
 ## Stage 5 dropped
 

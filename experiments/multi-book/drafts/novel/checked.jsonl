@@ -1,0 +1,98 @@
+{"id": "p01", "keep": true, "pick": "b", "good": [1, 2, 5, 6], "change": "none", "why": "All say cattle are held where tax is still owed; 5 and 6 state it as an order."}
+{"id": "p02", "keep": true, "good": [4], "change": "wording", "why": "\"Nhằm mục đích gì vậy\" was stiff. Passage: to punish the stubborn ones.", "rewrite": "Lý trưởng Đông Xá xin phủ cho thêm người về làng làm gì?", "by": "chat"}
+{"id": "p03", "keep": false, "good": [], "change": "none", "why": "False premise: the excuse about the sow is another person's, not mẹ Mới's."}
+{"id": "p04", "keep": true, "pick": "c", "good": [9], "change": "none", "why": "Deadline is that same evening."}
+{"id": "p05", "keep": true, "pick": "b", "good": [12], "change": "none", "why": "Thị Quí swears to two mẫu seven sào."}
+{"id": "p06", "keep": true, "pick": "a", "good": [14], "change": "none", "why": "The blue paper over the wall shows recent mourning."}
+{"id": "p07", "keep": true, "pick": "a", "good": [16], "change": "none", "why": "16 says five hào; 81 has eight hào in her sash, not the price of the two loads."}
+{"id": "p08", "keep": true, "pick": "a", "good": [18], "change": "none", "why": "He wants to go to ông bác's house next door."}
+{"id": "p09", "keep": true, "pick": "b", "good": [21, 22], "change": "none", "why": "He suggests selling cái Tý."}
+{"id": "p10", "keep": true, "rewrite": "Nộp một suất sưu rồi, anh Dậu còn thiếu mấy đồng", "good": [83, 84, 94, 105, 106, 128], "change": "subject", "why": "Debt before and after the first payment were mixed; narrowed to after, 23 and 37 are before."}
+{"id": "p11", "keep": true, "pick": "b", "good": [26], "change": "none", "why": "He tells her to go to cụ nghị Quế."}
+{"id": "p12", "keep": true, "pick": "c", "good": [28], "change": "none", "why": "Afraid his shoes under the chair would be stolen."}
+{"id": "p13", "keep": true, "rewrite": "Lần đầu vào sân nhà nghị Quế, chị Dậu gặp gì", "good": [30, 31], "change": "wording", "why": "\"Đến nghị Quế gặp gì\" was garbled and vague; both passages show the dogs attacking."}
+{"id": "p14", "keep": true, "pick": "a", "good": [34], "change": "none", "why": "She heard the girl is only six, so she halves the price."}
+{"id": "p15", "keep": true, "pick": "c", "good": [39, 40], "change": "none", "why": "Final price two đồng two hào; 104 gives a rounded, different sum."}
+{"id": "p16", "keep": true, "pick": "c", "good": [41], "change": "none", "why": "Keeping a \"giáo\" sounds better for the host than keeping a \"đồ\"."}
+{"id": "p17", "keep": true, "pick": "a", "good": [44], "change": "none", "why": "Potato roots or withered grass."}
+{"id": "p18", "keep": true, "pick": "a", "good": [47], "change": "none", "why": "Malaria attack since noon."}
+{"id": "p19", "keep": true, "pick": "a", "good": [49, 50], "change": "none", "why": "He takes it for a lawsuit petition."}
+{"id": "p20", "keep": true, "pick": "a", "good": [51, 52], "change": "none", "why": "He says it is a paper for borrowing gold earrings."}
+{"id": "p21", "keep": true, "rewrite": "Khi chị Dậu xin cởi trói để chồng ký văn tự, lý trưởng ra điều kiện gì?", "good": [53], "change": "subject", "why": "Two scenes; narrowed to the first request, 83 is a later one after a payment."}
+{"id": "p22", "keep": true, "pick": "b", "good": [57], "change": "none", "why": "So that he can sign the deed of sale."}
+{"id": "p23", "keep": true, "pick": "b", "good": [60], "change": "none", "why": "Cái Tý tells her mother she did it; 61 alone does not show which child speaks."}
+{"id": "p24", "keep": true, "pick": "b", "good": [65, 66, 70], "change": "none", "why": "The basket of puppies; 70 has the puppies on her head."}
+{"id": "p25", "keep": true, "rewrite": "Lúc dắt cái Tý đi, chị Dậu hứa với thằng Dần khi nào sẽ đưa chị nó về?", "good": [69], "change": "subject", "why": "\"Con\" was unclear; 68 stops at the promise she at once corrects, 69 has the correction."}
+{"id": "p26", "keep": true, "rewrite": "Lúc bà nghị Quế chỉ chịu trả một đồng, chị Dậu cãi rằng cái Tý mấy tuổi?", "good": [34, 35], "change": "subject", "why": "She says it in two scenes; narrowed to the haggling, 72 is the later delivery."}
+{"id": "p27", "keep": true, "pick": "a", "good": [76], "change": "none", "why": "Give one each to four acquaintances, though tempted to keep the black one."}
+{"id": "p28", "keep": true, "pick": "a", "good": [81, 82, 109], "change": "none", "why": "Two shares; the same standing fact in all three."}
+{"id": "p29", "keep": true, "pick": "b", "good": [82, 83, 84, 109, 111, 119], "change": "none", "why": "The dead brother-in-law Hợi; 84 and 111 name him by kinship only."}
+{"id": "p30", "keep": true, "pick": "c", "good": [87, 88], "change": "none", "why": "Swollen eyes, ashen face; 88 sobbing and filthy, same moment."}
+{"id": "p31", "keep": true, "pick": "b", "good": [89, 93], "change": "none", "why": "For his father; in 62 it is cái Tý who sets it aside, not Dần."}
+{"id": "p32", "keep": true, "pick": "a", "good": [91], "change": "none", "why": "He calls chị Tý in his sleep; in 92 he is already awake."}
+{"id": "p33", "keep": true, "pick": "a", "good": [93, 94], "change": "none", "why": "Her carefree childhood."}
+{"id": "p34", "keep": true, "pick": "b", "good": [95], "change": "none", "why": "He insists on chị Tý, not his mother."}
+{"id": "p35", "keep": true, "pick": "c", "good": [97, 98], "change": "none", "why": "They wake up shouting thief."}
+{"id": "p36", "keep": true, "pick": "a", "good": [99], "change": "none", "why": "Known to be honest, and carrying two children."}
+{"id": "p37", "keep": true, "pick": "a", "good": [101], "change": "none", "why": "Carried limp on a man's back, two others holding his shoulders."}
+{"id": "p38", "keep": true, "pick": "a", "good": [105, 127], "change": "none", "why": "The neighbour woman; 127 thanks her for the loan over the same porridge."}
+{"id": "p39", "keep": true, "pick": "b", "good": [107, 111], "change": "none", "why": "To let her pay the tax later; the same request that morning."}
+{"id": "p40", "keep": true, "pick": "b", "good": [110], "change": "none", "why": "He should go and hide somewhere."}
+{"id": "p41", "keep": true, "pick": "b", "good": [112], "change": "none", "why": "Cai lệ."}
+{"id": "p42", "keep": true, "rewrite": "Ai báo lý trưởng vụ chị Dậu đánh nhau", "good": [114], "change": "subject", "why": "The occasion was missing; cai lệ ran to report during the fight."}
+{"id": "p43", "keep": true, "pick": "a", "good": [116], "change": "none", "why": "He rose from thông phán."}
+{"id": "p44", "keep": true, "rewrite": "Quan phủ lập biên bản lý trưởng vì lỗi gì", "good": [119], "change": "subject", "why": "He scolds him for several things; narrowed to the written report: no receipt given."}
+{"id": "p45", "keep": true, "pick": "b", "good": [121], "change": "none", "why": "Six hundred and thirty đồng."}
+{"id": "p46", "keep": true, "pick": "a", "good": [112, 113, 123], "change": "none", "why": "Fed up with the abuse of her sick husband; in 120 she denies hitting anyone."}
+{"id": "p47", "keep": true, "pick": "b", "good": [125, 126], "change": "none", "why": "125 names the same leaves and what they cure; leaving it out would count a right hit as a miss.", "by": "chat"}
+{"id": "p48", "keep": true, "rewrite": "Chị Dậu đang ăn dở bữa cơm thì bị lý trưởng bắt đi đâu?", "good": [129], "change": "wording", "why": "She had finished one bowl; it was the meal that was unfinished. Taken to the phủ."}
+{"id": "p49", "keep": true, "pick": "a", "good": [131, 132], "change": "none", "why": "Sudden thunderstorm in blazing sun, then sun again."}
+{"id": "p50", "keep": true, "rewrite": "Thiếu tiền quán ăn ở phủ, mấy ông hương lý ban đầu đem thứ gì ra gán?", "good": [133], "change": "subject", "why": "Two different pledges; narrowed to the first, the umbrellas; 134 is the brass block afterwards."}
+{"id": "p51", "keep": true, "pick": "b", "good": [137], "change": "none", "why": "He credits his wife."}
+{"id": "p52", "keep": true, "pick": "a", "good": [138, 139], "change": "none", "why": "Too dirty for the official's beds, says cai lệ."}
+{"id": "p53", "keep": true, "pick": "a", "good": [142, 143], "change": "none", "why": "Five hào."}
+{"id": "p54", "keep": true, "pick": "b", "good": [145], "change": "none", "why": "Her feet are locked in the stocks."}
+{"id": "p55", "keep": true, "pick": "c", "good": [147], "change": "none", "why": "By his two distinctive whiskers."}
+{"id": "p56", "keep": true, "pick": "a", "good": [151], "change": "none", "why": "A man leads her round to the gate; 149 is earlier and only gets her out of the room."}
+{"id": "p57", "keep": true, "pick": "a", "good": [154, 155], "change": "none", "why": "Mụ Cửu Xung; 155 calls the strange guest mụ Cửu."}
+{"id": "p58", "keep": true, "pick": "a", "good": [158], "change": "none", "why": "By train."}
+{"id": "p59", "keep": true, "pick": "a", "good": [159, 160], "change": "none", "why": "Five đồng a month."}
+{"id": "p60", "keep": true, "pick": "a", "good": [162], "change": "none", "why": "She jumps up, opens the door and runs into the yard."}
+{"id": "f001", "keep": true, "rewrite": "Mấy ngày thúc thuế, không khí ban ngày ở làng Đông Xá ra sao?", "good": [4], "change": "broader than passage", "why": "Narrowed to the daytime mood, as the checker did; its \"không khí cả ngày\" was awkward.", "by": "chat"}
+{"id": "f002", "keep": true, "pick": "a", "good": [23, 81], "change": "none", "why": "Two đồng seven hào a share."}
+{"id": "f003", "keep": true, "pick": "a", "good": [4, 12], "change": "none", "why": "Only 4 and 12 tie the signals to tax collection; 105 is for receiving the official."}
+{"id": "f004", "keep": true, "rewrite": "Cảnh đình Đông Xá lúc anh Dậu bị trói", "good": [44, 46, 48, 49], "change": "subject", "why": "Several scenes over two days; narrowed to the afternoon with the men tied up."}
+{"id": "f005", "keep": true, "pick": "a", "good": [12, 46, 80, 81, 110, 112], "change": "none", "why": "They are tied up; the rest are cattle, threats to one person, or her arrest."}
+{"id": "f006", "keep": true, "pick": "a", "good": [17, 83], "change": "none", "why": "Deaths, illness, dear rice; 83 blames the brother's death; 111 only says they are already poor."}
+{"id": "f007", "keep": true, "rewrite": "Cái Tỉu mấy tuổi?", "good": [15, 72, 85], "change": "wording", "why": "\"Mấy tháng tuổi\" is a false premise: she is two."}
+{"id": "f008", "keep": true, "pick": "a", "good": [13, 14], "change": "none", "why": "13 and 14 describe the house; 99 and 158 only mention a hut."}
+{"id": "f009", "keep": true, "rewrite": "Lúc chị Dậu báo sẽ cho cái Tý sang nhà nghị Quế, thằng Dần phản ứng thế nào?", "good": [64], "change": "subject", "why": "Narrowed to the mother's announcement, as the checker did; only readers know \"nghị thôn Đoài\".", "by": "chat"}
+{"id": "f010", "keep": true, "rewrite": "Hôm nhà hết gạo, hai đứa con chị Dậu ăn gì cho qua bữa?", "good": [16, 18, 62, 105], "change": "subject", "why": "The mother went without food, only the children ate: sweet potatoes."}
+{"id": "f011", "keep": true, "rewrite": "Ai ra lệnh trói anh Dậu lần đầu", "good": [24], "change": "subject", "why": "Ordered in two scenes; narrowed to the first."}
+{"id": "f012", "keep": true, "pick": "a", "good": [101, 102, 103], "change": "none", "why": "Unconscious, cold, like a corpse; 104 and 105 are after he comes round."}
+{"id": "f013", "keep": true, "pick": "a", "good": [103, 104, 105], "change": "none", "why": "Reviving him, holding the children, lending rice; one continuous scene."}
+{"id": "f014", "keep": true, "pick": "a", "good": [23], "change": "none", "why": "Two đồng seven hào at the arrest; 37 is only approximate, 94 is the later second share."}
+{"id": "f015", "keep": true, "pick": "a", "good": [17, 47, 123, 124, 125, 133, 155], "change": "none", "why": "Malaria in every passage."}
+{"id": "f016", "keep": true, "rewrite": "Khi vào nhà anh Dậu đòi nốt tiền sưu, cai lệ quát bằng giọng thế nào?", "good": [111], "change": "two things", "why": "Looks and voice, two visits; kept the voice on the second visit."}
+{"id": "f017", "keep": true, "pick": "a", "good": [55, 119, 121, 131], "change": "none", "why": "Overcharging and surplus tax money; 58 is a fee for his seal, not tax."}
+{"id": "f018", "keep": false, "good": [], "change": "none", "why": "Vague; the passage shows how chánh tổng treats lý cựu, not lý trưởng."}
+{"id": "f019", "keep": true, "rewrite": "Cai lệ đánh chị Dậu thế nào trước khi bị chị đánh lại", "good": [112], "change": "subject", "why": "He hits her in two scenes; narrowed to the one where she fights back."}
+{"id": "f020", "keep": true, "rewrite": "Lần đầu cùng cai lệ đến nhà chị Dậu đòi sưu, người nhà lý trưởng đã làm gì?", "good": [23, 24, 26], "change": "subject", "why": "Three visits; narrowed to the first: swaggers in, ties anh Dậu, drags him off."}
+{"id": "f021", "keep": true, "pick": "a", "good": [34, 36, 38, 77, 100], "change": "none", "why": "One đồng in every passage."}
+{"id": "f022", "keep": true, "pick": "a", "good": [33], "change": "none", "why": "Lists the furniture of the guest room."}
+{"id": "f023", "keep": true, "pick": "a", "good": [38, 39], "change": "none", "why": "One đồng for all the dogs, then a hào more twice."}
+{"id": "f024", "keep": true, "rewrite": "Ngày đầu về ở nhà nghị Quế, cái Tý bị đối xử ra sao?", "good": [77, 78], "change": "wording", "why": "\"Lần đầu về ở\" sounds as if she moved in several times."}
+{"id": "f025", "keep": true, "rewrite": "Nghị Quế nhờ đâu mà trở nên giàu có?", "good": [27, 28], "change": "two things", "why": "Wealth and office; both passages answer the wealth half."}
+{"id": "f026", "keep": true, "pick": "a", "good": [16, 34, 35, 72, 94], "change": "none", "why": "Seven; in 34 the buyer disputes it but the mother states it."}
+{"id": "f027", "keep": true, "rewrite": "Nghe mẹ nói sẽ phải sang nhà nghị Quế, cái Tý van xin điều gì?", "good": [64], "change": "subject", "why": "Narrowed to the mother's announcement, as the checker did; only readers know \"nghị thôn Đoài\".", "by": "chat"}
+{"id": "f028", "keep": true, "pick": "a", "good": [22, 60, 93, 99], "change": "none", "why": "Minding the baby, sweeping, cooking; 15 and 18 are just looking for food."}
+{"id": "f029", "keep": true, "pick": "a", "good": [67], "change": "none", "why": "Her farewell to Tỉu and Dần."}
+{"id": "f031", "keep": true, "pick": "a", "good": [122, 148], "change": "none", "why": "She hit the soldier and the headman's man."}
+{"id": "f032", "keep": true, "rewrite": "Quan phủ phản ứng thế nào khi lý trưởng dẫn chị Dậu đến công đường trên phủ?", "good": [135], "change": "wording", "why": "Not his first sight of her; he glances and orders her locked up."}
+{"id": "f033", "keep": true, "rewrite": "Đêm gặp riêng ở phủ, quan phủ đã đề nghị chị Dậu điều gì?", "good": [148, 149], "change": "subject", "why": "He also sees her by day; at night he offers leniency for bed, then money."}
+{"id": "f034", "keep": true, "rewrite": "Chị Dậu trả lời thế nào khi quan phủ về làng tra hỏi chuyện đánh lính?", "good": [120], "change": "subject", "why": "The questioning is in the village, not at the phủ office; she denies it."}
+{"id": "f035", "keep": true, "pick": "a", "good": [148, 149, 156], "change": "none", "why": "Lecherous and abusing his power; 116 only describes his face."}
+{"id": "f036", "keep": true, "pick": "a", "good": [159, 160], "change": "none", "why": "Five đồng a month."}
+{"id": "f037", "keep": true, "pick": "a", "good": [153, 156], "change": "none", "why": "Mụ Cửu Xung."}
+{"id": "f038", "keep": true, "pick": "a", "good": [160], "change": "none", "why": "Pumping her milk a few times a day for cụ cố."}
+{"id": "f039", "keep": true, "rewrite": "Lúc chị Dậu chờ được nhận làm vú, đám người làm nhà quan cụ đối xử với chị thế nào?", "good": [159], "change": "subject", "why": "Servants and master differ; narrowed to the servants, 161 is quan cụ later."}
