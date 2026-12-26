@@ -266,7 +266,7 @@ async def test_search_works_soon_after_a_killed_qdrant_is_back(
             await asyncio.sleep(0.2)
     finally:
         qdrant.get_wrapped_container().start()
-        qdrant._wait_strategy.wait_until_ready(qdrant)  # type: ignore[union-attr]
+        qdrant._wait_strategy.wait_until_ready(qdrant)
     assert await answers_again(index, within=4) < 4
     # What Qdrant had confirmed before the kill is still there.
     assert len(await searcher.vector_search([book], vector, 30, owner_id="o")) == len(TEXTS)
