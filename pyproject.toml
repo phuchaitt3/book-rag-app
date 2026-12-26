@@ -47,9 +47,9 @@ plugins = ["pydantic.mypy"]
 mypy_path = ["apps/api/src", "apps/worker/src", "packages/rag/src"]
 packages = ["book_rag_api", "book_rag_worker", "book_rag"]
 
-# pypdfium2, reportlab, font_roboto, boto3 and celery ship no py.typed marker.
+# pypdfium2, reportlab, font_roboto, boto3, celery and grpc ship no py.typed marker.
 [[tool.mypy.overrides]]
-module = ["pypdfium2.*", "reportlab.*", "font_roboto", "boto3.*", "botocore.*", "celery.*"]
+module = ["pypdfium2.*", "reportlab.*", "font_roboto", "boto3.*", "botocore.*", "celery.*", "grpc.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

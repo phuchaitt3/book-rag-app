@@ -1,6 +1,7 @@
 """Upload a book and list the library."""
 
 import asyncio
+import logging
 import uuid
 from datetime import datetime
 from typing import Annotated
@@ -19,10 +20,17 @@ from book_rag_api.config import Settings
 from book_rag_api.jobs import count_unfinished_books, hand_to_worker, lock_uploads
 from book_rag_api.models import Book, IngestionJob
 from book_rag_api.storage import ObjectStorage
+from book_rag_api.vector_index import VectorIndex
 
 router = APIRouter(prefix="/books", tags=["books"])
 
+log = logging.getLogger(__name__)
+
 _CHUNK = 1024 * 1024
+
+# Seconds a delete waits for Qdrant. Longer gains nothing: points without a book in Postgres are
+# never shown, and the check removes them later (ADR 0020).
+_VECTOR_DELETE_TIMEOUT = 2.0
 
 
 class BookOut(BaseModel):
@@ -52,6 +60,11 @@ def _storage(request: Request) -> ObjectStorage:
 def _queue(request: Request) -> Celery | None:
     queue: Celery | None = request.app.state.queue
     return queue
+
+
+def _vector_index(request: Request) -> VectorIndex | None:
+    index: VectorIndex | None = request.app.state.vector_index
+    return index
 
 
 def _settings(request: Request) -> Settings:
@@ -192,6 +205,7 @@ async def delete_book(
     owner: Owner,
     engine: Annotated[AsyncEngine, Depends(_engine)],
     storage: Annotated[ObjectStorage, Depends(_storage)],
+    vectors: Annotated[VectorIndex | None, Depends(_vector_index)],
 ) -> Response:
     """Delete one of the caller's books with its sections, chunks and jobs, and its PDF."""
     async with AsyncSession(engine) as session:
@@ -204,6 +218,13 @@ async def delete_book(
         await session.commit()
     if key is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "book not found")
+    if vectors is not None:
+        # The book is gone once Postgres has committed, so no trouble here may fail the request.
+        try:
+            async with asyncio.timeout(_VECTOR_DELETE_TIMEOUT):
+                await vectors.delete_book(book_id)
+        except Exception as e:
+            log.warning("vectors of deleted book %s are left in Qdrant: %r", book_id, e)
     if key:
         await storage.delete(key)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

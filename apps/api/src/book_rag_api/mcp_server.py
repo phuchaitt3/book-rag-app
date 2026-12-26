@@ -29,7 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from book_rag.retrieval import HybridRetriever, RetrievedChunk
 from book_rag_api.config import Settings, get_settings
 from book_rag_api.db import create_engine
-from book_rag_api.main import build_retriever
+from book_rag_api.main import build_retriever, build_vector_index
 from book_rag_api.models import Book, Chunk, IngestionJob
 
 log = logging.getLogger(__name__)
@@ -304,7 +304,8 @@ async def serve(settings: Settings | None = None) -> None:
     settings = settings or get_settings()
     engine = create_engine(settings.database_url)
     sessions = async_sessionmaker(engine, expire_on_commit=False)
-    retriever = build_retriever(settings, sessions)
+    vectors = build_vector_index(settings)
+    retriever = build_retriever(settings, sessions, vectors)
     try:
         index = BookIndex(
             sessions,
@@ -314,6 +315,8 @@ async def serve(settings: Settings | None = None) -> None:
         )
         await create_server(index).run_stdio_async()
     finally:
+        if vectors is not None:
+            await vectors.aclose()
         await engine.dispose()
 
 
