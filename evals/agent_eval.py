@@ -11,6 +11,8 @@ Arms, all on the same retriever (hybrid search, reranker off):
 - single-shot: one `POST /books/{id}/chat` with the compound question, `top_k` 6; the chunks are
   the `citations` event, the answer is the streamed reply;
 - agent: `book_agent.run_agent` over the MCP server (stdio subprocess), up to MAX_STEPS turns;
+- loop, graph: the two versions of #350 (`agent_loop.run_loop`, `agent_graph.run_graph`) in place
+  of `run_agent`, each with its state saved after every step;
 - control (retrieval only): one MCP `search_book` with the compound question and k = CONTROL_K,
   to see how much of the agent's gain is just more passages.
 
@@ -18,7 +20,9 @@ Arms, all on the same retriever (hybrid search, reranker off):
 
 Environment: BOOK_ID (required), API_URL, DATABASE_URL, QUESTIONS, LABEL, OUT_DIR, PAIRS (40),
 SEED (243), MAX_STEPS (4), MODEL (qwen2.5:3b-instruct), MODE (native|json), OLLAMA_URL, TOP_K (6),
-CONTROL_K (12), ARMS (single,agent,control), LIMIT (0 = all pairs).
+CONTROL_K (12), ARMS (single,agent,control), LIMIT (0 = all pairs), VECTOR_STORE (postgres).
+
+The results file is written again after every question, so a stopped run keeps what it measured.
 """
 
 from __future__ import annotations
@@ -26,12 +30,14 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import platform
 import random
 import statistics
 import subprocess
 import sys
+import tempfile
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -185,6 +191,40 @@ def git_commit() -> str:
     return out.stdout.strip()
 
 
+def hardware() -> dict[str, str]:
+    """The machine as it is now. Times are comparable only between runs on the same setup."""
+
+    def out(*command: str) -> str:
+        try:
+            return subprocess.run(command, capture_output=True, text=True).stdout.strip()
+        except OSError:
+            return "not available"
+
+    gpu = "name,memory.total,memory.used,power.limit,clocks.max.graphics,driver_version"
+    return {
+        "system": f"{platform.system()} {platform.release()} ({platform.version()})",
+        "processor": f"{platform.processor()}, {os.cpu_count()} threads",
+        "gpu": out("nvidia-smi", f"--query-gpu={gpu}", "--format=csv,noheader"),
+        "docker": out("docker", "info", "--format", "{{.NCPU}} CPUs, {{.MemTotal}} bytes"),
+    }
+
+
+def agent_arm(name: str) -> Callable[..., Awaitable[book_agent.AgentRun]]:
+    """The run function of an agent arm. LangGraph is imported only for the arm that needs it."""
+    if name == "loop":
+        from agent_loop import run_loop
+
+        return run_loop
+    if name == "graph":
+        from agent_graph import run_graph
+
+        return run_graph
+    return book_agent.run_agent
+
+
+AGENT_ARMS = ("agent", "loop", "graph")
+
+
 async def main() -> None:
     env = os.environ
     book_id = env["BOOK_ID"]
@@ -229,10 +269,27 @@ async def main() -> None:
                 "MCP_DATABASE_URL", "postgresql+asyncpg://bookrag:bookrag@127.0.0.1:5432/bookrag"
             ),
             "OLLAMA_URL": ollama_url,
+            # Qdrant, the app's default, cannot be reached from outside the Compose network.
+            "VECTOR_STORE": env.get("VECTOR_STORE", "postgres"),
         },
         cwd=str(ROOT),
     )
     per_arm: dict[str, list[dict[str, Any]]] = {a: [] for a in arms}
+    summary: dict[str, Any] = {
+        "label": label,
+        "book_id": book_id,
+        "commit": git_commit(),
+        "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "hardware": hardware(),
+        "model": model_name,
+        "mode": mode,
+        "max_steps": max_steps,
+        "top_k": top_k,
+        "control_k": control_k,
+        "seed": seed,
+        "pairs": len(pairs),
+    }
+    saved = tempfile.TemporaryDirectory()  # the agents' saved states; removed when the run ends
     async with (
         Client(server) as mcp,
         httpx.AsyncClient(base_url=env.get("API_URL", "http://localhost:8000"), timeout=300) as api,
@@ -262,11 +319,12 @@ async def main() -> None:
                         "tool_calls": 1,
                     }
                 )
-            if "agent" in arms:
-                run = await book_agent.run_agent(
-                    model, backend, question, max_steps=max_steps, mode=mode
+            for arm in (a for a in arms if a in AGENT_ARMS):
+                extra = {} if arm == "agent" else {"save_to": Path(saved.name) / f"{arm}-{i}"}
+                run = await agent_arm(arm)(
+                    model, backend, question, max_steps=max_steps, mode=mode, **extra
                 )
-                per_arm["agent"].append(
+                per_arm[arm].append(
                     {
                         **base,
                         **score(pair, texts, run.seen, run.cited, run.answer, len(run.seen)),
@@ -295,20 +353,9 @@ async def main() -> None:
                     }
                 )
             print(i + 1, {a: per_arm[a][-1]["both_seen"] for a in arms}, flush=True)
+            write_results(out_dir, label, {"summary": summary, "results": per_arm})
 
-    summary: dict[str, Any] = {
-        "label": label,
-        "book_id": book_id,
-        "commit": git_commit(),
-        "model": model_name,
-        "mode": mode,
-        "max_steps": max_steps,
-        "top_k": top_k,
-        "control_k": control_k,
-        "seed": seed,
-        "pairs": len(pairs),
-        "arms": {a: summarise(r, seed) for a, r in per_arm.items()},
-    }
+    summary["arms"] = {a: summarise(r, seed) for a, r in per_arm.items()}
     if "single" in per_arm and "agent" in per_arm:
         for key in ("both_seen", "both_cited"):
             d = paired_diff(
