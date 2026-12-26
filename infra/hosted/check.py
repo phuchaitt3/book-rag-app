@@ -30,17 +30,22 @@ PROJECT = "book-rag-hosted"
 SUBJECTS = ["harbour", "orchard", "railway", "library", "glacier", "market", "theatre", "quarry"]
 
 
+def tls_settings(domain: str) -> ssl.SSLContext:
+    context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    if domain.endswith(".localhost"):
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE
+    return context
+
+
 class Site:
     """HTTPS to the domain, over a connection to this machine; keeps the sign-in cookies."""
 
     def __init__(self, domain: str) -> None:
         self.domain = domain
         self.cookies: dict[str, str] = {}
-        self.tls = ssl.create_default_context()
-        self.tls.minimum_version = ssl.TLSVersion.TLSv1_2
-        if domain.endswith(".localhost"):
-            self.tls.check_hostname = False
-            self.tls.verify_mode = ssl.CERT_NONE
+        self.tls = tls_settings(domain)
 
     def open(
         self,
