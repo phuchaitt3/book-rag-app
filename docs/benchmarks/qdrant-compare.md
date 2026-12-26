@@ -4,7 +4,7 @@ Measured 2026-12-24 ([#491](https://github.com/phuchaitt3/book-rag-app/issues/49
 
 ## Result
 
-**No switch yet, at any size: the rule asks for the cheaper Postgres fix to be tested first ([#521](https://github.com/phuchaitt3/book-rag-app/issues/521), index settings).** Qdrant met every target at every size in both runs. Postgres missed one, always in the same case: a chat over ten large books. If that miss survives #521, Qdrant is the measured alternative. **Update 2026-12-25:** it survives at 1,000,000 chunks only ([index-settings.md](index-settings.md)); the owner chooses the next step.
+**No switch yet, at any size: the rule asks for the cheaper Postgres fix to be tested first ([#521](https://github.com/phuchaitt3/book-rag-app/issues/521), index settings).** Qdrant met every target at every size in both runs. Postgres missed one, always in the same case: a chat over ten large books. If that miss survives #521, Qdrant is the measured alternative. **Update 2026-12-25:** it survives at 1,000,000 chunks only ([index-settings.md](index-settings.md)). The owner chose the move to Qdrant on 2026-12-26 ([#561](https://github.com/phuchaitt3/book-rag-app/issues/561)).
 
 | Size | What Postgres misses (case C) | Qdrant in the same case | Outcome by the rule |
 |---|---|---|---|
