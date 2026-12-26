@@ -1,6 +1,6 @@
 # 0002: PostgreSQL with pgvector and full-text search, no separate vector database
 
-**Status:** Accepted   **Date:** 2026-10-30
+**Status:** Accepted; its vector part is to be superseded by [0020](0020-vector-search-in-qdrant.md) (planned)   **Date:** 2026-10-30
 **Decided by:** agents (before study-design mode)   **Confidence:** medium
 **Review:** [#35](https://github.com/phuchaitt3/book-rag-app/issues/35)   **Study note:** [docs/design/0002-postgres-pgvector-hybrid-search.md](../design/0002-postgres-pgvector-hybrid-search.md)
 
@@ -51,3 +51,4 @@ The decision rests on these assumptions, all estimates: the corpus sizes above, 
 - 2026-11-01: rewritten to the short template; teaching, options in depth, measurement and the 1000x analysis moved to the study note, the decision unchanged ([#128](https://github.com/phuchaitt3/book-rag-app/issues/128)).
 - 2026-12-24: replaced the estimate "comfortable to roughly 100x" with the measured limits, and named the next step and its trigger; the decision is unchanged ([#418](https://github.com/phuchaitt3/book-rag-app/issues/418)).
 - 2026-12-24: added the result of the Qdrant comparison: the cheaper fix is tested first, the decision is unchanged ([#491](https://github.com/phuchaitt3/book-rag-app/issues/491)).
+- 2026-12-26: the owner chose Qdrant for vector search; [ADR 0020](0020-vector-search-in-qdrant.md) replaces that part once it is switched on. Keyword search and the rest stand ([#561](https://github.com/phuchaitt3/book-rag-app/issues/561)).
