@@ -751,14 +751,20 @@ def load_corpus(st: State, n_small: int) -> tuple[list, Any, np.ndarray, list[st
 
 APP_EF = 256  # the search effort of the app (HNSW_EF in vector_index.py)
 TINY_PARTS = 4
+MANY_BOOKS = 100
 
 
 async def probe_case(index, case: str, corpus: Corpus, n_books: int) -> dict:
     """Recall, cost and search path of one case at the settings `index` has now."""
     from qdrant_arm import telemetry
 
-    make = "B" if case == "T" else case
-    specs = bench.make_specs(make, TUNING_QUERIES, random.Random(f"probe-{case}"), corpus, n_books)
+    make, rng = "B" if case in "TM" else case, random.Random(f"probe-{case}")
+    specs = bench.make_specs(make, TUNING_QUERIES, rng, corpus, n_books)
+    if case == "M":  # many books: case B with more normal ones added
+        small = [b.index for b in corpus.books[:n_books] if b.kind == "small"]
+        for spec in specs:
+            others = [b for b in small if b not in spec.books]
+            spec.books.extend(rng.sample(others, MANY_BOOKS - len(spec.books)))
     scores = []
     paths = search_paths(await asyncio.to_thread(telemetry))
     for spec in specs:
@@ -770,6 +776,7 @@ async def probe_case(index, case: str, corpus: Corpus, n_books: int) -> dict:
     for spec in specs:
         await index.search([book_uuid(b) for b in spec.books], spec.qvec.tolist(), K)
     return {
+        "chunks": sum(e - s for s, e in bench.ranges_of(corpus, specs[0].books)),
         "recall_mean": round(float(np.mean(scores)), 4),
         "recall_min": round(min(scores), 4),
         "wall_ms": round((time.perf_counter() - t) * 1000 / len(specs), 2),
@@ -782,8 +789,8 @@ async def probe_settings(st: State) -> None:
     """Which Qdrant settings find the chunks of cases A, B and C at the real sizes, and at what
     processor time. Tuning queries only, no Postgres: it chooses the settings of the full runs.
 
-    With `--probe-tiny` the last books of the last step are cut in four, and case T searches ten of
-    those (#561).
+    With `--probe-tiny` the last books of the last step are cut in four, and there are three more
+    cases (#561): T, ten of those; M, 100 normal books; D, the one big book.
     """
     from qdrant_arm import QdrantIndex, QdrantServer
 
@@ -800,7 +807,7 @@ async def probe_settings(st: State) -> None:
             corpus.book_of[b.start : b.end] = b.index
         held = {**tuning, **{b: tuning[p] for b, p in parent.items()}}
         cut = replace(corpus, books=books, held_by_book=held)
-        cases = {case: cut for case in JUDGED_CASES}
+        cases = {case: cut for case in (*JUDGED_CASES, "M", "D")}
         # `make_specs` draws case B from the "small" books, so here the tiny ones carry that name.
         renamed = [replace(b, kind="small" if b.kind == "tiny" else "other") for b in books]
         cases["T"] = replace(cut, books=renamed)
