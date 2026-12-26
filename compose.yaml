@@ -42,6 +42,17 @@ services:
     volumes:
       - redis-data:/data
 
+  # Vector search (ADR 0020), still being built (#561): starts only with `--profile qdrant`. No
+  # published port, because Qdrant has no login here, and no backup, because Postgres holds every
+  # vector and can fill it again.
+  qdrant:
+    image: qdrant/qdrant:v1.20.0@sha256:9bfc89f9914fc14876a88c05270685921a55b8877b254a98bcc1cc2f0a424cd2
+    profiles: ["qdrant"]
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+    volumes:
+      - qdrant-data:/qdrant/storage
+
   # One-shot: creates or upgrades the tables, then exits. The api and worker wait for it.
   migrate:
     build:
@@ -66,6 +77,9 @@ services:
       CORS_ORIGINS: '["http://localhost:3000"]'
       S3_ENDPOINT_URL: http://s3:8333
       REDIS_URL: redis://redis:6379/0
+      # "qdrant" cannot answer questions yet: nothing copies the vectors there (#561).
+      VECTOR_STORE: ${VECTOR_STORE:-postgres}
+      QDRANT_URL: http://qdrant:6334
       # The host's Ollama, for the question embedding and the answer.
       OLLAMA_URL: http://host.docker.internal:11434
       # The answer model. The small default stays loaded next to bge-m3 and the reranker on a 6 GB
@@ -181,5 +195,6 @@ services:
 
 volumes:
   db-data:
+  qdrant-data:
   redis-data:
   s3-data:

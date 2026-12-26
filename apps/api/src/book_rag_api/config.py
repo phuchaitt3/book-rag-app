@@ -70,6 +70,11 @@ class Settings(BaseSettings):
     llm_total_timeout: float = Field(default=180.0, gt=0)
     chat_rate_limit: int = Field(default=30, ge=0)
     redis_url: str | None = None
+    # Where vectors are searched (ADR 0020). "qdrant" needs the books' vectors copied there first,
+    # which is still being built (#561); until then only "postgres" answers questions.
+    vector_store: Literal["postgres", "qdrant"] = "postgres"
+    # Qdrant's gRPC port, not its HTTP port 6333.
+    qdrant_url: str = "http://127.0.0.1:6334"
     # Answers in progress at once, over all API copies when `redis_url` is set (ADR 0015); 0 turns
     # the limit off. The model server works on a fixed number of answers and queues the rest, so
     # the limit is what that server starts answering well inside `llm_idle_timeout`. 4 is measured

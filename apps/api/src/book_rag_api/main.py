@@ -45,7 +45,7 @@ from book_rag_api.observability import (
 )
 from book_rag_api.openapi import add_stream_events
 from book_rag_api.rate_limit import build_limiter
-from book_rag_api.retrieval import SqlChunkSearcher
+from book_rag_api.retrieval import QdrantChunkSearcher, SqlChunkSearcher
 from book_rag_api.routers.chat import multi_router as multi_chat_router
 from book_rag_api.routers.chat import router as chat_router
 from book_rag_api.storage import ObjectStorage, S3Storage
@@ -55,6 +55,7 @@ from book_rag_api.tracing import (
     instrument_app,
     instrument_engine,
 )
+from book_rag_api.vector_index import VectorIndex
 
 if TYPE_CHECKING:
     from opentelemetry.sdk.trace.export import SpanExporter
@@ -123,9 +124,11 @@ def create_app(
             asyncio.get_running_loop().set_default_executor(
                 ThreadPoolExecutor(settings.answer_limit + USUAL_THREADS, "worker")
             )
+        app.state.vector_index = build_vector_index(settings)
         app.state.retriever = build_retriever(
             settings,
             async_sessionmaker(app.state.engine),
+            app.state.vector_index,
             embedder=embedder,
             reranker=reranker,
             observer=metrics,
@@ -147,6 +150,8 @@ def create_app(
                 app.state.queue.close()
             await app.state.chat_limiter.aclose()
             await app.state.answer_slots.aclose()
+            if app.state.vector_index is not None:
+                await app.state.vector_index.aclose()
             await app.state.engine.dispose()
             await app.state.health_engine.dispose()
             if provider is not None:
@@ -156,6 +161,7 @@ def create_app(
     app.state.streams = StreamTracker()
     app.state.settings = settings  # also set before startup: the identity dependency reads it
     app.state.token_verifier = build_verifier(settings)
+    app.state.vector_index = None  # opened at startup if Qdrant is the vector store
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -216,9 +222,18 @@ def create_app(
     return app
 
 
+def build_vector_index(settings: Settings) -> VectorIndex | None:
+    """The connection to Qdrant, for the caller to close, or None if Postgres holds the search.
+
+    It connects on first use, so the app starts without Qdrant. Call it inside the event loop.
+    """
+    return VectorIndex(settings.qdrant_url) if settings.vector_store == "qdrant" else None
+
+
 def build_retriever(
     settings: Settings,
     sessions: async_sessionmaker[AsyncSession],
+    index: VectorIndex | None,
     *,
     embedder: Embedder | None = None,
     reranker: Reranker | None = None,
@@ -228,7 +243,7 @@ def build_retriever(
     """The retriever the chat endpoint uses. The MCP server (`book_rag_api.mcp_server`) builds
     the same one."""
     return HybridRetriever(
-        SqlChunkSearcher(sessions),
+        SqlChunkSearcher(sessions) if index is None else QdrantChunkSearcher(sessions, index),
         embedder or _embedder(settings),
         reranker or _reranker(settings),
         rerank_depth=settings.rerank_depth,
