@@ -98,7 +98,7 @@ The reply cap is new. Without it, the 0.5B model wrote on one question until the
 - One author wrote both versions, so the line counts depend on that author's style. The shared tests limit this but do not remove it.
 - One small agent, one book, one machine. A larger agent could give another line count.
 - Not tested: parallel steps, human approval, several servers sharing saved state, a power cut.
-- During the timing runs other programs used 16 to 21% of the processors, mostly the virus scanner. The two versions ran in turn, so both were affected.
+- During the timing runs (n = 100 runs per version; import time n = 10) other programs used 16 to 21% of the processors, mostly the virus scanner. The two versions ran in turn, so both were affected.
 - Do not compare the times or hit rates with the first benchmark: other machine, other search code, and a reply cap.
 
 ## Code and results
