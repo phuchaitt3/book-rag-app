@@ -15,6 +15,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
+from sqlalchemy import text as sql_text
 from sqlalchemy.dialects.postgresql import TSVECTOR, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -91,17 +92,11 @@ class Chunk(Base):
     section_path: Mapped[str | None] = mapped_column(Text)
     # Null until the ingestion worker embeds the chunk.
     embedding: Mapped[Any] = mapped_column(Vector(EMBEDDING_DIM), nullable=True)
-    # 'simple' config: no stemming or stop words, so it works for Vietnamese without an extension.
-    tsv: Mapped[Any] = mapped_column(
-        TSVECTOR, Computed("to_tsvector('simple', text)", persisted=True)
-    )
-    # `tsv` plus adjacent-word pairs ("hoc sinh"), the terms of the BM25 leg (#95).
+    # The terms of the keyword search: words and adjacent-word pairs ("hoc sinh", #95). 'simple'
+    # config: no stemming or stop words, so it works for Vietnamese without an extension.
     tsv_bi: Mapped[Any] = mapped_column(
         TSVECTOR, Computed("to_tsvector('simple', text) || bigram_tsvector(text)", persisted=True)
     )
-    # Terms in the chunk (the sum of the term frequencies in `tsv_bi`), for BM25's length
-    # normalisation. Filled by `refresh_book_stats` when a book's chunks are written (ADR 0011).
-    token_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
     book: Mapped[Book] = relationship(back_populates="chunks")
 
@@ -114,24 +109,14 @@ class Chunk(Base):
             postgresql_with={"m": 16, "ef_construction": 64},
             postgresql_ops={"embedding": "vector_cosine_ops"},
         ),
-        Index("ix_chunks_tsv", "tsv", postgresql_using="gin"),
-        Index("ix_chunks_tsv_bi", "tsv_bi", postgresql_using="gin"),
+        # The keyword search's index (ADR 0012); migration 0009 also creates the function.
+        Index(
+            "ix_chunks_bm25",
+            sql_text("bm25_doc(tsv_bi, book_id)"),
+            postgresql_using="bm25",
+            postgresql_with={"text_config": "'simple'", "k1": 1.2, "b": 0.75},
+        ),
     )
-
-
-class BookTerm(Base):
-    """Document frequency of a term within one book: in how many of its chunks it occurs.
-
-    Rebuilt per book by `refresh_book_stats`; BM25's idf comes from it (ADR 0011).
-    """
-
-    __tablename__ = "book_terms"
-
-    book_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("books.id", ondelete="CASCADE"), primary_key=True
-    )
-    term: Mapped[str] = mapped_column(Text, primary_key=True)
-    df: Mapped[int] = mapped_column(Integer)
 
 
 class PageRead(Base):
@@ -166,9 +151,14 @@ class IngestionJob(Base):
     pages_flagged: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # Flagged pages whose text a reader has stored (stage "read"); never above pages_flagged.
     pages_read: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Runs started, without the ones a worker's own shutdown cut off. At 3 the job is given up.
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Start of the latest run. It also names that run: a run writes its end only while this is its
+    # own start, so an older run cannot overwrite a newer one.
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # Last time a page was read (stage "read"); the stuck-job sweep counts from here when set.
+    # Last sign of progress: a page read, or chunks embedded (written at most every 10 s). The
+    # repair loop's check for a stuck run counts from here when set.
     progress_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

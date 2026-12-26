@@ -39,9 +39,10 @@ Usage (from the repository root)::
     python scripts/kaggle_run.py output serving    # downloads to build/kaggle/serving-output/
     python scripts/kaggle_run.py output serving --version 2    # an older version
 
-`build/` is git-ignored. The built kernel is private, GPU on (`manual` turns it off for its push),
-internet on (it downloads weights and installs vLLM). Internet in kernels needs a phone-verified
-Kaggle account.
+`build/` is git-ignored. The built kernel is private, GPU on (`manual` turns it off for its push;
+a kernel whose spec says `gpu = false` is a CPU kernel, and `push` needs no `--gpu-approved` for
+it), internet on (it downloads weights and installs vLLM). Internet in kernels needs a
+phone-verified Kaggle account.
 """
 
 from __future__ import annotations
@@ -129,7 +130,7 @@ def build(name: str, prompts: Path | None, user: str, limit: int = 0) -> Path:
         "language": "python",
         "kernel_type": "script",
         "is_private": True,
-        "enable_gpu": True,
+        "enable_gpu": spec.get("gpu", True),
         "enable_internet": True,
         "dataset_sources": [],
         "competition_sources": [],
@@ -233,7 +234,10 @@ def main() -> None:
         sys.exit(manual(args.kernel, args.tag, args.prompts, args.limit, extra))
     elif args.cmd == "push":
         approval = ["--gpu-approved"] if args.gpu_approved else []
-        sys.exit(push(BUILD / args.kernel, args.timeout_s, [*extra, *approval]))
+        # a kernel with `gpu = false` in its spec is a CPU run: no accelerator, no run limit,
+        # and no `--gpu-approved` (nothing here spends the GPU quota)
+        timeout_s = args.timeout_s if KERNELS[args.kernel].get("gpu", True) else None
+        sys.exit(push(BUILD / args.kernel, timeout_s, [*extra, *approval]))
     else:
         sys.exit(follow(args.cmd, args.kernel, args.version))
 

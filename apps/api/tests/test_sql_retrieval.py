@@ -6,16 +6,15 @@ from uuid import UUID, uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import select, text
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from testcontainers.community.postgres import PostgresContainer
+from throwaway_db import postgres
 
 from book_rag.providers import FakeEmbedder, FakeReranker
 from book_rag.retrieval import HybridRetriever
 from book_rag_api.auth import DEV_OWNER
-from book_rag_api.lexical import refresh_book_stats
-from book_rag_api.models import EMBEDDING_DIM, Book, BookTerm, Chunk
-from book_rag_api.retrieval import SqlChunkSearcher, or_query, supports_iterative_scan
+from book_rag_api.models import EMBEDDING_DIM, Book, Chunk
+from book_rag_api.retrieval import SqlChunkSearcher, supports_iterative_scan
 
 ALEMBIC_INI = Path(__file__).parents[1] / "alembic.ini"
 
@@ -24,11 +23,6 @@ TEXTS = [
     "Núi Fansipan cao nhất Đông Dương",
     "Hà Nội là thủ đô của Việt Nam",
 ]
-
-
-def test_or_query_keeps_only_words() -> None:
-    assert or_query("sông Hồng: 'Hà Nội' & !x") == "sông | Hồng | Hà | Nội | x"
-    assert or_query("?! &") == ""
 
 
 @pytest.mark.parametrize(
@@ -84,7 +78,7 @@ async def test_missing_pgvector_warns_once_and_is_asked_again(
 
 @pytest.fixture
 async def seeded() -> AsyncIterator[tuple[async_sessionmaker[AsyncSession], UUID]]:
-    with PostgresContainer("pgvector/pgvector:pg17", driver="asyncpg") as pg:
+    with postgres() as pg:
         url = pg.get_connection_url()
         config = Config(str(ALEMBIC_INI))
         config.set_main_option("sqlalchemy.url", url)
@@ -145,7 +139,7 @@ async def test_hybrid_retrieval_end_to_end(
 async def test_vector_search_returns_the_books_chunks_when_only_the_hnsw_index_applies() -> None:
     """With only the HNSW index usable, the `book_id` filter is applied after the index walk;
     without `hnsw.iterative_scan` the walk keeps ~40 candidates and almost none are this book's."""
-    with PostgresContainer("pgvector/pgvector:pg17", driver="asyncpg") as pg:
+    with postgres() as pg:
         url = pg.get_connection_url()
         config = Config(str(ALEMBIC_INI))
         config.set_main_option("sqlalchemy.url", url)
@@ -197,7 +191,7 @@ async def test_vector_search_returns_the_books_chunks_when_only_the_hnsw_index_a
 
 async def test_search_over_several_books_returns_only_the_chosen_ones() -> None:
     """Three books hold the same passages; a search over two of them never returns the third's."""
-    with PostgresContainer("pgvector/pgvector:pg17", driver="asyncpg") as pg:
+    with postgres() as pg:
         url = pg.get_connection_url()
         config = Config(str(ALEMBIC_INI))
         config.set_main_option("sqlalchemy.url", url)
@@ -216,9 +210,6 @@ async def test_search_over_several_books_returns_only_the_chosen_ones() -> None:
                 for book in books
                 for i, (t, v) in enumerate(zip(TEXTS, vectors, strict=True))
             )
-            await session.flush()
-            for book in books:
-                await refresh_book_stats(session, book.id)
         chosen = [books[0].id, books[2].id]
         searcher = SqlChunkSearcher(sessions)
 
@@ -239,7 +230,7 @@ async def test_search_over_several_books_returns_only_the_chosen_ones() -> None:
 
 
 BM25_TEXTS = [
-    # Common words repeated, no rare word: ts_rank_cd's favourite.
+    # Common words repeated, no rare word.
     "của của của là là là và và và có có có",
     "Vua Gia Long lập ra triều Nguyễn và là vua đầu tiên",
     "Thành phố Huế là kinh đô của triều Nguyễn",
@@ -250,7 +241,7 @@ BM25_TEXTS = [
 
 @pytest.fixture
 async def bm25_book() -> AsyncIterator[tuple[async_sessionmaker[AsyncSession], UUID]]:
-    with PostgresContainer("pgvector/pgvector:pg17", driver="asyncpg") as pg:
+    with postgres() as pg:
         url = pg.get_connection_url()
         config = Config(str(ALEMBIC_INI))
         config.set_main_option("sqlalchemy.url", url)
@@ -265,42 +256,8 @@ async def bm25_book() -> AsyncIterator[tuple[async_sessionmaker[AsyncSession], U
                 Chunk(book_id=book.id, ordinal=i, text=t, page=i + 1)
                 for i, t in enumerate(BM25_TEXTS)
             )
-            await session.flush()
-            await refresh_book_stats(session, book.id)
         yield sessions, book.id
         await engine.dispose()
-
-
-async def test_refresh_book_stats_counts_tokens_and_document_frequency(
-    bm25_book: tuple[async_sessionmaker[AsyncSession], UUID],
-) -> None:
-    sessions, book_id = bm25_book
-    async with sessions() as session:
-        lengths = (
-            await session.execute(
-                select(Chunk.ordinal, Chunk.token_count)
-                .where(Chunk.book_id == book_id)
-                .order_by(Chunk.ordinal)
-            )
-        ).all()
-        df = {
-            t.term: t.df
-            for t in (
-                await session.execute(select(BookTerm).where(BookTerm.book_id == book_id))
-            ).scalars()
-        }
-    # 12 words and 11 adjacent pairs (#95).
-    assert lengths[0].token_count == 23
-    assert df["huế"] == 3
-    assert df["của"] == 3
-    assert df["sông"] == 1
-    assert df["thành phố"] == 1  # a syllable pair is a term
-    assert df["huế là"] == 1
-    # A second refresh replaces, never doubles.
-    async with sessions.begin() as session:
-        await refresh_book_stats(session, book_id)
-        again = await session.scalar(select(BookTerm.df).where(BookTerm.term == "huế"))
-    assert again == 3
 
 
 async def test_bm25_ranks_the_rare_word_above_repeated_common_words(
@@ -321,7 +278,7 @@ async def test_bm25_with_only_common_words_still_returns_chunks(
 ) -> None:
     sessions, book_id = bm25_book
     found = await SqlChunkSearcher(sessions).text_search([book_id], "của là", 5, owner_id=DEV_OWNER)
-    assert found  # no word is rare: every query word selects candidates
+    assert found
 
 
 async def test_bm25_ignores_words_the_book_lacks_and_punctuation(
@@ -335,16 +292,6 @@ async def test_bm25_ignores_words_the_book_lacks_and_punctuation(
         [book_id], "Huế') | !x & 'a\b http://a.b/c:d", 5, owner_id=DEV_OWNER
     )
     assert {c.text for c in found} == {BM25_TEXTS[2], BM25_TEXTS[3], BM25_TEXTS[4]}
-
-
-async def test_a_book_without_statistics_falls_back_to_ts_rank(
-    seeded: tuple[async_sessionmaker[AsyncSession], UUID],
-) -> None:
-    sessions, book_id = seeded  # its chunks were inserted without refresh_book_stats
-    found = await SqlChunkSearcher(sessions).text_search(
-        [book_id], "Hà Nội thủ đô?", 10, owner_id=DEV_OWNER
-    )
-    assert found[0].text == TEXTS[2]
 
 
 async def test_bigram_tsvector_pairs_adjacent_words_with_positions(
@@ -369,8 +316,6 @@ async def test_bm25_finds_the_adjacent_pair_before_the_scattered_words(
                 Chunk(book_id=book_id, ordinal=11, text="Vua Gia Long lập ra triều"),
             ]
         )
-        await session.flush()
-        await refresh_book_stats(session, book_id)
     found = await SqlChunkSearcher(sessions).text_search(
         [book_id], "Gia Long", 5, owner_id=DEV_OWNER
     )
@@ -384,7 +329,7 @@ async def test_bm25_ranks_a_short_chunk_above_a_long_one_with_the_same_word_coun
     # Regression for #430: asyncpg truncated b=0.75 to 0, so chunk length was ignored and the
     # two chunks tied. The long chunk comes first, so a tie would not favour the short one.
     long_text = "Huế " + " ".join(f"từ{i}" for i in range(40))
-    with PostgresContainer("pgvector/pgvector:pg17", driver="asyncpg") as pg:
+    with postgres() as pg:
         url = pg.get_connection_url()
         config = Config(str(ALEMBIC_INI))
         config.set_main_option("sqlalchemy.url", url)
@@ -399,8 +344,6 @@ async def test_bm25_ranks_a_short_chunk_above_a_long_one_with_the_same_word_coun
                 Chunk(book_id=book.id, ordinal=i, text=t, page=i + 1)
                 for i, t in enumerate([long_text, "Huế đẹp lắm", "Sông Hương chảy qua"])
             )
-            await session.flush()
-            await refresh_book_stats(session, book.id)
         found = await SqlChunkSearcher(sessions).text_search(
             [book.id], "Huế", 3, owner_id=DEV_OWNER
         )

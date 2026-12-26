@@ -1,0 +1,52 @@
+  █ THRESHOLDS
+
+    chat_start{phase:hold}
+    ✓ 'p(95)<=1000' p(95)=99.42ms
+
+    chat_total{phase:hold}
+    ✓ 'p(95)<=6000' p(95)=2.71s
+
+    checks{kind:chat,phase:hold}
+    ✓ 'rate>=0.99' rate=100.00%
+
+    checks{kind:read,phase:hold}
+    ✓ 'rate>=0.99' rate=100.00%
+
+    read_dur{phase:hold}
+    ✓ 'p(95)<=300' p(95)=20.73ms
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 248     2.91124/s
+    checks_succeeded...: 100.00% 248 out of 248
+    checks_failed......: 0.00%   0 out of 248
+
+    ✓ list ok
+    ✓ get ok
+    ✓ chat ok
+
+    CUSTOM
+    chat_start.....................: avg=75.81ms  min=66.98ms med=71.08ms p(90)=86.72ms p(95)=97.57ms p(99)=101.4ms  max=101.62ms count=28
+      { phase:hold }...............: avg=76.08ms  min=66.98ms med=70.59ms p(90)=89.48ms p(95)=99.42ms p(99)=101.44ms max=101.62ms count=24
+    chat_total.....................: avg=2.69s    min=2.67s   med=2.69s   p(90)=2.71s   p(95)=2.71s   p(99)=2.72s    max=2.72s    count=28
+      { phase:hold }...............: avg=2.69s    min=2.67s   med=2.69s   p(90)=2.71s   p(95)=2.71s   p(99)=2.72s    max=2.72s    count=24
+    read_dur.......................: avg=9.5ms    min=3.95ms  med=7.58ms  p(90)=16.71ms p(95)=20.5ms  p(99)=27.06ms  max=37.4ms   count=220
+      { phase:hold }...............: avg=9.82ms   min=3.95ms  med=7.9ms   p(90)=17ms    p(95)=20.73ms p(99)=27.25ms  max=37.4ms   count=200
+
+    HTTP
+    http_req_duration..............: avg=312.52ms min=3.95ms  med=8.25ms  p(90)=2.67s   p(95)=2.69s   p(99)=2.71s    max=2.72s    count=248
+      { expected_response:true }...: avg=312.52ms min=3.95ms  med=8.25ms  p(90)=2.67s   p(95)=2.69s   p(99)=2.71s    max=2.72s    count=248
+    http_req_failed................: 0.00%  0 out of 248
+    http_reqs......................: 248    2.91124/s
+
+    EXECUTION
+    iteration_duration.............: avg=4.98s    min=3s      med=3.02s   p(90)=12.69s  p(95)=12.7s   p(99)=12.72s   max=12.72s   count=138
+    iterations.....................: 138    1.619964/s
+    vus............................: 1      min=0        max=10
+    vus_max........................: 10     min=10       max=10
+
+    NETWORK
+    data_received..................: 357 kB 4.2 kB/s
+    data_sent......................: 38 kB  449 B/s
+
+k6 exit=0

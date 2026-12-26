@@ -1,0 +1,65 @@
+{
+ "args": {
+  "kind": "overload",
+  "out": "/out/overload-refuse-r2",
+  "in_flight": "1",
+  "seconds": "60.0",
+  "at_least": "40",
+  "rate": "1.959",
+  "burst": "0",
+  "every": "30",
+  "seed": "2",
+  "questions": "overload-refuse-r2-1"
+ },
+ "elapsed_s": 65.5,
+ "all": {
+  "questions": 99,
+  "outcomes": {
+   "done": 41,
+   "refused": 58
+  },
+  "answers_per_s": 0.625,
+  "useful_per_s": 0.625,
+  "first_word_p50": 5.337,
+  "first_word_p95": 6.233,
+  "first_word_max": 6.632,
+  "answer_total_p50": 5.603,
+  "words_p50": 17,
+  "refusal_p95": 0.012,
+  "sent_late_p95": 0.002
+ },
+ "steady": {
+  "questions": 99,
+  "outcomes": {
+   "done": 41,
+   "refused": 58
+  },
+  "answers_per_s": 0.625,
+  "useful_per_s": 0.625,
+  "first_word_p50": 5.337,
+  "first_word_p95": 6.233,
+  "first_word_max": 6.632,
+  "answer_total_p50": 5.603,
+  "words_p50": 17,
+  "refusal_p95": 0.012,
+  "sent_late_p95": 0.002
+ },
+ "refused_without_retry_after": 0,
+ "in_progress_max": 4,
+ "in_progress_highest": [
+  [
+   4,
+   132
+  ],
+  [
+   3,
+   85
+  ],
+  [
+   2,
+   19
+  ]
+ ],
+ "in_progress_readings": 254,
+ "in_progress_unread": 0
+}

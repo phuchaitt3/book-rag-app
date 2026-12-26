@@ -1,7 +1,7 @@
 [project]
 name = "book-rag-app"
 version = "0.1.0"
-description = "Question answering over Vietnamese books, with citations"
+description = "Ask questions about PDFs and get answers with citations to the section and page."
 requires-python = ">=3.12,<3.13"
 
 [tool.uv.workspace]
@@ -47,12 +47,13 @@ plugins = ["pydantic.mypy"]
 mypy_path = ["apps/api/src", "apps/worker/src", "packages/rag/src"]
 packages = ["book_rag_api", "book_rag_worker", "book_rag"]
 
-# pypdfium2, reportlab, font_roboto and boto3 ship no py.typed marker.
+# pypdfium2, reportlab, font_roboto, boto3 and celery ship no py.typed marker.
 [[tool.mypy.overrides]]
-module = ["pypdfium2.*", "reportlab.*", "font_roboto", "boto3.*", "botocore.*"]
+module = ["pypdfium2.*", "reportlab.*", "font_roboto", "boto3.*", "botocore.*", "celery.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["apps/api/tests", "apps/worker/tests", "packages/rag/tests", ".claude/hooks", "scripts"]
+pythonpath = ["infra/db"]  # throwaway_db.py, the test database
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"

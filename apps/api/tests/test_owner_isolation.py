@@ -8,18 +8,15 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
-import procrastinate
 import pytest
 from httpx import ASGITransport, AsyncClient
-from procrastinate import testing
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from test_books import FakeStorage, make_pdf
-from test_chat import database_url, event_loop_policy  # noqa: F401
+from test_chat import database_url  # noqa: F401
 
 from book_rag.providers import FakeEmbedder, FakeLLM
 from book_rag_api.auth import DEV_USER_HEADER
 from book_rag_api.config import Settings
-from book_rag_api.lexical import refresh_book_stats
 from book_rag_api.main import create_app
 from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, IngestionJob
 from book_rag_api.retrieval import SqlChunkSearcher
@@ -55,7 +52,6 @@ async def seed(engine_url: str, owner: str) -> tuple[UUID, UUID]:
         )
         session.add(job)
         await session.flush()
-        await refresh_book_stats(session, book.id)
         job_id = job.id
     await engine.dispose()
     return book.id, job_id
@@ -68,9 +64,8 @@ async def world(database_url: str) -> AsyncIterator[World]:  # noqa: F811
     b_book, b_job = await seed(database_url, owner_b)
     storage = FakeStorage()
     app = create_app(
-        Settings(database_url=database_url),
+        Settings(environment="test", database_url=database_url),
         storage=storage,
-        queue=procrastinate.App(connector=testing.InMemoryConnector()),
         llm=FakeLLM("ok [1]"),
         embedder=FakeEmbedder(EMBEDDING_DIM),
     )
@@ -188,6 +183,12 @@ async def test_mcp_tools_are_scoped_to_their_owner(world: World) -> None:
         assert found.passages
         chunk_id = found.passages[0].chunk_id
         assert (await mine.get_passage(str(chunk_id), 0)).passage.chunk_id == chunk_id
+        # Without an id the server picks the caller's only book, never another owner's.
+        assert (await mine.search_book("Hà Nội", None, 3)).book_id == world.b_book
+        assert (await theirs.search_book("Hà Nội", None, 3)).book_id == world.a_book
+        stranger = BookIndex(sessions, retriever, owner_id="nobody", retrieval_timeout=10)
+        with pytest.raises(ToolError, match="no books"):
+            await stranger.search_book("Hà Nội", None, 3)
         with pytest.raises(ToolError, match="no book"):
             await theirs.search_book("Hà Nội", str(world.b_book), 3)
         with pytest.raises(ToolError, match="no passage"):

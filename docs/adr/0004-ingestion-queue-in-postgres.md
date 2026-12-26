@@ -1,6 +1,6 @@
 # 0004: Ingestion queue in Postgres
 
-**Status:** Accepted   **Date:** 2026-10-30
+**Status:** Superseded by [ADR 0014](0014-ingestion-queue-in-redis.md)   **Date:** 2026-10-30
 **Decided by:** agents (before study-design mode)   **Confidence:** high
 **Review:** [#37](https://github.com/phuchaitt3/book-rag-app/issues/37)   **Study note:** [docs/design/0004-ingestion-queue-in-postgres.md](../design/0004-ingestion-queue-in-postgres.md)
 
@@ -47,3 +47,4 @@ The decision rests on these assumptions: the corpus stays small (ADR 0002), embe
 - 2026-10-31: rewritten to the full template with options, consequences and the 1000x analysis ([#37](https://github.com/phuchaitt3/book-rag-app/issues/37)).
 - 2026-10-31: a book is searchable only after its latest job succeeded; chat answers 409 otherwise ([#81](https://github.com/phuchaitt3/book-rag-app/issues/81)).
 - 2026-11-01: rewritten to the short template; terms, options in depth and the 1000x analysis moved to the study note, the decision unchanged ([#128](https://github.com/phuchaitt3/book-rag-app/issues/128)).
+- 2026-12-24: superseded by ADR 0014, after the queue was measured against Redis ([#419](https://github.com/phuchaitt3/book-rag-app/issues/419)).

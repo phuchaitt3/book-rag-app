@@ -1,28 +1,50 @@
-"""Wires the Procrastinate app, the ingestion task and the providers together."""
+"""The worker: a Celery app whose task runs one ingestion job, and the timer of the repair loop.
+
+Each job runs in a process of Celery's pool. That process keeps one event loop, database pool and
+Redis client for all its jobs, made on its first job, so nothing open is copied into it from the
+main process. The main process only hands out messages and runs `repair` on its timer.
+"""
 
 import asyncio
+import logging
+import signal
+import sys
 import uuid
-from dataclasses import dataclass
+from collections.abc import Coroutine
+from dataclasses import dataclass, field
 from datetime import timedelta
+from typing import TYPE_CHECKING, Any, ClassVar
 
-import procrastinate
-from sqlalchemy.ext.asyncio import AsyncEngine
+from celery import Celery, bootsteps, signals
+from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from book_rag.providers import Embedder, FakeEmbedder, OllamaEmbedder
 from book_rag.reading import OllamaPageReader, PageReader, TesseractReader
 from book_rag_api.db import create_engine
-from book_rag_api.jobs import INGEST_TASK, create_queue
-from book_rag_api.models import EMBEDDING_DIM
+from book_rag_api.jobs import INGEST_TASK, create_queue, send_ingestion
+from book_rag_api.models import EMBEDDING_DIM, IngestionJob
+from book_rag_api.rate_limit import short_timeout_redis
 from book_rag_api.storage import S3Storage
+from book_rag_api.tracing import OtelTracer, build_tracing, instrument_engine
+from book_rag_worker import ingest
 from book_rag_worker.config import WorkerSettings
-from book_rag_worker.ingest import (
-    MAX_RETRIES,
-    ReadPdf,
-    TransientIngestionError,
-    fail_stuck_jobs,
-    run_ingestion,
-)
+from book_rag_worker.ingest import ReadPdf, return_to_queue, run_ingestion
+from book_rag_worker.lease import take_lease
+from book_rag_worker.repair import repair_within
 from book_rag_worker.storage import LocalStorage
+
+if TYPE_CHECKING:
+    from opentelemetry.sdk.trace import TracerProvider
+
+log = logging.getLogger(__name__)
+
+
+def create_job_engine(database_url: str) -> AsyncEngine:
+    """One connection, no more: a job does one thing in the database at a time. So a worker opens at
+    most one for each of its jobs and one for the repair pass. A job that asked for a second while
+    it holds the first would wait 30 s and fail (docs/operations/worker-concurrency.md)."""
+    return create_engine(database_url, pool_size=1, max_overflow=0)
 
 
 def create_reader(settings: WorkerSettings) -> ReadPdf:
@@ -55,25 +77,196 @@ def create_page_reader(settings: WorkerSettings) -> PageReader | None:
     return None
 
 
-class RetryStrategy(procrastinate.RetryStrategy):
-    """Transient errors are retried with backoff (a bad PDF is not). A job cut off by a worker
-    shutdown is also retried, at once and without using up an attempt's backoff: it did
-    nothing wrong (#228)."""
-
-    def get_retry_decision(
-        self, *, exception: BaseException, job: procrastinate.jobs.Job
-    ) -> procrastinate.RetryDecision | None:
-        if isinstance(exception, asyncio.CancelledError | procrastinate.exceptions.JobAborted):
-            return procrastinate.RetryDecision()
-        return super().get_retry_decision(exception=exception, job=job)
-
-
 @dataclass(frozen=True, slots=True)
-class Worker:
-    app: procrastinate.App
+class Timing:
+    """All in seconds; tests shorten them."""
+
+    # A run that has not renewed its lease for this long counts as dead. A stopping worker's job
+    # process goes on renewing, so the shutdown time need not be added.
+    lease: float = 40.0
+    renew: float = 10.0
+    # Longer than a renewal, so that a live run shows up between two passes.
+    repair_interval: float = 15.0
+    repair_limit: float = 10.0  # a pass holds up the main process, so it is cut off here
+    broker_timeout: float = 10.0  # for one answer of Redis to Celery
+
+
+async def _cancel(task: "asyncio.Task[Any]") -> None:
+    task.cancel()
+    await asyncio.wait({task})
+
+
+@dataclass
+class _JobProcess:
+    """What one pool process keeps between its jobs."""
+
     engine: AsyncEngine
-    # Seconds the running job may take to finish after a stop request.
-    shutdown_timeout: float = 20.0
+    redis: Redis
+    provider: "TracerProvider | None"
+    loop: asyncio.Runner = field(default_factory=asyncio.Runner)
+
+
+@dataclass
+class Worker:
+    app: Celery
+    settings: WorkerSettings
+    embedder: Embedder
+    read_pdf: ReadPdf
+    page_reader: PageReader | None
+    timing: Timing
+    _process: _JobProcess | None = None
+
+    async def run_job(self, engine: AsyncEngine, redis: Redis, job_id: uuid.UUID) -> float | None:
+        """Run the job if it is waiting and no other run has its book. Returns the seconds after
+        which it needs a new message, or None. Cancel it to stop: the job is then waiting again."""
+        async with AsyncSession(engine) as session:
+            job = await session.get(IngestionJob, job_id)
+        if job is None or job.status != "queued":
+            log.info("message for job %s, which is not waiting; dropped", job_id)
+            return None
+        lease = await take_lease(
+            redis, job.book_id, job_id, seconds=self.timing.lease, renew=self.timing.renew
+        )
+        if lease is None:  # the repair loop sends the message again
+            log.info("the book of job %s is being worked on; message dropped", job_id)
+            return None
+        work = asyncio.create_task(
+            run_ingestion(
+                engine,
+                job_id,
+                self.read_pdf,
+                self.embedder,
+                self.settings.embed_batch_size,
+                self.page_reader,
+            )
+        )
+        keep = asyncio.create_task(lease.keep())
+        try:
+            await asyncio.wait({work, keep}, return_when=asyncio.FIRST_COMPLETED)
+            if not work.done():
+                log.warning("another run took the book of job %s; this one stops", job_id)
+                await _cancel(work)
+                return None
+            return work.result()
+        except asyncio.CancelledError:
+            await _cancel(work)
+            log.warning("ingestion job %s interrupted by shutdown; back in the queue", job_id)
+            await return_to_queue(engine, job_id)
+            raise
+        finally:
+            await _cancel(keep)
+            await lease.release()
+
+    def handle_message(self, job_id: str) -> None:
+        """The Celery task. Runs in a pool process (on Windows in the only process)."""
+        process = self._process = self._process or self._open()
+        try:
+            wait, stopped = process.loop.run(
+                _until_stopped(self.run_job(process.engine, process.redis, uuid.UUID(job_id)))
+            )
+            if wait is not None:
+                send_ingestion(self.app, uuid.UUID(job_id), countdown=wait)
+        except Exception:  # Postgres or Redis is away: the repair loop finds the job later
+            log.exception("job %s could not be handled; it is looked at again later", job_id)
+            return
+        if stopped:
+            raise SystemExit(0)  # ends this process; Celery returns the message
+
+    def _open(self) -> _JobProcess:
+        provider = build_tracing(
+            self.settings.otel_exporter_otlp_endpoint, service_name="book-rag-worker"
+        )
+        engine = create_job_engine(self.settings.database_url)
+        if provider is not None:
+            ingest.set_tracer(OtelTracer.from_provider(provider))
+            instrument_engine(engine, provider)
+        return _JobProcess(engine, short_timeout_redis(self.settings.redis_url), provider)
+
+    def flush_traces(self, **_: object) -> None:
+        if self._process is not None and self._process.provider is not None:
+            self._process.provider.shutdown()
+
+    def repair(self) -> None:
+        """One pass of the repair loop, on the timer of the main process."""
+        try:
+            for job_id in asyncio.run(self._repair()):
+                send_ingestion(self.app, job_id)
+        except Exception:  # Postgres or Redis is away: the next pass tries again
+            log.exception("the repair pass failed")
+
+    async def _repair(self) -> list[uuid.UUID]:
+        # Opened and closed here: a pool process is a copy of this one, open connections included.
+        engine = create_job_engine(self.settings.database_url)
+        # Not `short_timeout_redis`: it reads the whole queue, and `repair_limit` ends a slow pass.
+        redis = Redis.from_url(
+            self.settings.redis_url,
+            socket_timeout=self.timing.broker_timeout,
+            socket_connect_timeout=self.timing.broker_timeout,
+        )
+        try:
+            return await repair_within(
+                engine,
+                redis,
+                interval=self.timing.repair_interval,
+                stuck_after=timedelta(minutes=self.settings.stuck_job_minutes),
+                limit=self.timing.repair_limit,
+            )
+        finally:
+            await redis.aclose()
+            await engine.dispose()
+
+    def start(self) -> int:
+        """Work until SIGTERM or SIGINT; returns the exit code.
+
+        A stop takes no new job and gives the running ones `shutdown_timeout` seconds; one still
+        running then is cancelled and returned to the queue.
+        """
+        program = self.app.Worker(
+            pool="solo" if sys.platform == "win32" else "prefork",
+            concurrency=self.settings.worker_concurrency,
+            quiet=True,
+            without_gossip=True,
+            without_mingle=True,
+            without_heartbeat=True,
+        )
+        program.start()
+        return int(program.exitcode or 0)
+
+
+async def _until_stopped(
+    work: Coroutine[Any, Any, float | None],
+) -> tuple[float | None, bool]:
+    """The result of `work`, and whether a stop signal cut it off."""
+    task = asyncio.create_task(work)
+    if sys.platform == "win32":  # no such signals there; Ctrl+C ends the process
+        return await task, False
+    loop = asyncio.get_running_loop()
+    stopped = False
+
+    def stop() -> None:
+        nonlocal stopped
+        stopped = True
+        task.cancel()
+
+    # Celery sends one or the other, depending on REMAP_SIGTERM.
+    numbers = (signal.SIGTERM, signal.SIGQUIT)
+    before = {number: signal.getsignal(number) for number in numbers}
+    for number in numbers:
+        loop.add_signal_handler(number, stop)
+    try:
+        return await task, stopped
+    except asyncio.CancelledError:
+        if not stopped:
+            raise
+        return None, True
+    finally:
+        for number, handler in before.items():
+            loop.remove_signal_handler(number)  # this alone would leave the default: to die
+            signal.signal(number, handler)
+
+
+def _keep_our_logging(**_: object) -> None:
+    """A receiver of this signal stops Celery from setting up its own logging."""
 
 
 def build_worker(
@@ -82,34 +275,37 @@ def build_worker(
     embedder: Embedder | None = None,
     read_pdf: ReadPdf | None = None,
     page_reader: PageReader | None = None,
+    timing: Timing | None = None,
 ) -> Worker:
     """Providers default to the ones in `settings`; tests pass fakes."""
-    app = create_queue(settings.database_url)
-    engine = create_engine(settings.database_url)
-    embedder = embedder or create_embedder(settings)
-    read_pdf = read_pdf or create_reader(settings)
-    page_reader = page_reader or create_page_reader(settings)
-
-    # Only transient errors are retried; a bad PDF fails at once (run_ingestion records it).
-    retry = RetryStrategy(
-        max_attempts=MAX_RETRIES, exponential_wait=3, retry_exceptions=[TransientIngestionError]
+    timing = timing or Timing()
+    app = create_queue(settings.redis_url, socket_timeout=timing.broker_timeout)
+    app.conf.update(
+        worker_soft_shutdown_timeout=settings.shutdown_timeout,
+        broker_connection_max_retries=None,  # wait for Redis as long as it takes
+        worker_enable_remote_control=False,
+        worker_proc_alive_timeout=60.0,  # a busy machine may need more than the default 4 s
+    )
+    worker = Worker(
+        app,
+        settings,
+        embedder or create_embedder(settings),
+        read_pdf or create_reader(settings),
+        page_reader or create_page_reader(settings),
+        timing,
     )
 
-    @app.task(name=INGEST_TASK, pass_context=True, retry=retry)
-    async def ingest_book(context: procrastinate.JobContext, job_id: str) -> None:
-        await run_ingestion(
-            engine,
-            uuid.UUID(job_id),
-            read_pdf,
-            embedder,
-            settings.embed_batch_size,
-            attempts=context.job.attempts,
-            page_reader=page_reader,
-        )
+    @app.task(name=INGEST_TASK)  # type: ignore[untyped-decorator]
+    def ingest_book(job_id: str) -> None:
+        worker.handle_message(job_id)
 
-    @app.periodic(cron="*/5 * * * *")
-    @app.task(name="fail_stuck_jobs")
-    async def sweep_stuck_jobs(timestamp: int) -> None:
-        await fail_stuck_jobs(engine, timedelta(minutes=settings.stuck_job_minutes))
+    class RepairTimer(bootsteps.StartStopStep):  # type: ignore[misc]
+        requires: ClassVar = {"celery.worker.components:Timer"}
 
-    return Worker(app, engine, settings.shutdown_timeout)
+        def start(self, parent: Any) -> None:
+            parent.timer.call_repeatedly(worker.timing.repair_interval, worker.repair)
+
+    app.steps["worker"].add(RepairTimer)
+    signals.setup_logging.connect(_keep_our_logging)
+    signals.worker_process_shutdown.connect(worker.flush_traces, weak=False)
+    return worker

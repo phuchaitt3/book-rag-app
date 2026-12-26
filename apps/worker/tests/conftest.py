@@ -1,28 +1,22 @@
-import asyncio
 import io
-import sys
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
 import font_roboto
 import pytest
 from alembic import command
 from alembic.config import Config
+from redis.asyncio import Redis
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.utils import simpleSplit
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
-from testcontainers.community.postgres import PostgresContainer
+from sqlalchemy.ext.asyncio import AsyncEngine
+from testcontainers.community.redis import RedisContainer
+from throwaway_db import postgres, redis_container, redis_url
 
-
-@pytest.fixture(scope="session")
-def event_loop_policy() -> asyncio.AbstractEventLoopPolicy:
-    # psycopg's async mode cannot run on Windows' default ProactorEventLoop.
-    if sys.platform == "win32":
-        return asyncio.WindowsSelectorEventLoopPolicy()
-    return asyncio.DefaultEventLoopPolicy()
-
+from book_rag_api.db import create_engine
 
 ALEMBIC_INI = Path(__file__).parents[2] / "api" / "alembic.ini"
 FONT = "Roboto"  # has Vietnamese glyphs; the base-14 fonts do not
@@ -58,12 +52,33 @@ def make_pdf() -> bytes:
 
 @pytest.fixture(scope="module")
 def database_url() -> Iterator[str]:
-    with PostgresContainer("pgvector/pgvector:pg17", driver="asyncpg") as pg:
+    with postgres() as pg:
         url = pg.get_connection_url()
         config = Config(str(ALEMBIC_INI))
         config.set_main_option("sqlalchemy.url", url)
         command.upgrade(config, "head")
         yield url
+
+
+@pytest.fixture
+async def engine(database_url: str) -> AsyncIterator[AsyncEngine]:
+    engine = create_engine(database_url)
+    yield engine
+    await engine.dispose()
+
+
+@pytest.fixture(scope="module")
+def broker() -> Iterator[RedisContainer]:
+    with redis_container() as container:
+        yield container
+
+
+@pytest.fixture
+async def redis(broker: RedisContainer) -> AsyncIterator[Redis]:
+    """A client of an empty Redis."""
+    async with Redis.from_url(redis_url(broker)) as client:
+        await client.flushall()
+        yield client
 
 
 @pytest.fixture

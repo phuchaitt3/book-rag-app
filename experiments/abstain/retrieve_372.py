@@ -27,7 +27,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 ROOT = HERE.parent
-API_URL = os.environ.get("API_URL", "http://localhost:8000")
+API_URL = os.environ.get("API_URL", "http://127.0.0.1:8000")
 BOOK_ID = os.environ["BOOK_ID"]
 PSQL = shlex.split(os.environ["PSQL"])
 OUT = Path(os.environ.get("OUT", HERE / "retrieved-291.json"))

@@ -1,11 +1,14 @@
-from collections.abc import AsyncIterator
+import asyncio
+from collections.abc import AsyncIterator, Iterator
 
 import pytest
+from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from throwaway_db import postgres
 
 from book_rag_api.config import Settings
-from book_rag_api.main import ReadyStatus, create_app, get_engine
+from book_rag_api.main import ReadyStatus, create_app, get_health_engine
 
 # Nothing listens on port 1, so connecting fails fast.
 UNREACHABLE_DB = "postgresql+asyncpg://x:x@127.0.0.1:1/x"
@@ -15,7 +18,7 @@ UNREACHABLE_DB = "postgresql+asyncpg://x:x@127.0.0.1:1/x"
 async def client() -> AsyncIterator[AsyncClient]:
     app = create_app(Settings(database_url=UNREACHABLE_DB))
     engine = create_async_engine(UNREACHABLE_DB)
-    app.dependency_overrides[get_engine] = lambda: engine
+    app.dependency_overrides[get_health_engine] = lambda: engine
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
     await engine.dispose()
@@ -44,3 +47,54 @@ async def test_readyz_ok_matches_the_documented_model(
     response = await client.get("/readyz")
     assert response.status_code == 200
     assert ReadyStatus.model_validate(response.json()).database == "up"
+
+
+@pytest.fixture(scope="module")
+def database() -> Iterator[str]:
+    with postgres() as container:
+        yield container.get_connection_url()
+
+
+async def fill_pool(engine: AsyncEngine) -> list[object]:
+    """Take every connection the requests may use, as an overloaded API does."""
+    pool = engine.sync_engine.pool
+    most = pool.size() + pool._max_overflow  # type: ignore[attr-defined]
+    return [await engine.connect() for _ in range(most)]
+
+
+def running_app(url: str) -> FastAPI:
+    return create_app(Settings(database_url=url), storage=object())  # type: ignore[arg-type]
+
+
+async def test_readyz_is_ok_while_requests_hold_every_connection(database: str) -> None:
+    app = running_app(database)
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c,
+    ):
+        held = await fill_pool(app.state.engine)
+        try:
+            response = await c.get("/readyz")
+        finally:
+            for conn in held:
+                await conn.close()  # type: ignore[attr-defined]
+    assert (response.status_code, response.json()["database"]) == (200, "up")
+
+
+async def test_readyz_reports_a_database_that_accepts_but_never_answers() -> None:
+    """A hung database: only the check's own time limit can notice it."""
+
+    async def silent(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        await reader.read()
+        writer.close()
+
+    server = await asyncio.start_server(silent, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    app = running_app(f"postgresql+asyncpg://x:x@127.0.0.1:{port}/x")
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c,
+    ):
+        response = await c.get("/readyz")
+    server.close()
+    assert (response.status_code, response.json()["database"]) == (503, "down")

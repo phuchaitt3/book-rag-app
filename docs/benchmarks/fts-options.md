@@ -1,5 +1,7 @@
 # Options for the app's full-text search leg (#204)
 
+> **Later change (2026-12-23, #461):** the app's keyword search is now pg_textsearch ([ADR 0012](../adr/0012-bm25-design-comparison.md)). "The app's leg" below means the search of the time; current figures are in [e2e-real-model.md](e2e-real-model.md#re-measurement-with-the-pg_textsearch-keyword-search-461).
+
 [#199](retrieval-gap.md) found that the app's full-text leg (`ts_rank_cd` over an OR `to_tsquery`) is why its retrieval is below the benchmark. This note measures ways to fix it, one at a time, on the same 208 blind questions, corpora, scoring and RRF as #199 ([fts_options.py](../../experiments/e2e/fts_options.py); numbers in [fts-options-204.json](../../experiments/e2e/results/fts-options-204.json)). Only the lexical leg changes; the dense leg is the app's own (pgvector over Ollama bge-m3).
 
 **Result.** BM25 computed inside Postgres from the existing `tsvector` gives the same retrieval as the benchmark's in-memory BM25: fused Hit@5 **86.5%** on the PDF (today 75.5%) and **89.4%** on the HTML chunks (today 76.9%), with identical 95% intervals. It needs no new table and no extension. It costs more time per query than today's leg: about 80 ms against 14 ms (median, 392 chunks, local, warm). Dropping common words or changing `ts_rank_cd`'s length normalisation does not close the gap.

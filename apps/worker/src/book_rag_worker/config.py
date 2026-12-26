@@ -15,7 +15,9 @@ class WorkerSettings(BaseSettings):
         env_file=(".env", ".env.local"), env_file_encoding="utf-8", extra="ignore"
     )
 
-    database_url: str = "postgresql+asyncpg://bookrag:bookrag@localhost:5432/bookrag"
+    database_url: str = "postgresql+asyncpg://bookrag:bookrag@127.0.0.1:5432/bookrag"
+    # The upload queue and the leases of the running books (ADR 0019).
+    redis_url: str = "redis://127.0.0.1:6379/0"
     # Where uploaded PDFs live (Book.storage_key is a path below it).
     storage_dir: Path = Path("storage")
     # When set, uploads are read from this S3-compatible store instead of `storage_dir`.
@@ -27,8 +29,14 @@ class WorkerSettings(BaseSettings):
     embedding_provider: str = "ollama"  # "ollama", or "fake" (no model, for tests)
     embedding_model: str = "bge-m3"
     ollama_url: str = "http://127.0.0.1:11434"
-    embed_batch_size: int = 32
-    # On SIGTERM the worker takes no new job and lets the running one finish for this many
+    # Chunks per embedding request. A question waits for the whole request in front of it, so small
+    # is better with Ollama, which gains nothing from larger ones. Measure again for another
+    # embedding server (ADR 0017).
+    embed_batch_size: int = Field(default=1, ge=1)
+    # Ingestion jobs this worker runs at once, each in a process of its own (one at a time on
+    # Windows). docs/operations/worker-concurrency.md has the measurements.
+    worker_concurrency: int = Field(default=1, ge=1)
+    # On SIGTERM the worker takes no new job and lets the running ones finish for this many
     # seconds; after that the job goes back to the queue (#228). Keep it under the platform's
     # termination grace period (Kubernetes: 30 s by default).
     shutdown_timeout: float = Field(default=20.0, ge=0)
@@ -43,7 +51,8 @@ class WorkerSettings(BaseSettings):
     tesseract_command: str = "tesseract"
     # Tracing (#225): off unless set, for example http://localhost:4318.
     otel_exporter_otlp_endpoint: str | None = None
-    # A job queued or running longer than this is failed by the periodic sweep.
+    # A running job without progress for this long is failed by the repair loop. A waiting job may
+    # wait as long as it takes.
     stuck_job_minutes: int = 60
 
 

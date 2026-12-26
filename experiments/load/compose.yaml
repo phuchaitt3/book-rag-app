@@ -1,0 +1,87 @@
+# Load-test stack (#227): the repo's own images, fake providers, memory and CPU limits on every
+# service. Run: docker compose -p bookrag-load -f experiments/load/compose.yaml up -d --build
+# Stop:        docker compose -p bookrag-load -f experiments/load/compose.yaml down   (never -v here)
+name: bookrag-load
+services:
+  db:
+    # The repo's own database image: pgvector plus pg_textsearch, which the migrations need (ADR 0012).
+    build: ../../infra/db
+    shm_size: 256m
+    environment: {POSTGRES_USER: bookrag, POSTGRES_PASSWORD: bookrag, POSTGRES_DB: bookrag}
+    volumes:
+      - ../../infra/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bookrag -d bookrag"]
+      interval: 3s
+      retries: 20
+    cpus: 2
+    mem_limit: 1g
+  s3:
+    image: chrislusf/seaweedfs:4.54@sha256:4b42c212543a0acd4c0e675215ecdcaf62a186ef98def76c7e12701871222d15
+    command: server -s3 -dir=/data
+    cpus: 1
+    mem_limit: 512m
+  redis:
+    # The upload queue (ADR 0019): the image and command of the root compose.yaml.
+    image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    command: ["redis-server", "--save", "", "--appendonly", "yes", "--appendfsync", "everysec"]
+    cpus: 1
+    mem_limit: 128m
+  migrate:
+    build: {context: ../.., dockerfile: apps/api/Dockerfile}
+    working_dir: /app/apps/api
+    command: ["alembic", "upgrade", "head"]
+    environment: {DATABASE_URL: "postgresql+asyncpg://bookrag:bookrag@db:5432/bookrag"}
+    depends_on: {db: {condition: service_healthy}}
+  api:
+    build: {context: ../.., dockerfile: apps/api/Dockerfile}
+    # Same app as production, built with fake providers that have latency (loadapp.py).
+    # The LOAD_* variables are for contrast runs; unset, it is one process on one CPU.
+    # The graceful-shutdown time is the image's own: SHUTDOWN_DRAIN_TIMEOUT (20) plus 5 s.
+    command: ["sh", "-c", "exec uvicorn loadapp:app --host 0.0.0.0 --port 8080 --timeout-graceful-shutdown 25"]
+    environment:
+      WEB_CONCURRENCY: ${LOAD_API_WORKERS:-1}  # the product's own setting, read by uvicorn
+      LOAD_POOL_SIZE: ${LOAD_POOL_SIZE:-}
+      LOAD_MAX_OVERFLOW: ${LOAD_MAX_OVERFLOW:-0}
+      PYTHONPATH: /load
+      DATABASE_URL: "postgresql+asyncpg://bookrag:bookrag@db:5432/bookrag"
+      S3_ENDPOINT_URL: http://s3:8333
+      REDIS_URL: redis://redis:6379/0  # with both limits below off, the API uses it for uploads only
+      CHAT_RATE_LIMIT: "0"
+      ANSWER_LIMIT: "0"  # the recorded chat runs are older than this limit (ADR 0015)
+      MAX_UNFINISHED_BOOKS: "0"  # the scripts here upload every book as one user
+      # k6 names its user in the X-Dev-User header; only this environment accepts it.
+      ENVIRONMENT: development
+      # No abstaining (amendment 2026-12-23): hashed fake embeddings score at random, and a
+      # "not found" reply would skip the fake model and make chat look faster than it is.
+      ABSTAIN_BELOW_FUSED: "0"
+      FAKE_FIRST_TOKEN_DELAY: ${FAKE_FIRST_TOKEN_DELAY:-0.8}
+      FAKE_TOKEN_DELAY: ${FAKE_TOKEN_DELAY:-0.03}
+      FAKE_QUESTION_EMBED_DELAY: ${FAKE_QUESTION_EMBED_DELAY:-0.05}
+    volumes: ["./:/load:ro"]
+    ports: ["127.0.0.1:18000:8080"]
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_started}
+      s3: {condition: service_started}
+      migrate: {condition: service_completed_successfully}
+    cpus: ${LOAD_API_CPUS:-1}
+    mem_limit: ${LOAD_API_MEM:-768m}
+  worker:
+    build: {context: ../.., dockerfile: apps/worker/Dockerfile}
+    command: ["python", "/load/loadworker.py"]
+    environment:
+      DATABASE_URL: "postgresql+asyncpg://bookrag:bookrag@db:5432/bookrag"
+      REDIS_URL: redis://redis:6379/0
+      S3_ENDPOINT_URL: http://s3:8333
+      FAKE_BATCH_DELAY: ${FAKE_BATCH_DELAY:-0.3}
+      EMBED_BATCH_SIZE: 32  # the delay above is per request; 32 keeps uploads as in the recorded runs
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-1}  # jobs at once; more workers: --scale worker=N (#467)
+    volumes: ["./:/load:ro"]
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_started}
+      s3: {condition: service_started}
+      migrate: {condition: service_completed_successfully}
+    cpus: 1
+    mem_limit: 768m

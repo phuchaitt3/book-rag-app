@@ -1,0 +1,65 @@
+{
+ "args": {
+  "kind": "capacity",
+  "out": "/out/capacity-gpu-32",
+  "in_flight": "32",
+  "seconds": "40.0",
+  "at_least": "40",
+  "rate": "1",
+  "burst": "0",
+  "every": "30",
+  "seed": "1",
+  "questions": "capacity-gpu-32-1"
+ },
+ "elapsed_s": 90.7,
+ "all": {
+  "questions": 71,
+  "outcomes": {
+   "done": 19,
+   "error": 52
+  },
+  "answers_per_s": 0.21,
+  "useful_per_s": 0.066,
+  "first_word_p50": 20.276,
+  "first_word_p95": 34.195,
+  "first_word_max": 34.195,
+  "answer_total_p50": 20.523,
+  "words_p50": 16,
+  "refusal_p95": null,
+  "sent_late_p95": 0.0
+ },
+ "steady": {
+  "questions": 71,
+  "outcomes": {
+   "done": 19,
+   "error": 52
+  },
+  "answers_per_s": 0.21,
+  "useful_per_s": 0.066,
+  "first_word_p50": 20.276,
+  "first_word_p95": 34.195,
+  "first_word_max": 34.195,
+  "answer_total_p50": 20.523,
+  "words_p50": 16,
+  "refusal_p95": null,
+  "sent_late_p95": 0.0
+ },
+ "refused_without_retry_after": 0,
+ "in_progress_max": 32,
+ "in_progress_highest": [
+  [
+   32,
+   179
+  ],
+  [
+   31,
+   8
+  ],
+  [
+   30,
+   6
+  ]
+ ],
+ "in_progress_readings": 347,
+ "in_progress_unread": 0
+}

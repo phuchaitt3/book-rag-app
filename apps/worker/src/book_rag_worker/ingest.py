@@ -2,12 +2,14 @@
 
 import asyncio
 import logging
+import time
 import uuid
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from urllib.error import HTTPError, URLError
 
-from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import InterfaceError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
@@ -17,9 +19,8 @@ from book_rag.parsing import NoTextError, ParsedBook, parse_pdf
 from book_rag.providers import Embedder
 from book_rag.reading import PageReader, PageReadError, render_pages
 from book_rag.tracing import NoopTracer, Tracer
-from book_rag_api.lexical import refresh_book_stats
 from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, IngestionJob, PageRead, Section
-from book_rag_api.observability import bind_log_context, book_id_var
+from book_rag_api.observability import bind_log_context
 
 log = logging.getLogger(__name__)
 
@@ -37,13 +38,30 @@ def set_tracer(tracer: Tracer | None) -> None:
 
 _MAX_ERROR_CHARS = 2000
 
-# A transient failure is retried this many times (so a job runs at most 3 times). A re-run
-# replaces the rows of the earlier attempt, so a retry is safe.
-MAX_RETRIES = 2
+# A job is started at most this many times. A re-run replaces the rows of the earlier one, so
+# starting again is safe. A run cut off by a worker's own shutdown does not count.
+MAX_ATTEMPTS = 3
+# Seconds before the next run after a transient failure: this to the power of the runs so far.
+RETRY_WAIT_BASE = 3.0
+# While embedding, `progress_at` is written at most this often.
+PROGRESS_INTERVAL = 10.0
 
 
-class TransientIngestionError(Exception):
-    """A failure worth retrying (Ollama or the database was briefly unreachable)."""
+@dataclass(frozen=True, slots=True)
+class Run:
+    """One run of one job. `started_at` names it: a run writes to its job only while the row still
+    has its own start, so a run that was given up cannot overwrite a newer one."""
+
+    job_id: uuid.UUID
+    book_id: uuid.UUID
+    title: str
+    storage_key: str
+    started_at: datetime
+    attempts: int  # runs so far, this one included
+
+
+class RunEndedElsewhere(Exception):
+    """The job is no longer this run's: its book was deleted, or the repair loop took it back."""
 
 
 def is_transient(exc: BaseException) -> bool:
@@ -99,20 +117,38 @@ def _chunk_rows(
     ]
 
 
-async def _set_pages_read(engine: AsyncEngine, job_id: uuid.UUID, count: int) -> None:
-    async with AsyncSession(engine) as session:
-        await session.execute(
-            update(IngestionJob)
-            .where(IngestionJob.id == job_id)
-            .values(pages_read=count, progress_at=_now())
+async def _write(session: AsyncSession, run: Run, **values: object) -> None:
+    """Change the job row of `run`, or raise when the row is no longer this run's."""
+    result = await session.execute(
+        update(IngestionJob)
+        .where(
+            IngestionJob.id == run.job_id,
+            IngestionJob.status == "running",
+            IngestionJob.started_at == run.started_at,
         )
+        .values(**values)
+    )
+    if not result.rowcount:  # type: ignore[attr-defined]
+        raise RunEndedElsewhere
+
+
+async def _update_job(engine: AsyncEngine, run: Run, **values: object) -> None:
+    async with AsyncSession(engine) as session:
+        await _write(session, run, **values)
         await session.commit()
+
+
+async def _set_pages_read(engine: AsyncEngine, run: Run, count: int) -> None:
+    await _update_job(engine, run, pages_read=count, progress_at=_now())
+
+
+async def _set_stage(engine: AsyncEngine, run: Run, stage: str) -> None:
+    await _update_job(engine, run, stage=stage)
 
 
 async def read_flagged_pages(
     engine: AsyncEngine,
-    job_id: uuid.UUID,
-    book_id: uuid.UUID,
+    run: Run,
     pdf: bytes,
     flagged: tuple[int, ...],
     reader: PageReader,
@@ -124,6 +160,7 @@ async def read_flagged_pages(
     page that fails to render or read is logged and left out; the book goes on without it, and
     a later run tries it again. A page that reads as empty is stored and is not an error.
     """
+    book_id = run.book_id
     async with AsyncSession(engine) as session:
         rows = await session.execute(
             select(PageRead.page, PageRead.text).where(
@@ -134,7 +171,7 @@ async def read_flagged_pages(
             )
         )
         texts = {page: text for page, text in rows}
-    await _set_pages_read(engine, job_id, len(texts))
+    await _set_pages_read(engine, run, len(texts))
     todo = [page for page in flagged if page not in texts]
     pages = iter(render_pages(pdf, todo))
     while (rendered := await asyncio.to_thread(next, pages, None)) is not None:
@@ -160,94 +197,76 @@ async def read_flagged_pages(
             )
             await session.commit()
         texts[rendered.page] = text
-        await _set_pages_read(engine, job_id, len(texts))
+        await _set_pages_read(engine, run, len(texts))
     return texts
 
 
-async def _set_stage(engine: AsyncEngine, job_id: uuid.UUID, stage: str) -> None:
-    async with AsyncSession(engine) as session:
-        await session.execute(
-            update(IngestionJob).where(IngestionJob.id == job_id).values(stage=stage)
-        )
-        await session.commit()
+def queued_again(error: str) -> dict[str, object]:
+    """Column values of a job that goes back to the queue."""
+    return {"status": "queued", "stage": None, "error": error[:_MAX_ERROR_CHARS]}
 
 
-async def _fail(engine: AsyncEngine, job_id: uuid.UUID, error: str) -> None:
-    async with AsyncSession(engine) as session:
-        await session.execute(
-            update(IngestionJob)
-            .where(IngestionJob.id == job_id)
-            .values(status="failed", error=error[:_MAX_ERROR_CHARS], finished_at=_now())
-        )
-        await session.commit()
-
-
-async def _requeue(engine: AsyncEngine, job_id: uuid.UUID, error: str) -> None:
+async def return_to_queue(engine: AsyncEngine, job_id: uuid.UUID) -> None:
+    """Give back a job whose worker was told to stop (#228). The run does not count: the job did
+    nothing wrong. Call it while holding the lease, so that no other run of the job exists."""
     async with AsyncSession(engine) as session:
         await session.execute(
             update(IngestionJob)
-            .where(IngestionJob.id == job_id)
-            .values(status="queued", stage=None, error=error[:_MAX_ERROR_CHARS])
-        )
-        await session.commit()
-
-
-async def fail_stuck_jobs(engine: AsyncEngine, older_than: timedelta) -> int:
-    """Fail jobs left `queued` since creation, or `running` since start, longer than `older_than`.
-
-    A running job counts from its last page read (`progress_at`) or its start, whichever is later,
-    so a long scan that is still reading pages is not failed and one that stopped reading is.
-    Other jobs count from `started_at`. Covers a failed `defer_async` and a killed worker. If the
-    worker still picks such a job up later, `_run` sets it to `running` again, so the sweep never
-    blocks a live job for good.
-    """
-    cutoff = _now() - older_than
-    async with AsyncSession(engine) as session:
-        result = await session.execute(
-            update(IngestionJob)
-            .where(
-                or_(
-                    (IngestionJob.status == "queued") & (IngestionJob.created_at < cutoff),
-                    (IngestionJob.status == "running")
-                    & (func.greatest(IngestionJob.started_at, IngestionJob.progress_at) < cutoff),
-                )
-            )
+            .where(IngestionJob.id == job_id, IngestionJob.status == "running")
             .values(
-                status="failed",
-                error=f"stuck: no progress for over {older_than}",
-                finished_at=_now(),
+                **queued_again("interrupted by worker shutdown; will run again"),
+                attempts=IngestionJob.attempts - 1,
             )
         )
         await session.commit()
-        return int(result.rowcount)  # type: ignore[attr-defined]
+
+
+async def _start(engine: AsyncEngine, job_id: uuid.UUID) -> Run | None:
+    """Change the job from `queued` to `running`, or None when it is not waiting any more."""
+    started_at = _now()
+    async with AsyncSession(engine) as session:
+        row = (
+            await session.execute(
+                update(IngestionJob)
+                .where(IngestionJob.id == job_id, IngestionJob.status == "queued")
+                .values(
+                    status="running",
+                    stage="parse",
+                    error=None,
+                    started_at=started_at,
+                    progress_at=None,
+                    finished_at=None,
+                    attempts=IngestionJob.attempts + 1,
+                )
+                .returning(IngestionJob.book_id, IngestionJob.attempts)
+            )
+        ).one_or_none()
+        if row is None:
+            return None
+        book = await session.get(Book, row.book_id)
+        if book is None:  # deleted at this moment; its job row goes with it
+            return None
+        run = Run(job_id, book.id, book.title, book.storage_key or "", started_at, row.attempts)
+        await session.commit()
+        return run
 
 
 async def _run(
     engine: AsyncEngine,
-    job_id: uuid.UUID,
+    run: Run,
     read_pdf: ReadPdf,
     embedder: Embedder,
     batch_size: int,
-    page_reader: PageReader | None = None,
+    page_reader: PageReader | None,
 ) -> None:
     if embedder.dimension != EMBEDDING_DIM:
         raise ValueError(f"embedder dimension {embedder.dimension} != column {EMBEDDING_DIM}")
-
-    async with AsyncSession(engine) as session:
-        job = await session.get(IngestionJob, job_id)
-        if job is None:
-            raise LookupError(f"ingestion job {job_id} not found")
-        book = await session.get(Book, job.book_id)
-        if book is None or not book.storage_key:
-            raise LookupError(f"book of job {job_id} has no uploaded file")
-        book_id, title, storage_key = book.id, book.title, book.storage_key
-        book_id_var.set(str(book_id))  # run_ingestion resets it when the job ends
-        job.status, job.stage, job.error = "running", "parse", None
-        job.started_at, job.finished_at = _now(), None
-        await session.commit()
+    if not run.storage_key:
+        raise LookupError(f"book of job {run.job_id} has no uploaded file")
+    book_id, title = run.book_id, run.title
 
     with _tracer.span("ingest.parse", book_id=str(book_id)) as span:
-        pdf = await asyncio.to_thread(read_pdf, storage_key)
+        pdf = await asyncio.to_thread(read_pdf, run.storage_key)
         # With a reader, an all-flagged book is not an error yet: its pages are read below.
         parsed = await asyncio.to_thread(
             lambda: parse_pdf(pdf, title=title, check_text=page_reader is None)
@@ -255,22 +274,16 @@ async def _run(
         span.set_attribute("pages", parsed.page_count)
         span.set_attribute("pages_flagged", len(parsed.flagged_pages))
 
-    async with AsyncSession(engine) as session:
-        await session.execute(
-            update(IngestionJob)
-            .where(IngestionJob.id == job_id)
-            .values(pages_flagged=len(parsed.flagged_pages), pages_read=0)
-        )
-        await session.commit()
+    await _update_job(engine, run, pages_flagged=len(parsed.flagged_pages), pages_read=0)
 
     if page_reader is not None:
         if parsed.flagged_pages:
-            await _set_stage(engine, job_id, "read")
+            await _set_stage(engine, run, "read")
             with _tracer.span(
                 "ingest.read", book_id=str(book_id), pages=len(parsed.flagged_pages)
             ) as span:
                 read_text = await read_flagged_pages(
-                    engine, job_id, book_id, pdf, parsed.flagged_pages, page_reader
+                    engine, run, pdf, parsed.flagged_pages, page_reader
                 )
                 span.set_attribute("pages_read", len(read_text))
             # Parse again with the read text in place of the thin text layer of those pages.
@@ -280,7 +293,7 @@ async def _run(
         elif not parsed.sections:
             raise NoTextError("no usable text layer found; scanned PDFs need OCR")
 
-    await _set_stage(engine, job_id, "chunk")
+    await _set_stage(engine, run, "chunk")
     with _tracer.span("ingest.chunk", book_id=str(book_id)) as span:
         chunks = await asyncio.to_thread(chunk_book, parsed)
         span.set_attribute("chunks", len(chunks))
@@ -290,21 +303,25 @@ async def _run(
     # Replace what an earlier attempt stored, so a re-run never duplicates ordinals.
     with _tracer.span("ingest.store", book_id=str(book_id), chunks=len(chunk_rows)):
         async with AsyncSession(engine) as session:
-            await session.execute(delete(Chunk).where(Chunk.book_id == book_id))
-            await session.execute(delete(Section).where(Section.book_id == book_id))
+            # The book first: a delete by the reader locks it before its chunks, and taking the
+            # two in the other order would let a re-run and a delete block each other.
             await session.execute(
                 update(Book).where(Book.id == book_id).values(page_count=parsed.page_count)
             )
+            # Then the job, which stays locked until the commit: a run that was given up stops
+            # here, and the repair loop cannot give this one up halfway.
+            await _write(session, run, stage="embed")
+            await session.execute(delete(Chunk).where(Chunk.book_id == book_id))
+            await session.execute(delete(Section).where(Section.book_id == book_id))
             session.add_all(sections)
             await session.flush()  # sections first: chunks reference them
             session.add_all(chunk_rows)
             await session.flush()
-            await refresh_book_stats(session, book_id)  # BM25 statistics (ADR 0011)
             await session.commit()
 
-    await _set_stage(engine, job_id, "embed")
     with _tracer.span("ingest.embed", book_id=str(book_id), chunks=len(to_embed)) as span:
         batches = 0
+        reported = time.monotonic()
         for start in range(0, len(to_embed), batch_size):
             batch = to_embed[start : start + batch_size]
             vectors = await embedder.embed([text for _, text in batch])
@@ -316,17 +333,14 @@ async def _run(
                         for (id_, _), v in zip(batch, vectors, strict=True)
                     ],
                 )
+                if time.monotonic() - reported >= PROGRESS_INTERVAL:
+                    await _write(session, run, progress_at=_now())
+                    reported = time.monotonic()
                 await session.commit()  # commit per batch so the API shows progress
             batches += 1
         span.set_attribute("batches", batches)
 
-    async with AsyncSession(engine) as session:
-        await session.execute(
-            update(IngestionJob)
-            .where(IngestionJob.id == job_id)
-            .values(status="succeeded", stage=None, finished_at=_now())
-        )
-        await session.commit()
+    await _update_job(engine, run, status="succeeded", stage=None, finished_at=_now())
 
 
 async def run_ingestion(
@@ -334,51 +348,61 @@ async def run_ingestion(
     job_id: uuid.UUID,
     read_pdf: ReadPdf,
     embedder: Embedder,
-    batch_size: int = 32,
-    attempts: int = MAX_RETRIES,
+    batch_size: int = 1,
     page_reader: PageReader | None = None,
-) -> None:
-    """Run one job to the end. A failure is recorded on the job (status `failed`), not raised.
+) -> float | None:
+    """Run a waiting job once. A failure is recorded on the job (status `failed`), not raised.
 
-    `attempts` is how many times the job has run before. A transient failure with retries left
-    puts the job back to `queued` and raises `TransientIngestionError` for the queue to retry;
-    the default means no retries are left. With a `page_reader`, flagged image-only pages are
-    read in a `read` stage; without one they are skipped (and an all-flagged book fails).
+    After a transient failure with starts left the job is `queued` again, and the return value is
+    the number of seconds to wait before the next run; otherwise it is None. A job that is not
+    waiting is left alone. With a `page_reader`, flagged image-only pages are read in a `read`
+    stage; without one they are skipped (and an all-flagged book fails).
+
+    Cancelling leaves the job `running`: the caller knows whether it may still write to it.
     """
-    book_token = book_id_var.set(None)
-    try:
-        with bind_log_context(job_id=job_id):
-            await _run_and_record(
-                engine, job_id, read_pdf, embedder, batch_size, attempts, page_reader
-            )
-    finally:
-        book_id_var.reset(book_token)
+    with bind_log_context(job_id=job_id):
+        run = await _start(engine, job_id)
+        if run is None:
+            log.info("ingestion job %s is not waiting; nothing to do", job_id)
+            return None
+        with bind_log_context(book_id=run.book_id):
+            return await _run_and_record(engine, run, read_pdf, embedder, batch_size, page_reader)
 
 
 async def _run_and_record(
     engine: AsyncEngine,
-    job_id: uuid.UUID,
+    run: Run,
     read_pdf: ReadPdf,
     embedder: Embedder,
     batch_size: int,
-    attempts: int,
     page_reader: PageReader | None,
-) -> None:
+) -> float | None:
     try:
-        with _tracer.span("ingest.job", job_id=str(job_id), attempts=attempts):
-            await _run(engine, job_id, read_pdf, embedder, batch_size, page_reader)
-    except asyncio.CancelledError:
-        # The worker is shutting down and its grace period ran out (#228). Put the job back to
-        # `queued` so it is runnable, not left `running` for the stuck-job sweep to fail. The
-        # queue retries the task; the next run replaces what this one stored.
-        log.warning("ingestion job %s interrupted by shutdown; returned to the queue", job_id)
-        await _requeue(engine, job_id, "interrupted by worker shutdown; will run again")
-        raise
+        with _tracer.span("ingest.job", job_id=str(run.job_id), attempts=run.attempts):
+            await _run(engine, run, read_pdf, embedder, batch_size, page_reader)
+        return None
     except Exception as exc:
+        # Also when the reader deletes the book, and its job and chunks go with it (#537): whichever
+        # write or read comes next fails, which stops the work, and the write below finds no job.
         message = f"{type(exc).__name__}: {exc}"
-        if is_transient(exc) and attempts < MAX_RETRIES:
-            log.warning("ingestion job %s hit a transient error, will retry: %s", job_id, message)
-            await _requeue(engine, job_id, f"retrying after {message}")
-            raise TransientIngestionError(message) from exc
-        log.exception("ingestion job %s failed", job_id)
-        await _fail(engine, job_id, message)
+        wait = None
+        values: dict[str, object] = {
+            "status": "failed",
+            "error": message[:_MAX_ERROR_CHARS],
+            "finished_at": _now(),
+        }
+        if is_transient(exc) and run.attempts < MAX_ATTEMPTS:
+            wait = RETRY_WAIT_BASE**run.attempts
+            values = queued_again(f"retrying after {message}")
+        try:
+            await _update_job(engine, run, **values)
+        except RunEndedElsewhere:
+            log.info(
+                "ingestion job %s stopped: its book was deleted or it was given up", run.job_id
+            )
+            return None
+        if wait is None:
+            log.error("ingestion job %s failed", run.job_id, exc_info=exc)
+        else:
+            log.warning("ingestion job %s: transient error, will retry: %s", run.job_id, message)
+        return wait

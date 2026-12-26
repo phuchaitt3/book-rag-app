@@ -10,7 +10,8 @@ The reply is parsed as the server-sent events the API documents (`citations`, `t
   citations, and if any question with evidence was refused the hit rate is not reported (n/a).
   Run with `ABSTAIN_BELOW_RERANKED=-1 ABSTAIN_BELOW_FUSED=-1`, or use `retrieval_check.py`;
 - cited-answer hit: the same, but only for chunks the answer cites with a `[n]` marker;
-- citation validity: every `[n]` marker in the answer names a returned citation;
+- citation validity: every `[n]` marker in the answer names a returned citation. A format check,
+  not a quality result (#345): it stays in the JSON and the CI gate, not in the Markdown report;
 - answer overlap: token F1 and reference recall between the answer and the test set's
   reference answer (answerable questions only);
 - abstention (#222): the `done` event's `abstained` flag. On the questions the book does not
@@ -26,7 +27,7 @@ and a live run points it at the running API. Live run:
   BOOK_ID=<uuid> LABEL=ollama uv run python evals/answer_eval.py
 
 Environment: API_URL (http://localhost:8000), DATABASE_URL
-(postgresql://bookrag:bookrag@localhost:5432/bookrag), QUESTIONS (the committed set), KINDS
+(postgresql://bookrag:bookrag@127.0.0.1:5432/bookrag), QUESTIONS (the committed set), KINDS
 (blind,unanswerable), TOP_K (6), LIMIT (0 = all), LABEL (run), OUT_DIR (evals/results).
 """
 
@@ -258,7 +259,6 @@ def markdown(summary: Mapping[str, Any]) -> str:
         ),
         (f"Citation hit % (n={summary['scored_for_hit']})", summary["citation_hit_pct"]),
         ("Cited-answer hit %", summary["cited_answer_hit_pct"]),
-        ("Citation validity %", summary["citation_valid_pct"]),
         ("Answers with no `[n]` marker %", summary["answers_without_marker_pct"]),
         (f"Token F1, mean (n={summary['scored_for_overlap']})", summary["token_f1_mean"]),
         ("Reference recall, mean", summary["reference_recall_mean"]),
@@ -347,7 +347,7 @@ async def main() -> None:
         int(env.get("LIMIT", "0")),
     )
     out_dir = Path(env.get("OUT_DIR", HERE / "results"))
-    database_url = env.get("DATABASE_URL", "postgresql://bookrag:bookrag@localhost:5432/bookrag")
+    database_url = env.get("DATABASE_URL", "postgresql://bookrag:bookrag@127.0.0.1:5432/bookrag")
     texts = await chunk_texts(database_url, book_id)
     top_k = int(env.get("TOP_K", "6"))
     base_url = env.get("API_URL", "http://localhost:8000")

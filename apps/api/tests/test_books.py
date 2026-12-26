@@ -1,21 +1,20 @@
-import asyncio
 import io
-import sys
+import threading
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
-import procrastinate
 import pytest
 from alembic import command
 from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
-from procrastinate import testing
 from reportlab.pdfgen import canvas
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from testcontainers.community.postgres import PostgresContainer
+from throwaway_db import postgres
 
+from book_rag.pdfium_lock import PDFIUM_LOCK
 from book_rag_api.auth import DEV_OWNER, DEV_USER_HEADER
+from book_rag_api.books import _count_pages
 from book_rag_api.config import Settings
 from book_rag_api.main import create_app
 from book_rag_api.models import Book, IngestionJob
@@ -47,17 +46,9 @@ def make_pdf(pages: int) -> bytes:
     return buffer.getvalue()
 
 
-@pytest.fixture(scope="session")
-def event_loop_policy() -> asyncio.AbstractEventLoopPolicy:
-    # psycopg's async mode cannot run on Windows' default ProactorEventLoop.
-    if sys.platform == "win32":
-        return asyncio.WindowsSelectorEventLoopPolicy()
-    return asyncio.DefaultEventLoopPolicy()
-
-
 @pytest.fixture(scope="module")
 def database_url() -> Iterator[str]:
-    with PostgresContainer("pgvector/pgvector:pg17", driver="asyncpg") as pg:
+    with postgres() as pg:
         config = Config(str(ALEMBIC_INI))
         url = pg.get_connection_url()
         config.set_main_option("sqlalchemy.url", url)
@@ -72,9 +63,13 @@ def storage() -> FakeStorage:
 
 @pytest.fixture
 async def client(database_url: str, storage: FakeStorage) -> AsyncIterator[AsyncClient]:
-    settings = Settings(database_url=database_url, max_upload_bytes=100_000, max_upload_pages=3)
-    queue = procrastinate.App(connector=testing.InMemoryConnector())
-    app = create_app(settings, storage=storage, queue=queue)
+    settings = Settings(
+        environment="test",
+        database_url=database_url,
+        max_upload_bytes=100_000,
+        max_upload_pages=3,
+    )
+    app = create_app(settings, storage=storage)
     async with app.router.lifespan_context(app):
         transport = ASGITransport(app=app)
         async with AsyncClient(
@@ -156,3 +151,16 @@ async def test_rejects_too_large_file(client: AsyncClient, storage: FakeStorage)
 
     assert response.status_code == 413
     assert storage.objects == {}
+
+
+def test_counting_pages_waits_for_the_pdf_library() -> None:
+    """Uploads count pages in threads, and PDFium allows one thread at a time (#467)."""
+    counted: list[int] = []
+    pdf = make_pdf(2)
+    thread = threading.Thread(target=lambda: counted.append(_count_pages(pdf)))
+    with PDFIUM_LOCK:
+        thread.start()
+        thread.join(0.3)
+        assert thread.is_alive() and not counted
+    thread.join(10)
+    assert counted == [2]

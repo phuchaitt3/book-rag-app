@@ -1,0 +1,40 @@
+# The answer-limit test (#408): real models in one Ollama container; the API copies share the Redis of
+# compose.yaml, which also holds the upload queue and saves to disk (it did not in the runs of
+# 2026-12-24 and 2026-12-25). Used with compose.yaml and compose.lb.yaml; answers.sh starts it. Ollama runs on the
+# processor unless compose.answers.gpu.yaml is added. Pins: compose.yaml and compose.ollama.yaml.
+services:
+  ollama:
+    image: ollama/ollama@sha256:ccc42bcd3d5fcf7ab0d532b300382154e1a4da56fc666bdb313b78ebdd912754
+    environment:
+      OLLAMA_KEEP_ALIVE: "-1"  # no model is unloaded between steps
+      # MB of old prompts kept in memory. The default is 8192, more than Docker has here: every new
+      # question adds about 27 MB, and the first trial hung the Docker engine. All else is default.
+      LLAMA_ARG_CACHE_RAM: "256"
+    mem_limit: 2560m  # if it still grows, only this container dies
+    volumes: ["ollama-models:/root/.ollama"]
+    labels: {com.book-rag-app.owner: 408-answer-limit}
+    healthcheck: {test: ["CMD", "ollama", "list"], interval: 5s, timeout: 5s, retries: 20}
+  ollama-pull:
+    image: ollama/ollama@sha256:ccc42bcd3d5fcf7ab0d532b300382154e1a4da56fc666bdb313b78ebdd912754
+    environment: {OLLAMA_HOST: "http://ollama:11434"}
+    entrypoint: ["/bin/sh", "-c", "ollama pull bge-m3 && ollama pull qwen2.5:0.5b-instruct"]
+    depends_on: {ollama: {condition: service_healthy}}
+  api:
+    environment:
+      LOAD_REAL_MODELS: "1"
+      OLLAMA_URL: http://ollama:11434
+      ANSWER_LIMIT: ${LOAD_ANSWER_LIMIT:-0}
+      ANSWER_WAIT: ${LOAD_ANSWER_WAIT:-3}
+      ANSWER_MAX_WAITING: ${LOAD_ANSWER_MAX_WAITING:-8}
+    depends_on:
+      ollama-pull: {condition: service_completed_successfully}
+  worker:
+    command: ["python", "-m", "book_rag_worker"]
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      EMBED_BATCH_SIZE: ${LOAD_EMBED_BATCH_SIZE:-1}  # chunks per request of an upload; 1 is the product's default (#515)
+    depends_on: {ollama-pull: {condition: service_completed_successfully}}
+volumes:
+  ollama-models:  # the shared benchmark volume of docs/benchmarks/README.md: models are downloaded once
+    name: ollama-bench-models
+    external: true

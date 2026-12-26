@@ -9,8 +9,10 @@ Metrics ([ADR 0010](../adr/), [slo.md](slo.md)) give aggregates: "first token p9
 ```sh
 docker compose -f compose.observability.yaml up -d jaeger     # UI http://127.0.0.1:16686
 export OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318      # OTLP over HTTP
-uv run uvicorn book_rag_api.main:app                          # and, for ingestion: uv run python -m book_rag_worker run
+uv run uvicorn book_rag_api.main:app                          # and, for ingestion: uv run python -m book_rag_worker
 ```
+
+The worker needs a Redis at `REDIS_URL`; the one in Compose has no port open to your machine. Without a `.env` file, set `ENVIRONMENT=development` for the API if a script calls it with the `X-Dev-User` header; to use the web app's sign-in, set `AUTH_ISSUER=http://localhost:3000`.
 
 Ask a question in the web app, then pick service `book-rag-api` (or `book-rag-worker`) in Jaeger and find the trace. Jaeger keeps traces in memory and binds only to 127.0.0.1; there are no secrets in the compose file. The same two lines go in `.env` for the Compose stack (`OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318` from inside a container). A real collector needs its own auth and a trusted network; that is a deploy decision and is not part of this change. The compose file has not been started by the agent that wrote it (no running Docker daemon assumed); the first `up` is the test.
 
@@ -38,7 +40,7 @@ Ingestion (worker, one trace per job, service `book-rag-worker`):
 ingest.job                               job_id, attempts
 ├─ ingest.parse                          book_id, pages
 ├─ ingest.chunk                          book_id, chunks
-├─ ingest.store                          book_id, chunks    (replace rows, BM25 statistics)
+├─ ingest.store                          book_id, chunks    (replace rows)
 └─ ingest.embed                          book_id, chunks, batches
 ```
 

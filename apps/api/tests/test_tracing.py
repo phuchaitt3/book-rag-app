@@ -1,14 +1,11 @@
 """Tracing (#225): the span tree of one chat request, and nothing created when tracing is off."""
 
-import asyncio
 import json
 import logging
-import sys
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from uuid import UUID, uuid4
 
-import procrastinate
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -16,9 +13,8 @@ from httpx import ASGITransport, AsyncClient
 from opentelemetry.sdk.trace import ReadableSpan
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import SpanKind
-from procrastinate import testing
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from testcontainers.community.postgres import PostgresContainer
+from throwaway_db import postgres
 
 from book_rag.providers import FakeEmbedder, FakeLLM
 from book_rag_api import tracing
@@ -84,17 +80,9 @@ def test_log_lines_carry_trace_id_only_inside_a_span() -> None:
     assert line["trace_id"] == f"{span.get_span_context().trace_id:032x}"
 
 
-@pytest.fixture(scope="session")
-def event_loop_policy() -> asyncio.AbstractEventLoopPolicy:
-    # psycopg's async mode cannot run on Windows' default ProactorEventLoop.
-    if sys.platform == "win32":
-        return asyncio.WindowsSelectorEventLoopPolicy()
-    return asyncio.DefaultEventLoopPolicy()
-
-
 @pytest.fixture(scope="module")
 def database_url() -> Iterator[str]:
-    with PostgresContainer("pgvector/pgvector:pg17", driver="asyncpg") as pg:
+    with postgres() as pg:
         config = Config(str(ALEMBIC_INI))
         url = pg.get_connection_url()
         config.set_main_option("sqlalchemy.url", url)
@@ -125,6 +113,7 @@ async def traced_client(
     exporter = InMemorySpanExporter()
     app = create_app(
         Settings(
+            environment="test",
             database_url=database_url,
             reranker_provider="fake",
             # This test is about the spans of an answered request, so abstaining is off.
@@ -132,7 +121,6 @@ async def traced_client(
             abstain_below_fused=None,
         ),
         storage=object(),  # type: ignore[arg-type]
-        queue=procrastinate.App(connector=testing.InMemoryConnector()),
         llm=FakeLLM("Sông Hồng chảy qua Hà Nội [1]"),
         embedder=FakeEmbedder(EMBEDDING_DIM),
         span_exporter=exporter,

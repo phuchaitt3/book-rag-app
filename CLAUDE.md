@@ -8,7 +8,11 @@ Goals: this is a portfolio project, and **scalability and operability come befor
 
 Little real traffic is not a reason to rank scale work low or treat it as learning only. The aim is measured evidence of scalability: load tests, the limit found, the first bottleneck fixed. Add or swap a service only after a measurement, or as a planned comparison with pass criteria set first.
 
-Monorepo: `apps/api` (Python, FastAPI), `apps/web` (Next.js), `packages/rag`, `infra/`. Python tooling is uv (`uv sync --frozen`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy`, `uv run pytest`); web tooling is pnpm (`pnpm lint:web`, `pnpm typecheck:web`, `pnpm build:web`). CI (`.github/workflows/ci.yml`) runs exactly these.
+Before filing or prioritising an issue because something is slow, uses much memory or fails under load, name the machine and model the figure comes from. Then ask: would the problem remain if each part ran on its own machine and another answer model were used? Yes: file it. Clearly no: do not file it; write it as a limit on the benchmark page, with the reason. Not sure, or it depends on a choice not made yet: file it as `priority:later` and link the issue that decides it, if there is one. The deployment is not settled; the records in `docs/adr/` say what is decided and what would reopen it.
+
+No vendor work for now: do not file, pick or start an issue that needs a paid service, or that only compares paid services. A free option that needs no payment is fine. This ends when the user says so.
+
+Monorepo: `apps/api` (Python, FastAPI), `apps/web` (Next.js), `packages/rag`, `infra/`. Python tooling is uv (`uv sync --frozen`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy`, `uv run pytest`); web tooling is pnpm (`pnpm lint:web`, `pnpm typecheck:web`, `pnpm test:web` with a throwaway Postgres in `AUTH_TEST_DATABASE_URL`, `pnpm build:web`). CI (`.github/workflows/ci.yml`) runs exactly these.
 
 This repository is **public**: everything committed or pushed is published.
 
@@ -27,6 +31,8 @@ Answer model (user's decision, 2026-11-28): the app's default is `qwen2.5:0.5b-i
 
 Agents open pull requests for their own branches without asking, and review and merge them as the `workflow:pr-review` skill says (review from a pool, depth by risk, auto-merge when the review finds no blocking issue and the pull request is not a user-merge item). This project adds:
 
+- A pull request that changes how a flow works (upload, question, running or scaling) updates its page in [docs/how-it-works/](docs/how-it-works/README.md) in the same pull request.
+- A pull request that records a decision about where a part runs or which model it uses also lists the open issues whose plan it changes, and comments on each.
 - When the reviewer enables auto-merge, it also adds one line to `.handoff/DONE.md` with the PR number and the undo (`git revert <merge commit>` by pull request).
 - Merging follows the preset's `user-merge=notice` (user's decision, 2026-12-01: a testing deployment with no real users; replaces the user-merge items of 2026-10-29 to 2026-11-15). An agent may merge a pull request that touches a listed path after its check, then writes one line in its reply or run summary naming each path and how to revert. [.github/CODEOWNERS](.github/CODEOWNERS) holds the path list. Secret files and `.claude/settings*.json` are never merged by an agent.
 - Ask the user before the work, not at the merge, for anything that spends money or adds a secret value, a change to `LICENSE` or `SECURITY.md`, publishing a port for a service without authentication, and a `.claude/` change that adds a permission allow rule, removes or disables a hook, or makes a hook refuse less.

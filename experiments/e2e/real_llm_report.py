@@ -2,7 +2,7 @@
 
 Reads the per-question rows that `evals/answer_eval.py` wrote and computes, over the questions,
 Hit@1, Hit@5, MRR@6 (rank of the evidence sentence among the cited chunks), cited-answer hit,
-citation validity, the share of answers with no `[n]` marker, the false-abstain rate, the mean
+the share of answers with no `[n]` marker, the false-abstain rate, the mean
 token F1 and reference recall, and the error counts. Intervals: bootstrap, 10,000 resamples of
 the questions, seed 285. Hit@k and MRR are retrieval metrics: a refused
 reply carries no citations, so if any question with evidence was refused they are not reported
@@ -66,7 +66,6 @@ def summarise(results: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "hit@6": stat(ranked, lambda r: rank(r) <= 6),
         "mrr@6": stat(ranked, lambda r: 1 / rank(r) if rank(r) <= 6 else 0.0),
         "cited_answer_hit": stat(evid, lambda r: bool(r["cited_answer_hit"])),
-        "citation_valid": stat(streamed, lambda r: bool(r["citation_valid"])),
         "no_marker": stat(streamed, lambda r: r["markers"] == 0),
         "false_abstain": stat(answerable, lambda r: bool(r["abstained"])),
         "token_f1": stat(ref, lambda r: r["token_f1"]),
@@ -78,7 +77,6 @@ PAIRED: dict[str, Callable[[dict[str, Any]], float]] = {
     "cited_answer_hit": lambda r: bool(r["cited_answer_hit"]),
     "token_f1": lambda r: r["token_f1"],
     "reference_recall": lambda r: r["reference_recall"],
-    "citation_valid": lambda r: bool(r["citation_valid"]),
     "no_marker": lambda r: r["markers"] == 0,
     "false_abstain": lambda r: bool(r["abstained"]),
 }

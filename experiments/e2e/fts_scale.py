@@ -1,6 +1,7 @@
 """Growth of the full-text leg with the book's size (#208, the growth-rate item).
 
-Times `SqlChunkSearcher.text_search` (BM25 from stored statistics, ADR 0011) and the
+Times the app's search of that time (BM25 from stored statistics, ADR 0011; frozen in
+../bm25-options/old_search.py) and the
 `ts_rank_cd` search it replaced, on synthetic books of growing chunk count, in a pgvector
 container with a memory limit. SYNTHETIC: each chunk is a random draw of words from the real
 book's word frequencies, with a real chunk's length, so a common word is as common as in real
@@ -23,6 +24,7 @@ import os
 import platform
 import random
 import statistics
+import sys
 import time
 from pathlib import Path
 from uuid import uuid4
@@ -33,11 +35,12 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from testcontainers.community.postgres import PostgresContainer
 
-from book_rag_api.lexical import refresh_book_stats
 from book_rag_api.models import Book, Chunk
-from book_rag_api.retrieval import SqlChunkSearcher
 
-ROOT = Path(__file__).parents[2]
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "experiments" / "bm25-options"))
+from old_search import SCHEMA, OldSearcher, refresh_book_stats  # noqa: E402
+
 DATA = Path(os.environ.get("BOOK_DATA", ROOT / "experiments" / "book-testset" / "data"))
 QUESTIONS = ROOT / "experiments" / "book-testset" / "questions.jsonl"
 OUT = Path(__file__).parent / "results" / "fts-scale-208.json"
@@ -71,10 +74,10 @@ async def main() -> None:
         url = pg.get_connection_url()
         config = Config(str(ROOT / "apps" / "api" / "alembic.ini"))
         config.set_main_option("sqlalchemy.url", url)
-        await asyncio.to_thread(command.upgrade, config, "head")
+        await asyncio.to_thread(command.upgrade, config, SCHEMA)
         engine = create_async_engine(url)
         sessions = async_sessionmaker(engine, expire_on_commit=False)
-        searcher = SqlChunkSearcher(sessions)
+        searcher = OldSearcher(sessions)
 
         for size in SIZES:
             book_id = uuid4()
@@ -103,7 +106,7 @@ async def main() -> None:
             arm_times: dict[str, list[float]] = {}
             for name, fn in (
                 ("bm25_bounded", lambda b, q, n, **kw: searcher.text_search([b], q, n, **kw)),
-                ("ts_rank_cd", searcher._ts_rank_search),
+                ("ts_rank_cd", searcher.ts_rank_search),
             ):
                 for q in queries[:10]:  # warm-up, discarded
                     await fn(book_id, q, LIMIT, owner_id="dev-user")

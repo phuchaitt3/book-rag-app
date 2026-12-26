@@ -1,18 +1,15 @@
 import asyncio
 import json
-import sys
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from uuid import UUID, uuid4
 
-import procrastinate
 import pytest
 from alembic import command
 from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
-from procrastinate import testing
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from testcontainers.community.postgres import PostgresContainer
+from throwaway_db import postgres, redis_container, redis_url
 
 from book_rag.providers import FakeEmbedder, FakeLLM, Message
 from book_rag.retrieval import RetrievedChunk
@@ -65,17 +62,9 @@ def parse_sse(text: str) -> list[tuple[str, object]]:
     return events
 
 
-@pytest.fixture(scope="session")
-def event_loop_policy() -> asyncio.AbstractEventLoopPolicy:
-    # psycopg's async mode cannot run on Windows' default ProactorEventLoop.
-    if sys.platform == "win32":
-        return asyncio.WindowsSelectorEventLoopPolicy()
-    return asyncio.DefaultEventLoopPolicy()
-
-
 @pytest.fixture(scope="module")
 def database_url() -> Iterator[str]:
-    with PostgresContainer("pgvector/pgvector:pg17", driver="asyncpg") as pg:
+    with postgres() as pg:
         config = Config(str(ALEMBIC_INI))
         url = pg.get_connection_url()
         config.set_main_option("sqlalchemy.url", url)
@@ -105,12 +94,11 @@ async def make_client(
     llm: object,
     embedder: object | None = None,
     owner: str = DEV_OWNER,
-    **settings: float,
+    **settings: float | str,
 ) -> AsyncIterator[AsyncClient]:
     app = create_app(
-        Settings(database_url=database_url, **settings),  # type: ignore[arg-type]
+        Settings(environment="test", database_url=database_url, **settings),  # type: ignore[arg-type]
         storage=object(),  # type: ignore[arg-type]
-        queue=procrastinate.App(connector=testing.InMemoryConnector()),
         llm=llm,  # type: ignore[arg-type]
         embedder=embedder or FakeEmbedder(EMBEDDING_DIM),  # type: ignore[arg-type]
     )
@@ -318,3 +306,39 @@ async def test_questions_over_the_rate_limit_are_429(database_url: str, book_id:
 
     assert codes == [200, 200, 429]
     assert int(limited.headers["retry-after"]) >= 1
+
+
+async def test_two_api_copies_give_one_user_one_limit(database_url: str, book_id: UUID) -> None:
+    with redis_container() as redis:
+        limit = {"chat_rate_limit": 3, "redis_url": redis_url(redis)}
+        async for one in make_client(database_url, FakeLLM("x"), **limit):
+            async for two in make_client(database_url, FakeLLM("x"), **limit):
+                path, body = f"/books/{book_id}/chat", {"question": "sông"}
+                codes = [
+                    (await client.post(path, json=body)).status_code
+                    for client in (one, two, one, two, one)
+                ]
+                other = await two.post(path, json=body, headers={DEV_USER_HEADER: "someone-else"})
+
+    assert codes == [200, 200, 200, 429, 429]
+    assert other.status_code == 404  # counted apart: not limited, just not this user's book
+
+
+async def test_questions_over_the_answer_limit_are_503_and_places_come_back(
+    database_url: str, book_id: UUID
+) -> None:
+    path, body = f"/books/{book_id}/chat", {"question": "sông"}
+    slow = FakeLLM("x", first_token_delay=0.5)
+    async for client in make_client(database_url, slow, answer_limit=1, answer_wait=0):
+        both = await asyncio.gather(*(client.post(path, json=body) for _ in range(2)))
+        unknown = [await client.post(f"/books/{uuid4()}/chat", json=body) for _ in range(2)]
+        after = await client.post(path, json=body)
+        metrics = (await client.get("/metrics")).text
+
+    assert sorted(r.status_code for r in both) == [200, 503]
+    refused = next(r for r in both if r.status_code == 503)
+    assert int(refused.headers["retry-after"]) >= 1
+    assert [r.status_code for r in unknown] == [404, 404]  # an error gives the place back too
+    assert after.status_code == 200
+    assert 'chat_answer_places_total{outcome="refused_at_once"} 1.0' in metrics
+    assert "chat_answers_in_progress 0.0" in metrics

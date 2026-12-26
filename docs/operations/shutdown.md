@@ -12,19 +12,21 @@ When the client closes the connection mid-answer, the server cancels the respons
 2. The lifespan shutdown marks the process as draining (`/readyz` answers 503) and waits up to `SHUTDOWN_DRAIN_TIMEOUT` seconds (default 20) for answers still streaming.
 3. It logs a warning with the number of streams still running if the time ran out, then closes the database pool.
 
-Set uvicorn's `--timeout-graceful-shutdown` to the same value, or higher, so the server does not cut streams before the lifespan waits for them, and keep both under the platform's termination grace period (Kubernetes: 30 s by default). The API image's start command sets `--timeout-graceful-shutdown` to `SHUTDOWN_DRAIN_TIMEOUT` plus 5 s (25 s by default; a fractional value is rounded down first), so the two stay tied; if you raise the drain timeout, keep that sum under the platform's grace period.
+Set uvicorn's `--timeout-graceful-shutdown` to the same value, or higher, so the server does not cut streams before the lifespan waits for them, and keep both under the platform's termination grace period (Kubernetes: 30 s by default). The API image's start command sets `--timeout-graceful-shutdown` to `SHUTDOWN_DRAIN_TIMEOUT` plus 5 s (25 s by default; a fractional value is rounded down first), so the two stay tied; if you raise the drain timeout, keep that sum under the platform's grace period. Docker's own default is 10 s, so `compose.yaml` gives the API 30 s. With several API processes in one container, see [api-processes.md](api-processes.md).
 
-## Worker (SIGTERM or Ctrl+C)
+## Worker (SIGTERM)
 
-The ingestion queue is Procrastinate on Postgres ([ADR 0004](../adr/0004-ingestion-queue-in-postgres.md)). On SIGTERM the worker:
+The worker takes its jobs from a Celery queue in Redis and runs each in a process of its own ([ADR 0019](../adr/0019-celery-and-the-job-row-decides.md)). On SIGTERM it:
 
 1. takes no new job;
-2. lets the running job finish for up to `SHUTDOWN_TIMEOUT` seconds (default 20);
-3. if the job is still running, cancels it, sets its `ingestion_jobs` row back to `queued` (with an error text saying it was interrupted) and returns the queue job to `todo` at once, without backoff;
-4. closes its pools and exits 0.
+2. lets the running jobs (one by default, see [worker-concurrency.md](worker-concurrency.md)) go on for `SHUTDOWN_TIMEOUT` seconds in all (default 20);
+3. tells the process of each job still running to stop. That process sets the `ingestion_jobs` row back to `queued`, with an error text saying it was interrupted, and gives up its hold on the book; the message returns to the queue;
+4. exits 0.
 
-Another worker (or the restarted one) picks the job up and runs it again; a re-run replaces what the interrupted run stored, so nothing is duplicated, and the book stays unsearchable until the latest job succeeds. A shutdown retry does not count as a failure.
+Keep the platform's grace period above `SHUTDOWN_TIMEOUT` plus a few seconds. Docker's own default is 10 s, so `compose.yaml` gives the worker 30 s. A stop with a job running takes the whole `SHUTDOWN_TIMEOUT`, also when the job ends sooner: Celery does not cut the wait short (seen in one trial run with Celery 5.7.0).
 
-SIGKILL, an out-of-memory kill or a power loss gives the worker no chance to do this. The job stays `running` until the stuck-job sweep fails it after `STUCK_JOB_MINUTES` (60 minutes; ADR 0004), and the user uploads the book again.
+Another worker (or the restarted one) picks the job up and runs it again; a re-run replaces what the interrupted run stored, so nothing is duplicated, and the book stays unsearchable until the latest job succeeds. The interrupted start does not count towards the three a job may have.
 
-On Windows only Ctrl+C reaches the worker (SIGTERM is not delivered to Python there); the same code path runs. Tests set the stop event directly and send no signal.
+SIGKILL, an out-of-memory kill or a power loss gives the worker no chance to do this. Another worker notices after about a minute and returns its jobs to the queue ([failure modes](failure-modes.md)). With no other worker, that happens when the next one starts.
+
+On Windows the worker is for development only: it runs one job at a time, and SIGTERM does not reach Python there. How Ctrl+C ends a running job has not been tested. A job cut off that way is returned like one of a killed worker.

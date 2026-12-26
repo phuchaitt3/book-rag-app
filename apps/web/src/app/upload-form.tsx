@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 
 import {
-  API_URL,
-  apiHeaders,
+  apiFetch,
   type IngestionProgress,
   type UploadedBook,
   ingestionJobPath,
@@ -29,9 +28,8 @@ export function UploadForm({ onUploaded }: { onUploaded: () => void }) {
     setProgress(null);
     setSending(true);
     try {
-      const res = await fetch(`${API_URL}${routes.books}`, {
+      const res = await apiFetch(routes.books, {
         method: "POST",
-        headers: apiHeaders(),
         body: form,
       });
       if (!res.ok) throw new Error(await errorText(res));
@@ -51,9 +49,15 @@ export function UploadForm({ onUploaded }: { onUploaded: () => void }) {
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
       try {
-        const res = await fetch(`${API_URL}${ingestionJobPath(jobId)}`, {
-          headers: apiHeaders(),
-        });
+        const res = await apiFetch(ingestionJobPath(jobId));
+        if (res.status === 404) {
+          // The book was deleted while it was being processed, and its job went with it.
+          if (!stopped) {
+            setProgress(null);
+            setError(null);
+          }
+          return;
+        }
         if (!res.ok) throw new Error(await errorText(res));
         const job: IngestionProgress = await res.json();
         if (stopped) return;

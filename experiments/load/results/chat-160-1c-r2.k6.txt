@@ -1,0 +1,187 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /load/k6/chat_reads.js
+        output: -
+
+     scenarios: (100.00%) 2 scenarios, 320 max VUs, 1m45s max duration (incl. graceful stop):
+              * chat: Up to 160 looping VUs for 1m15s over 2 stages (gracefulRampDown: 30s, exec: chat, gracefulStop: 30s)
+              * reads: Up to 160 looping VUs for 1m15s over 2 stages (gracefulRampDown: 30s, exec: reads, gracefulStop: 30s)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ↓ [ 100% ] 159/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ↓ [ 100% ] 159/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ↓ [ 100% ] 159/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ✓ [ 100% ] 000/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ✓ [ 100% ] 000/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ✓ [ 100% ] 000/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ✓ [ 100% ] 000/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ✓ [ 100% ] 000/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ✓ [ 100% ] 000/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ✓ [ 100% ] 000/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ✓ [ 100% ] 000/160 VUs  1m15s
+
+chat  ↓ [ 100% ] 160/160 VUs  1m15s
+reads ✓ [ 100% ] 000/160 VUs  1m15s
+
+
+  █ THRESHOLDS 
+
+    chat_start{phase:hold}
+    ✓ 'p(95)<=1000' p(95)=697.01ms
+
+    chat_total{phase:hold}
+    ✓ 'p(95)<=6000' p(95)=3.47s
+
+    checks{kind:chat,phase:hold}
+    ✓ 'rate>=0.99' rate=100.00%
+
+    checks{kind:read,phase:hold}
+    ✓ 'rate>=0.99' rate=100.00%
+
+    read_dur{phase:hold}
+    ✓ 'p(95)<=300' p(95)=127.67ms
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 8105    92.475859/s
+    checks_succeeded...: 100.00% 8105 out of 8105
+    checks_failed......: 0.00%   0 out of 8105
+
+    ✓ list ok
+    ✓ get ok
+    ✓ chat ok
+
+    CUSTOM
+    chat_start.....................: avg=158.33ms min=67.93ms med=85.42ms p(90)=277.2ms  p(95)=602.84ms p(99)=1.28s    max=1.84s  count=915 
+      { phase:hold }...............: avg=178.88ms min=67.93ms med=91.72ms p(90)=338.04ms p(95)=697.01ms p(99)=1.34s    max=1.84s  count=732 
+    chat_total.....................: avg=2.86s    min=2.66s   med=2.75s   p(90)=3.15s    p(95)=3.39s    p(99)=3.95s    max=4.48s  count=915 
+      { phase:hold }...............: avg=2.9s     min=2.66s   med=2.8s    p(90)=3.23s    p(95)=3.47s    p(99)=4.05s    max=4.48s  count=732 
+    read_dur.......................: avg=32.83ms  min=3.97ms  med=12.15ms p(90)=83.87ms  p(95)=119.62ms p(99)=311.86ms max=1.3s   count=7190
+      { phase:hold }...............: avg=36.59ms  min=3.97ms  med=14.63ms p(90)=92.08ms  p(95)=127.67ms p(99)=361.16ms max=1.3s   count=6240
+
+    HTTP
+    http_req_duration..............: avg=352.72ms min=3.97ms  med=15.15ms p(90)=2.69s    p(95)=2.77s    p(99)=3.19s    max=4.48s  count=8105
+      { expected_response:true }...: avg=352.72ms min=3.97ms  med=15.15ms p(90)=2.69s    p(95)=2.77s    p(99)=3.19s    max=4.48s  count=8105
+    http_req_failed................: 0.00%  0 out of 8105
+    http_reqs......................: 8105   92.475859/s
+
+    EXECUTION
+    iteration_duration.............: avg=5.05s    min=3s      med=3.03s   p(90)=12.76s   p(95)=12.91s   p(99)=13.39s   max=14.48s count=4510
+    iterations.....................: 4510   51.457881/s
+    vus............................: 6      min=6         max=320
+    vus_max........................: 320    min=320       max=320
+
+    NETWORK
+    data_received..................: 12 MB  133 kB/s
+    data_sent......................: 1.2 MB 14 kB/s
+
+
+
+
+chat  ✓ [ 100% ] 000/160 VUs  1m15s
+reads ✓ [ 100% ] 000/160 VUs  1m15s
+k6 exit=0

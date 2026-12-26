@@ -1,0 +1,30 @@
+# A worker per TARGET waiting books, read by KEDA. The job rows are the truth and the messages in
+# Redis only hints (ADR 0019), so the rows are counted.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata: {name: APP}
+spec:
+  scaleTargetRef: {name: APP}
+  minReplicaCount: 1
+  maxReplicaCount: 3
+  triggers:
+    - type: postgresql
+      metadata:
+        host: 172.30.12.10
+        port: "5432"
+        userName: bookrag
+        dbName: bookrag
+        sslmode: disable
+        query: "select count(*) from ingestion_jobs where status = 'queued'"
+        targetQueryValue: "TARGET"
+      authenticationRef: {name: db}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: db}
+stringData: {password: bookrag}
+---
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata: {name: db}
+spec: {secretTargetRef: [{parameter: password, name: db, key: password}]}

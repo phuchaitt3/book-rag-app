@@ -24,5 +24,5 @@ WORKDIR /app
 COPY --from=base --chown=app:app /app /app
 USER app
 ENV PATH="/app/.venv/bin:$PATH"
-# Create the queue tables if missing, then take jobs until stopped.
-CMD ["sh", "-c", "python -m book_rag_worker init && exec python -m book_rag_worker run"]
+# Take jobs until stopped.
+CMD ["python", "-m", "book_rag_worker"]

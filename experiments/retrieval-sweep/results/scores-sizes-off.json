@@ -1,0 +1,273 @@
+{
+ "arms": {
+  "600/75": {
+   "chunks in the book": 730,
+   "questions whose sentence no chunk holds": 2,
+   "depth": 0,
+   "passed, mean": 12.6,
+   "chars": 6626,
+   "tokens mean": 2993,
+   "hit": {
+    "value": 93.3,
+    "ci95": [
+     89.9,
+     96.6
+    ]
+   },
+   "multi recall (exploratory)": {
+    "value": 80.0,
+    "ci95": [
+     72.5,
+     87.5
+    ]
+   },
+   "minus today": {
+    "diff": 0.5,
+    "ci95": [
+     -3.4,
+     3.8
+    ],
+    "better": 8,
+    "worse": 7
+   }
+  },
+  "900/110": {
+   "chunks in the book": 477,
+   "questions whose sentence no chunk holds": 0,
+   "depth": 0,
+   "passed, mean": 8.1,
+   "chars": 6632,
+   "tokens mean": 2826,
+   "hit": {
+    "value": 93.8,
+    "ci95": [
+     90.4,
+     96.6
+    ]
+   },
+   "multi recall (exploratory)": {
+    "value": 78.8,
+    "ci95": [
+     71.2,
+     86.2
+    ]
+   },
+   "minus today": {
+    "diff": 1.0,
+    "ci95": [
+     -1.9,
+     3.8
+    ],
+    "better": 6,
+    "worse": 4
+   }
+  },
+  "1200/0": {
+   "chunks in the book": 339,
+   "questions whose sentence no chunk holds": 0,
+   "depth": 0,
+   "passed, mean": 6.0,
+   "chars": 6632,
+   "tokens mean": 2743,
+   "hit": {
+    "value": 89.4,
+    "ci95": [
+     85.1,
+     93.3
+    ]
+   },
+   "multi recall (exploratory)": {
+    "value": 77.5,
+    "ci95": [
+     67.5,
+     86.2
+    ]
+   },
+   "minus today": {
+    "diff": -3.4,
+    "ci95": [
+     -7.2,
+     0.0
+    ],
+    "better": 4,
+    "worse": 11
+   }
+  },
+  "1200/150": {
+   "chunks in the book": 358,
+   "questions whose sentence no chunk holds": 0,
+   "depth": 0,
+   "passed, mean": 6.0,
+   "chars": 6626,
+   "tokens mean": 2741,
+   "hit": {
+    "value": 92.8,
+    "ci95": [
+     88.9,
+     96.2
+    ]
+   },
+   "multi recall (exploratory)": {
+    "value": 77.5,
+    "ci95": [
+     67.5,
+     86.2
+    ]
+   },
+   "minus today": {
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "better": 0,
+    "worse": 0
+   }
+  },
+  "1800/225": {
+   "chunks in the book": 240,
+   "questions whose sentence no chunk holds": 0,
+   "depth": 0,
+   "passed, mean": 4.0,
+   "chars": 6741,
+   "tokens mean": 2719,
+   "hit": {
+    "value": 89.4,
+    "ci95": [
+     85.1,
+     93.3
+    ]
+   },
+   "multi recall (exploratory)": {
+    "value": 69.2,
+    "ci95": [
+     59.6,
+     78.3
+    ]
+   },
+   "minus today": {
+    "diff": -3.4,
+    "ci95": [
+     -7.7,
+     1.0
+    ],
+    "better": 7,
+    "worse": 14
+   }
+  },
+  "2400/300": {
+   "chunks in the book": 185,
+   "questions whose sentence no chunk holds": 0,
+   "depth": 0,
+   "passed, mean": 3.0,
+   "chars": 6748,
+   "tokens mean": 2681,
+   "hit": {
+    "value": 85.1,
+    "ci95": [
+     80.3,
+     89.9
+    ]
+   },
+   "multi recall (exploratory)": {
+    "value": 75.4,
+    "ci95": [
+     66.2,
+     84.2
+    ]
+   },
+   "minus today": {
+    "diff": -7.7,
+    "ci95": [
+     -12.5,
+     -3.4
+    ],
+    "better": 4,
+    "worse": 20
+   }
+  },
+  "1200/150 always": {
+   "chunks in the book": 373,
+   "questions whose sentence no chunk holds": 0,
+   "depth": 0,
+   "passed, mean": 6.0,
+   "chars": 6651,
+   "tokens mean": 2753,
+   "hit": {
+    "value": 91.3,
+    "ci95": [
+     87.5,
+     95.2
+    ]
+   },
+   "multi recall (exploratory)": {
+    "value": 85.0,
+    "ci95": [
+     77.5,
+     91.2
+    ]
+   },
+   "minus today": {
+    "diff": -1.4,
+    "ci95": [
+     -4.8,
+     1.9
+    ],
+    "better": 5,
+    "worse": 8
+   }
+  }
+ },
+ "choice": {
+  "chosen on A": {
+   "max_chars": 600,
+   "overlap": 75,
+   "always": false
+  },
+  "chosen on B": {
+   "max_chars": 900,
+   "overlap": 110,
+   "always": false
+  },
+  "chosen on all": {
+   "max_chars": 900,
+   "overlap": 110,
+   "always": false
+  },
+  "A's choice on B": {
+   "diff": -3.8,
+   "ci95": [
+    -8.7,
+    0.0
+   ],
+   "better": 1,
+   "worse": 5
+  },
+  "B's choice on A": {
+   "diff": 1.0,
+   "ci95": [
+    -4.8,
+    6.7
+   ],
+   "better": 5,
+   "worse": 4
+  },
+  "held-out gain": {
+   "diff": -1.4,
+   "ci95": [
+    -5.3,
+    1.9
+   ],
+   "better": 6,
+   "worse": 9
+  },
+  "loses in a half": false,
+  "adopt": false
+ },
+ "sizes for the reranker": [
+  "600/75",
+  "900/110",
+  "1200/150",
+  "1200/150 always"
+ ]
+}

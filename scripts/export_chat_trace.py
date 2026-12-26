@@ -13,15 +13,12 @@ import sys
 from pathlib import Path
 from uuid import uuid4
 
-import procrastinate
 from alembic import command
 from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
 from opentelemetry.sdk.trace import ReadableSpan
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
-from procrastinate import testing
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from testcontainers.community.postgres import PostgresContainer
 
 from book_rag.providers import FakeEmbedder, FakeLLM
 from book_rag_api.auth import DEV_OWNER, DEV_USER_HEADER
@@ -30,6 +27,10 @@ from book_rag_api.main import create_app
 from book_rag_api.models import EMBEDDING_DIM, Book, Chunk
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "infra" / "db"))
+
+from throwaway_db import postgres  # noqa: E402
+
 OUT = ROOT / "docs" / "operations" / "traces" / "chat-request.json"
 TEXTS = [
     ("Sông Hồng chảy qua Hà Nội", "Chương 1 > Sông ngòi", 3),
@@ -69,9 +70,8 @@ async def chat_trace(database_url: str) -> list[dict[str, object]]:
 
     exporter = InMemorySpanExporter()
     app = create_app(
-        Settings(database_url=database_url, reranker_provider="fake"),
+        Settings(environment="test", database_url=database_url, reranker_provider="fake"),
         storage=object(),  # type: ignore[arg-type]
-        queue=procrastinate.App(connector=testing.InMemoryConnector()),
         llm=FakeLLM("Sông Hồng chảy qua Hà Nội [1]"),
         embedder=FakeEmbedder(EMBEDDING_DIM),
         span_exporter=exporter,
@@ -85,7 +85,7 @@ async def chat_trace(database_url: str) -> list[dict[str, object]]:
         ) as client,
     ):
         response = await client.post(
-            f"/books/{book.id}/chat", json={"question": "sông Hồng ở đâu", "top_k": 2}
+            f"/books/{book.id}/chat", json={"question": "sông Hồng chảy qua đâu", "top_k": 2}
         )
         response.raise_for_status()
     spans = sorted(exporter.get_finished_spans(), key=lambda s: s.start_time or 0)
@@ -93,9 +93,7 @@ async def chat_trace(database_url: str) -> list[dict[str, object]]:
 
 
 def main() -> None:
-    if sys.platform == "win32":  # psycopg's async mode needs a selector loop
-        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
-    with PostgresContainer("pgvector/pgvector:pg17", driver="asyncpg") as pg:
+    with postgres() as pg:
         url = pg.get_connection_url()
         config = Config(str(ROOT / "apps" / "api" / "alembic.ini"))
         config.set_main_option("sqlalchemy.url", url)

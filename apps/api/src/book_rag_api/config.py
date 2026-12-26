@@ -21,22 +21,35 @@ class Settings(BaseSettings):
         env_file=(".env", ".env.local"), env_file_encoding="utf-8", extra="ignore"
     )
 
-    environment: str = "development"
-    database_url: str = "postgresql+asyncpg://bookrag:bookrag@localhost:5432/bookrag"
+    # Only "development" and "test" accept the X-Dev-User header in place of a sign-in (auth.py), so
+    # a host that forgets this setting refuses it.
+    environment: str = "production"
+    database_url: str = "postgresql+asyncpg://bookrag:bookrag@127.0.0.1:5432/bookrag"
     # Direct (non-pooler) connection for migrations; falls back to `database_url`.
     database_url_unpooled: str | None = None
     # Whose library the MCP server (a local stdio process, no login) reads: its fixed owner id.
     # The default is the dev owner, which owns the books uploaded before owners existed.
     mcp_owner_id: str = "dev-user"
+    # Sign-in (ADR 0006). The issuer is the web app's public address (its BETTER_AUTH_URL); unset,
+    # no token is accepted. The keys are read from <issuer>/api/auth/jwks unless the API reaches
+    # the web app at another address (in Compose: http://web:3000/api/auth/jwks).
+    auth_issuer: str | None = None
+    auth_jwks_url: str | None = None
+    auth_audience: str = "book-rag-api"
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
     # S3-compatible object storage: SeaweedFS locally, Cloudflare R2 in production.
-    s3_endpoint_url: str = "http://localhost:8333"
+    s3_endpoint_url: str = "http://127.0.0.1:8333"
     s3_bucket: str = "books"
     s3_access_key: str = "local"
     s3_secret_key: str = "local"
     s3_region: str = "auto"
     max_upload_bytes: int = 50 * 1024 * 1024
     max_upload_pages: int = 1000
+    # Books one user may have queued or in work at once (#550); 0 turns the limit off. Counted from
+    # the job rows in Postgres, so it holds over all API copies and with any queue. 3 is a
+    # judgement, not a measurement: a few books in one go, and nobody waits behind more than three
+    # books of the same person.
+    max_unfinished_books: int = Field(default=3, ge=0)
     # Chat: "ollama", "openai" (an OpenAI-compatible server such as llama.cpp, see llm_base_url) or
     # "fake" (no model, for tests and load tests). The embedding model must
     # match the one the worker used to embed the chunks.
@@ -49,12 +62,24 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     # Chat limits (#191). Retrieval (embedding the question plus the search) gets
     # `retrieval_timeout` seconds. The model stream may pause at most `llm_idle_timeout` seconds
-    # between pieces and run at most `llm_total_timeout` seconds in all. Each client address may
-    # send `chat_rate_limit` questions per minute to this process (0 turns the limit off).
+    # between pieces and run at most `llm_total_timeout` seconds in all. Each signed-in user may
+    # send `chat_rate_limit` questions per minute (0 turns the limit off). With `redis_url` set
+    # that holds over all API copies together (#399); unset, each process counts on its own.
     retrieval_timeout: float = Field(default=20.0, gt=0)
     llm_idle_timeout: float = Field(default=30.0, gt=0)
     llm_total_timeout: float = Field(default=180.0, gt=0)
     chat_rate_limit: int = Field(default=30, ge=0)
+    redis_url: str | None = None
+    # Answers in progress at once, over all API copies when `redis_url` is set (ADR 0015); 0 turns
+    # the limit off. The model server works on a fixed number of answers and queues the rest, so
+    # the limit is what that server starts answering well inside `llm_idle_timeout`. 4 is measured
+    # for Ollama on a 6 GB laptop card, which works on one answer at a time
+    # (docs/benchmarks/load-test.md); another server needs its own number. When all places are
+    # taken, up to `answer_max_waiting` questions per process wait at most `answer_wait` seconds;
+    # the others get 503 at once.
+    answer_limit: int = Field(default=4, ge=0)
+    answer_wait: float = Field(default=3.0, ge=0)
+    answer_max_waiting: int = Field(default=8, ge=0)
     # Chat history (#53, docs/design/brief-chat-history.md): the client sends earlier turns; the
     # API keeps none. A request with more than `chat_history_max_turns` turns, or a turn longer
     # than `chat_history_max_chars` characters, is refused with 422. Values are a first guess,

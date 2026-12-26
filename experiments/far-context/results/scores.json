@@ -1,0 +1,1179 @@
+{
+ "questions": {
+  "blind": 208,
+  "multi": 40
+ },
+ "blind, reranker off": {
+  "arms": {
+   "B": {
+    "recall": {
+     "value": 90.4,
+     "ci95": [
+      86.5,
+      94.2
+     ]
+    },
+    "hit": {
+     "value": 90.4,
+     "ci95": [
+      86.5,
+      94.2
+     ]
+    },
+    "chunks": 5.0,
+    "chars": 5514,
+    "tokens median": 2325,
+    "tokens max": 2566,
+    "over context %": 0.0,
+    "at 1": {
+     "value": 66.3,
+     "ci95": [
+      59.6,
+      72.6
+     ]
+    }
+   },
+   "T1": {
+    "recall": {
+     "value": 91.8,
+     "ci95": [
+      88.0,
+      95.2
+     ]
+    },
+    "hit": {
+     "value": 91.8,
+     "ci95": [
+      88.0,
+      95.2
+     ]
+    },
+    "chunks": 5.0,
+    "chars": 5511,
+    "tokens median": 2333,
+    "tokens max": 2582,
+    "over context %": 0.0,
+    "at 1": {
+     "value": 66.8,
+     "ci95": [
+      60.6,
+      73.1
+     ]
+    }
+   },
+   "T2": {
+    "recall": {
+     "value": 91.3,
+     "ci95": [
+      87.5,
+      94.7
+     ]
+    },
+    "hit": {
+     "value": 91.3,
+     "ci95": [
+      87.5,
+      94.7
+     ]
+    },
+    "chunks": 5.0,
+    "chars": 5511,
+    "tokens median": 2335,
+    "tokens max": 2582,
+    "over context %": 0.0,
+    "at 1": {
+     "value": 66.8,
+     "ci95": [
+      60.6,
+      73.1
+     ]
+    }
+   },
+   "N": {
+    "recall": {
+     "value": 92.8,
+     "ci95": [
+      88.9,
+      96.2
+     ]
+    },
+    "hit": {
+     "value": 92.8,
+     "ci95": [
+      88.9,
+      96.2
+     ]
+    },
+    "chunks": 11.4,
+    "chars": 12610,
+    "tokens median": 5010,
+    "tokens max": 6789,
+    "over context %": 0.0
+   },
+   "N-same": {
+    "recall": {
+     "value": 78.4,
+     "ci95": [
+      72.6,
+      83.7
+     ]
+    },
+    "hit": {
+     "value": 78.4,
+     "ci95": [
+      72.6,
+      83.7
+     ]
+    },
+    "chunks": 3.6,
+    "chars": 3966,
+    "tokens median": 1607,
+    "tokens max": 2542,
+    "over context %": 0.0
+   },
+   "B-long": {
+    "recall": {
+     "value": 95.2,
+     "ci95": [
+      92.3,
+      98.1
+     ]
+    },
+    "hit": {
+     "value": 95.2,
+     "ci95": [
+      92.3,
+      98.1
+     ]
+    },
+    "chunks": 11.0,
+    "chars": 12069,
+    "tokens median": 4833,
+    "tokens max": 6772,
+    "over context %": 0.0
+   },
+   "B at 6": {
+    "recall": {
+     "value": 92.8,
+     "ci95": [
+      89.4,
+      96.2
+     ]
+    },
+    "hit": {
+     "value": 92.8,
+     "ci95": [
+      89.4,
+      96.2
+     ]
+    },
+    "chunks": 6.0,
+    "chars": 6621,
+    "tokens median": 2738,
+    "tokens max": 2997,
+    "over context %": 0.0
+   },
+   "N at 6": {
+    "recall": {
+     "value": 94.7,
+     "ci95": [
+      91.3,
+      97.6
+     ]
+    },
+    "hit": {
+     "value": 94.7,
+     "ci95": [
+      91.3,
+      97.6
+     ]
+    },
+    "chunks": 13.7,
+    "chars": 15039,
+    "tokens median": 5883,
+    "tokens max": 8129,
+    "over context %": 1.9
+   },
+   "N-same at 6": {
+    "recall": {
+     "value": 83.2,
+     "ci95": [
+      77.9,
+      88.0
+     ]
+    },
+    "hit": {
+     "value": 83.2,
+     "ci95": [
+      77.9,
+      88.0
+     ]
+    },
+    "chunks": 4.8,
+    "chars": 5233,
+    "tokens median": 2290,
+    "tokens max": 2987,
+    "over context %": 0.0
+   },
+   "B-long at 6": {
+    "recall": {
+     "value": 96.6,
+     "ci95": [
+      94.2,
+      99.0
+     ]
+    },
+    "hit": {
+     "value": 96.6,
+     "ci95": [
+      94.2,
+      99.0
+     ]
+    },
+    "chunks": 13.2,
+    "chars": 14505,
+    "tokens median": 5781,
+    "tokens max": 8073,
+    "over context %": 2.9
+   }
+  },
+  "differences": {
+   "T1 - B": {
+    "diff": 1.4,
+    "ci95": [
+     -1.0,
+     3.8
+    ],
+    "better": 5,
+    "worse": 2
+   },
+   "T2 - B": {
+    "diff": 1.0,
+    "ci95": [
+     -1.4,
+     3.4
+    ],
+    "better": 4,
+    "worse": 2
+   },
+   "N - B": {
+    "diff": 2.4,
+    "ci95": [
+     0.5,
+     4.8
+    ],
+    "better": 5,
+    "worse": 0
+   },
+   "N - B-long": {
+    "diff": -2.4,
+    "ci95": [
+     -5.3,
+     0.5
+    ],
+    "better": 2,
+    "worse": 7
+   },
+   "N-same - B": {
+    "diff": -12.0,
+    "ci95": [
+     -17.3,
+     -7.2
+    ],
+    "better": 4,
+    "worse": 29
+   }
+  }
+ },
+ "multi, reranker off": {
+  "arms": {
+   "B": {
+    "recall": {
+     "value": 74.2,
+     "ci95": [
+      64.2,
+      83.8
+     ]
+    },
+    "hit": {
+     "value": 92.5,
+     "ci95": [
+      82.5,
+      100.0
+     ]
+    },
+    "chunks": 5.0,
+    "chars": 5557,
+    "tokens median": 2373,
+    "tokens max": 2589,
+    "over context %": 0.0,
+    "at 1": {
+     "value": 34.6,
+     "ci95": [
+      27.5,
+      41.2
+     ]
+    }
+   },
+   "T1": {
+    "recall": {
+     "value": 77.5,
+     "ci95": [
+      68.8,
+      86.2
+     ]
+    },
+    "hit": {
+     "value": 95.0,
+     "ci95": [
+      87.5,
+      100.0
+     ]
+    },
+    "chunks": 5.0,
+    "chars": 5556,
+    "tokens median": 2388,
+    "tokens max": 2602,
+    "over context %": 0.0,
+    "at 1": {
+     "value": 34.6,
+     "ci95": [
+      27.5,
+      41.2
+     ]
+    }
+   },
+   "T2": {
+    "recall": {
+     "value": 78.8,
+     "ci95": [
+      68.8,
+      87.5
+     ]
+    },
+    "hit": {
+     "value": 95.0,
+     "ci95": [
+      87.5,
+      100.0
+     ]
+    },
+    "chunks": 5.0,
+    "chars": 5550,
+    "tokens median": 2388,
+    "tokens max": 2525,
+    "over context %": 0.0,
+    "at 1": {
+     "value": 35.8,
+     "ci95": [
+      28.7,
+      42.5
+     ]
+    }
+   },
+   "N": {
+    "recall": {
+     "value": 80.4,
+     "ci95": [
+      71.2,
+      88.8
+     ]
+    },
+    "hit": {
+     "value": 95.0,
+     "ci95": [
+      87.5,
+      100.0
+     ]
+    },
+    "chunks": 11.4,
+    "chars": 12594,
+    "tokens median": 5083,
+    "tokens max": 6449,
+    "over context %": 0.0
+   },
+   "N-same": {
+    "recall": {
+     "value": 45.8,
+     "ci95": [
+      37.1,
+      54.6
+     ]
+    },
+    "hit": {
+     "value": 80.0,
+     "ci95": [
+      67.5,
+      92.5
+     ]
+    },
+    "chunks": 3.4,
+    "chars": 3757,
+    "tokens median": 1568,
+    "tokens max": 2465,
+    "over context %": 0.0
+   },
+   "B-long": {
+    "recall": {
+     "value": 87.5,
+     "ci95": [
+      80.0,
+      93.8
+     ]
+    },
+    "hit": {
+     "value": 100.0,
+     "ci95": [
+      100.0,
+      100.0
+     ]
+    },
+    "chunks": 10.8,
+    "chars": 12031,
+    "tokens median": 4834,
+    "tokens max": 6323,
+    "over context %": 0.0
+   },
+   "B at 6": {
+    "recall": {
+     "value": 77.5,
+     "ci95": [
+      67.5,
+      86.2
+     ]
+    },
+    "hit": {
+     "value": 92.5,
+     "ci95": [
+      82.5,
+      100.0
+     ]
+    },
+    "chunks": 6.0,
+    "chars": 6668,
+    "tokens median": 2801,
+    "tokens max": 3028,
+    "over context %": 0.0
+   },
+   "N at 6": {
+    "recall": {
+     "value": 86.2,
+     "ci95": [
+      77.5,
+      93.8
+     ]
+    },
+    "hit": {
+     "value": 95.0,
+     "ci95": [
+      87.5,
+      100.0
+     ]
+    },
+    "chunks": 13.5,
+    "chars": 14943,
+    "tokens median": 5888,
+    "tokens max": 7736,
+    "over context %": 2.5
+   },
+   "N-same at 6": {
+    "recall": {
+     "value": 60.4,
+     "ci95": [
+      50.0,
+      70.0
+     ]
+    },
+    "hit": {
+     "value": 87.5,
+     "ci95": [
+      77.5,
+      97.5
+     ]
+    },
+    "chunks": 4.8,
+    "chars": 5297,
+    "tokens median": 2414,
+    "tokens max": 3104,
+    "over context %": 0.0
+   },
+   "B-long at 6": {
+    "recall": {
+     "value": 91.2,
+     "ci95": [
+      85.0,
+      96.2
+     ]
+    },
+    "hit": {
+     "value": 100.0,
+     "ci95": [
+      100.0,
+      100.0
+     ]
+    },
+    "chunks": 13.0,
+    "chars": 14401,
+    "tokens median": 5715,
+    "tokens max": 7642,
+    "over context %": 0.0
+   }
+  },
+  "differences": {
+   "T1 - B": {
+    "diff": 3.3,
+    "ci95": [
+     -5.4,
+     12.1
+    ],
+    "better": 8,
+    "worse": 5
+   },
+   "T2 - B": {
+    "diff": 4.6,
+    "ci95": [
+     -2.9,
+     12.1
+    ],
+    "better": 7,
+    "worse": 3
+   },
+   "N - B": {
+    "diff": 6.2,
+    "ci95": [
+     1.2,
+     11.2
+    ],
+    "better": 5,
+    "worse": 0
+   },
+   "N - B-long": {
+    "diff": -7.1,
+    "ci95": [
+     -15.8,
+     1.7
+    ],
+    "better": 4,
+    "worse": 10
+   },
+   "N-same - B": {
+    "diff": -28.3,
+    "ci95": [
+     -37.9,
+     -18.3
+    ],
+    "better": 2,
+    "worse": 24
+   }
+  }
+ },
+ "blind, reranker on": {
+  "arms": {
+   "B": {
+    "recall": {
+     "value": 95.7,
+     "ci95": [
+      92.8,
+      98.1
+     ]
+    },
+    "hit": {
+     "value": 95.7,
+     "ci95": [
+      92.8,
+      98.1
+     ]
+    },
+    "chunks": 5.0,
+    "chars": 5497,
+    "tokens median": 2345,
+    "tokens max": 2582,
+    "over context %": 0.0,
+    "at 1": {
+     "value": 85.6,
+     "ci95": [
+      80.8,
+      90.4
+     ]
+    }
+   },
+   "T1": {
+    "recall": {
+     "value": 96.2,
+     "ci95": [
+      93.3,
+      98.6
+     ]
+    },
+    "hit": {
+     "value": 96.2,
+     "ci95": [
+      93.3,
+      98.6
+     ]
+    },
+    "chunks": 5.0,
+    "chars": 5506,
+    "tokens median": 2355,
+    "tokens max": 2582,
+    "over context %": 0.0,
+    "at 1": {
+     "value": 85.6,
+     "ci95": [
+      80.8,
+      90.4
+     ]
+    }
+   },
+   "T2": {
+    "recall": {
+     "value": 96.6,
+     "ci95": [
+      94.2,
+      99.0
+     ]
+    },
+    "hit": {
+     "value": 96.6,
+     "ci95": [
+      94.2,
+      99.0
+     ]
+    },
+    "chunks": 5.0,
+    "chars": 5536,
+    "tokens median": 2366,
+    "tokens max": 2615,
+    "over context %": 0.0,
+    "at 1": {
+     "value": 85.1,
+     "ci95": [
+      80.3,
+      89.9
+     ]
+    }
+   },
+   "N": {
+    "recall": {
+     "value": 97.6,
+     "ci95": [
+      95.2,
+      99.5
+     ]
+    },
+    "hit": {
+     "value": 97.6,
+     "ci95": [
+      95.2,
+      99.5
+     ]
+    },
+    "chunks": 10.9,
+    "chars": 11988,
+    "tokens median": 4741,
+    "tokens max": 6795,
+    "over context %": 0.0
+   },
+   "N-same": {
+    "recall": {
+     "value": 89.9,
+     "ci95": [
+      85.6,
+      93.8
+     ]
+    },
+    "hit": {
+     "value": 89.9,
+     "ci95": [
+      85.6,
+      93.8
+     ]
+    },
+    "chunks": 3.7,
+    "chars": 4031,
+    "tokens median": 1646,
+    "tokens max": 2550,
+    "over context %": 0.0
+   },
+   "B-long": {
+    "recall": {
+     "value": 97.6,
+     "ci95": [
+      95.2,
+      99.5
+     ]
+    },
+    "hit": {
+     "value": 97.6,
+     "ci95": [
+      95.2,
+      99.5
+     ]
+    },
+    "chunks": 10.4,
+    "chars": 11394,
+    "tokens median": 4570,
+    "tokens max": 6973,
+    "over context %": 0.0
+   },
+   "B at 6": {
+    "recall": {
+     "value": 96.6,
+     "ci95": [
+      94.2,
+      99.0
+     ]
+    },
+    "hit": {
+     "value": 96.6,
+     "ci95": [
+      94.2,
+      99.0
+     ]
+    },
+    "chunks": 6.0,
+    "chars": 6598,
+    "tokens median": 2768,
+    "tokens max": 3023,
+    "over context %": 0.0
+   },
+   "N at 6": {
+    "recall": {
+     "value": 98.6,
+     "ci95": [
+      96.6,
+      100.0
+     ]
+    },
+    "hit": {
+     "value": 98.6,
+     "ci95": [
+      96.6,
+      100.0
+     ]
+    },
+    "chunks": 13.0,
+    "chars": 14236,
+    "tokens median": 5599,
+    "tokens max": 8070,
+    "over context %": 1.0
+   },
+   "N-same at 6": {
+    "recall": {
+     "value": 91.8,
+     "ci95": [
+      88.0,
+      95.2
+     ]
+    },
+    "hit": {
+     "value": 91.8,
+     "ci95": [
+      88.0,
+      95.2
+     ]
+    },
+    "chunks": 4.6,
+    "chars": 5027,
+    "tokens median": 2225,
+    "tokens max": 2985,
+    "over context %": 0.0
+   },
+   "B-long at 6": {
+    "recall": {
+     "value": 98.1,
+     "ci95": [
+      96.2,
+      99.5
+     ]
+    },
+    "hit": {
+     "value": 98.1,
+     "ci95": [
+      96.2,
+      99.5
+     ]
+    },
+    "chunks": 12.5,
+    "chars": 13665,
+    "tokens median": 5423,
+    "tokens max": 8435,
+    "over context %": 0.5
+   }
+  },
+  "differences": {
+   "T1 - B": {
+    "diff": 0.5,
+    "ci95": [
+     0.0,
+     1.4
+    ],
+    "better": 1,
+    "worse": 0
+   },
+   "T2 - B": {
+    "diff": 1.0,
+    "ci95": [
+     -1.4,
+     3.4
+    ],
+    "better": 4,
+    "worse": 2
+   },
+   "N - B": {
+    "diff": 1.9,
+    "ci95": [
+     0.5,
+     3.8
+    ],
+    "better": 4,
+    "worse": 0
+   },
+   "N - B-long": {
+    "diff": 0.0,
+    "ci95": [
+     -2.4,
+     2.4
+    ],
+    "better": 3,
+    "worse": 3
+   },
+   "N-same - B": {
+    "diff": -5.8,
+    "ci95": [
+     -9.1,
+     -2.4
+    ],
+    "better": 1,
+    "worse": 13
+   }
+  }
+ },
+ "multi, reranker on": {
+  "arms": {
+   "B": {
+    "recall": {
+     "value": 92.5,
+     "ci95": [
+      86.2,
+      97.5
+     ]
+    },
+    "hit": {
+     "value": 100.0,
+     "ci95": [
+      100.0,
+      100.0
+     ]
+    },
+    "chunks": 5.0,
+    "chars": 5520,
+    "tokens median": 2389,
+    "tokens max": 2555,
+    "over context %": 0.0,
+    "at 1": {
+     "value": 44.6,
+     "ci95": [
+      39.6,
+      48.8
+     ]
+    }
+   },
+   "T1": {
+    "recall": {
+     "value": 92.5,
+     "ci95": [
+      86.2,
+      97.5
+     ]
+    },
+    "hit": {
+     "value": 100.0,
+     "ci95": [
+      100.0,
+      100.0
+     ]
+    },
+    "chunks": 5.0,
+    "chars": 5535,
+    "tokens median": 2391,
+    "tokens max": 2555,
+    "over context %": 0.0,
+    "at 1": {
+     "value": 44.6,
+     "ci95": [
+      39.6,
+      48.8
+     ]
+    }
+   },
+   "T2": {
+    "recall": {
+     "value": 91.2,
+     "ci95": [
+      85.0,
+      96.2
+     ]
+    },
+    "hit": {
+     "value": 100.0,
+     "ci95": [
+      100.0,
+      100.0
+     ]
+    },
+    "chunks": 5.0,
+    "chars": 5556,
+    "tokens median": 2392,
+    "tokens max": 2586,
+    "over context %": 0.0,
+    "at 1": {
+     "value": 44.6,
+     "ci95": [
+      39.6,
+      48.8
+     ]
+    }
+   },
+   "N": {
+    "recall": {
+     "value": 95.0,
+     "ci95": [
+      90.0,
+      98.8
+     ]
+    },
+    "hit": {
+     "value": 100.0,
+     "ci95": [
+      100.0,
+      100.0
+     ]
+    },
+    "chunks": 11.2,
+    "chars": 12303,
+    "tokens median": 5046,
+    "tokens max": 6599,
+    "over context %": 0.0
+   },
+   "N-same": {
+    "recall": {
+     "value": 55.8,
+     "ci95": [
+      49.6,
+      62.5
+     ]
+    },
+    "hit": {
+     "value": 97.5,
+     "ci95": [
+      92.5,
+      100.0
+     ]
+    },
+    "chunks": 3.4,
+    "chars": 3771,
+    "tokens median": 1583,
+    "tokens max": 2420,
+    "over context %": 0.0
+   },
+   "B-long": {
+    "recall": {
+     "value": 93.8,
+     "ci95": [
+      88.8,
+      98.8
+     ]
+    },
+    "hit": {
+     "value": 100.0,
+     "ci95": [
+      100.0,
+      100.0
+     ]
+    },
+    "chunks": 10.6,
+    "chars": 11704,
+    "tokens median": 4901,
+    "tokens max": 6432,
+    "over context %": 0.0
+   },
+   "B at 6": {
+    "recall": {
+     "value": 92.5,
+     "ci95": [
+      86.2,
+      97.5
+     ]
+    },
+    "hit": {
+     "value": 100.0,
+     "ci95": [
+      100.0,
+      100.0
+     ]
+    },
+    "chunks": 6.0,
+    "chars": 6623,
+    "tokens median": 2821,
+    "tokens max": 2998,
+    "over context %": 0.0
+   },
+   "N at 6": {
+    "recall": {
+     "value": 96.2,
+     "ci95": [
+      91.2,
+      100.0
+     ]
+    },
+    "hit": {
+     "value": 100.0,
+     "ci95": [
+      100.0,
+      100.0
+     ]
+    },
+    "chunks": 13.4,
+    "chars": 14745,
+    "tokens median": 6066,
+    "tokens max": 7990,
+    "over context %": 2.5
+   },
+   "N-same at 6": {
+    "recall": {
+     "value": 72.1,
+     "ci95": [
+      63.3,
+      80.4
+     ]
+    },
+    "hit": {
+     "value": 97.5,
+     "ci95": [
+      92.5,
+      100.0
+     ]
+    },
+    "chunks": 4.7,
+    "chars": 5220,
+    "tokens median": 2324,
+    "tokens max": 2936,
+    "over context %": 0.0
+   },
+   "B-long at 6": {
+    "recall": {
+     "value": 93.8,
+     "ci95": [
+      88.8,
+      98.8
+     ]
+    },
+    "hit": {
+     "value": 100.0,
+     "ci95": [
+      100.0,
+      100.0
+     ]
+    },
+    "chunks": 12.8,
+    "chars": 14185,
+    "tokens median": 5781,
+    "tokens max": 7695,
+    "over context %": 2.5
+   }
+  },
+  "differences": {
+   "T1 - B": {
+    "diff": 0.0,
+    "ci95": [
+     -3.8,
+     3.8
+    ],
+    "better": 1,
+    "worse": 1
+   },
+   "T2 - B": {
+    "diff": -1.2,
+    "ci95": [
+     -6.2,
+     2.5
+    ],
+    "better": 1,
+    "worse": 2
+   },
+   "N - B": {
+    "diff": 2.5,
+    "ci95": [
+     0.0,
+     6.2
+    ],
+    "better": 2,
+    "worse": 0
+   },
+   "N - B-long": {
+    "diff": 1.2,
+    "ci95": [
+     0.0,
+     3.8
+    ],
+    "better": 1,
+    "worse": 0
+   },
+   "N-same - B": {
+    "diff": -36.7,
+    "ci95": [
+     -43.3,
+     -29.2
+    ],
+    "better": 0,
+    "worse": 29
+   }
+  }
+ },
+ "names outside the gold chunk": {
+  "with a name": 188,
+  "farthest name is in": {
+   "elsewhere": 45,
+   "not in the book": 28,
+   "neighbour": 8,
+   "section path": 1
+  },
+  "Hit@5 of B, reranker off": {
+   "dependent": {
+    "n": 82,
+    "value": 84.1,
+    "ci95": [
+     75.6,
+     91.5
+    ]
+   },
+   "others": {
+    "n": 126,
+    "value": 94.4,
+    "ci95": [
+     90.5,
+     98.4
+    ]
+   }
+  },
+  "Hit@5 of B, reranker on": {
+   "dependent": {
+    "n": 82,
+    "value": 91.5,
+    "ci95": [
+     85.4,
+     97.6
+    ]
+   },
+   "others": {
+    "n": 126,
+    "value": 98.4,
+    "ci95": [
+     96.0,
+     100.0
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,236 @@
+{
+ "run": 51762892365,
+ "commit": "e925bc7",
+ "hardware": {
+  "processor": "AMD EPYC 7763 64-Core Processor",
+  "cpus": 4,
+  "memory_gb": 15.6,
+  "docker": "4 cpus, 16760320000 B",
+  "limits": "API copy 0.5 cpu, 768 MB; database 1 cpu, 1 GB"
+ },
+ "checks": {
+  "stop": {
+   "requests_all": 8136,
+   "failed_requests": 0,
+   "failed_at_s": [],
+   "failed_status": [],
+   "rescales": [],
+   "copies": [
+    {
+     "created": 32,
+     "ready": 38,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    },
+    {
+     "created": -220,
+     "ready": -213,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    }
+   ],
+   "action": {
+    "kind": "stop",
+    "s": 32,
+    "back_s": 6.5,
+    "old_ready": 1,
+    "new_ready": 1,
+    "error": null
+   },
+   "recovery_s": null,
+   "db_connections_max": 20,
+   "levels": [
+    {
+     "users": 100,
+     "per_s": 74.3,
+     "start_p95": 77.58
+    }
+   ],
+   "pass": true,
+   "took_s": 149
+  },
+  "crash": {
+   "requests_all": 8126,
+   "failed_requests": 28,
+   "failed_at_s": [
+    31,
+    32,
+    32,
+    32,
+    33,
+    33,
+    33,
+    33,
+    34,
+    34,
+    34,
+    34,
+    34,
+    34,
+    34,
+    34,
+    34,
+    34,
+    34,
+    34,
+    34,
+    34,
+    34,
+    34,
+    34,
+    34,
+    34,
+    34
+   ],
+   "failed_status": [
+    "0",
+    "502"
+   ],
+   "rescales": [],
+   "copies": [
+    {
+     "created": -111,
+     "ready": 38,
+     "leaving": false,
+     "restarts": 1,
+     "last_state": {
+      "terminated": {
+       "containerID": "containerd://30d07d238657418b3a2ea831e62f648d9ffe39c011c67e0fa256f5a13d53c80f",
+       "exitCode": 137,
+       "finishedAt": "2026-12-25T09:34:55Z",
+       "reason": "Error",
+       "startedAt": "2026-12-25T09:32:32Z"
+      }
+     }
+    },
+    {
+     "created": -363,
+     "ready": -356,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    }
+   ],
+   "action": {
+    "kind": "crash",
+    "s": 33,
+    "back_s": 6.2,
+    "old_ready": 2,
+    "new_ready": 0,
+    "error": null
+   },
+   "recovery_s": null,
+   "db_connections_max": 20,
+   "levels": [
+    {
+     "users": 100,
+     "per_s": 74.2,
+     "start_p95": 94.67
+    }
+   ],
+   "pass": true,
+   "took_s": 143
+  },
+  "update": {
+   "requests_all": 8131,
+   "failed_requests": 0,
+   "failed_at_s": [],
+   "failed_status": [],
+   "rescales": [],
+   "copies": [
+    {
+     "created": 32,
+     "ready": 37,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    },
+    {
+     "created": 37,
+     "ready": 42,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    }
+   ],
+   "action": {
+    "kind": "update",
+    "s": 33,
+    "back_s": 10.5,
+    "old_ready": 0,
+    "new_ready": 2,
+    "error": null
+   },
+   "recovery_s": null,
+   "db_connections_max": 28,
+   "levels": [
+    {
+     "users": 100,
+     "per_s": 74.3,
+     "start_p95": 74.48
+    }
+   ],
+   "pass": true,
+   "took_s": 143
+  },
+  "bad-update": {
+   "requests_all": 8130,
+   "failed_requests": 0,
+   "failed_at_s": [],
+   "failed_status": [],
+   "rescales": [],
+   "copies": [
+    {
+     "created": 32,
+     "ready": null,
+     "leaving": false,
+     "restarts": 2,
+     "last_state": {
+      "terminated": {
+       "containerID": "containerd://c2e3b978478668850b5b8ec88077c6297bb6f797f1a36b57a7c747435fe33014",
+       "exitCode": 3,
+       "finishedAt": "2026-12-25T09:40:50Z",
+       "reason": "Error",
+       "startedAt": "2026-12-25T09:40:15Z"
+      }
+     }
+    },
+    {
+     "created": -110,
+     "ready": -105,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    },
+    {
+     "created": -105,
+     "ready": -100,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    }
+   ],
+   "action": {
+    "kind": "bad-update",
+    "s": 32,
+    "back_s": null,
+    "old_ready": 2,
+    "new_ready": 0,
+    "error": null
+   },
+   "recovery_s": null,
+   "db_connections_max": 20,
+   "levels": [
+    {
+     "users": 100,
+     "per_s": 74.3,
+     "start_p95": 74.46
+    }
+   ],
+   "pass": true,
+   "took_s": 143
+  }
+ }
+}

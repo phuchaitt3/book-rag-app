@@ -1,0 +1,161 @@
+{
+ "run": 51762892365,
+ "commit": "e925bc7",
+ "hardware": {
+  "processor": "Intel(R) Xeon(R) 6975P-C",
+  "cpus": 4,
+  "memory_gb": 15.3,
+  "docker": "4 cpus, 16464277504 B",
+  "limits": "API copy 0.5 cpu, 768 MB; database 1 cpu, 1 GB"
+ },
+ "checks": {
+  "grow-cpu": {
+   "requests_all": 27877,
+   "failed_requests": 0,
+   "failed_at_s": [],
+   "failed_status": [],
+   "rescales": [
+    {
+     "s": 28,
+     "message": "New size: 2; reason: cpu resource utilization (percentage of request) above target"
+    },
+    {
+     "s": 73,
+     "message": "New size: 3; reason: cpu resource utilization (percentage of request) above target"
+    }
+   ],
+   "copies": [
+    {
+     "created": 73,
+     "ready": 78,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    },
+    {
+     "created": 28,
+     "ready": 33,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    },
+    {
+     "created": -120,
+     "ready": -115,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    }
+   ],
+   "action": null,
+   "recovery_s": null,
+   "db_connections_max": 60,
+   "levels": [
+    {
+     "users": 30,
+     "per_s": 22.4,
+     "start_p95": 68.38
+    },
+    {
+     "users": 300,
+     "per_s": 207.3,
+     "start_p95": 2386.27
+    }
+   ],
+   "pass": true,
+   "within_limit_after_90s": false,
+   "took_s": 208
+  },
+  "grow-answers": {
+   "requests_all": 28950,
+   "failed_requests": 0,
+   "failed_at_s": [],
+   "failed_status": [],
+   "rescales": [
+    {
+     "s": 14,
+     "message": "New size: 3; reason: external metric s0-redis-slots-answers(&LabelSelector{MatchLabels:map[string]string{scaledobject.keda.sh/name: api,},MatchExpressions:[]LabelSelectorRequirement{},}) above target"
+    }
+   ],
+   "copies": [
+    {
+     "created": -334,
+     "ready": -329,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    },
+    {
+     "created": 14,
+     "ready": 19,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    },
+    {
+     "created": 14,
+     "ready": 19,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    }
+   ],
+   "action": null,
+   "recovery_s": 25,
+   "db_connections_max": 40,
+   "levels": [
+    {
+     "users": 30,
+     "per_s": 22.3,
+     "start_p95": 63.87
+    },
+    {
+     "users": 300,
+     "per_s": 216.9,
+     "start_p95": 604.67
+    }
+   ],
+   "pass": true,
+   "within_limit_after_90s": true,
+   "took_s": 210
+  },
+  "shrink": {
+   "requests_all": 20665,
+   "failed_requests": 0,
+   "failed_at_s": [],
+   "failed_status": [],
+   "rescales": [
+    {
+     "s": 44,
+     "message": "New size: 1; reason: All metrics below target"
+    }
+   ],
+   "copies": [
+    {
+     "created": -567,
+     "ready": -562,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    }
+   ],
+   "action": null,
+   "recovery_s": 5,
+   "db_connections_max": 30,
+   "levels": [
+    {
+     "users": 300,
+     "per_s": 221.9,
+     "start_p95": 75.9
+    },
+    {
+     "users": 30,
+     "per_s": 22.2,
+     "start_p95": 114.71
+    }
+   ],
+   "pass": true,
+   "took_s": 249
+  }
+ }
+}

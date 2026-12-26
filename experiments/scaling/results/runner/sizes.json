@@ -1,0 +1,251 @@
+{
+ "run": 51773604256,
+ "commit": "bb403a8",
+ "mode": "full",
+ "part": "sizes",
+ "job": 1,
+ "runs": {
+  "ramp-fast": {
+   "hardware": {
+    "machine": "runnervmdxvd2",
+    "processor": "AMD EPYC 7763 64-Core Processor",
+    "cpus": 4,
+    "memory_gb": 15.6,
+    "docker": "4 cpus, 16760320000 B",
+    "limits": "API copy 0.5 cpu, 768 MB; database 1 cpu, 1 GB"
+   },
+   "fixed_work_ms": 31.6,
+   "copy_cpu_m": [
+    284.0,
+    404.0,
+    458.0
+   ],
+   "rule": null,
+   "target": null,
+   "copies_at_start": 1,
+   "recovery_s": null,
+   "copy_minutes_after_jump": 0.75,
+   "requests_all": 10869,
+   "failed_requests": 0,
+   "failed_at_s": [],
+   "failed_status": [],
+   "rescales": [],
+   "copies": [
+    {
+     "created": -171,
+     "ready": -164,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    }
+   ],
+   "action": null,
+   "db_connections_max": 20,
+   "machine_cpu_pct_hold": {
+    "median": 27,
+    "max": 31,
+    "min": 22
+   },
+   "steal_pct_hold": {
+    "median": 0.0,
+    "max": 0.0
+   },
+   "other_programs_cpu_pct": 1.0,
+   "containers_peak": {
+    "scale512-db-1": {
+     "cpu_max": 46.93,
+     "mem_mb_max": 148
+    },
+    "scale512-s3-1": {
+     "cpu_max": 0.3,
+     "mem_mb_max": 73
+    },
+    "scale512-redis-1": {
+     "cpu_max": 0.58,
+     "mem_mb_max": 6
+    },
+    "scale512-k3s-1": {
+     "cpu_max": 105.43,
+     "mem_mb_max": 1054
+    },
+    "k6-scale512": {
+     "cpu_max": 14.72,
+     "mem_mb_max": 122
+    }
+   },
+   "levels": [
+    {
+     "users": 90,
+     "requests": 2010,
+     "chats": 210,
+     "per_s": 67.0,
+     "failed": 0,
+     "start_p50": 66.45,
+     "start_p95": 84.72,
+     "chat_total_p50": 2659.68,
+     "read_p95": 13.28,
+     "answers_in_progress": 18.8
+    },
+    {
+     "users": 120,
+     "requests": 2607,
+     "chats": 263,
+     "per_s": 86.9,
+     "failed": 0,
+     "start_p50": 79.08,
+     "start_p95": 586.35,
+     "chat_total_p50": 2953.28,
+     "read_p95": 195.93,
+     "answers_in_progress": 26.7
+    },
+    {
+     "users": 150,
+     "requests": 2990,
+     "chats": 315,
+     "per_s": 99.7,
+     "failed": 0,
+     "start_p50": 704.61,
+     "start_p95": 2054.69,
+     "chat_total_p50": 4460.29,
+     "read_p95": 624.92,
+     "answers_in_progress": 45.2
+    }
+   ],
+   "took_s": 159
+  },
+  "ramp-slow": {
+   "hardware": {
+    "machine": "runnervmdxvd2",
+    "processor": "AMD EPYC 7763 64-Core Processor",
+    "cpus": 4,
+    "memory_gb": 15.6,
+    "docker": "4 cpus, 16760320000 B",
+    "limits": "API copy 0.5 cpu, 768 MB; database 1 cpu, 1 GB"
+   },
+   "fixed_work_ms": 31.6,
+   "copy_cpu_m": [
+    198.0,
+    347.0,
+    453.0,
+    470.0,
+    497.0
+   ],
+   "rule": null,
+   "target": null,
+   "copies_at_start": 1,
+   "recovery_s": null,
+   "copy_minutes_after_jump": 1.0,
+   "requests_all": 30579,
+   "failed_requests": 0,
+   "failed_at_s": [],
+   "failed_status": [],
+   "rescales": [],
+   "copies": [
+    {
+     "created": -252,
+     "ready": -247,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    }
+   ],
+   "action": null,
+   "db_connections_max": 20,
+   "machine_cpu_pct_hold": {
+    "median": 28,
+    "max": 30,
+    "min": 26
+   },
+   "steal_pct_hold": {
+    "median": 0.0,
+    "max": 0.0
+   },
+   "other_programs_cpu_pct": 0.9,
+   "containers_peak": {
+    "scale512-db-1": {
+     "cpu_max": 54.7,
+     "mem_mb_max": 145
+    },
+    "scale512-s3-1": {
+     "cpu_max": 0.39,
+     "mem_mb_max": 74
+    },
+    "scale512-redis-1": {
+     "cpu_max": 0.46,
+     "mem_mb_max": 7
+    },
+    "scale512-k3s-1": {
+     "cpu_max": 112.59,
+     "mem_mb_max": 1187
+    },
+    "k6-scale512": {
+     "cpu_max": 22.36,
+     "mem_mb_max": 200
+    }
+   },
+   "levels": [
+    {
+     "users": 90,
+     "requests": 2787,
+     "chats": 91,
+     "per_s": 61.9,
+     "failed": 0,
+     "start_p50": 64.77,
+     "start_p95": 80.7,
+     "chat_total_p50": 20783.8,
+     "read_p95": 6.98,
+     "answers_in_progress": 42.1
+    },
+    {
+     "users": 130,
+     "requests": 3989,
+     "chats": 141,
+     "per_s": 88.6,
+     "failed": 0,
+     "start_p50": 78.24,
+     "start_p95": 230.25,
+     "chat_total_p50": 20911.95,
+     "read_p95": 81.34,
+     "answers_in_progress": 65.5
+    },
+    {
+     "users": 170,
+     "requests": 4955,
+     "chats": 202,
+     "per_s": 110.1,
+     "failed": 0,
+     "start_p50": 492.46,
+     "start_p95": 1167.77,
+     "chat_total_p50": 21677.96,
+     "read_p95": 386.21,
+     "answers_in_progress": 97.5
+    },
+    {
+     "users": 210,
+     "requests": 5596,
+     "chats": 273,
+     "per_s": 124.4,
+     "failed": 0,
+     "start_p50": 1114.36,
+     "start_p95": 3919.04,
+     "chat_total_p50": 22814.92,
+     "read_p95": 1024.58,
+     "answers_in_progress": 141.1
+    },
+    {
+     "users": 250,
+     "requests": 6005,
+     "chats": 346,
+     "per_s": 133.4,
+     "failed": 0,
+     "start_p50": 1890.21,
+     "start_p95": 4494.11,
+     "chat_total_p50": 23292.96,
+     "read_p95": 1805.42,
+     "answers_in_progress": 181.5
+    }
+   ],
+   "took_s": 349
+  }
+ }
+}

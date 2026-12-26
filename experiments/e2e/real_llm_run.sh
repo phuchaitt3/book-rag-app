@@ -23,11 +23,11 @@ docker info >/dev/null 2>&1 || { echo NO DOCKER; exit 5; }
 git rev-parse HEAD
 # Not started: web (this run talks to the API only). Saves RAM.
 docker compose $F up -d --build --scale web=0 2>&1 | tail -12
-for i in $(seq 1 60); do curl -sf localhost:8000/readyz >/dev/null 2>&1 && break; sleep 5; done
+for i in $(seq 1 60); do curl -sf 127.0.0.1:8000/readyz >/dev/null 2>&1 && break; sleep 5; done
 # ingest
 RESP=$(uv run python - <<'P'
 import httpx, json
-r = httpx.post("http://localhost:8000/books", files={"file": ("vsl.pdf", open("experiments/e2e/data/vsl.pdf","rb"), "application/pdf")}, data={"title": "Viet Nam su luoc Q1"}, headers={"X-Dev-User":"dev-user"}, timeout=120)
+r = httpx.post("http://127.0.0.1:8000/books", files={"file": ("vsl.pdf", open("experiments/e2e/data/vsl.pdf","rb"), "application/pdf")}, data={"title": "Viet Nam su luoc Q1"}, headers={"X-Dev-User":"dev-user"}, timeout=120)
 print(json.dumps(r.json()))
 P
 )

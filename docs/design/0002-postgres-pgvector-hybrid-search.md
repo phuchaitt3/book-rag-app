@@ -70,9 +70,9 @@ Checked against `main` on 2026-10-31 (`apps/api/migrations/versions/0001_initial
 
 - `chunks` has an `embedding vector(1024)` column (bge-m3 produces 1024 numbers) and a `tsv` column Postgres computes from `text` (`to_tsvector('simple', text)`, a generated column, so it cannot drift).
 - An HNSW index with cosine distance (`vector_cosine_ops`), `m = 16`, `ef_construction = 64` (untuned defaults), and a GIN index on `tsv`. Cosine, because embeddings are compared by direction, not length.
-- Both searches filter by `book_id` and return up to 30 candidates. The vector search orders by cosine distance; the keyword search ranks with BM25 computed in Postgres from stored per-book statistics ([ADR 0011](../adr/0011-bm25-in-postgres-stored-statistics.md), `lexical.py`; changed after the date above), and uses `ts_rank_cd` over an any-word query only for a book with no statistics. `packages/rag` merges the lists with RRF and optionally reranks them. Whether the reranker is worth its cost is a question for the evals.
+- Both searches filter by `book_id` and return up to 30 candidates. The vector search orders by cosine distance; the keyword search ranks with BM25 from the pg_textsearch extension, over one index that all books share ([ADR 0012](../adr/0012-bm25-design-comparison.md), `lexical.py`; changed after the date above). `packages/rag` merges the lists with RRF and optionally reranks them. Whether the reranker is worth its cost is a question for the evals.
 - The vector query runs `SET LOCAL hnsw.iterative_scan = strict_order` first, so if the planner uses only the HNSW index, the walk continues until 30 rows of the wanted book are found or `hnsw.max_scan_tuples` (20,000 by default) is reached. The walk is bounded: with millions of chunks it can still return fewer than 30 rows. The scale step is to raise `hnsw.max_scan_tuples`, or give each book its own partial index or partition. `strict_order` keeps the exact distance order that rank fusion relies on. The setting needs pgvector 0.8 or later, so the searcher reads the installed extension version once and skips the setting on older ones. Neon lists pgvector 0.8.0 for PostgreSQL 17 (read 2026-10-31); the local Docker image had 0.8.7.
-- Locally `pgvector/pgvector:pg17` in Docker Compose; in production Neon.
+- Locally the image in `infra/db` (pgvector plus pg_textsearch) in Docker Compose. Production was planned on Neon, which does not offer pg_textsearch; [ADR 0012](../adr/0012-bm25-design-comparison.md), "Where design 4 can run", lists the routes.
 
 ## Why `simple` for full-text search, in depth
 
@@ -97,7 +97,7 @@ Why accept it: vector search with bge-m3 is multilingual, understands Vietnamese
 
 Roughly 10 million chunks, 40 GB of raw vectors, tens of queries per second. What breaks first, in order:
 
-1. **Memory.** HNSW is fast when the graph fits in RAM. At 40 GB of vectors plus a similar index, a small Neon instance cannot hold it, queries read from disk, and latency jumps from milliseconds to hundreds of milliseconds. Up to about 100x (1 million chunks, 4 GB of vectors) one mid-sized instance is comfortable.
+1. **Memory.** HNSW is fast when the graph fits in RAM. At 40 GB of vectors plus a similar index, a small Neon instance cannot hold it, queries read from disk, and latency jumps from milliseconds to hundreds of milliseconds. The estimate here was that one mid-sized instance is comfortable up to about 100x (1 million chunks, 4 GB of vectors). Measured on 2026-12-24, it is not: table and indexes take 18.8 GB there, and searches stalled with a 10 GB cache ([pgvector-scale.md](../benchmarks/pgvector-scale.md)).
 2. **Index build and ingestion.** Building or rebuilding the HNSW index over millions of rows takes hours and a lot of memory, and inserting into a large graph slows down.
 3. **Query concurrency.** Search shares CPU and connections with everything else. Connection pooling and a read replica are the first, cheap steps.
 

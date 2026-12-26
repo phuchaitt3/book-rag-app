@@ -1,0 +1,51 @@
+# BM25 design comparison (#423, ADR 0012). CPU only: `gpu = false` pushes it without an accelerator.
+template = "experiments/bm25-options/kaggle_bm25.py.tmpl"
+prompts_as = "unused.jsonl"
+gpu = false
+
+# Path in the repository = path in the bundle: the comparison's own files, the book layout of the
+# pgvector test, and the app's search code, migrations and the RAG core imports they pull in.
+[files]
+"experiments/bm25-options/bm25_bench.py" = "bm25_bench.py"
+"experiments/bm25-options/bm25_lib.py" = "bm25_lib.py"
+"experiments/bm25-options/designs.py" = "designs.py"
+"experiments/bm25-options/old_search.py" = "old_search.py"
+"experiments/pgvector-scale/bench_lib.py" = "bench_lib.py"
+"apps/api/alembic.ini" = "api/alembic.ini"
+"apps/api/migrations/env.py" = "api/migrations/env.py"
+"apps/api/migrations/script.py.mako" = "api/migrations/script.py.mako"
+"apps/api/migrations/versions/0001_initial_schema.py" = "api/migrations/versions/0001_initial_schema.py"
+"apps/api/migrations/versions/0002_unique_ordinals.py" = "api/migrations/versions/0002_unique_ordinals.py"
+"apps/api/migrations/versions/0003_bm25_statistics.py" = "api/migrations/versions/0003_bm25_statistics.py"
+"apps/api/migrations/versions/0004_book_owner.py" = "api/migrations/versions/0004_book_owner.py"
+"apps/api/migrations/versions/0005_job_pages_flagged.py" = "api/migrations/versions/0005_job_pages_flagged.py"
+"apps/api/migrations/versions/0006_page_reads.py" = "api/migrations/versions/0006_page_reads.py"
+"apps/api/migrations/versions/0007_syllable_bigrams.py" = "api/migrations/versions/0007_syllable_bigrams.py"
+"apps/api/migrations/versions/0008_job_progress_at.py" = "api/migrations/versions/0008_job_progress_at.py"
+"apps/api/src/book_rag_api/__init__.py" = "api/src/book_rag_api/__init__.py"
+"apps/api/src/book_rag_api/config.py" = "api/src/book_rag_api/config.py"
+"apps/api/src/book_rag_api/db.py" = "api/src/book_rag_api/db.py"
+"apps/api/src/book_rag_api/lexical.py" = "api/src/book_rag_api/lexical.py"
+"apps/api/src/book_rag_api/models.py" = "api/src/book_rag_api/models.py"
+"apps/api/src/book_rag_api/retrieval.py" = "api/src/book_rag_api/retrieval.py"
+"packages/rag/src/book_rag/__init__.py" = "rag/src/book_rag/__init__.py"
+"packages/rag/src/book_rag/tracing.py" = "rag/src/book_rag/tracing.py"
+"packages/rag/src/book_rag/retrieval/__init__.py" = "rag/src/book_rag/retrieval/__init__.py"
+"packages/rag/src/book_rag/retrieval/fusion.py" = "rag/src/book_rag/retrieval/fusion.py"
+"packages/rag/src/book_rag/retrieval/hybrid.py" = "rag/src/book_rag/retrieval/hybrid.py"
+"packages/rag/src/book_rag/providers/__init__.py" = "rag/src/book_rag/providers/__init__.py"
+"packages/rag/src/book_rag/providers/base.py" = "rag/src/book_rag/providers/base.py"
+"packages/rag/src/book_rag/providers/fake.py" = "rag/src/book_rag/providers/fake.py"
+"packages/rag/src/book_rag/providers/ollama.py" = "rag/src/book_rag/providers/ollama.py"
+"packages/rag/src/book_rag/providers/openai_compat.py" = "rag/src/book_rag/providers/openai_compat.py"
+"packages/rag/src/book_rag/providers/tei.py" = "rag/src/book_rag/providers/tei.py"
+
+# Smoke run at about 20,000 chunks, to find bugs. Nothing from it is a result.
+[kernels.bm25-smoke-20k]
+slug = "book-rag-bm25-smoke-20k"
+vars = { __ARGS__ = "--small-size 375 --steps 23 --n-queries 10 --cap-seconds 20 --rate-seconds 10 --n-quality 8 --explain --tag smoke20k" }
+
+# The full run: about 20,000 and 200,000 chunks.
+[kernels.bm25-full]
+slug = "book-rag-bm25-full"
+vars = { __ARGS__ = "--small-size 375 --steps 23,503 --explain --tag full" }

@@ -45,7 +45,9 @@ follows injected text; they do not stop it, and a model may still follow an inst
 plain prose inside a passage (no forged tag is needed for that). Neutralising changes the text the
 model sees, for example `[3]` in a book becomes `(3)`. Look-alike characters, other languages and
 encodings are not all covered. Output is not filtered: a cited number is not checked against
-the passages (the answer eval's citation-validity metric measures that after the fact).
+the passages when the answer is sent. The answer eval checks afterwards that each number names a
+returned passage; that is a format check, and it does not show that the passage supports the answer
+([answer-eval.md](../benchmarks/answer-eval.md#metrics)).
 
 ## Measurement
 
