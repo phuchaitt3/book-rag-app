@@ -204,3 +204,16 @@ def test_the_kernel_carries_every_file_of_the_scale_test() -> None:
     )
     assert scale.items() <= mine.items()
     assert all((ROOT / path).is_file() for path in mine)
+
+
+def test_split_books_keeps_every_chunk() -> None:
+    books = sys.modules["bench_lib"].layout(10, 3)
+    cut, parent = lib.split_books(books, 2, 4)
+
+    assert [b.index for b in cut] == list(range(len(cut)))
+    assert [b.start for b in cut[1:]] == [b.end for b in cut[:-1]]
+    assert cut[-1].end == books[-1].end
+    assert cut[: len(books) - 2] == books[:-2]
+    assert [parent[b.index] for b in cut if b.kind == "tiny"] == [books[-2].index] * 4 + [
+        books[-1].index
+    ] * 4

@@ -64,6 +64,16 @@ Targets 1 to 3 are those of #491; their reasons are there. Target 4 replaces its
 2. **What the judge refuses, as code** (`judge.py`): a run that is not complete or used other values than planned, a check with nothing to repair that failed or put something right, and one that started outside the judged searches.
 3. **A limit that these runs cannot show: searches over several small books.** In the 20,000-chunk trial, case B (ten books, there of 100 chunks) had a mean recall of 0.69 over 100 searches; A and C had 0.996 or more. The suspected cause, not tested: Qdrant gives a book links of its own only where one segment holds 125 of its vectors ([PREREG-491.md](../qdrant-compare/PREREG-491.md), item 9), and only a search in one such book is compared vector by vector. The full runs have books of 1,000 chunks and more, so a pass says nothing about smaller ones, and real books of about 400 chunks, split over several segments, may be affected.
 
+## Small books: a trial that chooses the setting, before any full run
+
+Written 2026-12-26, before the trial. Plan: Opus 5.6, 2026-12-26, not checked by anyone else; the owner chose to make the trial. Nothing from it is a result.
+
+- **Run:** `qdrant-small` in `scripts/kaggle_kernels/qdrant_compare.toml`: about 500,000 chunks, books of 400, the tuning queries only, 100 searches per case, the app's search effort of 256. A is one book of 400, B ten of 400, C ten of 1,000, and T ten of 100. T shows where a setting fails next: the more segments a collection has, the fewer chunks of a book are in each, so T also stands for books of 400 in a larger collection.
+- **Tried:** links for a book from 500 KB (125 vectors in a segment, what the app has), 100 KB (25) and 10 KB (2), each with and without `acorn`. The exact comparison of every chunk of the chosen books is timed next to them.
+- **Choice:** of the settings with a mean recall of at least 0.95 in A, B, C and T, the one with the least Qdrant processor time per search, averaged over the four. If none reaches it in T, the app gets an exact comparison for searches over few chunks, if that costs less processor time in B and T than the best graph setting; otherwise the best setting for A, B and C, with T as a stated limit.
+- **Cause:** the run also counts Qdrant's search path (graph, or vector by vector). The suspicion in item 3 above holds if B goes through the graph at 500 KB and a lower limit repairs its recall.
+- The chosen setting then has to meet the targets above in the full runs, like everything else in the app.
+
 ## Stop
 
 A run stops and keeps its results after 5 hours, under 2 GB of available memory or under 5 GB of free disk.

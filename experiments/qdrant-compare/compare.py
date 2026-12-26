@@ -55,6 +55,7 @@ from compare_lib import (
     highest_rate,
     rate_row,
     search_paths,
+    split_books,
     split_held,
 )
 from driver import Drivers, make_engine
@@ -748,24 +749,67 @@ def load_corpus(st: State, n_small: int) -> tuple[list, Any, np.ndarray, list[st
     return books, corpus, added_vec, added_text
 
 
-PROBE_FULL_SCAN_KB = (None, 500)  # 500 KB is 125 vectors of a book in one segment
+APP_EF = 256  # the search effort of the app (HNSW_EF in vector_index.py)
+TINY_PARTS = 4
+
+
+async def probe_case(index, case: str, corpus: Corpus, n_books: int) -> dict:
+    """Recall, cost and search path of one case at the settings `index` has now."""
+    from qdrant_arm import telemetry
+
+    make = "B" if case == "T" else case
+    specs = bench.make_specs(make, TUNING_QUERIES, random.Random(f"probe-{case}"), corpus, n_books)
+    scores = []
+    paths = search_paths(await asyncio.to_thread(telemetry))
+    for spec in specs:
+        ids = await index.search([book_uuid(b) for b in spec.books], spec.qvec.tolist(), K)
+        ranges = bench.ranges_of(corpus, spec.books)
+        scores.append(recall_one(corpus.vectors, ranges, spec.qvec, [chunk_index(u) for u in ids]))
+    after = search_paths(await asyncio.to_thread(telemetry))
+    clock, t = CpuClock(), time.perf_counter()
+    for spec in specs:
+        await index.search([book_uuid(b) for b in spec.books], spec.qvec.tolist(), K)
+    return {
+        "recall_mean": round(float(np.mean(scores)), 4),
+        "recall_min": round(min(scores), 4),
+        "wall_ms": round((time.perf_counter() - t) * 1000 / len(specs), 2),
+        **clock.used(len(specs)),
+        "paths": {k: n - paths.get(k, 0) for k, n in after.items() if n != paths.get(k, 0)},
+    }
 
 
 async def probe_settings(st: State) -> None:
     """Which Qdrant settings find the chunks of cases A, B and C at the real sizes, and at what
-    processor time. Tuning queries only, no Postgres: it chooses the settings of the full runs."""
+    processor time. Tuning queries only, no Postgres: it chooses the settings of the full runs.
+
+    With `--probe-tiny` the last books of the last step are cut in four, and case T searches ten of
+    those (#561).
+    """
     from qdrant_arm import QdrantIndex, QdrantServer
 
     a = st.args
     steps = [int(x) for x in a.steps.split(",")]
+    if a.probe_tiny and len(steps) > 1:
+        raise SystemExit("--probe-tiny needs a single step")
     books, corpus, _, _ = load_corpus(st, steps[-1])
     tuning, _ = split_held(corpus.held_by_book, TUNING_PER_BOOK)
-    r: Any = SimpleNamespace(tuning=replace(corpus, held_by_book=tuning))
+    cases = {case: replace(corpus, held_by_book=tuning) for case in JUDGED_CASES}
+    if a.probe_tiny:
+        books, parent = split_books(books, a.probe_tiny, TINY_PARTS)
+        for b in books[-len(parent) :]:
+            corpus.book_of[b.start : b.end] = b.index
+        held = {**tuning, **{b: tuning[p] for b, p in parent.items()}}
+        cut = replace(corpus, books=books, held_by_book=held)
+        cases = {case: cut for case in JUDGED_CASES}
+        # `make_specs` draws case B from the "small" books, so here the tiny ones carry that name.
+        renamed = [replace(b, kind="small" if b.kind == "tiny" else "other") for b in books]
+        cases["T"] = replace(cut, books=renamed)
+    r: Any = SimpleNamespace(tuning=cases["B"])
     server = QdrantServer(a.qdrant_bin, a.qdrant_root, Path(a.out) / f"qdrant-{a.tag}.log")
     for n_small in steps:
-        n_books = MID_BOOKS + 1 + n_small
+        n_books = len(books) if a.probe_tiny else MID_BOOKS + 1 + n_small
         total = books[n_books - 1].end
-        for kb in PROBE_FULL_SCAN_KB:
+        for kb in [None if x == "default" else int(x) for x in a.probe_kb.split(",")]:
             bench.guard(st)
             server.wipe()
             server.start()
@@ -785,20 +829,14 @@ async def probe_settings(st: State) -> None:
                     "disk_bytes": folder_bytes(server.storage),
                 }
                 st.results["steps"][f"{total}-{kb}"] = out
-                for index.acorn in (False, True):
-                    row = await tune(r, index, n_books)
-                    for case in JUDGED_CASES:
-                        specs = bench.make_specs(
-                            case, TUNING_QUERIES, random.Random(f"cost-{case}"), r.tuning, n_books
-                        )
-                        clock, t = CpuClock(), time.perf_counter()
-                        for spec in specs:
-                            wanted = [book_uuid(b) for b in spec.books]
-                            await index.search(wanted, spec.qvec.tolist(), K)
-                        wall = (time.perf_counter() - t) * 1000 / len(specs)
-                        row[case] = {"wall_ms": round(wall, 2), **clock.used(len(specs))}
-                    out["acorn" if index.acorn else "plain"] = row
-                    say(f"{total} full_scan_kb {kb} acorn {index.acorn}: {row}")
+                for mode in ("plain", "acorn", "exact"):
+                    index.acorn, index.exact = mode == "acorn", mode == "exact"
+                    row = {} if index.exact else await tune(r, index, n_books)
+                    index.ef = APP_EF
+                    for case, c in cases.items():
+                        row[case] = await probe_case(index, case, c, n_books)
+                    out[mode] = row
+                    say(f"{total} full_scan_kb {kb} {mode}: {row}")
                     bench.save(st)
             finally:
                 await client.close()
@@ -900,6 +938,8 @@ def main() -> None:
         help="connections the senders open on demand and close after use, of 90 in all",
     )
     p.add_argument("--qdrant-probe", action="store_true", help="only `probe_settings`")
+    p.add_argument("--probe-kb", default="default,500", help="its full_scan_threshold values")
+    p.add_argument("--probe-tiny", type=int, default=0, help="books it cuts in four (case T)")
     p.add_argument("--no-setup", action="store_true", help="Postgres is already running")
     args = p.parse_args()
     st = State(args, time.time(), {"args": vars(args), "timings": {}, "steps": {}})

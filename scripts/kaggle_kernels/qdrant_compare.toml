@@ -64,6 +64,16 @@ vars = { __ARGS__ = "--small-size 100 --steps 75 --first postgres --seconds 20 -
 slug = "book-rag-qdrant-probe"
 vars = { __ARGS__ = "--small-size 1000 --steps 75,875 --qdrant-probe --tag probe" }
 
+# Books of about 400 chunks, the size of a real one, and ten books of 100 (case T), for #561
+# (PREREG-561.md, "Small books"). First the same on 20,000 chunks, to find bugs.
+[kernels.qdrant-small-smoke]
+slug = "book-rag-qdrant-small-smoke"
+vars = { __ARGS__ = "--small-size 40 --steps 325 --qdrant-probe --probe-kb 500,100,10 --probe-tiny 40 --tag smallsmoke" }
+
+[kernels.qdrant-small]
+slug = "book-rag-qdrant-small"
+vars = { __ARGS__ = "--small-size 400 --steps 1125 --qdrant-probe --probe-kb 500,100,10 --probe-tiny 100 --tag small" }
+
 # The two copies: other query seeds and the other store first.
 [kernels.qdrant-full-a]
 slug = "book-rag-qdrant-full-a"

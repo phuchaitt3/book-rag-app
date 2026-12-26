@@ -10,7 +10,7 @@ import asyncio
 import time
 from collections.abc import Awaitable, Callable, Sequence
 
-from bench_lib import JUDGED_CASES, MAX_P95_MS, MIN_RECALL, misses, percentile
+from bench_lib import JUDGED_CASES, MAX_P95_MS, MIN_RECALL, Book, misses, percentile
 
 BASE_QPS = 5  # the rate of the judged latency run
 RATES = (10, 14, 20, 28, 40, 57, 80, 113, 160, 226, 320)  # searches a second, about 1.4x apart
@@ -141,6 +141,18 @@ def choose_ef(recalls: dict[int, dict[str, float]]) -> tuple[int, bool]:
         if ef in recalls and all(recalls[ef][case] >= MIN_RECALL for case in JUDGED_CASES):
             return ef, True
     return max(recalls), False
+
+
+def split_books(books: list[Book], n: int, parts: int) -> tuple[list[Book], dict[int, int]]:
+    """The last `n` books cut into `parts` "tiny" ones each, and the old index of each tiny book.
+    The chunks stay where they are; only the books they belong to change."""
+    out, parent = books[: len(books) - n], {}
+    for b in books[len(books) - n :]:
+        for j in range(parts):
+            start, end = b.size * j // parts, b.size * (j + 1) // parts
+            parent[len(out)] = b.index
+            out.append(Book(len(out), "tiny", end - start, 0, b.start + start))
+    return out, parent
 
 
 def split_held(held: dict[int, list[int]], tuning: int) -> tuple[dict, dict]:
