@@ -27,13 +27,23 @@ ONE_SHOT = {"migrate", "auth-migrate", "ollama-pull"}
 pytestmark = pytest.mark.skipif(shutil.which("docker") is None, reason="needs Docker Compose")
 
 
-def render(settings: dict[str, str]) -> subprocess.CompletedProcess[str]:
+def render(settings: dict[str, str], *options: str) -> subprocess.CompletedProcess[str]:
     # A clean environment and no .env file: a developer's own settings must not decide the result.
     keep = ("PATH", "HOME", "USERPROFILE", "SYSTEMROOT", "PROGRAMFILES", "PROGRAMDATA", "APPDATA")
     env = {k: v for k, v in os.environ.items() if k.upper() in keep}
     files = [part for name in FILES for part in ("-f", name)]
     return subprocess.run(
-        ["docker", "compose", "--env-file", os.devnull, *files, "config", "--format", "json"],
+        [
+            "docker",
+            "compose",
+            "--env-file",
+            os.devnull,
+            *files,
+            *options,
+            "config",
+            "--format",
+            "json",
+        ],
         cwd=ROOT,
         env={**env, **settings},
         capture_output=True,
@@ -80,6 +90,21 @@ def test_each_secret_reaches_only_the_services_that_use_it(services: dict[str, A
     assert holders(SECRETS["LLM_API_KEY"]) == {"api"}
     assert holders(SECRETS["CLOUDFLARE_API_TOKEN"]) == {"api", "worker"}
     assert holders(SECRETS["BETTER_AUTH_SECRET"]) == {"web", "auth-migrate"}
+
+
+def test_the_backup_settings_reach_only_the_backup() -> None:
+    names = ("LOCK_KEY", "PING_URL", "S3_ACCESS_KEY", "S3_SECRET_KEY")
+    settings = {f"BACKUP_{name}": f"test-{name}" for name in names}
+    # Without them, and without the profile, the app starts and this container does not.
+    assert "backup" not in json.loads(render(SETTINGS).stdout)["services"]
+    result = render({**SETTINGS, **settings}, "--profile", "backup")
+    assert result.returncode == 0, result.stderr
+    found = json.loads(result.stdout)["services"]
+    for value in settings.values():
+        assert {name for name, s in found.items() if value in json.dumps(s)} == {"backup"}
+    # The other way round: it holds none of the app's secrets, and nothing reaches it from outside.
+    assert not [value for value in SECRETS.values() if value in json.dumps(found["backup"])]
+    assert not found["backup"].get("ports")
 
 
 def test_production_settings(services: dict[str, Any]) -> None:

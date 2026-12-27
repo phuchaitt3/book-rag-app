@@ -149,6 +149,30 @@ services:
     ports: !reset []
     networks: [default, edge]
 
+  # Locks the nightly backup and puts it outside the server (nightly.sh, fetch.sh). It runs only when
+  # they call it. The settings have no default and no `:?`, because that would stop a start of the
+  # app without them; offsite.sh checks them.
+  backup:
+    profiles: [backup]
+    build: ./infra/hosted/offsite
+    logging: *logging
+    environment:
+      HOME: /tmp
+      RCLONE_CONFIG_OFFSITE_TYPE: s3
+      RCLONE_CONFIG_OFFSITE_PROVIDER: Other
+      RCLONE_CONFIG_OFFSITE_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      RCLONE_CONFIG_OFFSITE_REGION: ${BACKUP_S3_REGION:-}
+      RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY:-}
+      RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_KEY:-}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_STORE_LIMIT_GB: ${BACKUP_STORE_LIMIT_GB:-18}
+      # Only the key that locks. The one that opens is not on the server.
+      BACKUP_LOCK_KEY: ${BACKUP_LOCK_KEY:-}
+      BACKUP_PING_URL: ${BACKUP_PING_URL:-}
+    volumes:
+      - ./infra/hosted/offsite/offsite.sh:/offsite.sh:ro
+      - ${BACKUP_FOLDER:-/tmp}:/backups
+
 networks:
   # The proxy sees the web app and the API, and nothing behind them.
   edge:
