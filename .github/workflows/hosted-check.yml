@@ -124,7 +124,7 @@ jobs:
             docker compose up -d --no-deps --wait api worker
           docker compose stop ollama
           echo 3 | sudo tee /proc/sys/vm/drop_caches
-          docker compose start --wait ollama
+          docker compose up -d --no-deps --wait ollama
           uv run --frozen python infra/hosted/check_stand_in.py --domain "$SITE_DOMAIN" --state "$RUNNER_TEMP/state.json"
           # And in Prometheus, which feeds the dashboard and the alerts.
           COMPOSE_FILE="$COMPOSE_FILE:compose.observability.yaml" docker compose up -d prometheus
