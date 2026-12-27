@@ -14,7 +14,7 @@ import logging
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from typing import Any
 
 from book_rag.providers.base import Embedder
@@ -30,6 +30,8 @@ TIMEOUT_S = 8.0
 PAUSE_S = 60.0
 
 PostFn = Callable[[str, dict[str, Any], dict[str, str]], Any]
+# Told after each request to the hosted service whether it worked. It must not raise.
+Report = Callable[[bool], Awaitable[None]]
 
 
 class HostedEmbedderError(Exception):
@@ -102,12 +104,17 @@ class FallbackEmbedder:
     """
 
     def __init__(
-        self, hosted: Embedder, local: Embedder, clock: Callable[[], float] = time.monotonic
+        self,
+        hosted: Embedder,
+        local: Embedder,
+        report: Report | None = None,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         if hosted.dimension != local.dimension:
             raise ValueError("the hosted and the local embedder differ in dimension")
         self._hosted = hosted
         self._local = local
+        self._report = report
         self._clock = clock
         self._paused_until = float("-inf")
 
@@ -118,7 +125,7 @@ class FallbackEmbedder:
     async def embed(self, texts: Sequence[str]) -> list[list[float]]:
         if self._clock() >= self._paused_until:
             try:
-                return await self._hosted.embed(texts)
+                vectors = await self._hosted.embed(texts)
             except HostedEmbedderError as error:
                 self._paused_until = self._clock() + PAUSE_S
                 log.warning(
@@ -126,6 +133,14 @@ class FallbackEmbedder:
                     error,
                     PAUSE_S,
                 )
+                await self._tell(False)
+            else:
+                await self._tell(True)
+                return vectors
         # One text at a time: a question waits for the whole local request in front of it
         # (ADR 0017), and a batch meant for the hosted service is large.
         return [vector for text in texts for vector in await self._local.embed([text])]
+
+    async def _tell(self, worked: bool) -> None:
+        if self._report is not None:
+            await self._report(worked)

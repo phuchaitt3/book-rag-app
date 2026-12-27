@@ -93,6 +93,13 @@ One entry per alert in [alerts.yml](alerts.yml). Targets: [slo.md](slo.md). The 
 **Checks.** `docker compose ps`. In the worker logs: `the check of the vectors did not finish` gives the reason, and `vectors checked in` marks a finished one.
 **Fix.** Restore what is down; a running worker checks again within 5 minutes. A first fill needs nothing: it took about 3 minutes for 200,000 chunks ([ADR 0020](../adr/0020-vector-search-in-qdrant.md)).
 
+## HostedEmbedderDown
+
+**Symptom.** Ticket. The last three or more requests to Cloudflare failed (`hosted_embedder_failures_in_a_row`), so the local model embeds books and questions. Search works, but a new book takes far longer: 291 s instead of 2.6 s for 8 pages on the ARM test machine.
+**Likely causes.** A wrong or expired key; the free amount of the day is used up; Cloudflare is down or cannot be reached.
+**Checks.** The API and worker logs give the reason after `hosted embedder failed`. Status 401 or 403: the key or the account ID. Code 3036: the free amount of the day. `no usable reply`: the network or an outage.
+**Fix.** For the key: make a new one, put it in `.env` and run `docker compose up -d`. The other two pass by themselves. The number goes back to 0 with the first request that works, so ask a question to check. If it lasts and many books wait, hold back new uploads.
+
 ## Filling Qdrant from Postgres
 
 Not an alert. Start Qdrant, then run `docker compose exec worker python -m book_rag_worker.vector_check --full`, also while the app still searches in Postgres. It compares the ids of every finished book, where the regular check compares only their number, so also run it after a time in which `VECTOR_STORE` was `postgres`: a book uploaded again meanwhile can have the same number of vectors but other ones. It says how many books it put right and exits with 1 if any is left, or if another check is running.

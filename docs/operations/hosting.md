@@ -62,6 +62,18 @@ uv run python infra/hosted/check.py --domain bookrag.localhost
 
 The [Hosted check workflow](../../.github/workflows/hosted-check.yml) does the same on a free ARM machine whenever the setup changes, with the local embedding model. Started by hand it can use Cloudflare instead, which needs the two values as secrets of the repository. Checked by hand as well (laptop, 2026-12-26): with sign-up closed a new account is refused and an existing one signs in; five wrong passwords, each with a made-up visitor address, are stopped after the third; the proxy cannot connect to Postgres, Redis, Qdrant or the file store.
 
+## Is the local model standing in?
+
+A wrong or expired key, a used-up day or an outage at Cloudflare stops nothing: the local model takes over, and new books take far longer. One number tells, the requests to Cloudflare that failed since the last one that worked, over the API and the worker together. On the server:
+
+```sh
+docker compose exec api python -c "import urllib.request as u; print(u.urlopen('http://127.0.0.1:8080/metrics').read().decode())" | grep '^hosted_embedder'
+```
+
+0 means that Cloudflare works. Above 0 the local model stands in; what to do: [runbook](runbook.md#hostedembedderdown). No line means that Redis could not be read, or that `EMBEDDING_PROVIDER` is not `cloudflare`. Only a question or a book makes the app ask Cloudflare, so on a quiet site the number is as old as the last one.
+
+The dashboard shows it over time, next to the alert `HostedEmbedderDown`. It is not started by default. On the server, `docker compose -f compose.yaml -f compose.ollama.yaml -f compose.hosted.yaml -f compose.observability.yaml up -d prometheus grafana`, then on your own computer `ssh -L 3001:127.0.0.1:3001 <server>`, and open http://localhost:3001. Its ports are open on the server itself only.
+
 ## Back up and restore
 
 ```sh
@@ -104,7 +116,7 @@ One run each on the ARM test machine (Neoverse-N2, 2 of 4 processors switched on
 | Highest memory of all parts together | 0.6 GB | 1.9 GB | 0.7 GB |
 
 - **Preparing a book is no longer the limit.** The books are generated text; scanned pages still need the server's own processors and are not measured.
-- **The stand-in is not in these figures.** Its model is not loaded until it is needed: then memory rises to about the local model's 1.9 GB, and the first question also waits for the model to load (not measured on ARM).
+- **The stand-in is not in these figures.** Its model is not loaded until it is needed: then memory rises to about the local model's 1.9 GB, and the first question also waits for the model to load: 4.2 s until its passages arrived, 0.5 s for the next one (one run on the ARM test machine, 2026-12-27, with a wrong key on purpose and the model file read from the disk again). That is within the 20 s a question has for its search. A service that hangs instead of refusing adds up to 8 s.
 
 ### With the local embedding model
 
@@ -151,7 +163,7 @@ Checked against the real service on 2026-12-27 ([#168](https://github.com/phucha
 ## Not done yet
 
 - **What the reader sees when an answer is cut off at the length limit.** Nothing: it looks finished ([#600](https://github.com/phuchaitt3/book-rag-app/issues/600)). Seen on 1 of 11 long requests above, at the new limit too.
-- **A report when the local model stands in.** Only a warning in the log ("hosted embedder failed") says so, and a wrong or expired key shows up as slowness.
+- **A message when something is wrong.** The alert rules exist, but nothing on the server evaluates them all day or sends anything: somebody has to look ("Is the local model standing in?").
 - **Backups outside the server.** They are made on the server itself, so losing the server loses them too. Chosen by the owner on 2026-12-26: Oracle's file storage (20 GB free). It does not protect against losing the Oracle account, which takes both. Not built. Nothing reports a backup that failed or did not run.
 - **What a reader sees when the daily limit is used up** ([#517](https://github.com/phuchaitt3/book-rag-app/issues/517)). What Groq then answers was not seen either. `CHAT_RATE_LIMIT` is 2 questions a minute for each user here, near what the free plan allows for everyone together.
 - **Reporting the processor use of the API**, the signal for a second copy (ADR 0018).

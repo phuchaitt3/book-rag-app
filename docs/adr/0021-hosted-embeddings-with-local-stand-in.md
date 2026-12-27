@@ -39,7 +39,7 @@ What would change the answer: vectors that no longer match (Cloudflare may chang
 
 - Good: a book no longer waits for the server's processors.
 - Bad: the text of every book and question goes to Cloudflare. It [says](https://developers.cloudflare.com/workers-ai/platform/data-usage/) it does not keep it or train on it.
-- Bad: a wrong or expired key does not stop anything. The app gets slow, and only a warning in the log says why. No metric or alert reports it yet ([#23](https://github.com/phuchaitt3/book-rag-app/issues/23)).
+- Bad: a wrong or expired key does not stop anything. The app gets slow. A metric and an alert rule report it ([where to look](../operations/hosting.md#is-the-local-model-standing-in)), but nothing sends a message yet ([#23](https://github.com/phuchaitt3/book-rag-app/issues/23)).
 - Bad: a question can wait up to 8 s for a service that hangs before the local model starts, once a minute in each process.
 - Neutral: a book sends 32 passages per request instead of one ([0017](0017-one-chunk-per-embedding-request.md)). The stand-in still gets them one at a time.
 - Neutral: the match was checked once. Repeat it if search gets worse, with the command in [embed_same.py](../../experiments/load/embed_same.py).

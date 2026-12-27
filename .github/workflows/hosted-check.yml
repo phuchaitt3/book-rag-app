@@ -116,6 +116,24 @@ jobs:
           diff -r "$RUNNER_TEMP/first-files" "$RUNNER_TEMP/second-files"
           if infra/hosted/restore.sh "$RUNNER_TEMP"/first/*; then echo "it overwrote a copy in use"; exit 1; fi
           uv run --frozen python infra/hosted/check_backup.py after --domain "$SITE_DOMAIN" --state "$RUNNER_TEMP/state.json"
+      # Last, because it changes the settings of the running copy. The model file has to come from the
+      # disk again, as on a server where the stand-in has not been needed for days.
+      - name: With a wrong key the local model stands in, and the metric says so
+        run: |
+          EMBEDDING_PROVIDER=cloudflare CLOUDFLARE_ACCOUNT_ID=none CLOUDFLARE_API_TOKEN=none \
+            docker compose up -d --no-deps --wait api worker
+          docker compose stop ollama
+          echo 3 | sudo tee /proc/sys/vm/drop_caches
+          docker compose up -d --no-deps --wait ollama
+          uv run --frozen python infra/hosted/check_stand_in.py --domain "$SITE_DOMAIN" --state "$RUNNER_TEMP/state.json"
+          # And in Prometheus, which feeds the dashboard and the alerts.
+          COMPOSE_FILE="$COMPOSE_FILE:compose.observability.yaml" docker compose up -d prometheus
+          for _ in $(seq 30); do
+            seen=$(curl -s "http://127.0.0.1:9090/api/v1/query?query=hosted_embedder_failures_in_a_row" || true)
+            jq -e '.data.result[0].value[1] | tonumber > 0' <<< "$seen" && exit 0
+            sleep 2
+          done
+          echo "not in Prometheus: $seen"; exit 1
       - name: State at the end
         if: always()
         run: docker compose ps -a; docker compose logs --tail 40; docker compose logs ollama | grep -iE "thread|cpu" | tail -20; free -m

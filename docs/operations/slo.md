@@ -26,6 +26,10 @@ The API reads the `ingestion_jobs` table at each scrape (all owners) and exports
 
 With `REDIS_URL` set, the API also exports what the workers' last check of Qdrant found: `vector_index_books_out_of_step`, the books it could not put right, and `vector_index_check_age_seconds`, the time since it finished. If the result cannot be read, the last known one stays and its age grows, so a check that has stopped raises an alert too (`VectorIndexOutOfStep`, `VectorIndexCheckStale`).
 
+## Hosted embedder
+
+With `EMBEDDING_PROVIDER=cloudflare` and `REDIS_URL` set, the API exports `hosted_embedder_failures_in_a_row`: the requests to Cloudflare that failed since the last one that worked, over all API and worker processes. Above 0 the local model stands in ([ADR 0021](../adr/0021-hosted-embeddings-with-local-stand-in.md)); from 3 on, the alert `HostedEmbedderDown` fires after 5 minutes. After a failure a process does not ask again for a minute, and only a question or a book makes it ask, so on a quiet site the number rises slowly. If it cannot be read, it is left out.
+
 ## Alerting
 
 Burn rate is the error rate divided by the budget rate. A burn rate of 1 uses the whole budget in exactly 30 days. Following the multi-window pattern in the Google SRE Workbook, "Alerting on SLOs" (checked 2026-11-15), a page needs a long and a short window both above the threshold, so a finished incident stops alerting quickly:
