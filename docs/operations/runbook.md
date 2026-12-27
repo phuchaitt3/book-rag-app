@@ -4,9 +4,9 @@ One entry per alert in [alerts.yml](alerts.yml). Targets: [slo.md](slo.md). The 
 
 ## ChatAvailabilityFastBurn
 
-**Symptom.** Page. Chat requests answer 5xx fast enough to spend 2% of the monthly budget in an hour.
+**Symptom.** Page. Chat requests answer 5xx, or end in an error in place of the answer, fast enough to spend 2% of the monthly budget in an hour.
 **Likely causes.** The database is down (also `ReadinessFailing`); the answer model (Ollama or a hosted provider) is down or out of memory; an API deploy broke the chat route.
-**Checks.** Dashboard panel "Chat error rate". `curl -s 127.0.0.1:8000/readyz`. `docker compose logs api --since 15m` for the stack trace behind the 500s. `curl -s $OLLAMA_URL/api/tags` for the model server.
+**Checks.** Dashboard panels "Chat error rate" and "Answers that ended in an error"; if the second one rises, go on with [AnswerModelFailing](#answermodelfailing). `curl -s 127.0.0.1:8000/readyz`. `docker compose logs api --since 15m` for the stack trace behind the 500s. `curl -s $OLLAMA_URL/api/tags` for the model server.
 **Fix.** Restore the dependency that fails (restart the database or model server). If a deploy caused it, roll back to the previous image. Confirm the 5m error rate returns to zero before closing.
 
 ## ChatAvailabilitySlowBurn
@@ -99,6 +99,13 @@ One entry per alert in [alerts.yml](alerts.yml). Targets: [slo.md](slo.md). The 
 **Likely causes.** A wrong or expired key; the free amount of the day is used up; Cloudflare is down or cannot be reached.
 **Checks.** The API and worker logs give the reason after `hosted embedder failed`. Status 401 or 403: the key or the account ID. Code 3036: the free amount of the day. `no usable reply`: the network or an outage.
 **Fix.** For the key: make a new one, put it in `.env` and run `docker compose up -d`. The other two pass by themselves. The number goes back to 0 with the first request that works, so ask a question to check. If it lasts and many books wait, hold back new uploads.
+
+## AnswerModelFailing
+
+**Symptom.** Page. Readers get the citations and then an error. Either the answer model's service refused the last question (wrong key, used-up limit), or the last two or more questions got no whole answer (`chat_answer_failures_in_a_row`).
+**Likely causes.** By the `reason` label. `refused`: a wrong or expired key, a model name the service no longer has, or a request it does not accept. `limit`: the limit of the day or the spending limit is used up. `no_reply`: an outage at the service, no network, or a local model server that is down or too slow. `other`: a fault in the app.
+**Checks.** `docker compose logs api --since 1h` and look for `model failed while streaming an answer`: the end of its stack trace has the service's own words, for example `answer model replied 401`. `model stream timed out` means that it was too slow. For Groq, the status page and the usage page of the account.
+**Fix.** For a key or a model name: correct it in `.env` and run `docker compose up -d`. A used-up limit comes back by itself, after a day at the latest for a daily one. For an outage: wait, or set another model service in `.env`. **Then ask a question.** The alert ends with the next whole answer, but also when the API restarts, because the count starts again at 0; so its end alone does not prove the repair.
 
 ## Filling Qdrant from Postgres
 

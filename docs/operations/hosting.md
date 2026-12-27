@@ -89,8 +89,9 @@ API ──> Prometheus (evaluates alerts.yml) ──> alerts.sh, every 5 minutes
 
 **Which rules make sense on a site with few visitors** (read through 2026-12-27; [examples](alerts.test.yml) run in CI):
 
-- `RetrievalSlow` and `ChatFirstTokenSlow` fired after a single slow question, because one of one is 100%. They now need 5 questions in 30 minutes, as the other chat rules already did. The price: with fewer questions than that, slow or failing ones send no message.
+- `RetrievalSlow` and `ChatFirstTokenSlow` fired after a single slow question, because one of one is 100%. They now need 5 questions in 30 minutes, as the other chat rules already did. The price: with fewer questions than that, slow ones, and questions that get no reply at all (a 5xx), send no message.
 - `ReadinessFailing` (the database does not answer) could never fire, because nothing asked the API whether it is ready. Its container now asks twice a minute.
+- `AnswerModelFailing` needs one question that the answer model's service refuses (wrong key, used-up limit), or two in a row without a whole answer, and 5 minutes. It ends with the next whole answer or a restart of the API, so ask a question after a repair. Checked once on the laptop (2026-12-27) with a stand-in service that refused the key and a real Prometheus, with the 5 minutes cut to 10 seconds: one question raised it, the next whole answer ended it.
 - `HostedEmbedderDown` stays on until a request to Cloudflare works again, and only a question or a book makes one. After a repair, ask a question.
 - `IngestionStuck` also fires when books wait over 15 minutes because the local model is preparing one. True, and slow rather than broken.
 - `RerankerFallbackRateHigh` stays silent: the reranker is off here.

@@ -67,3 +67,68 @@ tests:
             exp_annotations:
               summary: Most readiness probes answer 503 (the database does not answer)
               runbook: docs/operations/runbook.md#readinessfailing
+
+  # One visitor asks at minute 1, and the next one, after the repair, at minute 20.
+  - name: one question with a refused key, on a quiet site
+    interval: 1m
+    input_series:
+      - {series: 'chat_answer_failures_in_a_row{instance="a",reason="refused"}', values: "0 1x18 0x20"}
+      - {series: 'chat_answer_failures_in_a_row{instance="a",reason="no_reply"}', values: "0x40"}
+    alert_rule_test:
+      - {alertname: AnswerModelFailing, eval_time: 5m, exp_alerts: []}
+      - alertname: AnswerModelFailing
+        eval_time: 7m
+        exp_alerts: &answer_model_failing
+          - exp_labels: {severity: page}
+            exp_annotations:
+              summary: Questions get an error in place of an answer, because the answer model fails
+              runbook: docs/operations/runbook.md#answermodelfailing
+      - {alertname: AnswerModelFailing, eval_time: 21m, exp_alerts: []}
+
+  - name: one answer that did not come is a hiccup, two in a row are not
+    interval: 1m
+    input_series:
+      - {series: 'chat_answer_failures_in_a_row{instance="a",reason="refused"}', values: "0x40"}
+      - {series: 'chat_answer_failures_in_a_row{instance="a",reason="no_reply"}', values: "0 1x19 2x20"}
+    alert_rule_test:
+      - {alertname: AnswerModelFailing, eval_time: 19m, exp_alerts: []}
+      - {alertname: AnswerModelFailing, eval_time: 27m, exp_alerts: *answer_model_failing}
+
+  # The web app's route, every reply a 200 and no 5xx series at all.
+  - name: half of the answers end in an error
+    interval: 1m
+    input_series:
+      - {series: 'http_request_duration_seconds_count{route="/chat",status="200"}', values: "0+2x70"}
+      - {series: 'chat_answer_errors_total{reason="no_reply"}', values: "0+1x70"}
+    alert_rule_test:
+      - alertname: ChatAvailabilityFastBurn
+        eval_time: 65m
+        exp_alerts:
+          - exp_labels: {severity: page}
+            exp_annotations:
+              summary: Chat is failing fast enough to spend 2% of the 30-day error budget in an hour
+              runbook: docs/operations/runbook.md#chatavailabilityfastburn
+
+  - name: half of the questions get a 5xx, on the route for one book
+    interval: 1m
+    input_series:
+      - {series: 'http_request_duration_seconds_count{route="/books/{book_id}/chat",status="200"}', values: "0+1x70"}
+      - {series: 'http_request_duration_seconds_count{route="/books/{book_id}/chat",status="503"}', values: "0+1x70"}
+      - {series: 'chat_answer_errors_total{reason="no_reply"}', values: "0x70"}
+    alert_rule_test:
+      - alertname: ChatAvailabilityFastBurn
+        eval_time: 65m
+        exp_alerts:
+          - exp_labels: {severity: page}
+            exp_annotations:
+              summary: Chat is failing fast enough to spend 2% of the 30-day error budget in an hour
+              runbook: docs/operations/runbook.md#chatavailabilityfastburn
+
+  - name: every answer is whole
+    interval: 1m
+    input_series:
+      - {series: 'http_request_duration_seconds_count{route="/chat",status="200"}', values: "0+2x70"}
+      - {series: 'chat_answer_errors_total{reason="no_reply"}', values: "0x70"}
+    alert_rule_test:
+      - {alertname: ChatAvailabilityFastBurn, eval_time: 65m, exp_alerts: []}
+      - {alertname: ChatAvailabilitySlowBurn, eval_time: 65m, exp_alerts: []}
