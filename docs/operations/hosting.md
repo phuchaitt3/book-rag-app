@@ -116,7 +116,7 @@ One run each on the ARM test machine (Neoverse-N2, 2 of 4 processors switched on
 | Highest memory of all parts together | 0.6 GB | 1.9 GB | 0.7 GB |
 
 - **Preparing a book is no longer the limit.** The books are generated text; scanned pages still need the server's own processors and are not measured.
-- **The stand-in is not in these figures.** Its model is not loaded until it is needed: then memory rises to about the local model's 1.9 GB, and the first question also waits for the model to load (not measured on ARM).
+- **The stand-in is not in these figures.** Its model is not loaded until it is needed: then memory rises to about the local model's 1.9 GB, and the first question also waits for the model to load: 4.2 s until its passages arrived, 0.5 s for the next one (one run on the ARM test machine, 2026-12-27, with a wrong key on purpose and the model file read from the disk again). That is within the 20 s a question has for its search. A service that hangs instead of refusing adds up to 8 s.
 
 ### With the local embedding model
 
