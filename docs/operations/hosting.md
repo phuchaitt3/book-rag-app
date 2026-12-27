@@ -81,7 +81,9 @@ infra/hosted/backup.sh                       # into ~/book-rag-backups
 infra/hosted/restore.sh <folder of a backup> # into an empty copy only
 ```
 
-**What is in a backup:** the whole database (accounts, books, passages, their vectors) and the uploaded PDFs. The app stays in use while it is made. The newest 7 stay (`BACKUP_KEEP`). It holds password hashes, e-mail addresses and every uploaded book, so keep it as private as the server.
+On the server these two are parts of something larger: every night `nightly.sh` makes a backup, locks it and puts it outside the server, and `fetch.sh` gets one back. Keys, storage, messages and all steps: [Backups outside the server](offsite-backup.md).
+
+**What is in a backup:** the whole database (accounts, books, passages, their vectors) and the uploaded PDFs. The app stays in use while it is made. The newest 7 stay (`BACKUP_KEEP`). It holds password hashes, e-mail addresses and every uploaded book, so keep it as private as the server. `backup.sh` alone leaves it readable; on the server use `nightly.sh`.
 
 **What is not:**
 
@@ -89,12 +91,6 @@ infra/hosted/restore.sh <folder of a backup> # into an empty copy only
 - `.env`. A new server gets new passwords, and the restore works with them.
 - The keys that sign the login tokens. They are locked with the old `BETTER_AUTH_SECRET`, so the restore removes them and the web app makes new ones. Everybody signs in again, with the password they had.
 - Redis: the worker finds waiting books in Postgres.
-
-**Every night**, on the server (`crontab -e`; the path is where the repository is):
-
-```
-0 3 * * * $HOME/book-rag-app/infra/hosted/backup.sh >> $HOME/book-rag-backup.log 2>&1
-```
 
 **Bring one back:** do steps 1 and 2 of "Start it" on the new server, copy the backup folder there, and run `restore.sh` in place of step 3. It checks the files first, and stops without a change when the copy already has an account or a book. To go back to an older state on the same server, first put the data aside or remove it by hand; the script never does that.
 
@@ -164,7 +160,7 @@ Checked against the real service on 2026-12-27 ([#168](https://github.com/phucha
 
 - **What the reader sees when an answer is cut off at the length limit.** Nothing: it looks finished ([#600](https://github.com/phuchaitt3/book-rag-app/issues/600)). Seen on 1 of 11 long requests above, at the new limit too.
 - **A message when something is wrong.** The alert rules exist, but nothing on the server evaluates them all day or sends anything: somebody has to look ("Is the local model standing in?").
-- **Backups outside the server.** They are made on the server itself, so losing the server loses them too. Chosen by the owner on 2026-12-26: Oracle's file storage (20 GB free). It does not protect against losing the Oracle account, which takes both. Not built. Nothing reports a backup that failed or did not run.
+- **[Backups outside the server](offsite-backup.md) against Oracle itself.** Built, and checked against a test storage only. It does not protect against losing the Oracle account, which takes the server and the backups.
 - **What a reader sees when the daily limit is used up** ([#517](https://github.com/phuchaitt3/book-rag-app/issues/517)). What Groq then answers was not seen either. `CHAT_RATE_LIMIT` is 2 questions a minute for each user here, near what the free plan allows for everyone together.
 - **Reporting the processor use of the API**, the signal for a second copy (ADR 0018).
 - **Password reset** ([#443](https://github.com/phuchaitt3/book-rag-app/issues/443)): a forgotten password cannot be reset.

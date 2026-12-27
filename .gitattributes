@@ -1,2 +1,2 @@
 # These run on a Linux server; a copy with Windows line ends does not start.
-infra/hosted/*.sh text eol=lf
+infra/hosted/**/*.sh text eol=lf

@@ -15,6 +15,11 @@ on:
         description: Pages of the generated book (about 2 passages each)
         type: number
         default: 8
+      storage:
+        description: Where the backup goes (oracle needs its four secrets, docs/operations/offsite-backup.md)
+        type: choice
+        options: [local, oracle]
+        default: local
   pull_request:
     paths:
       - compose.yaml
@@ -49,6 +54,13 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ inputs.embedder == 'cloudflare' && secrets.CLOUDFLARE_ACCOUNT_ID || 'none' }}
       CLOUDFLARE_API_TOKEN: ${{ inputs.embedder == 'cloudflare' && secrets.CLOUDFLARE_API_TOKEN || 'none' }}
       PAGES: ${{ inputs.pages || 8 }}
+      STORAGE: ${{ inputs.storage || 'local' }}
+      BACKUP_S3_ENDPOINT: ${{ inputs.storage == 'oracle' && secrets.BACKUP_S3_ENDPOINT || 'http://172.17.0.1:8334' }}
+      BACKUP_S3_REGION: ${{ inputs.storage == 'oracle' && secrets.BACKUP_S3_REGION || 'local' }}
+      BACKUP_S3_ACCESS_KEY: ${{ inputs.storage == 'oracle' && secrets.BACKUP_S3_ACCESS_KEY || 'local' }}
+      BACKUP_S3_SECRET_KEY: ${{ inputs.storage == 'oracle' && secrets.BACKUP_S3_SECRET_KEY || 'local' }}
+      BACKUP_S3_BUCKET: book-rag-backups
+      BACKUP_PING_URL: http://172.17.0.1:8099/ping
       # The check asks faster than the hosted limit allows.
       CHAT_RATE_LIMIT: "60"
     steps:
@@ -85,15 +97,59 @@ jobs:
         run: |
           test "$(docker compose exec -T api printenv EMBEDDING_PROVIDER)" = cloudflare
           if docker compose logs api worker | grep "hosted embedder failed"; then exit 1; fi
-      - name: Back up a copy with one book
+      # The storage outside the server is a second copy of the file store the app uses, on its own
+      # network, so it outlives the copy that is thrown away. The message service is a web server that
+      # logs each call. The keys are made for this run; the opening one goes to a file that only the
+      # restore reads.
+      - name: A storage, a message service and a key pair for the backups
+        run: |
+          mkdir -p "$RUNNER_TEMP/web/ping"
+          touch "$RUNNER_TEMP/web/ping/fail"
+          nohup python3 -m http.server 8099 --bind 172.17.0.1 --directory "$RUNNER_TEMP/web" > "$RUNNER_TEMP/pings.log" 2>&1 &
+          docker compose build --quiet backup
+          tools() { docker compose run --rm --no-deps -T --entrypoint "$1" backup "${@:2}"; }
+          (umask 077; tools age-keygen -pq 2> /dev/null > "$RUNNER_TEMP/opening-key")
+          echo "::add-mask::$(grep '^AGE-SECRET-KEY-PQ-1' "$RUNNER_TEMP/opening-key")"
+          echo "BACKUP_LOCK_KEY=$(tools age-keygen -y < "$RUNNER_TEMP/opening-key")" >> "$GITHUB_ENV"
+          if [ "$STORAGE" = oracle ]; then
+            # A missing secret would quietly test the local storage instead.
+            for value in "$BACKUP_S3_ENDPOINT" "$BACKUP_S3_REGION" "$BACKUP_S3_ACCESS_KEY" "$BACKUP_S3_SECRET_KEY"; do
+              case $value in local | http://*) echo "one of the four secrets is missing"; exit 1 ;; esac
+            done
+            exit 0
+          fi
+          image=$(docker inspect --format '{{.Config.Image}}' "$(docker compose ps -q s3)")
+          docker run -d --name offsite -p 172.17.0.1:8334:8333 "$image" server -s3 -dir=/data
+          for _ in $(seq 30); do tools rclone mkdir "offsite:$BACKUP_S3_BUCKET" && exit 0; sleep 2; done; exit 1
+      - name: Back up a copy with one book, as cron does
         run: |
           uv run --frozen python infra/hosted/check_backup.py before --domain "$SITE_DOMAIN" --state "$RUNNER_TEMP/state.json"
-          infra/hosted/backup.sh "$RUNNER_TEMP/first"
+          time infra/hosted/nightly.sh "$RUNNER_TEMP/on-server"
+          # Nothing readable is left on the server, and the message about the success went out.
+          find "$RUNNER_TEMP/on-server" -type f ! -name .lock | tee "$RUNNER_TEMP/left"
+          test "$(grep -c '\.tar\.age$' "$RUNNER_TEMP/left")" = 1
+          test "$(wc -l < "$RUNNER_TEMP/left")" = 1
+          test "$(head -c 21 "$RUNNER_TEMP"/on-server/*.tar.age)" = age-encryption.org/v1
+          grep -q 'GET /ping ' "$RUNNER_TEMP/pings.log"
+          if grep -q 'GET /ping/fail' "$RUNNER_TEMP/pings.log"; then exit 1; fi
+      - name: A backup that fails says so and leaves nothing readable
+        run: |
+          if BACKUP_STORE_LIMIT_GB=0 infra/hosted/nightly.sh "$RUNNER_TEMP/too-full"; then echo "it went over the limit"; exit 1; fi
+          grep -q 'GET /ping/fail' "$RUNNER_TEMP/pings.log"
+          test -z "$(find "$RUNNER_TEMP/too-full" -type f ! -name .lock ! -name '*.tar.age')"
+          # The opening key in the place of the locking one is refused, before anything is read.
+          if BACKUP_LOCK_KEY=$(grep '^AGE-SECRET' "$RUNNER_TEMP/opening-key") infra/hosted/nightly.sh "$RUNNER_TEMP/wrong-key"; then exit 1; fi
+          test -z "$(find "$RUNNER_TEMP/wrong-key" -type f ! -name .lock)"
+          if [ "$STORAGE" = oracle ]; then docker compose run --rm --no-deps -T backup check; exit 0; fi
+          # This store lets every key delete, so the check of the key's rights has to notice.
+          if docker compose run --rm --no-deps -T backup check 2> "$RUNNER_TEMP/rights"; then exit 1; fi
+          grep "this key can" "$RUNNER_TEMP/rights"
       # What a new server has: the images, and none of the data. Its passwords are other ones, and
       # sign-up is closed, so only an account from the backup can get in.
       - name: Throw the copy away and choose new passwords
         run: |
           docker compose down
+          rm -rf "$RUNNER_TEMP/on-server" "$RUNNER_TEMP/too-full"
           for name in db s3 redis qdrant proxy; do docker volume rm "book-rag-hosted_$name-data"; done
           for name in POSTGRES_PASSWORD BETTER_AUTH_SECRET; do
             value=$(openssl rand -hex 32)
@@ -101,8 +157,15 @@ jobs:
             echo "$name=$value" >> "$GITHUB_ENV"
           done
           echo "AUTH_SIGN_UP=closed" >> "$GITHUB_ENV"
-      - name: Restore into the empty copy
+      - name: Fetch the backup, open it and restore it into the empty copy
         run: |
+          infra/hosted/fetch.sh
+          # Another key does not open it.
+          docker compose run --rm --no-deps -T --entrypoint age-keygen backup -pq 2> /dev/null | grep '^AGE' > "$RUNNER_TEMP/other-key"
+          if infra/hosted/fetch.sh latest "$RUNNER_TEMP/first" < "$RUNNER_TEMP/other-key"; then exit 1; fi
+          test -z "$(find "$RUNNER_TEMP/first" -mindepth 1 -maxdepth 1 -type d)"
+          grep '^AGE' "$RUNNER_TEMP/opening-key" | infra/hosted/fetch.sh latest "$RUNNER_TEMP/first"
+          ls -A "$RUNNER_TEMP/first"
           time infra/hosted/restore.sh "$RUNNER_TEMP"/first/*
           uv run --frozen python infra/hosted/check_backup.py after --domain "$SITE_DOMAIN" --state "$RUNNER_TEMP/state.json"
       - name: The PDFs are the same, and a copy in use is left alone
@@ -136,7 +199,7 @@ jobs:
           echo "not in Prometheus: $seen"; exit 1
       - name: State at the end
         if: always()
-        run: docker compose ps -a; docker compose logs --tail 40; docker compose logs ollama | grep -iE "thread|cpu" | tail -20; free -m
+        run: cat "$RUNNER_TEMP/pings.log" || true; docker compose ps -a; docker compose logs --tail 40; docker compose logs ollama | grep -iE "thread|cpu" | tail -20; free -m
       - uses: actions/upload-artifact@v4
         if: always()
         with:
