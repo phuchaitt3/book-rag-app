@@ -136,6 +136,14 @@ async def test_sends_the_answer_length_it_was_given(stub: Stub) -> None:
     assert stub.seen[0]["body"]["max_tokens"] == 2048
 
 
+async def test_sends_the_settings_of_the_model_it_was_given(stub: Stub) -> None:
+    sampling = {"temperature": 1.0, "top_p": 0.95, "reasoning_format": "parsed"}
+    llm = OpenAICompatLLM("m", f"http://127.0.0.1:{stub.server_port}", sampling=sampling)
+    [p async for p in llm.stream([Message("user", "hi")])]
+    body = stub.seen[0]["body"]
+    assert {k: body[k] for k in sampling} == sampling
+
+
 HANG_UP: Reply = (0, {}, b"")
 PIECE = b'data: {"choices": [{"delta": {"content": "Xin"}}]}\n\n'
 
