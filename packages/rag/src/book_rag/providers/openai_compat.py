@@ -20,7 +20,7 @@ import random
 import time
 import urllib.error
 import urllib.request
-from collections.abc import AsyncGenerator, AsyncIterator, Callable, Iterator, Sequence
+from collections.abc import AsyncGenerator, AsyncIterator, Callable, Iterator, Mapping, Sequence
 from contextlib import aclosing
 from typing import Any
 
@@ -41,6 +41,9 @@ LinePostFn = Callable[[str, dict[str, Any], dict[str, str]], Iterator[bytes]]
 # Groq's network refuses Python's own name ("Python-urllib/3.12") with 403, "error code: 1010",
 # before it looks at the key (seen 2026-12-26, #23).
 USER_AGENT = "book-rag-app"
+
+# Qwen2.5's own values, as in the Ollama adapter. Another maker's model needs other ones (#391).
+QWEN25_SAMPLING: Mapping[str, Any] = {"temperature": 0.7, "top_p": 0.8}
 
 # Tries per question, the first one included.
 MAX_TRIES = 3
@@ -164,6 +167,7 @@ class OpenAICompatLLM:
         reasoning_effort: str = "",
         max_tokens: int = 512,
         post: LinePostFn = http_post_lines,
+        sampling: Mapping[str, Any] = QWEN25_SAMPLING,
     ) -> None:
         self._model = model
         self._url = f"{base_url.rstrip('/')}/v1/chat/completions"
@@ -173,17 +177,18 @@ class OpenAICompatLLM:
         self._reasoning = {"reasoning_effort": reasoning_effort} if reasoning_effort else {}
         self._max_tokens = max_tokens
         self._post = post
+        # Sent as they are: temperature, top_p and whatever else this model's server takes.
+        self._sampling = dict(sampling)
 
     async def stream(self, messages: Sequence[Message]) -> AsyncIterator[str]:
         payload = {
             "model": self._model,
             "messages": [{"role": m.role, "content": m.content} for m in messages],
             "stream": True,
-            # As the Ollama adapter; the context size is a setting of the server here. top_k and
-            # the repetition penalty are not in the OpenAI API and are not sent; vLLM takes
-            # them from the model's generation_config.json by itself. Per model: #391.
-            "temperature": 0.7,
-            "top_p": 0.8,
+            # The context size is a setting of the server here. top_k and the repetition penalty
+            # are not in the OpenAI API and are not sent; vLLM takes them from the model's
+            # generation_config.json by itself.
+            **self._sampling,
             "max_tokens": self._max_tokens,
             **self._reasoning,
         }
