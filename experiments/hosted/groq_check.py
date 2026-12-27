@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import http.client
 import json
 import math
 import platform
@@ -42,7 +43,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from book_rag.providers.errors import LLMError
+from book_rag.providers.errors import LLMError, LLMTimeout, LLMUnavailable
 from book_rag.providers.openai_compat import (
     USER_AGENT,
     OpenAICompatLLM,
@@ -142,6 +143,15 @@ class Recorder:
             info["error"] = hide_account(body.decode("utf-8", errors="replace"))[:600]
             wait = parse_retry_after(error.headers.get("Retry-After"))
             raise error_for_status(error.code, body, wait) from error
+        except (OSError, http.client.HTTPException) as error:
+            # As the app's adapter reports it. No status, even if the reply had begun: the
+            # connection failed, not the answer, so model_compare.py asks again later.
+            info["status"] = None
+            info["error"] = repr(error)
+            cause = error.reason if isinstance(error, urllib.error.URLError) else error
+            if isinstance(cause, TimeoutError):
+                raise LLMTimeout("answer model did not reply in time") from error
+            raise LLMUnavailable(f"no connection to the answer model: {cause!r}") from error
 
     @staticmethod
     def read_event(line: bytes, info: dict[str, Any], started: float) -> None:
