@@ -4,7 +4,7 @@
 #   infra/hosted/fetch.sh <name or "latest"> [folder]        default: ~/book-rag-restore
 # It asks for the key that opens the backups. The key is not written to a file, shown, or put in the
 # command history. Then: infra/hosted/restore.sh <folder it names>.
-# Steps: docs/operations/hosting.md, "Backups outside the server".
+# Steps: docs/operations/offsite-backup.md, "Bring a backup back"
 set -euo pipefail
 umask 077
 

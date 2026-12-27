@@ -3,7 +3,7 @@
 #   infra/hosted/nightly.sh [folder]        default: ~/book-rag-backups
 # The server holds only the key that locks. fetch.sh brings a backup back, with the key that opens.
 # The newest BACKUP_KEEP (7) locked backups stay here too. The storage removes its own old ones.
-# Settings and steps: docs/operations/hosting.md, "Backups outside the server".
+# Settings and steps: docs/operations/offsite-backup.md
 set -euo pipefail
 umask 077
 

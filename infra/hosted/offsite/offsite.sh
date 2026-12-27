@@ -9,7 +9,7 @@ umask 077
 need() { # need <name of a setting>...
   for setting in "$@"; do
     eval "value=\${$setting:-}"
-    [ -n "$value" ] || { echo "$setting is not set, see docs/operations/hosting.md" >&2; exit 2; }
+    [ -n "$value" ] || { echo "$setting is not set, see docs/operations/offsite-backup.md" >&2; exit 2; }
   done
 }
 store() {
