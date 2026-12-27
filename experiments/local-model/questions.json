@@ -1,0 +1,14 @@
+[
+ {"id":"mallets","q":"What did they use as mallets and balls in the Queen's croquet game?","must":"mallets were live flamingoes, balls were live hedgehogs","evidence":["flamingo","hedgehog"]},
+ {"id":"tarts","q":"Who stole the tarts?","must":"the Knave of Hearts (accused)","evidence":["Knave"]},
+ {"id":"six","q":"Why did the Hatter say it is always six o'clock?","must":"he quarrelled with Time (last March), who will not do a thing he asks","evidence":["always six"]},
+ {"id":"bottle","q":"What was written on the bottle that Alice drank from?","must":"DRINK ME","evidence":["DRINK ME"]},
+ {"id":"hookah","q":"What did the Caterpillar smoke?","must":"a hookah","evidence":["hookah"]},
+ {"id":"baby","q":"What did the Duchess's baby turn into?","must":"a pig, or says the passages do not state it (they only hint: grunting, a snout)","evidence":["into a pig"]},
+ {"id":"shout","q":"What does the Queen of Hearts shout when she is angry?","must":"Off with his/her head","evidence":["Off with"]},
+ {"id":"party","q":"Who was at the tea party with the March Hare?","must":"the Hatter, the Dormouse (and Alice)","evidence":["Hatter","Dormouse"]},
+ {"id":"vi-baby","passages_from":"baby","q":"Đứa bé của bà Công tước biến thành con gì?","must":"con lợn / con heo, or not stated; in Vietnamese","evidence":["into a pig"]},
+ {"id":"vi-bottle","passages_from":"bottle","q":"Trên cái chai mà Alice uống có ghi chữ gì?","must":"DRINK ME / HÃY UỐNG TÔI, in Vietnamese","evidence":["DRINK ME"]},
+ {"id":"none-price","q":"How much did Alice pay for her train ticket to London?","must":"says the passages do not hold this","evidence":[]},
+ {"id":"none-dog","passages_from":"none-price","q":"What is the name of Alice's brother?","must":"says the passages do not hold this","evidence":[]}
+]
