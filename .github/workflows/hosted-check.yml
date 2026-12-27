@@ -108,7 +108,7 @@ jobs:
           nohup python3 -m http.server 8099 --bind 172.17.0.1 --directory "$RUNNER_TEMP/web" > "$RUNNER_TEMP/pings.log" 2>&1 &
           docker compose build --quiet backup
           tools() { docker compose run --rm --no-deps -T --entrypoint "$1" backup "${@:2}"; }
-          (umask 077; docker run --rm alpine:edge sh -c 'apk add -q age >&2; age --version >&2; age-keygen -pq 2> /dev/null' > "$RUNNER_TEMP/opening-key")
+          (umask 077; tools age-keygen -pq 2> /dev/null > "$RUNNER_TEMP/opening-key")
           echo "::add-mask::$(grep '^AGE-SECRET-KEY-PQ-1' "$RUNNER_TEMP/opening-key")"
           echo "BACKUP_LOCK_KEY=$(tools age-keygen -y < "$RUNNER_TEMP/opening-key")" >> "$GITHUB_ENV"
           if [ "$STORAGE" = oracle ]; then
