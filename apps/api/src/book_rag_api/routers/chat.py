@@ -22,7 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from book_rag.providers import LLM, Message
+from book_rag.providers import LLM, LLMLimitReached, LLMRefused, LLMUnavailable, Message
 from book_rag.retrieval import HybridRetriever, RetrievedChunk
 from book_rag.tracing import NoopTracer, Tracer
 from book_rag_api.answer_slots import RETRY_AFTER_S, AnswerSlots, PlaceResponse
@@ -164,6 +164,17 @@ def abstain_reason(chunks: list[RetrievedChunk], settings: Settings) -> str | No
     return None
 
 
+def answer_error_reason(error: Exception) -> str:
+    """One of `metrics.ANSWER_ERRORS`. The Ollama adapter raises plain connection errors."""
+    if isinstance(error, LLMLimitReached):  # also an LLMRefused
+        return "limit"
+    if isinstance(error, LLMRefused):
+        return "refused"
+    if isinstance(error, (LLMUnavailable, OSError)):  # a TimeoutError is an OSError
+        return "no_reply"
+    return "other"
+
+
 async def with_timeouts(
     pieces: AsyncIterator[str], *, idle: float, total: float
 ) -> AsyncIterator[str]:
@@ -242,14 +253,20 @@ async def answer_events(
         if metrics is not None:
             metrics.client_disconnected()
         raise
-    except TimeoutError:
+    except TimeoutError as error:
         log.warning("model stream timed out")
+        if metrics is not None:
+            metrics.answer_failed(answer_error_reason(error))
         yield sse("error", ErrorEvent(message="the model took too long; try again").model_dump())
         return
-    except Exception:
+    except Exception as error:
         log.exception("model failed while streaming an answer")
+        if metrics is not None:
+            metrics.answer_failed(answer_error_reason(error))
         yield sse("error", ErrorEvent(message="the model failed; try again").model_dump())
         return
+    if metrics is not None:
+        metrics.answer_finished()
     yield sse("done", DoneEvent().model_dump())
 
 

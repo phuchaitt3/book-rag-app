@@ -6,17 +6,21 @@ What "healthy" means for the API, in numbers, and the metric behind each. The me
 
 ## SLOs
 
-Window: 30 days, rolling. The chat route label is `/books/{book_id}/chat`.
+Window: 30 days, rolling. A chat request is one to `/chat`, which the web app uses, or to `/books/{book_id}/chat`; `<chat>` below stands for the selector `route=~"/chat|/books/.+/chat"`.
 
 | # | SLO | Target | Error budget (30 days) | SLI metric |
 |---|---|---|---|---|
-| 1 | Chat availability: share of chat requests that do not end in a 5xx | 99% | 1% of requests; at 1 request per minute, about 432 failed requests | `http_request_duration_seconds_count{route="/books/{book_id}/chat"}`, split by the `status` label |
-| 2 | Chat answer latency: share of chat requests whose whole answer is sent within 30 s | 95% | 5% of requests may be slower | `http_request_duration_seconds_bucket{route="/books/{book_id}/chat",le="30"}` over `_count`. The histogram runs to the last streamed byte, so this is the whole answer. Benchmark p90: 13.18 s. |
+| 1 | Chat availability: share of chat requests that end neither in a 5xx nor in an error in place of the answer | 99% | 1% of requests; at 1 request per minute, about 432 failed requests | `http_request_duration_seconds_count{<chat>}`, split by the `status` label, plus `chat_answer_errors_total` |
+| 2 | Chat answer latency: share of chat requests whose whole answer is sent within 30 s | 95% | 5% of requests may be slower | `http_request_duration_seconds_bucket{<chat>,le="30"}` over `_count`. The histogram runs to the last streamed byte, so this is the whole answer. Benchmark p90: 13.18 s. |
 | 3 | Retrieval latency (time to the citations): share of questions retrieved within 5 s | 95% | 5% of questions | `retrieval_duration_seconds_bucket{le="5"}` over `_count`. Benchmark p90: 2.97 s with the reranker, 0.16 s without. |
 | 4 | Readiness: share of `/readyz` probes that answer 200 | 99.5% | 0.5% of probes | `http_request_duration_seconds_count{route="/readyz"}`, split by `status` (503 means the database does not answer) |
 | 5 | First token latency: share of model answers whose first token is streamed within 20 s of the request | 95% | 5% of answers | `chat_first_token_duration_seconds_bucket{le="20"}` over `_count`. Time from request start (so it includes retrieval) to the first `token` event; abstained replies, which skip the model, are not counted. Benchmark p90: 11.88 s with the reranker, 8.93 s without. |
 
 A 4xx is the caller's fault and does not count against SLO 1 (a rate-limited chat returns 429, [#193](https://github.com/phuchaitt3/book-rag-app/issues/193)).
+
+**An answer that ends in an error counts as failed**, although its status is 200: the reader asked and got no answer. The status is sent before the model starts, so it cannot say so. `chat_answer_errors_total{reason}` counts these answers: `refused` (a wrong key, an unknown model, a request the service does not accept), `limit` (the limit of the day or the spending limit), `no_reply` (no connection, a server error, too slow, or broken off half-way) and `other` (a fault in the app). A reader who leaves early is not an error, and "not found in the book" is an answer.
+
+`chat_answer_failures_in_a_row{reason}` is the same since the last whole answer. The alert `AnswerModelFailing` uses it, because the rules for SLO 1 need 5 questions in a short time.
 
 ## Ingestion jobs
 

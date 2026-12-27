@@ -33,7 +33,7 @@ def exported_series() -> set[str]:
         else:
             names.add(f"{name}_total")
     # Gauges filled at scrape time are exported by a custom collector.
-    names |= set(re.findall(r"\bGaugeMetricFamily\(\s*\"([a-z_]+)\"", text))
+    names |= set(re.findall(r"\bGauge(?:MetricFamily)?\(\s*\"([a-z_]+)\"", text))
     return names
 
 

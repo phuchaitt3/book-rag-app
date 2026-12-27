@@ -199,6 +199,18 @@ async def test_model_failure_ends_with_error_event(database_url: str, book_id: U
     assert names == ["citations", "token", "error"]
 
 
+async def test_a_failed_answer_is_a_200_that_the_metrics_count(
+    database_url: str, book_id: UUID
+) -> None:
+    async for client in make_client(database_url, BrokenLLM()):
+        body = {"question": "Sông Hồng ở đâu?", "book_ids": [str(book_id)]}
+        response = await client.post("/chat", json=body)
+        metrics = (await client.get("/metrics")).text
+    assert response.status_code == 200
+    assert 'chat_answer_errors_total{reason="other"} 1.0' in metrics
+    assert '{method="POST",route="/chat",status="200"} 1.0' in metrics
+
+
 async def test_book_without_chunks_replies_without_calling_the_model(
     database_url: str,
 ) -> None:

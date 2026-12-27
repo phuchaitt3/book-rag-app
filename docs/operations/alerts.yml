@@ -6,19 +6,27 @@
 groups:
   - name: book-rag-slo
     rules:
-      # SLO 1, chat availability 99% (budget 1%). Page at burn rate 14.4 over 1h and 5m.
+      # Both chat routes count: the web app asks over /chat, also about one book.
+      # SLO 1, chat availability 99% (budget 1%). Page at burn rate 14.4 over 1h and 5m. An answer
+      # that ends in an error is a 200, so those are added from their own counter.
       - alert: ChatAvailabilityFastBurn
         expr: |
           (
-            sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat",status=~"5.."}[1h]))
-            / sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[1h]))
+            (
+              (sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat",status=~"5.."}[1h])) or vector(0))
+              + sum(rate(chat_answer_errors_total[1h]))
+            )
+            / sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[1h]))
             > (14.4 * 0.01)
           and
-            sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat",status=~"5.."}[5m]))
-            / sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[5m]))
+            (
+              (sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat",status=~"5.."}[5m])) or vector(0))
+              + sum(rate(chat_answer_errors_total[5m]))
+            )
+            / sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[5m]))
             > (14.4 * 0.01)
           )
-          and sum(increase(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[5m])) >= 5
+          and sum(increase(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[5m])) >= 5
         labels:
           severity: page
         annotations:
@@ -28,15 +36,21 @@ groups:
       - alert: ChatAvailabilitySlowBurn
         expr: |
           (
-            sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat",status=~"5.."}[6h]))
-            / sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[6h]))
+            (
+              (sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat",status=~"5.."}[6h])) or vector(0))
+              + sum(rate(chat_answer_errors_total[6h]))
+            )
+            / sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[6h]))
             > (6 * 0.01)
           and
-            sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat",status=~"5.."}[30m]))
-            / sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[30m]))
+            (
+              (sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat",status=~"5.."}[30m])) or vector(0))
+              + sum(rate(chat_answer_errors_total[30m]))
+            )
+            / sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[30m]))
             > (6 * 0.01)
           )
-          and sum(increase(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[30m])) >= 5
+          and sum(increase(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[30m])) >= 5
         labels:
           severity: ticket
         annotations:
@@ -48,16 +62,16 @@ groups:
         expr: |
           (
             1 - (
-              sum(rate(http_request_duration_seconds_bucket{route="/books/{book_id}/chat",le="30"}[1h]))
-              / sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[1h]))
+              sum(rate(http_request_duration_seconds_bucket{route=~"/chat|/books/.+/chat",le="30"}[1h]))
+              / sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[1h]))
             ) > (14.4 * 0.05)
           and
             1 - (
-              sum(rate(http_request_duration_seconds_bucket{route="/books/{book_id}/chat",le="30"}[5m]))
-              / sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[5m]))
+              sum(rate(http_request_duration_seconds_bucket{route=~"/chat|/books/.+/chat",le="30"}[5m]))
+              / sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[5m]))
             ) > (14.4 * 0.05)
           )
-          and sum(increase(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[5m])) >= 5
+          and sum(increase(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[5m])) >= 5
         labels:
           severity: page
         annotations:
@@ -68,16 +82,16 @@ groups:
         expr: |
           (
             1 - (
-              sum(rate(http_request_duration_seconds_bucket{route="/books/{book_id}/chat",le="30"}[6h]))
-              / sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[6h]))
+              sum(rate(http_request_duration_seconds_bucket{route=~"/chat|/books/.+/chat",le="30"}[6h]))
+              / sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[6h]))
             ) > (6 * 0.05)
           and
             1 - (
-              sum(rate(http_request_duration_seconds_bucket{route="/books/{book_id}/chat",le="30"}[30m]))
-              / sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[30m]))
+              sum(rate(http_request_duration_seconds_bucket{route=~"/chat|/books/.+/chat",le="30"}[30m]))
+              / sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[30m]))
             ) > (6 * 0.05)
           )
-          and sum(increase(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[30m])) >= 5
+          and sum(increase(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[30m])) >= 5
         labels:
           severity: ticket
         annotations:
@@ -195,6 +209,20 @@ groups:
         annotations:
           summary: The local embedding model stands in, because the hosted one keeps failing
           runbook: docs/operations/runbook.md#hostedembedderdown
+
+      # A refused key or a used-up limit fails every question, so one is enough. Anything else may
+      # have been a hiccup, so two in a row. Quiet again after the next whole answer. The rules for
+      # SLO 1 need 5 questions in a short time, which a site with few visitors may never have.
+      - alert: AnswerModelFailing
+        expr: |
+          max(chat_answer_failures_in_a_row{reason=~"refused|limit"}) >= 1
+          or max(sum by (instance) (chat_answer_failures_in_a_row)) >= 2
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: Questions get an error in place of an answer, because the answer model fails
+          runbook: docs/operations/runbook.md#answermodelfailing
 
       # Upload failures at the route; stuck jobs after the upload are IngestionStuck.
       - alert: IngestionUploadErrors

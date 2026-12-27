@@ -84,7 +84,7 @@ The server keeps no conversation. The browser tab holds it and sends the newest 
 |---|---|
 | Embedder | 503, "search is unavailable". There is no fallback to keyword search alone. On the server Cloudflare embeds, and the local model stands in when that fails, so both must be down ([ADR 0021](../adr/0021-hosted-embeddings-with-local-stand-in.md)) |
 | Reranker | An answer, from the merged order |
-| Answer model | The citations, then an error. A hosted model is first tried again (below). The same happens if the model sends nothing for 30 seconds or takes over 180 in all |
+| Answer model | The citations, then an error. A hosted model is first tried again (below). The same happens if the model sends nothing for 30 seconds or takes over 180 in all. These answers are counted by reason, and an alert tells the owner ([runbook](../operations/runbook.md#answermodelfailing)) |
 | Redis | An answer. Each API process counts its own limits until Redis is back |
 
 **Trying a hosted model again.** Too many requests this minute, a server error or a lost connection may pass, so the question is sent up to 3 times. The wait is the one the service asks for, or else a random one of up to 1 and then 2 seconds. A wrong key, a refused request or a used-up daily or spending limit is final and fails at once.
