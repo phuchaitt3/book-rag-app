@@ -36,11 +36,12 @@ On the server, in a clone of the repository, once Docker is installed and the do
    LLM_API_KEY=
    CLOUDFLARE_ACCOUNT_ID=
    CLOUDFLARE_API_TOKEN=
+   ALERT_PING_URL=
    AUTH_SIGN_UP=open
    END
    ```
 
-2. Open the file, put in the real domain, the Groq key, and the account ID and key from Cloudflare (dashboard, "Workers AI", "Use REST API").
+2. Open the file, put in the real domain, the Groq key, the account ID and key from Cloudflare (dashboard, "Workers AI", "Use REST API"), and the address for messages (["Messages when something is wrong"](#messages-when-something-is-wrong); `none` sends nothing).
 3. `docker compose up -d --build`. The first start downloads the embedding model (about 1.2 GB), which stands in when Cloudflare fails ([ADR 0021](../adr/0021-hosted-embeddings-with-local-stand-in.md)).
 4. Make your account on the site, change `AUTH_SIGN_UP` to `closed`, and run `docker compose up -d` again.
 
@@ -54,7 +55,7 @@ Oracle blocks ports 80 and 443 in two places: the network's security list, and t
 
 ```sh
 export SITE_DOMAIN=bookrag.localhost AUTH_SIGN_UP=open LLM_PROVIDER=fake LLM_API_KEY=none CHAT_RATE_LIMIT=60
-export EMBEDDING_PROVIDER=ollama EMBED_BATCH_SIZE=1 CLOUDFLARE_ACCOUNT_ID=none CLOUDFLARE_API_TOKEN=none
+export EMBEDDING_PROVIDER=ollama EMBED_BATCH_SIZE=1 CLOUDFLARE_ACCOUNT_ID=none CLOUDFLARE_API_TOKEN=none ALERT_PING_URL=none
 export POSTGRES_PASSWORD=$(openssl rand -hex 32) BETTER_AUTH_SECRET=$(openssl rand -hex 32)
 docker compose -f compose.yaml -f compose.ollama.yaml -f compose.hosted.yaml up -d --build
 uv run python infra/hosted/check.py --domain bookrag.localhost
@@ -72,7 +73,33 @@ docker compose exec api python -c "import urllib.request as u; print(u.urlopen('
 
 0 means that Cloudflare works. Above 0 the local model stands in; what to do: [runbook](runbook.md#hostedembedderdown). No line means that Redis could not be read, or that `EMBEDDING_PROVIDER` is not `cloudflare`. Only a question or a book makes the app ask Cloudflare, so on a quiet site the number is as old as the last one.
 
-The dashboard shows it over time, next to the alert `HostedEmbedderDown`. It is not started by default. On the server, `docker compose -f compose.yaml -f compose.ollama.yaml -f compose.hosted.yaml -f compose.observability.yaml up -d prometheus grafana`, then on your own computer `ssh -L 3001:127.0.0.1:3001 <server>`, and open http://localhost:3001. Its ports are open on the server itself only.
+The dashboard shows it over time, next to the alert `HostedEmbedderDown`, which also sends a message (below). The dashboard is not started by default. On the server, `docker compose -f compose.yaml -f compose.ollama.yaml -f compose.hosted.yaml -f compose.observability.yaml up -d prometheus grafana`, then on your own computer `ssh -L 3001:127.0.0.1:3001 <server>`, and open http://localhost:3001. Its ports are open on the server itself only.
+
+## Messages when something is wrong
+
+```
+API ──> Prometheus (evaluates alerts.yml) ──> alerts.sh, every 5 minutes ──> "fine" / "failed: <which alert>" ──> Healthchecks.io ──> e-mail
+```
+
+- **An alert fires:** the server reports a failure with the names of the alerts, and Healthchecks.io writes an e-mail. What to do: [runbook](runbook.md).
+- **The server is off, or this part stopped:** no report arrives, and Healthchecks.io writes an e-mail after 20 minutes. A server that is off cannot send a warning itself, which is why the messages do not come from the server.
+- **It is over:** a second e-mail says so. While one alert fires, another one starting sends no new e-mail; the text of the latest report on the Healthchecks.io page names both.
+
+**Set it up:** in the Healthchecks.io account ([how to get one](offsite-backup.md#3-make-the-message-service-browser)) add a second check, name `book-rag alerts`, schedule "Simple", period 5 minutes, grace time 15 minutes. Put its address into `.env` as `ALERT_PING_URL` and run `docker compose up -d`. Whoever has the address can report that all is well, so treat it like a password. Test it once: `docker compose stop api`, wait for the e-mail (up to 8 minutes), `docker compose start api`.
+
+**Which rules make sense on a site with few visitors** (read through 2026-12-27; [examples](alerts.test.yml) run in CI):
+
+- `RetrievalSlow` and `ChatFirstTokenSlow` fired after a single slow question, because one of one is 100%. They now need 5 questions in 30 minutes, as the other chat rules already did. The price: with fewer questions than that, slow or failing ones send no message.
+- `ReadinessFailing` (the database does not answer) could never fire, because nothing asked the API whether it is ready. Its container now asks twice a minute.
+- `HostedEmbedderDown` stays on until a request to Cloudflare works again, and only a question or a book makes one. After a repair, ask a question.
+- `IngestionStuck` also fires when books wait over 15 minutes because the local model is preparing one. True, and slow rather than broken.
+- `RerankerFallbackRateHigh` stays silent: the reranker is off here.
+
+**Prometheus** has no login, so it has no open port. It keeps 30 days, at most 1 GB, in its own volume, which is not backed up. The rules look back 6 hours at most; the rest is for the dashboard.
+
+**Checked** on the ARM test machine by the [Hosted check workflow](../../.github/workflows/hosted-check.yml), with a small server in the place of Healthchecks.io (one run, 2026-12-27, rules asked every 15 s): a healthy copy reported "fine", and backup, restore and restarts raised no alarm. With the API stopped the failure arrived after 2 min 21 s and named `ApiTargetDown`; with the API back, "fine" followed. Prometheus took at most 23 MB and the reporting 1 MB, in the first minutes of a new copy. Not measured: its memory and disk use after days.
+
+**Why this way:** Prometheus' own Alertmanager would be one more service, and it reports "over" to the same address as "failed", which Healthchecks.io would take for another failure. A line in `crontab` would work too, but is one more step to forget; a container starts with the app.
 
 ## Back up and restore
 
@@ -159,7 +186,9 @@ Checked against the real service on 2026-12-27 ([#168](https://github.com/phucha
 ## Not done yet
 
 - **What the reader sees when an answer is cut off at the length limit.** Nothing: it looks finished ([#600](https://github.com/phuchaitt3/book-rag-app/issues/600)). Seen on 1 of 11 long requests above, at the new limit too.
-- **A message when something is wrong.** The alert rules exist, but nothing on the server evaluates them all day or sends anything: somebody has to look ("Is the local model standing in?").
+- **A message when Groq fails** ([#606](https://github.com/phuchaitt3/book-rag-app/issues/606)). The reader sees an error, but no rule counts it.
+- **A message when the site cannot be reached although the server runs**, for example the web app or the proxy is down, or the certificate has run out. The rules see the API only.
+- **[Messages](#messages-when-something-is-wrong) through the real Healthchecks.io.** Checked against a stand-in for it only.
 - **[Backups outside the server](offsite-backup.md) against Oracle itself.** Built, and checked against a test storage only. It does not protect against losing the Oracle account, which takes the server and the backups.
 - **What a reader sees when the daily limit is used up** ([#517](https://github.com/phuchaitt3/book-rag-app/issues/517)). What Groq then answers was not seen either. `CHAT_RATE_LIMIT` is 2 questions a minute for each user here, near what the free plan allows for everyone together.
 - **Reporting the processor use of the API**, the signal for a second copy (ADR 0018).

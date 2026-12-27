@@ -39,4 +39,4 @@ Burn rate is the error rate divided by the budget rate. A burn rate of 1 uses th
 | page | 14.4 | 1 h | 5 min | 2% in 1 h |
 | ticket | 6 | 6 h | 30 min | 5% in 6 h |
 
-At this project's traffic (a demo), one failed request could trip a burn alert; each burn rule also requires at least 5 requests in its short window.
+At this project's traffic (a demo), one failed request could trip a burn alert; each burn rule also requires at least 5 requests in its short window, and `RetrievalSlow` and `ChatFirstTokenSlow` 5 in their 30 minutes. On the hosted copy a firing alert sends a message ([hosting.md](hosting.md#messages-when-something-is-wrong)).

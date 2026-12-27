@@ -1,0 +1,69 @@
+# Do the rules in alerts.yml fire when they should, and stay quiet on a site with few visitors (#23)?
+#   promtool test rules docs/operations/alerts.test.yml
+# apps/api/tests/test_operations_docs.py runs it.
+rule_files: [alerts.yml]
+evaluation_interval: 15s
+tests:
+  - name: one slow question on a quiet site is no alert
+    interval: 1m
+    input_series:
+      - {series: 'retrieval_duration_seconds_bucket{le="5"}', values: "0x40"}
+      - {series: retrieval_duration_seconds_count, values: "0 1x39"}
+      - {series: 'chat_first_token_duration_seconds_bucket{le="20"}', values: "0x40"}
+      - {series: chat_first_token_duration_seconds_count, values: "0 1x39"}
+    alert_rule_test:
+      - {alertname: RetrievalSlow, eval_time: 20m, exp_alerts: []}
+      - {alertname: ChatFirstTokenSlow, eval_time: 20m, exp_alerts: []}
+
+  - name: eight slow questions are
+    interval: 1m
+    input_series:
+      - {series: 'retrieval_duration_seconds_bucket{le="5"}', values: "0x40"}
+      - {series: retrieval_duration_seconds_count, values: "0 8x39"}
+      - {series: 'chat_first_token_duration_seconds_bucket{le="20"}', values: "0x40"}
+      - {series: chat_first_token_duration_seconds_count, values: "0 8x39"}
+    alert_rule_test:
+      - alertname: RetrievalSlow
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations:
+              summary: Retrieval (time to the citations) is over 5 s for more than 30% of questions
+              runbook: docs/operations/runbook.md#retrievalslow
+      - alertname: ChatFirstTokenSlow
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations:
+              summary: The first token takes over 20 s for more than 30% of answers
+              runbook: docs/operations/runbook.md#chatfirsttokenslow
+
+  - name: three failures of the hosted embedder in a row, for 5 minutes
+    interval: 1m
+    input_series:
+      - {series: hosted_embedder_failures_in_a_row, values: "0 1 2 3x20"}
+    alert_rule_test:
+      - {alertname: HostedEmbedderDown, eval_time: 7m, exp_alerts: []}
+      - alertname: HostedEmbedderDown
+        eval_time: 9m
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations:
+              summary: The local embedding model stands in, because the hosted one keeps failing
+              runbook: docs/operations/runbook.md#hostedembedderdown
+
+  # The health check of the API in compose.hosted.yaml asks twice a minute.
+  - name: the database is away
+    interval: 30s
+    input_series:
+      - {series: 'http_request_duration_seconds_count{route="/readyz",status="200"}', values: "0+1x20 20x40"}
+      - {series: 'http_request_duration_seconds_count{route="/readyz",status="503"}', values: "0x20 1+1x39"}
+    alert_rule_test:
+      - {alertname: ReadinessFailing, eval_time: 10m, exp_alerts: []}
+      - alertname: ReadinessFailing
+        eval_time: 25m
+        exp_alerts:
+          - exp_labels: {severity: page}
+            exp_annotations:
+              summary: Most readiness probes answer 503 (the database does not answer)
+              runbook: docs/operations/runbook.md#readinessfailing
