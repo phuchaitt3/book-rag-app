@@ -8,12 +8,14 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from book_rag.providers import (
+    LLM,
     FakeEmbedder,
     FakeLLM,
     LLMLimitReached,
     LLMRefused,
     LLMTimeout,
     LLMUnavailable,
+    Message,
 )
 from book_rag.retrieval import HybridRetriever, RetrievedChunk
 from book_rag_api.config import Settings
@@ -136,16 +138,16 @@ class FailingLLM:
     def __init__(self, error: Exception) -> None:
         self.error = error
 
-    async def stream(self, messages: Sequence[object]) -> AsyncIterator[str]:
+    async def stream(self, messages: Sequence[Message]) -> AsyncIterator[str]:
         yield "partial"
         raise self.error
 
 
-async def ask(metrics: Metrics, llm: object) -> str:
+async def ask(metrics: Metrics, llm: LLM) -> str:
     """The name of the last event."""
     chunk = RetrievedChunk(id=uuid4(), text="x", page=1, section_path=None)
     book = Book(id=uuid4(), title="Sach")
-    events = [e async for e in answer_events(llm, book, "q", [chunk], metrics=metrics)]  # type: ignore[arg-type]
+    events = [e async for e in answer_events(llm, book, "q", [chunk], metrics=metrics)]
     return events[-1].split("\n")[0]
 
 
