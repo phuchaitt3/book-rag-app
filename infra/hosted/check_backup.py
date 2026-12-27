@@ -32,6 +32,15 @@ def passages(site: Site, token: dict[str, str], book: str) -> list[list[Any]]:
     return found
 
 
+def sign_in_again(site: Site, account: dict[str, str]) -> dict[str, str]:
+    """Sign in to an account that exists, and return the header the API wants."""
+    status, seen = site.call("POST", "/api/auth/sign-in/email", account)
+    check("the account signs in", status == 200, (status, seen))
+    status, seen = site.call("GET", "/api/auth/token")
+    check("the web app gives a token for the API", status == 200, (status, seen))
+    return {"Authorization": f"Bearer {seen['token']}"}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("step", choices=["before", "after"])
@@ -52,11 +61,7 @@ def main() -> None:
         return
 
     state = json.loads(args.state.read_text(encoding="utf-8"))
-    status, seen = site.call("POST", "/api/auth/sign-in/email", state["account"])
-    check("the account from the backup signs in", status == 200, (status, seen))
-    status, seen = site.call("GET", "/api/auth/token")
-    check("the web app gives a token for the API", status == 200, (status, seen))
-    token = {"Authorization": f"Bearer {seen['token']}"}
+    token = sign_in_again(site, state["account"])
     status, seen = site.call("GET", "/backend/books", headers=token)
     check("the account has its book", status == 200 and state["book"] in json.dumps(seen), seen)
     now = passages(site, token, state["book"])

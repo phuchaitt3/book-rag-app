@@ -30,6 +30,7 @@ STAGE_BUCKETS = (0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30)
 FIRST_TOKEN_BUCKETS = (0.5, 1, 2.5, 5, 10, 15, 20, 30, 60, 120)
 JOBS_SCRAPE_TIMEOUT = 2.0  # seconds; a slow database must not stall the scrape
 CHECK_SCRAPE_TIMEOUT = 2.0  # the same for Redis
+STAND_IN_SCRAPE_TIMEOUT = 2.0
 UNMATCHED = "unmatched"
 METRICS_PATH = "/metrics"
 
@@ -49,6 +50,7 @@ class JobRow:
 
 JobReader = Callable[[], Awaitable[list[JobRow]]]
 CheckReader = Callable[[], Awaitable[CheckRecord | None]]
+FailureReader = Callable[[], Awaitable[int]]
 
 
 async def read_job_rows(engine: AsyncEngine) -> list[JobRow]:
@@ -130,6 +132,23 @@ class VectorCheckCollector:
             )
 
 
+class StandInCollector:
+    """Whether the hosted embedder works, from `Metrics.refresh_stand_in`. Nothing is exported when
+    no hosted one is used or the number cannot be read: a 0 would say that it works."""
+
+    def __init__(self) -> None:
+        self.failures: int | None = None
+
+    def collect(self) -> Iterable[Metric]:
+        if self.failures is not None:
+            yield GaugeMetricFamily(
+                "hosted_embedder_failures_in_a_row",
+                "Failed requests to the hosted embedder since the last that worked, over all "
+                "processes. Above 0 the local model stands in.",
+                value=self.failures,
+            )
+
+
 class Metrics:
     """Also the `RetrievalObserver` the retriever reports to."""
 
@@ -174,6 +193,8 @@ class Metrics:
         self.registry.register(self.jobs)
         self.vector_check = VectorCheckCollector()
         self.registry.register(self.vector_check)
+        self.stand_in = StandInCollector()
+        self.registry.register(self.stand_in)
         self.abstentions = Counter(
             "chat_abstentions",
             "Questions answered with the fixed not-found reply, without calling the model.",
@@ -241,6 +262,14 @@ class Metrics:
         if record is not None:
             self.vector_check.finished_at = record.finished_at
             self.vector_check.out_of_step = record.out_of_step
+
+    async def refresh_stand_in(self, read: FailureReader) -> None:
+        try:
+            async with asyncio.timeout(STAND_IN_SCRAPE_TIMEOUT):
+                self.stand_in.failures = await read()
+        except Exception:
+            self.stand_in.failures = None
+            log.warning("could not read the hosted embedder's state for /metrics", exc_info=True)
 
     def render(self) -> bytes:
         return generate_latest(self.registry)

@@ -182,6 +182,17 @@ groups:
           summary: The check of the vectors in Qdrant has not finished for over 30 minutes
           runbook: docs/operations/runbook.md#vectorindexcheckstale
 
+      # A failure stops the asking for a minute in that process, so three in a row are more than a
+      # hiccup: a wrong key, a used-up day or an outage. Users only see slowness.
+      - alert: HostedEmbedderDown
+        expr: max(hosted_embedder_failures_in_a_row) >= 3
+        for: 5m
+        labels:
+          severity: ticket
+        annotations:
+          summary: The local embedding model stands in, because the hosted one keeps failing
+          runbook: docs/operations/runbook.md#hostedembedderdown
+
       # Upload failures at the route; stuck jobs after the upload are IngestionStuck.
       - alert: IngestionUploadErrors
         expr: |

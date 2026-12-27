@@ -89,8 +89,13 @@ async def test_a_failure_names_neither_key_nor_account(
 
 async def test_the_local_model_stands_in_and_the_service_is_asked_again_after_the_pause() -> None:
     now = 0.0
+    worked: list[bool] = []
+
+    async def report(value: bool) -> None:
+        worked.append(value)
+
     hosted, local = Counting(1.0), Counting(2.0)
-    embedder = FallbackEmbedder(hosted, local, clock=lambda: now)
+    embedder = FallbackEmbedder(hosted, local, report, clock=lambda: now)
     assert isinstance(embedder, Embedder)
     assert await embedder.embed(["a", "b"]) == [[1.0], [1.0]]
     assert local.asked == []
@@ -105,3 +110,4 @@ async def test_the_local_model_stands_in_and_the_service_is_asked_again_after_th
     assert len(hosted.asked) == 2  # not asked during the pause
     now = PAUSE_S
     assert await embedder.embed(["c"]) == [[1.0]]
+    assert worked == [True, False, True]  # one report for each request to the service

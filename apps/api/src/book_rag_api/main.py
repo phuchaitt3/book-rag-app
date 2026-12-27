@@ -50,6 +50,7 @@ from book_rag_api.rate_limit import build_limiter, short_timeout_redis
 from book_rag_api.retrieval import QdrantChunkSearcher, SqlChunkSearcher
 from book_rag_api.routers.chat import multi_router as multi_chat_router
 from book_rag_api.routers.chat import router as chat_router
+from book_rag_api.stand_in import read_failures, stand_in_report
 from book_rag_api.storage import ObjectStorage, S3Storage
 from book_rag_api.tracing import (
     OtelTracer,
@@ -130,6 +131,8 @@ def create_app(
         app.state.vector_index = build_vector_index(settings)
         if app.state.vector_index is not None and settings.redis_url:
             app.state.vector_check_redis = short_timeout_redis(settings.redis_url)
+        if settings.embedding_provider == "cloudflare" and settings.redis_url:
+            app.state.stand_in_redis = short_timeout_redis(settings.redis_url)
         app.state.retriever = build_retriever(
             settings,
             async_sessionmaker(app.state.engine),
@@ -159,6 +162,8 @@ def create_app(
                 await app.state.vector_index.aclose()
             if app.state.vector_check_redis is not None:
                 await app.state.vector_check_redis.aclose()
+            if app.state.stand_in_redis is not None:
+                await app.state.stand_in_redis.aclose()
             await app.state.engine.dispose()
             await app.state.health_engine.dispose()
             if provider is not None:
@@ -171,6 +176,7 @@ def create_app(
     # Both opened at startup if Qdrant is the vector store.
     app.state.vector_index = None
     app.state.vector_check_redis = None
+    app.state.stand_in_redis = None  # opened at startup if a hosted embedder is used
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -202,6 +208,8 @@ def create_app(
         await metrics.refresh_jobs(lambda: read_job_rows(state.engine))
         if state.vector_check_redis is not None:
             await metrics.refresh_vector_check(lambda: read_check(state.vector_check_redis))
+        if state.stand_in_redis is not None:
+            await metrics.refresh_stand_in(lambda: read_failures(state.stand_in_redis))
         return Response(metrics.render(), media_type=metrics.content_type)
 
     @app.get(
@@ -291,6 +299,7 @@ def _embedder(settings: Settings) -> Embedder:
                 settings.cloudflare_account_id, settings.cloudflare_api_token, EMBEDDING_DIM
             ),
             OllamaEmbedder(settings.embedding_model, EMBEDDING_DIM, settings.ollama_url),
+            stand_in_report(settings.redis_url),
         )
     raise ValueError(f"unknown embedding provider {settings.embedding_provider!r}")
 

@@ -35,6 +35,7 @@ from book_rag_api.db import create_engine
 from book_rag_api.jobs import INGEST_TASK, create_queue, send_ingestion
 from book_rag_api.models import EMBEDDING_DIM, IngestionJob
 from book_rag_api.rate_limit import short_timeout_redis
+from book_rag_api.stand_in import stand_in_report
 from book_rag_api.storage import S3Storage
 from book_rag_api.tracing import OtelTracer, build_tracing, instrument_engine
 from book_rag_api.vector_index import VectorIndex
@@ -84,6 +85,7 @@ def create_embedder(settings: WorkerSettings) -> Embedder:
                 settings.cloudflare_account_id, settings.cloudflare_api_token, EMBEDDING_DIM
             ),
             OllamaEmbedder(settings.embedding_model, EMBEDDING_DIM, settings.ollama_url),
+            stand_in_report(settings.redis_url),
         )
     raise ValueError(f"unknown embedding provider {settings.embedding_provider!r}")
 
