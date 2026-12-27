@@ -25,6 +25,8 @@ on:
       - compose.yaml
       - compose.ollama.yaml
       - compose.hosted.yaml
+      - compose.observability.yaml
+      - docs/operations/*.yml
       - infra/**
       - apps/*/Dockerfile
       - apps/api/src/book_rag_api/stored_files.py
@@ -61,6 +63,8 @@ jobs:
       BACKUP_S3_SECRET_KEY: ${{ inputs.storage == 'oracle' && secrets.BACKUP_S3_SECRET_KEY || 'local' }}
       BACKUP_S3_BUCKET: book-rag-backups
       BACKUP_PING_URL: http://172.17.0.1:8099/ping
+      ALERT_PING_URL: http://172.17.0.1:8099/alerts
+      ALERT_EVERY: "15"
       # The check asks faster than the hosted limit allows.
       CHAT_RATE_LIMIT: "60"
     steps:
@@ -98,14 +102,12 @@ jobs:
           test "$(docker compose exec -T api printenv EMBEDDING_PROVIDER)" = cloudflare
           if docker compose logs api worker | grep "hosted embedder failed"; then exit 1; fi
       # The storage outside the server is a second copy of the file store the app uses, on its own
-      # network, so it outlives the copy that is thrown away. The message service is a web server that
-      # logs each call. The keys are made for this run; the opening one goes to a file that only the
+      # network, so it outlives the copy that is thrown away. The message service is a small server that
+      # logs each message. The keys are made for this run; the opening one goes to a file that only the
       # restore reads.
       - name: A storage, a message service and a key pair for the backups
         run: |
-          mkdir -p "$RUNNER_TEMP/web/ping"
-          touch "$RUNNER_TEMP/web/ping/fail"
-          nohup python3 -m http.server 8099 --bind 172.17.0.1 --directory "$RUNNER_TEMP/web" > "$RUNNER_TEMP/pings.log" 2>&1 &
+          nohup python3 infra/hosted/message_log.py 172.17.0.1 8099 > "$RUNNER_TEMP/pings.log" 2>&1 &
           docker compose build --quiet backup
           tools() { docker compose run --rm --no-deps -T --entrypoint "$1" backup "${@:2}"; }
           (umask 077; tools age-keygen -pq 2> /dev/null > "$RUNNER_TEMP/opening-key")
@@ -121,6 +123,13 @@ jobs:
           image=$(docker inspect --format '{{.Config.Image}}' "$(docker compose ps -q s3)")
           docker run -d --name offsite -p 172.17.0.1:8334:8333 "$image" server -s3 -dir=/data
           for _ in $(seq 30); do tools rclone mkdir "offsite:$BACKUP_S3_BUCKET" && exit 0; sleep 2; done; exit 1
+      - name: A healthy copy reports that no alert fires
+        run: |
+          for _ in $(seq 30); do grep -q '^GET /alerts ' "$RUNNER_TEMP/pings.log" && break; sleep 2; done
+          grep -m 1 '^GET /alerts ' "$RUNNER_TEMP/pings.log"
+          # The health check of the API asks for its readiness, which ReadinessFailing counts.
+          docker compose exec -T prometheus promtool query instant http://127.0.0.1:9090 \
+            'http_request_duration_seconds_count{route="/readyz",status="200"} > 0' | grep readyz
       - name: Back up a copy with one book, as cron does
         run: |
           uv run --frozen python infra/hosted/check_backup.py before --domain "$SITE_DOMAIN" --state "$RUNNER_TEMP/state.json"
@@ -150,7 +159,7 @@ jobs:
         run: |
           docker compose down
           rm -rf "$RUNNER_TEMP/on-server" "$RUNNER_TEMP/too-full"
-          for name in db s3 redis qdrant proxy; do docker volume rm "book-rag-hosted_$name-data"; done
+          for name in db s3 redis qdrant proxy prometheus; do docker volume rm "book-rag-hosted_$name-data"; done
           for name in POSTGRES_PASSWORD BETTER_AUTH_SECRET; do
             value=$(openssl rand -hex 32)
             echo "::add-mask::$value"
@@ -197,6 +206,19 @@ jobs:
             sleep 2
           done
           echo "not in Prometheus: $seen"; exit 1
+      # ApiTargetDown, because it needs the shortest wait (2 minutes). When the other rules fire is
+      # tested with made-up figures (docs/operations/alerts.test.yml).
+      - name: An alert that fires sends a message, and so does its end
+        run: |
+          log=$RUNNER_TEMP/pings.log
+          # Backup, restore and restarts so far were no reason for an alarm.
+          if grep '/alerts/fail' "$log"; then exit 1; fi
+          docker compose stop api
+          for _ in $(seq 60); do grep -q '^POST /alerts/fail .*ApiTargetDown' "$log" && break; sleep 4; done
+          grep -m 1 '^POST /alerts/fail .*ApiTargetDown' "$log"
+          docker compose start api
+          for _ in $(seq 30); do grep ' /alerts' "$log" | tail -n 1 | grep '^GET /alerts ' && exit 0; sleep 4; done
+          echo "the end was not reported"; exit 1
       - name: State at the end
         if: always()
         run: cat "$RUNNER_TEMP/pings.log" || true; docker compose ps -a; docker compose logs --tail 40; docker compose logs ollama | grep -iE "thread|cpu" | tail -20; free -m

@@ -21,7 +21,12 @@ SECRETS = {
     "LLM_API_KEY": "test-answer-key",
     "CLOUDFLARE_API_TOKEN": "test-embedding-key",
 }
-SETTINGS = {**SECRETS, "SITE_DOMAIN": "books.example", "CLOUDFLARE_ACCOUNT_ID": "test-account"}
+SETTINGS = {
+    **SECRETS,
+    "SITE_DOMAIN": "books.example",
+    "CLOUDFLARE_ACCOUNT_ID": "test-account",
+    "ALERT_PING_URL": "https://messages.example/test-alerts",
+}
 ONE_SHOT = {"migrate", "auth-migrate", "ollama-pull"}
 
 pytestmark = pytest.mark.skipif(shutil.which("docker") is None, reason="needs Docker Compose")
@@ -90,6 +95,8 @@ def test_each_secret_reaches_only_the_services_that_use_it(services: dict[str, A
     assert holders(SECRETS["LLM_API_KEY"]) == {"api"}
     assert holders(SECRETS["CLOUDFLARE_API_TOKEN"]) == {"api", "worker"}
     assert holders(SECRETS["BETTER_AUTH_SECRET"]) == {"web", "auth-migrate"}
+    # Whoever has this address can report that all is well.
+    assert holders(SETTINGS["ALERT_PING_URL"]) == {"alerts"}
 
 
 def test_the_backup_settings_reach_only_the_backup() -> None:
@@ -113,6 +120,19 @@ def test_production_settings(services: dict[str, Any]) -> None:
     assert services["web"]["build"]["target"] == "hosted"
     # 512, the app's default, cut off 3 of 24 answers of the hosted model (#168).
     assert services["api"]["environment"]["LLM_MAX_TOKENS"] == "2048"
+
+
+def test_the_alert_rules_are_evaluated_and_have_something_to_count(
+    services: dict[str, Any],
+) -> None:
+    # The same Prometheus and rules as the local stack, with its data kept.
+    mounted = {v["target"] for v in services["prometheus"]["volumes"]}
+    assert mounted == {
+        "/etc/prometheus/prometheus.yml",
+        "/etc/prometheus/alerts.yml",
+        "/prometheus",
+    }
+    assert "/readyz" in " ".join(services["api"]["healthcheck"]["test"])
 
 
 def test_every_lasting_service_restarts_and_limits_its_logs(services: dict[str, Any]) -> None:

@@ -115,6 +115,14 @@ services:
       # Questions a minute for one user. The free plan of the answer service allows about 2 a minute
       # for everyone together (docs/design/free-api-host.md).
       CHAT_RATE_LIMIT: ${CHAT_RATE_LIMIT:-2}
+    # Nothing restarts on this. It asks whether the database answers, and the alert ReadinessFailing
+    # counts the replies: without somebody who asks, that alert could never fire.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/readyz', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      start_interval: 2s
     ports: !reset []
     extra_hosts: !reset []
     networks: [default, edge]
@@ -149,6 +157,39 @@ services:
     ports: !reset []
     networks: [default, edge]
 
+  # Evaluates the alert rules all day. No login, so no port here; the dashboard's layer opens one on
+  # the server itself.
+  prometheus:
+    <<: *hosted
+    extends:
+      file: compose.observability.yaml
+      service: prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      # The rules look back 6 hours; the rest is for the dashboard. The size is a safety limit.
+      - --storage.tsdb.retention.time=30d
+      - --storage.tsdb.retention.size=1GB
+    volumes:
+      - prometheus-data:/prometheus
+    ports: !reset []
+
+  # Tells Healthchecks.io every 5 minutes whether an alert fires (alerts.sh).
+  alerts:
+    <<: *hosted
+    build: ./infra/hosted/offsite
+    # Without it the shell ignores the signal to stop, and every stop takes 10 seconds.
+    init: true
+    entrypoint: ["sh", "/alerts.sh"]
+    environment:
+      # "none" sends nothing.
+      ALERT_PING_URL: ${ALERT_PING_URL:?set it, see docs/operations/hosting.md}
+      ALERT_EVERY: ${ALERT_EVERY:-300}
+    volumes:
+      - ./infra/hosted/alerts.sh:/alerts.sh:ro
+    depends_on:
+      - prometheus
+
   # Locks the nightly backup and puts it outside the server (nightly.sh, fetch.sh). It runs only when
   # they call it. The settings have no default and no `:?`, because that would stop a start of the
   # app without them; offsite.sh checks them.
@@ -179,3 +220,4 @@ networks:
 
 volumes:
   proxy-data:
+  prometheus-data:
