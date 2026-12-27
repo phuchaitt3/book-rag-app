@@ -97,6 +97,8 @@ API ──> Prometheus (evaluates alerts.yml) ──> alerts.sh, every 5 minutes
 
 **Prometheus** has no login, so it has no open port. It keeps 30 days, at most 1 GB, in its own volume, which is not backed up. The rules look back 6 hours at most; the rest is for the dashboard.
 
+**Checked** on the ARM test machine by the [Hosted check workflow](../../.github/workflows/hosted-check.yml), with a small server in the place of Healthchecks.io (one run, 2026-12-27, rules asked every 15 s): a healthy copy reported "fine", and backup, restore and restarts raised no alarm. With the API stopped the failure arrived after 2 min 21 s and named `ApiTargetDown`; with the API back, "fine" followed. Prometheus took at most 23 MB and the reporting 1 MB, in the first minutes of a new copy. Not measured: its memory and disk use after days.
+
 **Why this way:** Prometheus' own Alertmanager would be one more service, and it reports "over" to the same address as "failed", which Healthchecks.io would take for another failure. A line in `crontab` would work too, but is one more step to forget; a container starts with the app.
 
 ## Back up and restore
