@@ -11,6 +11,7 @@ sequenceDiagram
     participant Q as Redis
     participant W as Worker
     participant E as Embedder
+    participant V as Qdrant
     B->>A: PDF
     A->>S: save the file
     A->>D: record the book and a waiting job
@@ -26,6 +27,7 @@ sequenceDiagram
         E-->>W: vector
         W->>D: store the vector
     end
+    W->>V: copy the vectors
     W->>D: mark the job succeeded
     loop every 2 seconds
         B->>A: how far is the job?

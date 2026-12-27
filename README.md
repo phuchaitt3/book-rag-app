@@ -4,9 +4,33 @@ Ask questions about PDFs and get answers with citations to the section and page.
 
 > Work in progress. This is the rebuild of a [university project](https://github.com/phuchaitt3/book-rag) (v1).
 
+## What it does
+
+Create an account, upload a PDF, wait while it is processed, then pick one or more of your books (up to 10) and ask.
+
+![A question about a book, the answer, and the sources below it with section and page](docs/images/ask.png)
+
+*The running app with its default settings on 2026-12-27. This question was picked because the answer is right; the default model got most of the others wrong (below).*
+
+**How an answer is made:**
+
+1. An upload is cut into short passages, each stored with its section and page.
+2. A question is searched in two ways at once: by meaning, and by keyword for names and exact phrases. The two lists are merged and the best 6 passages are kept.
+3. A language model writes the answer from those passages, and the passages are shown under it as sources.
+4. If nothing fits well enough, the app says so and does not ask the model.
+
+**What to know before relying on it:**
+
+- **A source shows where to look, not that the answer is right.** The app does not check that a passage supports the sentence that cites it.
+- **The default model is very small and often answers wrongly.** While making the picture above, 8 simple questions about that book gave 2 right answers, 1 half right and 5 wrong; for example, it swapped the mallets and the balls of the Queen's croquet game. That is a quick try, not a measurement, which is still to be done ([#287](https://github.com/phuchaitt3/book-rag-app/issues/287)). `LLM_MODEL` sets a larger model ([Configuration](#configuration)).
+- **With the default settings it seldom notices that a book does not hold the answer:** it refused 18 of 136 such questions (13.2%, 95% interval 8.5 to 20.0). With the optional reranker, which needs an NVIDIA GPU, it refused 55 of 68 (80.9%, 70.0 to 88.5) ([details](docs/how-it-works/question.md#answer-or-say-not-found)).
+- **Chats are not saved.** Reloading the page starts an empty one ([#397](https://github.com/phuchaitt3/book-rag-app/issues/397)).
+
+An AI agent or editor can search the books too, through a small local program, the [MCP server](docs/mcp.md).
+
 ## Where to read next
 
-This page covers the goals, the parts, what is finished and how to run it. To understand how the app behaves and why it is built this way, read in this order:
+This page covers what the app does, the goals, the parts, what is finished and how to run it. To understand how the app behaves and why it is built this way, read in this order:
 
 1. [How it works](docs/how-it-works/README.md): the parts, what is stored and the main choices, on one page.
 2. The detail pages: [uploading a book](docs/how-it-works/upload.md), [asking a question](docs/how-it-works/question.md), and [running and scaling](docs/how-it-works/running-and-scaling.md).

@@ -8,6 +8,7 @@ sequenceDiagram
     participant A as API
     participant M as Embedder and reranker
     participant D as Postgres
+    participant V as Qdrant
     participant L as Answer model
     B->>A: question, chosen books, recent messages
     A->>A: limits: this user, all answers in progress
@@ -15,7 +16,9 @@ sequenceDiagram
     A->>M: question
     M-->>A: its vector
     par
-        A->>D: search by meaning
+        A->>V: search by meaning
+        V-->>A: ids of the nearest chunks
+        A->>D: load their texts, only this user's
     and
         A->>D: search by keyword
     end
