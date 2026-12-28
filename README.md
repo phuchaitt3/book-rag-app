@@ -224,7 +224,7 @@ pnpm lint:web && pnpm typecheck:web && pnpm build:web
 pnpm test:web      # needs an empty Postgres of its own in AUTH_TEST_DATABASE_URL
 ```
 
-**Database tests use a real Postgres, and queue tests a real Redis.** Tests that touch SQL (migrations, search, chat, books, worker ingestion) start a throw-away container of the app's own database image ([infra/db](infra/db/Dockerfile): pgvector and pg_textsearch; built on first use) through testcontainers; they are not mocked. CI runs them in the default `uv run pytest` job on GitHub's runners (which have Docker) with no Postgres service configured, so a new SQL test needs no CI change. Locally, Docker must be running or these tests error. Copy the `postgres()` fixture in `apps/api/tests/test_migrations.py` for a new one. Only embedders, rerankers and LLMs are faked.
+**Database tests use a real Postgres, and queue tests a real Redis.** Tests that touch SQL (migrations, search, chat, books, worker ingestion) start a throw-away container of the app's own database image ([infra/db](infra/db/Dockerfile): pgvector and pg_textsearch; built on first use) through testcontainers; they are not mocked. CI runs them in the default `uv run pytest` job on GitHub's runners (which have Docker) with no Postgres service configured, so a new SQL test needs no CI change. A pull request that changes only documentation ([scripts/docs_only.py](scripts/docs_only.py) decides) runs just the tests that read the documentation; every other pull request, and every push to `main`, runs the full suite. Locally, Docker must be running or these tests error. Copy the `postgres()` fixture in `apps/api/tests/test_migrations.py` for a new one. Only embedders, rerankers and LLMs are faked.
 
 ### Supply-chain checks
 
