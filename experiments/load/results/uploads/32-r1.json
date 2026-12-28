@@ -1,0 +1,113 @@
+{
+ "args": {
+  "out": "/out/32-r1",
+  "questions": "32-r1-1",
+  "seed": "1",
+  "rate": "0.2",
+  "at_least": "70",
+  "book": "/load/.data/big.pdf"
+ },
+ "finished": "2026-12-25T03:33:16",
+ "elapsed_s": 576.3,
+ "all": {
+  "questions": 117,
+  "outcomes": {
+   "done": 92,
+   "failed": 22,
+   "error": 3
+  },
+  "answers_per_s": 0.16,
+  "useful_per_s": 0.028,
+  "first_word_p50": 21.083,
+  "first_word_p95": 28.694,
+  "first_word_max": 36.927,
+  "answer_total_p50": 21.388,
+  "words_p50": 17,
+  "refusal_p95": null,
+  "sent_late_p95": 0.002
+ },
+ "enough_questions": true,
+ "embed_s": {
+  "p50": 9.892,
+  "p95": 18.616,
+  "max": 19.842
+ },
+ "search_s": {
+  "p50": 0.032,
+  "p95": 0.05,
+  "max": 0.073
+ },
+ "passages_to_first_word_s": {
+  "p50": 9.111,
+  "p95": 23.468,
+  "max": 26.983
+ },
+ "without_stage_times": 22,
+ "in_progress": [
+  [
+   0,
+   3
+  ],
+  [
+   1,
+   164
+  ],
+  [
+   2,
+   413
+  ],
+  [
+   3,
+   465
+  ],
+  [
+   4,
+   342
+  ],
+  [
+   5,
+   159
+  ],
+  [
+   6,
+   267
+  ],
+  [
+   7,
+   200
+  ],
+  [
+   8,
+   61
+  ],
+  [
+   9,
+   45
+  ],
+  [
+   10,
+   24
+  ],
+  [
+   11,
+   31
+  ],
+  [
+   12,
+   36
+  ],
+  [
+   13,
+   9
+  ]
+ ],
+ "in_progress_over_4_share": 0.375,
+ "in_progress_unread": 0,
+ "upload": {
+  "status": "succeeded",
+  "error": null,
+  "chunks": 800,
+  "seconds": 575.4,
+  "embedding_seconds": 572.7
+ }
+}

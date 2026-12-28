@@ -75,7 +75,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(http_request_duration_seconds_count{route=\"/books/{book_id}/chat\",status=~\"5..\"}[5m])) / sum(rate(http_request_duration_seconds_count{route=\"/books/{book_id}/chat\"}[5m]))",
+          "expr": "((sum(rate(http_request_duration_seconds_count{route=~\"/chat|/books/.+/chat\",status=~\"5..\"}[5m])) or vector(0)) + sum(rate(chat_answer_errors_total[5m]))) / sum(rate(http_request_duration_seconds_count{route=~\"/chat|/books/.+/chat\"}[5m]))",
           "legendFormat": "5xx share",
           "datasource": {
             "type": "prometheus",
@@ -108,7 +108,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(http_request_duration_seconds_bucket{route=\"/books/{book_id}/chat\"}[5m])))",
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(http_request_duration_seconds_bucket{route=~\"/chat|/books/.+/chat\"}[5m])))",
           "legendFormat": "p50",
           "datasource": {
             "type": "prometheus",
@@ -117,7 +117,7 @@
         },
         {
           "refId": "B",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{route=\"/books/{book_id}/chat\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{route=~\"/chat|/books/.+/chat\"}[5m])))",
           "legendFormat": "p95",
           "datasource": {
             "type": "prometheus",
@@ -410,6 +410,74 @@
           "refId": "B",
           "expr": "histogram_quantile(0.9, sum by (le) (rate(chat_first_token_duration_seconds_bucket[5m])))",
           "legendFormat": "p90",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Hosted embedder: failures in a row",
+      "description": "Above 0 the local model stands in for Cloudflare (runbook: HostedEmbedderDown). Empty when no hosted embedder is used.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(hosted_embedder_failures_in_a_row)",
+          "legendFormat": "failures",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Answers that ended in an error",
+      "description": "By reason, over the last hour (runbook: AnswerModelFailing). The request itself is a 200.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (reason) (increase(chat_answer_errors_total[1h]))",
+          "legendFormat": "{{reason}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"

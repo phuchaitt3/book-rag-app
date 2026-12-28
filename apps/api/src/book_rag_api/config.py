@@ -45,16 +45,29 @@ class Settings(BaseSettings):
     s3_region: str = "auto"
     max_upload_bytes: int = 50 * 1024 * 1024
     max_upload_pages: int = 1000
+    # Books one user may have queued or in work at once (#550); 0 turns the limit off. Counted from
+    # the job rows in Postgres, so it holds over all API copies and with any queue. 3 is a
+    # judgement, not a measurement: a few books in one go, and nobody waits behind more than three
+    # books of the same person.
+    max_unfinished_books: int = Field(default=3, ge=0)
     # Chat: "ollama", "openai" (an OpenAI-compatible server such as llama.cpp, see llm_base_url) or
     # "fake" (no model, for tests and load tests). The embedding model must
     # match the one the worker used to embed the chunks.
     llm_provider: str = "ollama"
     llm_model: str = "qwen2.5:0.5b-instruct"
-    embedding_provider: str = "ollama"
+    embedding_provider: str = "ollama"  # "ollama", "cloudflare" or "fake"
     embedding_model: str = "bge-m3"
+    # "cloudflare" only: its hosted bge-m3; the model at `ollama_url` stands in (ADR 0021).
+    cloudflare_account_id: str = ""
+    cloudflare_api_token: str = ""
     ollama_url: str = "http://127.0.0.1:11434"
     llm_base_url: str = "http://127.0.0.1:8080"
     llm_api_key: str = ""
+    # "openai" only, for a model that thinks before it answers: "low", "medium" or "high".
+    llm_reasoning_effort: str = ""
+    # "openai" only: the longest answer in tokens, thinking included. 512 stops a small model that
+    # repeats itself; a hosted model needs more (docs/operations/hosting.md).
+    llm_max_tokens: int = Field(default=512, ge=1)
     # Chat limits (#191). Retrieval (embedding the question plus the search) gets
     # `retrieval_timeout` seconds. The model stream may pause at most `llm_idle_timeout` seconds
     # between pieces and run at most `llm_total_timeout` seconds in all. Each signed-in user may
@@ -65,6 +78,12 @@ class Settings(BaseSettings):
     llm_total_timeout: float = Field(default=180.0, gt=0)
     chat_rate_limit: int = Field(default=30, ge=0)
     redis_url: str | None = None
+    # Where vectors are searched (ADR 0020); the worker needs the same value. "postgres" is the way
+    # back. Before returning to "qdrant", fill it (docs/operations/runbook.md, "Filling Qdrant from
+    # Postgres").
+    vector_store: Literal["postgres", "qdrant"] = "qdrant"
+    # Qdrant's gRPC port, not its HTTP port 6333.
+    qdrant_url: str = "http://127.0.0.1:6334"
     # Answers in progress at once, over all API copies when `redis_url` is set (ADR 0015); 0 turns
     # the limit off. The model server works on a fixed number of answers and queues the rest, so
     # the limit is what that server starts answering well inside `llm_idle_timeout`. 4 is measured

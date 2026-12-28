@@ -1,0 +1,278 @@
+{
+ "runs": [
+  {
+   "name": "ramp1",
+   "fixed_work_ms": 106.4,
+   "machine_cpu": {
+    "median": 30,
+    "max": 33,
+    "min": 26
+   },
+   "steal": {
+    "median": 0.0,
+    "max": 0.0
+   },
+   "other_programs": 8.9,
+   "restarts": 0,
+   "peak": {
+    "scale512-k3s-1": {
+     "cpu_max": 95.55,
+     "mem_mb_max": 1351
+    },
+    "scale512-redis-1": {
+     "cpu_max": 0.9,
+     "mem_mb_max": 8
+    },
+    "scale512-s3-1": {
+     "cpu_max": 1.34,
+     "mem_mb_max": 67
+    },
+    "scale512-db-1": {
+     "cpu_max": 54.81,
+     "mem_mb_max": 162
+    },
+    "k6-scale512": {
+     "cpu_max": 17.08,
+     "mem_mb_max": 55
+    }
+   },
+   "levels": [
+    {
+     "users": 15,
+     "requests": 223,
+     "chats": 23,
+     "per_s": 11.2,
+     "failed": 0,
+     "start_p50": 79.94,
+     "start_p95": 106.54,
+     "chat_total_p50": 2690.92,
+     "read_p95": 54.41,
+     "answers_in_progress": 3.1,
+     "own_start_p50": 29.94,
+     "own_start_p95": 56.54
+    },
+    {
+     "users": 30,
+     "requests": 448,
+     "chats": 48,
+     "per_s": 22.4,
+     "failed": 0,
+     "start_p50": 77.8,
+     "start_p95": 173.38,
+     "chat_total_p50": 2696.64,
+     "read_p95": 64.43,
+     "answers_in_progress": 6.6,
+     "own_start_p50": 27.8,
+     "own_start_p95": 123.38
+    },
+    {
+     "users": 45,
+     "requests": 658,
+     "chats": 70,
+     "per_s": 32.9,
+     "failed": 0,
+     "start_p50": 82.18,
+     "start_p95": 544.67,
+     "chat_total_p50": 2852.69,
+     "read_p95": 251.5,
+     "answers_in_progress": 10.3,
+     "own_start_p50": 32.18,
+     "own_start_p95": 494.67
+    },
+    {
+     "users": 60,
+     "requests": 808,
+     "chats": 85,
+     "per_s": 40.4,
+     "failed": 0,
+     "start_p50": 103.3,
+     "start_p95": 1164.05,
+     "chat_total_p50": 2913.16,
+     "read_p95": 678.48,
+     "answers_in_progress": 14.3,
+     "own_start_p50": 53.3,
+     "own_start_p95": 1114.05
+    }
+   ]
+  },
+  {
+   "name": "steady1",
+   "fixed_work_ms": 106.1,
+   "machine_cpu": {
+    "median": 22,
+    "max": 22,
+    "min": 19
+   },
+   "steal": {
+    "median": 0.0,
+    "max": 0.0
+   },
+   "other_programs": 8.7,
+   "restarts": 0,
+   "peak": {
+    "scale512-k3s-1": {
+     "cpu_max": 94.33,
+     "mem_mb_max": 1363
+    },
+    "scale512-redis-1": {
+     "cpu_max": 0.51,
+     "mem_mb_max": 8
+    },
+    "scale512-s3-1": {
+     "cpu_max": 1.3,
+     "mem_mb_max": 68
+    },
+    "scale512-db-1": {
+     "cpu_max": 16.04,
+     "mem_mb_max": 129
+    },
+    "k6-scale512": {
+     "cpu_max": 8.79,
+     "mem_mb_max": 30
+    }
+   },
+   "levels": [
+    {
+     "users": 30,
+     "requests": 446,
+     "chats": 46,
+     "per_s": 22.3,
+     "failed": 0,
+     "start_p50": 77.41,
+     "start_p95": 106.69,
+     "chat_total_p50": 2686.85,
+     "read_p95": 32.42,
+     "answers_in_progress": 6.2,
+     "own_start_p50": 27.41,
+     "own_start_p95": 56.69
+    }
+   ]
+  },
+  {
+   "name": "steady2",
+   "fixed_work_ms": 106.3,
+   "machine_cpu": {
+    "median": 22,
+    "max": 22,
+    "min": 18
+   },
+   "steal": {
+    "median": 0.0,
+    "max": 0.0
+   },
+   "other_programs": 8.3,
+   "restarts": 0,
+   "peak": {
+    "scale512-k3s-1": {
+     "cpu_max": 85.35,
+     "mem_mb_max": 1358
+    },
+    "scale512-redis-1": {
+     "cpu_max": 0.41,
+     "mem_mb_max": 8
+    },
+    "scale512-s3-1": {
+     "cpu_max": 1.08,
+     "mem_mb_max": 67
+    },
+    "scale512-db-1": {
+     "cpu_max": 11.95,
+     "mem_mb_max": 132
+    },
+    "k6-scale512": {
+     "cpu_max": 7.94,
+     "mem_mb_max": 30
+    }
+   },
+   "levels": [
+    {
+     "users": 30,
+     "requests": 446,
+     "chats": 46,
+     "per_s": 22.3,
+     "failed": 0,
+     "start_p50": 76.14,
+     "start_p95": 144.21,
+     "chat_total_p50": 2711.59,
+     "read_p95": 68.82,
+     "answers_in_progress": 6.3,
+     "own_start_p50": 26.14,
+     "own_start_p95": 94.21
+    }
+   ]
+  },
+  {
+   "name": "steady3",
+   "fixed_work_ms": 106.4,
+   "machine_cpu": {
+    "median": 23,
+    "max": 23,
+    "min": 18
+   },
+   "steal": {
+    "median": 0.0,
+    "max": 0.0
+   },
+   "other_programs": 6.5,
+   "restarts": 0,
+   "peak": {
+    "scale512-k3s-1": {
+     "cpu_max": 44.9,
+     "mem_mb_max": 1360
+    },
+    "scale512-redis-1": {
+     "cpu_max": 0.5,
+     "mem_mb_max": 8
+    },
+    "scale512-s3-1": {
+     "cpu_max": 0.97,
+     "mem_mb_max": 67
+    },
+    "scale512-db-1": {
+     "cpu_max": 13.19,
+     "mem_mb_max": 129
+    },
+    "k6-scale512": {
+     "cpu_max": 6.62,
+     "mem_mb_max": 30
+    }
+   },
+   "levels": [
+    {
+     "users": 30,
+     "requests": 446,
+     "chats": 46,
+     "per_s": 22.3,
+     "failed": 0,
+     "start_p50": 79.45,
+     "start_p95": 116.44,
+     "chat_total_p50": 2697.6,
+     "read_p95": 52.46,
+     "answers_in_progress": 6.2,
+     "own_start_p50": 29.45,
+     "own_start_p95": 66.44
+    }
+   ]
+  }
+ ],
+ "hardware": {
+  "machine": "DESKTOP-KC2MSDA",
+  "processor": "Intel64 Family 6 Model 158 Stepping 11, GenuineIntel",
+  "cpus": 4,
+  "memory_gb": 15.9,
+  "docker": "4 cpus, 8284327936 B",
+  "limits": "API copy 0.5 cpu, 768 MB; database 1 cpu, 1 GB"
+ },
+ "steady_spread_pct": {
+  "own_start_p50": 12.1,
+  "own_start_p95": 56.5,
+  "read_p95": 69.4,
+  "per_s": 0.0
+ },
+ "near_spread_pct": {
+  "own_start_p50": null,
+  "own_start_p95": null,
+  "read_p95": null,
+  "per_s": null
+ }
+}

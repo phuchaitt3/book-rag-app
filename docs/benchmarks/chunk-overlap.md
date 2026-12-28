@@ -2,7 +2,7 @@
 
 Issues #414 (chunks without overlap) and #412 (chunks that only repeat). Counted 2026-12-24 with [count.py](../../experiments/chunk-overlap/count.py); raw figures before and after the #412 fix are beside it. It counts chunks. It measures no retrieval.
 
-**Result.** With the app's settings (at most 1,200 characters, 150 of overlap), **504 of 1,718 boundaries (29%)** between neighbouring chunks of one section share no text (six books, n=1,718 boundaries). The rule stays as it is for now; #417 decides it (below).
+**Result.** With the app's settings (at most 1,200 characters, 150 of overlap), **504 of 1,718 boundaries (29%)** between neighbouring chunks of one section share no text (six books, n=1,718 boundaries). The rule stays: #417 tested the alternative and found no gain (below).
 
 ## Why it happens
 
@@ -26,7 +26,9 @@ The proofread transcription of the history book, which the retrieval test set us
 
 ## Decision
 
-**Keep the rule for now, and test "always repeat at least the last sentence when it fits beside the next one" in #417.** That rule would reach 493 of the 504 boundaries.
+**Result of #417 (2026-12-25): the rule stays.** "Always repeat" gives -1.4 points [-4.8, 1.9] on 208 single-sentence questions. 40 unchecked questions that need several chunks hint at a gain, which is a reason to test again, not a result: [retrieval-settings.md](retrieval-settings.md#chunk-size-and-overlap).
+
+The decision before that test, 2026-12-24: **keep the rule for now, and test "always repeat at least the last sentence when it fits beside the next one" in #417.** That rule would reach 493 of the 504 boundaries.
 
 - **Why not change it now:** no test here can show a gain. The checked questions are each answered by one sentence, so they cannot fail because two sentences were separated. A change also makes every stored book differ from a new upload until it is ingested again.
 - **Why #417:** it tunes chunk size and overlap together, and each changes the effect of the other.

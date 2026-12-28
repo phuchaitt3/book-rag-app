@@ -4,9 +4,9 @@ One entry per alert in [alerts.yml](alerts.yml). Targets: [slo.md](slo.md). The 
 
 ## ChatAvailabilityFastBurn
 
-**Symptom.** Page. Chat requests answer 5xx fast enough to spend 2% of the monthly budget in an hour.
+**Symptom.** Page. Chat requests answer 5xx, or end in an error in place of the answer, fast enough to spend 2% of the monthly budget in an hour.
 **Likely causes.** The database is down (also `ReadinessFailing`); the answer model (Ollama or a hosted provider) is down or out of memory; an API deploy broke the chat route.
-**Checks.** Dashboard panel "Chat error rate". `curl -s 127.0.0.1:8000/readyz`. `docker compose logs api --since 15m` for the stack trace behind the 500s. `curl -s $OLLAMA_URL/api/tags` for the model server.
+**Checks.** Dashboard panels "Chat error rate" and "Answers that ended in an error"; if the second one rises, go on with [AnswerModelFailing](#answermodelfailing). `curl -s 127.0.0.1:8000/readyz`. `docker compose logs api --since 15m` for the stack trace behind the 500s. `curl -s $OLLAMA_URL/api/tags` for the model server.
 **Fix.** Restore the dependency that fails (restart the database or model server). If a deploy caused it, roll back to the previous image. Confirm the 5m error rate returns to zero before closing.
 
 ## ChatAvailabilitySlowBurn
@@ -70,14 +70,68 @@ One entry per alert in [alerts.yml](alerts.yml). Targets: [slo.md](slo.md). The 
 **Symptom.** Ticket. More than 20% of `POST /books` uploads answer 5xx. Jobs stuck after the upload are `IngestionStuck`.
 **Likely causes.** Object storage (S3) or the database is unavailable; the file store is full.
 **Checks.** API logs for the 5xx. For stuck jobs, ask the database: select the rows of `ingestion_jobs` whose status is not a final one (status names in `apps/api/src/book_rag_api/models.py`), oldest first, and call `GET /ingestion-jobs/{job_id}` on them.
-**Fix.** Restore the dependency; re-upload the failed books. Jobs that stay unfinished after the cause is gone need re-queuing by hand.
+**Fix.** Restore the dependency; re-upload the failed books. Books that were accepted need nothing: a worker finds unfinished jobs by itself and queues them again. Redis being away does not cause this alert, because uploads are accepted without it.
 
 ## IngestionStuck
 
 **Symptom.** Ticket. The oldest queued job has waited over 15 minutes (`ingestion_oldest_queued_age_seconds`), or a job has been running over an hour (`ingestion_oldest_running_age_seconds`). Dashboard panel "Ingestion queue depth" shows the counts by status.
-**Likely causes.** The procrastinate worker is not running or cannot reach the database; it crashed mid-job and left the row `running`; the embedding model is down so every job stalls; a very large book.
-**Checks.** `docker compose ps` and the worker logs; select the non-final rows of `ingestion_jobs` (status names in `apps/api/src/book_rag_api/models.py`) oldest first, or call `GET /ingestion-jobs/{job_id}`. If the gauges are missing from `/metrics`, the API could not read the table (see `ReadinessFailing`).
-**Fix.** Start the worker; restore the embedder. A job left `running` by a crash needs re-queuing by hand. A large book that is still progressing is not stuck: check its `stage` before acting.
+**Likely causes.** No worker is running, or it cannot reach the database or Redis; the embedding model is down so every job stalls; many books wait and the workers cannot keep up; a very large book.
+**Checks.** `docker compose ps` and the worker logs; select the non-final rows of `ingestion_jobs` (status names in `apps/api/src/book_rag_api/models.py`) oldest first, or call `GET /ingestion-jobs/{job_id}`. `docker compose exec redis redis-cli llen ingestion` counts the messages that wait in Redis. More `queued` rows than messages for over a minute means that no worker is repairing the queue: look for `the repair pass failed` in the worker logs. If the gauges are missing from `/metrics`, the API could not read the table (see `ReadinessFailing`).
+**Fix.** Start the worker; restore Redis or the embedder. Nothing has to be queued by hand, also when Redis has lost its data: a running worker sends waiting jobs again within about half a minute, and returns a job left `running` by a crash after about a minute. If books only wait their turn, they are not lost and do not fail; more workers help only when the embedder has room ([worker-concurrency.md](worker-concurrency.md)). A large book that is still progressing is not stuck: check its `stage` before acting.
+
+## VectorIndexOutOfStep
+
+**Symptom.** Ticket. Three checks in a row found books whose vectors in Qdrant differ from Postgres and could not put them right (`vector_index_books_out_of_step`). Answers about these books can miss passages.
+**Likely causes.** Qdrant answers but refuses writes, for example because its disk is full; a fault with one book.
+**Checks.** `docker compose logs worker --since 15m` and look for `could not check the vectors of book`: the line names the book and the error. `docker compose logs qdrant --since 15m` and the free space of its volume.
+**Fix.** Give Qdrant room or restart it. The next check, at most 5 minutes later, repairs the books. To check at once: `docker compose exec worker python -m book_rag_worker.vector_check`. If Qdrant's data is damaged, delete its volume: Postgres holds every vector, and the check fills an empty Qdrant again.
+
+## VectorIndexCheckStale
+
+**Symptom.** Ticket. No check of the vectors has finished for over 30 minutes (`vector_index_check_age_seconds`), so a gap in Qdrant would go unnoticed.
+**Likely causes.** Qdrant is down (questions then fail too); no worker is running, or it has `VECTOR_STORE=postgres`; Redis is down, because the check takes its turn and leaves its result there; a first fill of a large Qdrant is still going on.
+**Checks.** `docker compose ps`. In the worker logs: `the check of the vectors did not finish` gives the reason, and `vectors checked in` marks a finished one.
+**Fix.** Restore what is down; a running worker checks again within 5 minutes. A first fill needs nothing: it took about 3 minutes for 200,000 chunks ([ADR 0020](../adr/0020-vector-search-in-qdrant.md)).
+
+## HostedEmbedderDown
+
+**Symptom.** Ticket. The last three or more requests to Cloudflare failed (`hosted_embedder_failures_in_a_row`), so the local model embeds books and questions. Search works, but a new book takes far longer: 291 s instead of 2.6 s for 8 pages on the ARM test machine.
+**Likely causes.** A wrong or expired key; the free amount of the day is used up; Cloudflare is down or cannot be reached.
+**Checks.** The API and worker logs give the reason after `hosted embedder failed`. Status 401 or 403: the key or the account ID. Code 3036: the free amount of the day. `no usable reply`: the network or an outage.
+**Fix.** For the key: make a new one, put it in `.env` and run `docker compose up -d`. The other two pass by themselves. The number goes back to 0 with the first request that works, so ask a question to check. If it lasts and many books wait, hold back new uploads.
+
+## AnswerModelFailing
+
+**Symptom.** Page. Readers get the citations and then an error. Either the answer model's service refused the last question (wrong key, used-up limit), or the last two or more questions got no whole answer (`chat_answer_failures_in_a_row`).
+**Likely causes.** By the `reason` label. `refused`: a wrong or expired key, a model name the service no longer has, or a request it does not accept. `limit`: the limit of the day or the spending limit is used up. `no_reply`: an outage at the service, no network, or a local model server that is down or too slow. `other`: a fault in the app.
+**Checks.** `docker compose logs api --since 1h` and look for `model failed while streaming an answer`: the end of its stack trace has the service's own words, for example `answer model replied 401`. `model stream timed out` means that it was too slow. For Groq, the status page and the usage page of the account.
+**Fix.** For a key or a model name: correct it in `.env` and run `docker compose up -d`. A used-up limit comes back by itself, after a day at the latest for a daily one. For an outage: wait, or set another model service in `.env`. **Then ask a question.** The alert ends with the next whole answer, but also when the API restarts, because the count starts again at 0; so its end alone does not prove the repair.
+
+## Filling Qdrant from Postgres
+
+Not an alert. Start Qdrant, then run `docker compose exec worker python -m book_rag_worker.vector_check --full`, also while the app still searches in Postgres. It compares the ids of every finished book, where the regular check compares only their number, so also run it after a time in which `VECTOR_STORE` was `postgres`: a book uploaded again meanwhile can have the same number of vectors but other ones. It says how many books it put right and exits with 1 if any is left, or if another check is running.
+
+## Moving an existing stack to Qdrant
+
+Not an alert. For a stack with books from before Qdrant became the default (#561). Fill it first, then switch, so that no question fails:
+
+1. Start the new version, still searching in Postgres: `VECTOR_STORE=postgres docker compose up -d --build`.
+2. Fill Qdrant: `docker compose exec worker python -m book_rag_worker.vector_check --full`.
+3. Switch: `docker compose up -d`.
+
+Without steps 1 and 2 nothing is lost either: the worker fills Qdrant as soon as it starts, and until a book's turn comes, questions about it get "search is unavailable". That took about 3 minutes for 200,000 chunks.
+
+To go back, start both with `VECTOR_STORE=postgres`. No data has to move, because Postgres holds every vector. It has no vector index since migration 0011, so it compares every chunk of the chosen books: exact, and about 0.2 s (median) for ten books of 2,500 chunks, but at 5 searches a second they piled up at times and took over 1 s ([measured](../benchmarks/qdrant-compare.md#why-postgres-misses-and-what-that-says-about-the-fix)).
+
+## Upgrading a database to migration 0011 (no vector index in Postgres)
+
+Not an alert, and nothing to prepare. For a stack from before Qdrant became the default, follow the section above; its step 1 runs this migration too. A stack that still searches in Postgres keeps working without the index. The vectors stay; only the index goes, and its disk space is free at once. Dropping it waits for running searches and holds up new ones for that moment.
+
+Going back to Postgres does not need the index (the section above). A version from before this migration does need it. While this version is still checked out, rebuild the index with `docker compose run --rm migrate alembic downgrade 0010`, then start the old version. Uploads wait meanwhile. The build took about 1.5 minutes at 200,000 chunks and 10 at 1 million with `maintenance_work_mem` at 10 GB; with the default of 64 MB it takes much longer, so raise it first on a large database (`ALTER DATABASE bookrag SET maintenance_work_mem = '2GB'`, and `RESET` it afterwards). Do not create the index for this version: the search no longer sets what makes the index safe with a book filter, and could return too few passages.
+
+## Upgrading a database to migration 0010 (upload queue in Redis)
+
+Not an alert. Stop the old workers first, then run the migration and start the new API and worker with `REDIS_URL` set. The migration removes the old queue's tables. Books that were waiting are not lost: their job rows stay, and the new worker queues them within about half a minute. To go back, run `alembic downgrade 0009` and start the old worker with its `init` command; books still waiting at that moment must be uploaded again.
 
 ## Upgrading a database to migration 0009 (keyword search on pg_textsearch)
 

@@ -4,13 +4,14 @@
 # Not in compose.yaml because the CPU image took about 58 s per question at depth 20, and fp32
 # because fp16 was about 4x slower on a GTX 1660 Ti (both measured 2026-11-10, see
 # docs/design/0009-reranker-local-tei-service.md). The model (about 2.2 GB) downloads into the
-# tei-models volume on first start; until it is ready, answers use the fused order.
+# tei-models volume on first start; until it is ready, answers use the fused order. All projects
+# on the machine share that volume (README, "Shared model volumes").
 # Compose network only (no published port): TEI starts without authentication.
 # Recovery: if the reranker panics at start with "tokenizer.json not found ... expected value" from
 # an existing tei-models volume (seen after a Docker crash on a full disk, 2026-11-13), stop the
-# stack (docker compose -f compose.yaml -f compose.reranker.yaml down), then remove the volume
-# (docker volume rm <project>_tei-models); about 2.2 GB downloads again on next start. The root
-# cause is unknown (#198).
+# stack (docker compose -f compose.yaml -f compose.reranker.yaml down) and every other stack that
+# runs the reranker, then remove the volume (docker volume rm tei-models); about 2.2 GB downloads
+# again on next start. The root cause is unknown (#198).
 services:
   reranker:
     image: ghcr.io/huggingface/text-embeddings-inference:turing-1.9.4
@@ -45,3 +46,5 @@ services:
 
 volumes:
   tei-models:
+    # Fixed name: every project on this machine shares one copy of the model (#442).
+    name: tei-models

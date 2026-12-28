@@ -1,0 +1,43 @@
+# Reranker scores for the retrieval sweep (#417). Processors only: `gpu = false`.
+# The bundle holds questions and passages of a public-domain book; the kernels are private.
+# Build with `--prompts experiments/retrieval-sweep/data/kaggle/<name>.json`, the file that
+# `sweep.py pairs` writes under the kernel's own name.
+template = "experiments/retrieval-sweep/kaggle_rerank.py.tmpl"
+prompts_as = "pairs.json"
+gpu = false
+
+[files]
+
+# 200 pairs that #416 scored with the app's own reranker server: do the scores agree, how fast is it?
+[kernels.sweep-trial]
+slug = "book-rag-sweep-trial"
+
+[kernels.sweep-1]
+slug = "book-rag-sweep-1"
+
+[kernels.sweep-2]
+slug = "book-rag-sweep-2"
+
+[kernels.sweep-3]
+slug = "book-rag-sweep-3"
+
+[kernels.sweep-4]
+slug = "book-rag-sweep-4"
+
+[kernels.sweep-5]
+slug = "book-rag-sweep-5"
+
+[kernels.sweep-6]
+slug = "book-rag-sweep-6"
+
+[kernels.sweep-7]
+slug = "book-rag-sweep-7"
+
+[kernels.sweep-8]
+slug = "book-rag-sweep-8"
+
+[kernels.sweep-9]
+slug = "book-rag-sweep-9"
+
+[kernels.sweep-10]
+slug = "book-rag-sweep-10"

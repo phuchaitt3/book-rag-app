@@ -16,7 +16,7 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from test_chat import database_url, event_loop_policy, make_client  # noqa: F401
+from test_chat import database_url, make_client  # noqa: F401
 
 from book_rag.providers import FakeEmbedder, Message
 from book_rag_api.auth import DEV_OWNER
@@ -132,7 +132,10 @@ async def test_fake_run_scores_every_metric(
     assert 0 <= summary["citation_hit_pct"] <= 100
     report = json.loads((tmp_path / "answer-eval-fake.json").read_text(encoding="utf-8"))
     assert report["summary"] == summary
-    assert "Citation validity" in (tmp_path / "answer-eval-fake.md").read_text(encoding="utf-8")
+    # A format check, not a result (#345): in the summary and the CI gate, not in the report.
+    markdown = (tmp_path / "answer-eval-fake.md").read_text(encoding="utf-8")
+    assert "Cited-answer hit" in markdown
+    assert "citation valid" not in markdown.lower()
 
 
 def test_scoring_helpers(ae: ModuleType) -> None:

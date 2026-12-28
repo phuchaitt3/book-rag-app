@@ -1,0 +1,11 @@
+# A copy per TARGET answers in progress: the size of the sorted set in Redis (ADR 0015), read by KEDA.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata: {name: APP}
+spec:
+  scaleTargetRef: {name: APP}
+  minReplicaCount: 1
+  maxReplicaCount: 3
+  triggers:
+    - type: redis
+      metadata: {address: "172.30.12.12:6379", listName: "slots:answers", listLength: "TARGET"}

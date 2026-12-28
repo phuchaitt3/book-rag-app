@@ -1,0 +1,68 @@
+# Can the app run on Kubernetes (#512)? Pass/fail checks, plan and limits in
+# experiments/scaling/FEASIBILITY.md, result in docs/benchmarks/kubernetes.md. Started by hand.
+name: Kubernetes check
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: smoke runs each part once, short; full runs it three times
+        type: choice
+        options: [full, smoke]
+        default: full
+      part:
+        type: choice
+        options: [all, app, scale, failure]
+        default: all
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.part == 'all' && '["app","scale","failure"]' || format('["{0}"]', inputs.part)) }}
+        job: ${{ fromJSON(inputs.mode == 'smoke' && '[1]' || '[1,2,3]') }}
+    env:
+      WEB: ${{ matrix.part == 'app' && '1' || '' }}
+      MODE: ${{ inputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Machine
+        run: lscpu | head -25; free -m; df -h /; docker info --format '{{.ServerVersion}} {{.CgroupVersion}}'
+      - name: Build the images
+        run: |
+          set -e; pids=()
+          docker build -q -t scale512-api:1 -f apps/api/Dockerfile . & pids+=($!)
+          docker build -q -t scale512-worker:1 -f apps/worker/Dockerfile . & pids+=($!)
+          docker build -q -t scale512-db:1 infra/db & pids+=($!)
+          if [ -n "$WEB" ]; then docker build -q -t scale512-web:1 -f apps/web/Dockerfile . & pids+=($!); fi
+          for p in "${pids[@]}"; do wait "$p"; done
+      - name: Start the stack
+        timeout-minutes: 12
+        run: bash experiments/scaling/up.sh
+      - name: Runs
+        working-directory: experiments/scaling
+        run: PYTHONPATH=../load uv run --frozen --with psutil python checks.py "$MODE" ${{ matrix.part }}
+      - name: State at the end
+        if: always()
+        run: |
+          df -h /; free -m
+          docker ps -a
+          docker exec scale512-k3s-1 kubectl get pods -A || docker logs --tail 80 scale512-k3s-1
+          sudo dmesg | grep -i 'out of memory' || echo "no out-of-memory kill"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kubernetes-check-${{ matrix.part }}-${{ matrix.job }}
+          path: |
+            experiments/scaling/results
+            experiments/scaling/raw
+          if-no-files-found: ignore

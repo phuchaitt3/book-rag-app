@@ -173,7 +173,7 @@ async def test_the_openai_body_is_what_the_app_adapter_posts_plus_the_usage_opti
 
     def post(url: str, payload: dict, headers: dict) -> Iterator[bytes]:
         posted.append((url, payload))
-        return iter([])
+        return iter([b"data: [DONE]"])
 
     _ = [piece async for piece in OpenAICompatLLM("m", "http://x", post=post).stream(_MESSAGES)]
     body = bench.request_body(

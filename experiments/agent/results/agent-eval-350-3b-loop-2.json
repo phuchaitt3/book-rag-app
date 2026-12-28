@@ -1,0 +1,1724 @@
+{
+ "summary": {
+  "label": "350-3b-loop-2",
+  "book_id": "4f7cd8b4-d8e7-4066-be6e-b457eb8a1a2c",
+  "commit": "bcdfbaa",
+  "started": "2026-12-26T22:15:04+0700",
+  "hardware": {
+   "system": "Windows 10 (10.0.19045)",
+   "processor": "Intel64 Family 6 Model 158 Stepping 11, GenuineIntel, 4 threads",
+   "gpu": "NVIDIA GeForce GTX 1060 6GB, 6144 MiB, 4765 MiB, 120.00 W, 1961 MHz, 581.80",
+   "docker": "4 CPUs, 8284323840 bytes"
+  },
+  "model": "qwen2.5:3b-instruct",
+  "mode": "json",
+  "num_predict": 512,
+  "max_steps": 4,
+  "top_k": 6,
+  "control_k": 12,
+  "seed": 243,
+  "pairs": 40,
+  "arms": {
+   "loop": {
+    "questions": 40,
+    "both_hit_seen": {
+     "pct": 42.5,
+     "ci95": [
+      27.5,
+      57.5
+     ]
+    },
+    "part_hit_seen": {
+     "pct": 61.2,
+     "ci95": [
+      50.0,
+      71.2
+     ]
+    },
+    "both_hit_cited": {
+     "pct": 27.5,
+     "ci95": [
+      15.0,
+      42.5
+     ]
+    },
+    "part_hit_cited": {
+     "pct": 45.0,
+     "ci95": [
+      33.8,
+      56.2
+     ]
+    },
+    "chunks_seen": {
+     "mean": 5.53,
+     "ci95": [
+      5.1,
+      6.05
+     ]
+    },
+    "tool_calls": {
+     "mean": 2.02,
+     "ci95": [
+      1.6,
+      2.48
+     ]
+    },
+    "seconds": {
+     "mean": 10.82,
+     "ci95": [
+      9.17,
+      12.6
+     ]
+    },
+    "token_f1": {
+     "mean": 0.11,
+     "ci95": [
+      0.08,
+      0.14
+     ]
+    },
+    "reference_recall": {
+     "mean": 0.43,
+     "ci95": [
+      0.32,
+      0.54
+     ]
+    },
+    "answers_without_marker_pct": 5.0,
+    "marker_invalid": 1,
+    "errors": 1,
+    "capped": 12
+   }
+  }
+ },
+ "results": {
+  "loop": [
+   {
+    "pair": [
+     "c303-blind",
+     "c183-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 4,
+    "marker_valid": true,
+    "token_f1": 0.056603773584905655,
+    "reference_recall": 0.42857142857142855,
+    "answer": "[3] Mộc Thạnh hành động khi Liễu Thăng bại trận theo [3]: Mộc Thạnh đã tự Vân Nam kéo đến, và khi Liễu Thăng bại trận ở Chi-lăng, Mộc Thạnh đã tự phân chia quân đội từ Vân Nam đến. [4] Tướng Nguyên Nguyên Trừng thua Trần Nhật Duật ở bến Hàm Tử theo [4]: Năm đinh-mùi tháng chín, Liễu Thăng từ Khâu-ôn tiếng sang; lại năm nay tháng mười, Mộc Thạnh tự Vân-nam kéo đến. Bảy mươi năm, Liễu Thăng bại trận ở Hàm Tử quan, và Mộc Thạnh đã phân chia quân đội từ Vân Nam đến.",
+    "seconds": 9.629114000003028,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "Mộc Thạnh hành động khi Liễu Thăng bại trận và Tướng Nguyên thua Trần Nhật Duật ở bến Hàm Tử"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Phiên âm bài Bình Ngô đại-cáo, p. 332",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Mười năm đánh quân Tàu, p. 306"
+    ]
+   },
+   {
+    "pair": [
+     "c121-blind",
+     "c326-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     false
+    ],
+    "cited_hits": [
+     true,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 4,
+    "marker_valid": true,
+    "token_f1": 0.17094017094017094,
+    "reference_recall": 0.7692307692307693,
+    "answer": "[1] [3] Lý Thái Tông bắt về hơn 5.000 người Chiêm Thành ban cho ruộng đất lập thành phường ấp mà làm ăn. Vua Thánh Tông lại chia đường quan lộ ra từng cung, đặt nhà trạm để chạy giấy công văn. Lý Thái Tông trị vua được 27 năm, đến năm giáp ngọ (1054) thì mất, thọ 55 tuổi. Từ câu [1] ta có thông tin rằng Lý Thái Tông bắt về hơn 5.000 người tù binh Chiêm Thành. Từ câu [3] ta có thông tin rằng vua Thánh Tông trị vua được 27 năm, đến năm giáp ngọ (1054) thì mất, thọ 55 tuổi.",
+    "seconds": 13.953738799995335,
+    "error": null,
+    "tool_calls": 4,
+    "steps": 4,
+    "capped": true,
+    "model_calls": 5,
+    "queries": [
+     {
+      "query": "Lý Thái Tông bắt bao nhiêu tù binh Chiêm Thành sau khi chiếm thành Phật Thệ và quan thời vua Lê Thánh Tông bao nhiêu tuổi thì được nghỉ hưu"
+     },
+     {
+      "chunk_id": "bytes 129-130 of 130"
+     },
+     {
+      "chunk_id": "129",
+      "context": 1
+     },
+     {
+      "chunk_id": "129",
+      "context": 1
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lý, p. 128",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lý, p. 130"
+    ]
+   },
+   {
+    "pair": [
+     "c105-blind",
+     "c243-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 3,
+    "marker_valid": true,
+    "token_f1": 0.06896551724137931,
+    "reference_recall": 0.14285714285714285,
+    "answer": "[1] Con trai cả của vua Đinh Tiên Hoàng tên là Hạng Lang [1]. Hồ Quý Ly truyền ngôi cho Thái-tử là Án [5].",
+    "seconds": 5.95457449999958,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "con trai cả của vua Đinh Tiên Hoàng tên là gì và Hồ Quý Ly truyền ngôi cho ai để cùng trị quốc"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Đinh, p. 113",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ ba), p. 241"
+    ]
+   },
+   {
+    "pair": [
+     "c111-blind",
+     "c220-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     false,
+     true
+    ],
+    "cited_hits": [
+     false,
+     true
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 3,
+    "marker_valid": true,
+    "token_f1": 0.24242424242424243,
+    "reference_recall": 0.8,
+    "answer": "[1] Lê Thuận Đĩnh thường chơi trò khôi hài hay làm trò. [2] Người đã dâng sớ xin vua Trần Dụ Tông chém bảy quyền thần là Chu văn An [1].",
+    "seconds": 6.12847590000456,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "Lê Thuận Đĩnh trò chơi và sớ xin vua Trần Dụ Tông"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ ba), p. 224",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ ba), p. 242"
+    ]
+   },
+   {
+    "pair": [
+     "c221-blind",
+     "c108-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     true
+    ],
+    "cited_hits": [
+     true,
+     true
+    ],
+    "both_seen": true,
+    "both_cited": true,
+    "markers": 8,
+    "marker_valid": false,
+    "token_f1": 0.007067137809187278,
+    "reference_recall": 0.09090909090909091,
+    "answer": "{\"action\": \"answer\", \"answer\": \"[1] cho nên hết sức tập trận, luyện binh; bắt quân lính phải chịu khó-nhọc cho quen, dàn trận voi cho tiện 227 đường lui tới: thắng thì cho voi đi trước để xông-đột, bại thì cho voi đi sau để ngăn giữ quân nghịch. Nhờ cách xếp đặt có thứ-tự, dụng binh có kỷ-luật như thế, cho nên quân Chiêm-thành từ đó mạnh lắm, sau dánh phá thành Thăng-long mấy lần, làm cho vua tôi nhà Trần phải kính-sợ mấy phen. 4. DƯƠNG NHẬT-LỄ (1369-1370). Năm kỷ-dậu (1369), vua Dụ-tông mất, không có con. [3] Năm đinh-mùi (1367), Dụ-tông sai Trần thế Hưng 陳 世 興 và Đỗ tử Bình 杜 子 平 đi đánh Chiêm-thành. [5] Năm mậu-thân (1368), vua Dụ-tông sai Trần thế Hưng 陳 世 興 và Đỗ tử Bình 杜 子 平 đi đánh Chiêm-thành. [4] Năm tân-sửu (1301), Thượng-hoàng đi sang Chiêm-thành xem phong-cảnh, có ước gả Huyền Trân công-chúa 玄 珍 公 主 cho vua Chiêm là Chế Mân 制 旻. [2] Năm nhâm-thìn (1352), Chế Mộ chạy sang An-nam cầu cứu. [6] Năm quí-tị (1353), Dụ-tông cho quân đưa Chế Mộ về nước, nhưng quan quân đi đến đất Cổ-lụy (thuộc Quảng-nam) bị quân Chiêm đánh thua, phải chạy trở về. [7] Năm đinh-mùi (1367), Dụ-tông sai Trần thế Hưng 陳 世 興 và Đỗ tử Bình 杜 子 平 đi đánh Chiêm-thành. [8] Năm tân-hợi (1311), Anh-tông cùng với Huệ-võ-vương Trần quốc Chân",
+    "seconds": 18.74925549999898,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "vua Chiêm Thành năm 1368 An Nam Lê Hoàn Tiền Lê"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Tiền-Lê, p. 116",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ ba), p. 225",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ hai), p. 216",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ hai), p. 215",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ ba), p. 226"
+    ]
+   },
+   {
+    "pair": [
+     "c182-blind",
+     "c339-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 1,
+    "marker_valid": true,
+    "token_f1": 0.056338028169014086,
+    "reference_recall": 0.07692307692307693,
+    "answer": "According to [1], two princes of the Tran dynasty, Trần quang Khải and Trần quốc Toản, along with Phạm ngũ Lão, left Tran's capital to fight against the army of the Yuan dynasty. Vua Lê Hiến Tông governed the country with the policy of [n].",
+    "seconds": 12.64208040000085,
+    "error": null,
+    "tool_calls": 4,
+    "steps": 4,
+    "capped": true,
+    "model_calls": 5,
+    "queries": [
+     {
+      "query": "hai hoàng tử nhà tràn bỏ theo quân nguyên vua le hien tong cai troi theo duong loi"
+     },
+     {
+      "chunk_id": "bytes 190-191"
+     },
+     {
+      "query": "hai hoàng tử nhà tràn bỏ theo quân nguyên vua le hien tong cai troi theo duong loi"
+     },
+     {
+      "chunk_id": "190"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Giặc nhà Nguyên — I, p. 190"
+    ]
+   },
+   {
+    "pair": [
+     "c86-blind",
+     "c169-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     false,
+     true
+    ],
+    "cited_hits": [
+     false,
+     true
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 2,
+    "marker_valid": true,
+    "token_f1": 0.0,
+    "reference_recall": 0.0,
+    "answer": "[1] [3] Ai đánh đuổi quân Tàu về Bắc, kết thúc thời Bắc thuộc là Trần quốc Tuấn. Về câu hỏi thứ hai, Trần quốc Tuấn duyệt quân ở sông Bình-than, thuộc địa phận hiện nay là sông Đuống nối với sông Thái-bình.",
+    "seconds": 8.940557400004764,
+    "error": null,
+    "tool_calls": 4,
+    "steps": 4,
+    "capped": true,
+    "model_calls": 5,
+    "queries": [
+     {
+      "query": "Ai đánh đuổi quân Tàu về Bắc, kết thúc thời Bắc thuộc? 1284 Trần Quốc Tuấn duyệt quân ở đâu?"
+     },
+     {
+      "chunk_id": "bytes 178-196"
+     },
+     {
+      "chunk_id": "bytes 178-196 bytes"
+     },
+     {
+      "chunk_id": "bytes 178-196 bytes",
+      "context": 1
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Giặc nhà Nguyên — I, p. 178",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Giặc nhà Nguyên — II, p. 196"
+    ]
+   },
+   {
+    "pair": [
+     "c193-blind",
+     "c232-blind"
+    ],
+    "seen": 7,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 2,
+    "marker_valid": true,
+    "token_f1": 0.09090909090909091,
+    "reference_recall": 0.4,
+    "answer": "[3] Vua Trần Nhân Tông giao cho Trần Quốc Tuấn chỉ huy các vương hầu để phòng thủ khi quân Nguyên tấn công. [7] Niên hiệu của vua Trần Thuận Tông là Thiệu-bảo (1279-1284) và Trùng-hưng (1285-1293).",
+    "seconds": 12.078026900002442,
+    "error": null,
+    "tool_calls": 3,
+    "steps": 3,
+    "capped": false,
+    "model_calls": 4,
+    "queries": [
+     {
+      "query": "Vua Trần Nhân Tông chỉ huy quân vương hầu khi quân Nguyên tấn công và niên hiệu của vua Trần Thuận Tông"
+     },
+     {
+      "chunk_id": "bytes 178-182"
+     },
+     {
+      "chunk_id": "3",
+      "context": 1
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ nhất), p. 172",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ nhất), p. 173"
+    ]
+   },
+   {
+    "pair": [
+     "c317-blind",
+     "c338-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     true
+    ],
+    "cited_hits": [
+     true,
+     true
+    ],
+    "both_seen": true,
+    "both_cited": true,
+    "markers": 2,
+    "marker_valid": true,
+    "token_f1": 0.23255813953488372,
+    "reference_recall": 0.8333333333333334,
+    "answer": "[2] Phạm tội lưu trở xuống được đóng tiền chuộc từ 15 tuổi trở xuống và 70 tuổi trở lên. [1] Vua Lê Thánh Tông bổ nhiệm Cầm Công làm Tuyên úy đại sứ sau khi Cầm Công mất.",
+    "seconds": 6.731315600001835,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "vụ án lưu trở, đóng tiền chuộc, thời Lê, Phạm Công, Tuyên úy đại sứ, Lê Thánh Tông"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lê, p. 312",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lê, p. 321"
+    ]
+   },
+   {
+    "pair": [
+     "c284-blind",
+     "c278-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 1,
+    "marker_valid": true,
+    "token_f1": 0.0,
+    "reference_recall": 0.0,
+    "answer": "[1]",
+    "seconds": 5.04751020000549,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "quan thien uy nhat phan 1424 cong chien chong quan minh, le loi que o hang, phu, tinh"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Mười năm đánh quân Tàu, p. 304"
+    ]
+   },
+   {
+    "pair": [
+     "c344-blind",
+     "c280-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     true
+    ],
+    "cited_hits": [
+     true,
+     true
+    ],
+    "both_seen": true,
+    "both_cited": true,
+    "markers": 2,
+    "marker_valid": true,
+    "token_f1": 0.0,
+    "reference_recall": 0.0,
+    "answer": "[2] [3]",
+    "seconds": 5.58211090000259,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "Trịnh Duy Sản vua khác giết vua Tương Dực cùng người, người tình nguyện khoác long bào cưỡi voi ra chiến trường"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lê, p. 324",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Mười năm đánh quân Tàu, p. 270"
+    ]
+   },
+   {
+    "pair": [
+     "c260-blind",
+     "c321-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     true
+    ],
+    "cited_hits": [
+     true,
+     true
+    ],
+    "both_seen": true,
+    "both_cited": true,
+    "markers": 2,
+    "marker_valid": true,
+    "token_f1": 0.22857142857142856,
+    "reference_recall": 0.5,
+    "answer": "[2] Giản Định Đế dùng niên hiệu Hưng Khánh khi khởi nghĩa chống quân Minh. [1] Từ 1442, Nguyễn Trãi có tên trên bia tiến sĩ ở Văn Miếu.",
+    "seconds": 6.357576599999447,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "Giản Định Đế niên hiệu khởi nghĩa chống quân Minh bia tiến sĩ Văn Miếu"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Hậu-Trần, p. 253",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lê, p. 314"
+    ]
+   },
+   {
+    "pair": [
+     "c170-blind",
+     "c62-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     false,
+     true
+    ],
+    "cited_hits": [
+     false,
+     true
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 2,
+    "marker_valid": true,
+    "token_f1": 0.02298850574712644,
+    "reference_recall": 0.5,
+    "answer": "In the passage [1], it is mentioned that in the year quídậu (433) of the reign of Emperor Wen of T'ang, the ruler of Lin-Api (Lam-Api) was Phạm Dương Mại. Emperor Wen of Tang did not allow him to take control of the territory of Giao-châu. Therefore, Lin-Api continued to raid the southern and Nine-Island regions. Emperor Wen of Tang then sent the Deputy Minister of the An-nan province, Tan He, and Tung Hsien as deputy generals to attack Lin-Api. Phạm Dương Mại led his troops to resist. Tan He and Tung Hsien advanced their troops and defeated the Lin-Api general, broke the city, and Lin-Api's troops scattered. Phạm Dương Mại and his son escaped. Tan He entered Lin-Api and seized many gold, silver, and jewels. Therefore, the answer to the first question is that the commander of the army stationed at Wan-Ke is Emperor Wen of Tang.\n\nFor the second question, the passage [1] also mentions that in the year canh-thân (420) of the reign of Emperor Hsiao of Han, the ruler of Lin-Api was Liu Hsü. Emperor Hsiao of Han heard that there were many treasures in Lin-Api, so he sent the general Liu Hsü to attack Lin-Api. The ruler of Lin-Api at that time was Phạm Phê Chí. Therefore, the answer to the second question is that the ruler of Lin-Api in 433 during the reign of Emperor Wen of Tang was Phạm Dương Mại.",
+    "seconds": 22.50796750000154,
+    "error": null,
+    "tool_calls": 4,
+    "steps": 4,
+    "capped": true,
+    "model_calls": 5,
+    "queries": [
+     {
+      "query": "tổng chỉ huy quân đội đóng tại Vạn Kiếp vua nước Lâm Ấp năm 433 thời Tống Văn Đế"
+     },
+     {
+      "chunk_id": "user_answer_1"
+     },
+     {
+      "query": "tổng chỉ huy quân đội đóng tại Vạn Kiếp vua nước Lâm Ấp năm 433 thời Tống Văn Đế"
+     },
+     {
+      "chunk_id": "user_answer_1"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, BẮC-THUỘC THỜI-ĐẠI > Bắc-thuộc lần thứ hai, p. 68"
+    ]
+   },
+   {
+    "pair": [
+     "c215-blind",
+     "c100-blind"
+    ],
+    "seen": 11,
+    "seen_hits": [
+     true,
+     true
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": true,
+    "both_cited": false,
+    "markers": 2,
+    "marker_valid": true,
+    "token_f1": 0.024096385542168672,
+    "reference_recall": 0.07692307692307693,
+    "answer": "The answer to the first question is [1]. In 1377, the commander of the Ngưu Hống army was killed at the Trịnh Kỳ camp by the general Trần Chân, who was executed for this crime.\n\nFor the second question, the passage [11] does not provide information about what happened to Dương Tam Kha after he was captured. Therefore, I cannot answer the second part of the question based on the provided passages.",
+    "seconds": 16.95602240000153,
+    "error": null,
+    "tool_calls": 4,
+    "steps": 4,
+    "capped": true,
+    "model_calls": 5,
+    "queries": [
+     {
+      "query": "Năm 1377 giết tướng chỉ huy quân Ngưu Hống tại trại Trịnh Kỳ ai"
+     },
+     {
+      "chunk_id": "bytes 1289-1322 of 2899"
+     },
+     {
+      "query": "Năm 1377 giết tướng chỉ huy quân Ngưu Hống tại trại Trịnh Kỳ ai, và làm gì với Dương Tam Kha sau khi bắt được ông ta"
+     },
+     {
+      "chunk_id": "1",
+      "context": 1
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lê, p. 326",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lê, p. 326"
+    ]
+   },
+   {
+    "pair": [
+     "c93-blind",
+     "c20-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     false
+    ],
+    "cited_hits": [
+     true,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 3,
+    "marker_valid": true,
+    "token_f1": 0.1842105263157895,
+    "reference_recall": 0.5833333333333334,
+    "answer": "[1] Đức Phật Thích Ca Mâu Ni xuất thân từ một gia đình quý tộc tại Ấn Độ. [3] Vào thời Hùng vương thứ 6, có toán giặc là Sơn tinh và Thủy tinh, họ muốn lấy Mỵ-nương làm vợ. [4] Họa chăng đời bấy giờ có người tướng giỏi, đánh được giặc, về sau người ta nhớ ơn làm đền thờ thì hợp lẽ hơn.",
+    "seconds": 7.699223899995559,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "Đức Phật Thích Ca Mâu Ni xuất thân từ gia đình nào tại Ấn Độ và Vào thời Hùng vương thứ 6, có toán giặc nào mạnh đến mức không ai đánh bại được không"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, Kết-quả của thời-đại Bắc-thuộc, p. 98",
+     "Việt Nam sử lược, Quyển I, Kết-quả của thời-đại Bắc-thuộc, p. 100",
+     "Việt Nam sử lược, Quyển I, THƯỢNG-CỔ THỜI ĐẠI > Họ Hồng-bàng, p. 27"
+    ]
+   },
+   {
+    "pair": [
+     "c254-blind",
+     "c230-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.0,
+    "reference_recall": 0.0,
+    "answer": "",
+    "seconds": 14.291070200000831,
+    "error": "HTTPError: HTTP Error 500: Internal Server Error",
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 1,
+    "queries": [
+     {
+      "query": "An phủ sứ Bắc Giang thời Minh bị bắt, không chịu hàng và bị giết, người đó là ai"
+     }
+    ],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c173-blind",
+     "c66-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     true
+    ],
+    "cited_hits": [
+     true,
+     true
+    ],
+    "both_seen": true,
+    "both_cited": true,
+    "markers": 99,
+    "marker_valid": true,
+    "token_f1": 0.0,
+    "reference_recall": 0.0,
+    "answer": "{\n  \"action\": \"get_passage\",\n  \"chunk_id\": \"><?= passage[1] ? passage[3] ? passage[4] ? passage[5] : passage[4] : passage[3] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ? passage[2] : passage[1] ?",
+    "seconds": 18.147229199996218,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "Hưng Đạo vương tác phẩm trước khi viết bài hịch và Triệu Quang Phục thời đó"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ hai), p. 222",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Giặc nhà Nguyên — I, p. 180",
+     "Việt Nam sử lược, Quyển I, BẮC-THUỘC THỜI-ĐẠI > Nhà Tiền-Lý, p. 72",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Giặc nhà Nguyên — I, p. 184",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ hai), p. 212"
+    ]
+   },
+   {
+    "pair": [
+     "c2-blind",
+     "c113-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     true
+    ],
+    "cited_hits": [
+     true,
+     true
+    ],
+    "both_seen": true,
+    "both_cited": true,
+    "markers": 5,
+    "marker_valid": true,
+    "token_f1": 0.26016260162601623,
+    "reference_recall": 1.0,
+    "answer": "[1] Hồi xưa người Việt ghi chép lịch sử bằng chữ Nho. [2] Lý Công Uẩn quê ở làng Cổ-pháp, nay thuộc về huyện Đông-ngạn, phủ Từ-sơn, tỉnh Bắc-ninh (ở làng Đình-bảng có lăng và đền thờ nhà Lý). [3] Lý Công Uẩn lớn lên vào Hoa-lư làm quan nhà Tiền-Lê, đến chức Tả-thân-vệ Điện-tiền Chỉ-huy-sứ. [4] Nhà Lý bấy giờ sùng đạo Phật, nhà vua trọng đãi những người đi tu, lấy tiền kho ra để làm chùa đúc chuông. [5] Nhà Lý bấy giờ lấy kinh Tam-tạng 三 藏 經 đem về để vào kho Đại-hưng.",
+    "seconds": 9.488514600001508,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "Hồi xưa người Việt ghi chép lịch sử bằng loại chữ nào Lý Công Uẩn quê ở đâu"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, Tựa, p. 10",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lý, p. 121",
+     "Việt Nam sử lược, Quyển I, Nước Việt Nam, p. 20",
+     "Việt Nam sử lược, Quyển I, Tựa, p. 8",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lý, p. 122"
+    ]
+   },
+   {
+    "pair": [
+     "c289-blind",
+     "c208-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     false,
+     true
+    ],
+    "cited_hits": [
+     false,
+     true
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 4,
+    "marker_valid": true,
+    "token_f1": 0.0502092050209205,
+    "reference_recall": 1.0,
+    "answer": "{\n  \"action\": \"answer\",\n  \"answer\": \"[1] Hưng Đạo Vương được ban tước hiệu là Thái sư, Thượng phụ, Thượng quốc công, Bình bắc đại nguyên súy. [4] Trần Trí và Phương Chính thì phải cách hết cả quan-tước bắt phải theo quân đi đánh giặc, còn Trần Hiệp thì cứ giữ chức Tham-tán-quân-vụ. [5] Hưng Đạo Vương dẫn các tướng hộ-vệ xa-giá xuống Thiên-trường, nghe Toa Đô tự vùng trong kéo ra, Hưng Đạo Vương tâu vua xin sai Thượng-tướng Trần quang Khải đưa binh vào đóng mặt Nghệ-an, giữ chặn đường hẻm, không cho Toa Đô ra, và sai Trần bình Trọng ở lại giữ Thiên-trường cự nhau với quân Thoát Hoan, rồi rước xa-giá ra Hải-dương. [2] Lý Triện và Phạm văn Xảo 范 文 巧, Trịnh Khả, Đỗ Bí 范 文 巧, 李 篆, 李 篆, 李 篆, 李 篆, 李 篆, 李 篆, 李 篆, 李 篆, 李 篆, 李 篆, 李 篆, 李 篆, 李 篆, 李 篆, 李 篆, 李 篆, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗, 李 篗,",
+    "seconds": 19.165038800005277,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "Ai đã cùng Lý Triện đem quân đi đánh Trần Trí? Hưng Đạo Vương được ban tước hiệu gì khi làm Thái sư, Thượng phụ, Thượng quốc công, Bình bắc đại nguyên súy?"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ hai), p. 212",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Mười năm đánh quân Tàu, p. 274",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Giặc nhà Nguyên — I, p. 186",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Mười năm đánh quân Tàu, p. 277"
+    ]
+   },
+   {
+    "pair": [
+     "c134-blind",
+     "c148-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     false,
+     true
+    ],
+    "cited_hits": [
+     false,
+     true
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 3,
+    "marker_valid": true,
+    "token_f1": 0.12121212121212123,
+    "reference_recall": 0.16666666666666666,
+    "answer": "[1] Lý Thường Kiệt quê ở [5]. [2] Trần Thủ Độ giáng Chiêu Thánh xuống làm công chúa để gả cho Trần Thủ Độ.",
+    "seconds": 5.529420099999697,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "Lý Thường Kiệt quê ở đâu và Trần Thủ Độ bắt vua Trần Thái Tông phế Chiêu Thánh làm gì"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ nhất), p. 158",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ nhất), p. 159",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ nhất), p. 157"
+    ]
+   },
+   {
+    "pair": [
+     "c36-blind",
+     "c164-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     false
+    ],
+    "cited_hits": [
+     true,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 3,
+    "marker_valid": true,
+    "token_f1": 0.22680412371134023,
+    "reference_recall": 0.8461538461538461,
+    "answer": "[1] Sau khi lập nước Nam Việt, Triệu Đà đã đem văn minh nước Tàu sang truyền-bá ở phương nam. [4] Trước khi nói đến chuyện nhà Triệu, ta nên xét-xem xã-hội nước Tàu lúc bấy giờ là thế nào. [5] Khi Anh Tề ở bên Hán có lấy người vợ lẽ là Cù-thị, đẻ được một người con tên là Hưng. Đến khi về làm vua Nam Việt, Minh Vương lập Cù-thị lên làm hoàng hậu và Hưng làm Thái tử.",
+    "seconds": 7.737038300001586,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "Triệu Đà lập nước Nam Việt sau đó làm gì và Hàn Thuyên quê ở đâu"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, THƯỢNG-CỔ THỜI ĐẠI > Xã-hội nước Tàu, p. 41",
+     "Việt Nam sử lược, Quyển I, THƯỢNG-CỔ THỜI ĐẠI > Xã-hội nước Tàu, p. 35",
+     "Việt Nam sử lược, Quyển I, Nhà Triệu, p. 48"
+    ]
+   },
+   {
+    "pair": [
+     "c142-blind",
+     "c186-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     true
+    ],
+    "cited_hits": [
+     true,
+     false
+    ],
+    "both_seen": true,
+    "both_cited": false,
+    "markers": 4,
+    "marker_valid": true,
+    "token_f1": 0.0,
+    "reference_recall": 0.0,
+    "answer": "[2] [3] [4] [5]",
+    "seconds": 5.382251800001541,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "cậu của Trần thị người được phong Thái úy Thuận lưu bá, Toa Đô mất mạng ra sao khi bị quân đội nhà Trần bao vây tấn công"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Giặc nhà Nguyên — I, p. 191",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lý (tiếp theo), p. 149",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Giặc nhà Nguyên — I, p. 188",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Giặc nhà Nguyên — I, p. 174"
+    ]
+   },
+   {
+    "pair": [
+     "c241-blind",
+     "c13-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 2,
+    "marker_valid": true,
+    "token_f1": 0.15625,
+    "reference_recall": 0.5,
+    "answer": "[1] Lê Quý Ly lên ngôi thay nhà Trần vào năm [5]. Người Trung Quốc gọi người Việt là Giao Chỉ do ngón chân cái của họ có đặc điểm gì đặc biệt không? Không, họ gọi người Việt là Giao Chỉ không phải do ngón chân cái của họ có đặc điểm gì đặc biệt.",
+    "seconds": 6.729778000000806,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "Lê Quý Ly lên ngôi thay nhà Trần và người Trung Quốc gọi người Việt là Giao Chỉ"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ ba), p. 228",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lý (tiếp theo), p. 145"
+    ]
+   },
+   {
+    "pair": [
+     "c236-blind",
+     "c53-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     false
+    ],
+    "cited_hits": [
+     true,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 6,
+    "marker_valid": true,
+    "token_f1": 0.03773584905660377,
+    "reference_recall": 0.16666666666666666,
+    "answer": "[3] Sĩ Nhiếp quê ở [3]. [1] Ai nói với Hồ Quý Ly rằng vì là người trong họ nên nhờ lo việc nước, giờ đất nước yếu và vua đã già, mai sau con vua có đáng giúp thì giúp, không thì tự làm là [2]. [3] Sĩ Nhiếp quê ở [3].",
+    "seconds": 7.81337910000002,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "Hồ Quý Ly, ai nói với Hồ Quý Ly, vì là người trong họ nên nhờ lo việc nước, giờ đất nước yếu và vua đã già, mai sau con vua có đáng giúp thì giúp, không thì tự làm, Sĩ Nhiếp quê ở nước nào"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, BẮC-THUỘC THỜI-ĐẠI > Bắc-thuộc lần thứ hai, p. 61",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Hồ, p. 250",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ ba), p. 238"
+    ]
+   },
+   {
+    "pair": [
+     "c290-blind",
+     "c35-blind"
+    ],
+    "seen": 7,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 1,
+    "marker_valid": true,
+    "token_f1": 0.0,
+    "reference_recall": 0.0,
+    "answer": "In [1], Wang Tong (Anh-tông) had an army that fought against Ai-lao. However, the passage does not specify the exact number of Wang Tong's army. For the second question, the text does not mention any specific worship or rituals for the Three Emperors time, so I cannot provide an answer based on the given information.",
+    "seconds": 14.370323399998597,
+    "error": null,
+    "tool_calls": 4,
+    "steps": 4,
+    "capped": true,
+    "model_calls": 5,
+    "queries": [
+     {
+      "query": "Wang Tong and Ma Anh army number, Three Emperors time worship"
+     },
+     {
+      "query": "Wang Tong and Ma Anh army number"
+     },
+     {
+      "query": "Wang Tong and Ma Anh army number",
+      "k": 1
+     },
+     {
+      "chunk_id": "title",
+      "context": 1
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ hai), p. 210"
+    ]
+   },
+   {
+    "pair": [
+     "c33-blind",
+     "c131-blind"
+    ],
+    "seen": 10,
+    "seen_hits": [
+     true,
+     true
+    ],
+    "cited_hits": [
+     true,
+     true
+    ],
+    "both_seen": true,
+    "both_cited": true,
+    "markers": 2,
+    "marker_valid": true,
+    "token_f1": 0.23255813953488372,
+    "reference_recall": 1.0,
+    "answer": "[1] Trung Quốc thời nhà Ân, mỗi tỉnh có 630 mẫu ruộng theo luật. [6] Lý Thường Kiệt phục kích quân Tống ở sông Như-nguyệt (làng Như-nguyệt ở Bắc-ninh, tức là sông Cầu bây giờ) năm 1076.",
+    "seconds": 11.002068499998131,
+    "error": null,
+    "tool_calls": 2,
+    "steps": 2,
+    "capped": false,
+    "model_calls": 3,
+    "queries": [
+     {
+      "query": "Trung Quốc thời nhà Ân, mỗi tỉnh có bao nhiêu mẫu ruộng theo luật"
+     },
+     {
+      "query": "Lý Thường Kiệt phục kích quân Tống năm 1076"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, THƯỢNG-CỔ THỜI ĐẠI > Xã-hội nước Tàu, p. 38",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lý, p. 137"
+    ]
+   },
+   {
+    "pair": [
+     "c240-blind",
+     "c318-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     false
+    ],
+    "cited_hits": [
+     true,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 1,
+    "marker_valid": true,
+    "token_f1": 0.0,
+    "reference_recall": 0.0,
+    "answer": "[1]",
+    "seconds": 4.650881800000207,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "Hồ Quý Ly Tây Đô Lê Thái Tổ đạo"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ ba), p. 241"
+    ]
+   },
+   {
+    "pair": [
+     "c57-blind",
+     "c196-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     true
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": true,
+    "both_cited": false,
+    "markers": 0,
+    "marker_valid": true,
+    "token_f1": 0.10869565217391304,
+    "reference_recall": 0.4166666666666667,
+    "answer": "[B1] Bà Triệu mặc đồ độc-mộc ra đánh quân của Trần bá Tiên, cướp lấy lương-thực về nuôi quân-sĩ. Còn về vấn đề lương thực sau thất bại ở Vân Đồn, quân Nguyên đã không còn lương thực, Thoát Hoan muốn cho người về Tàu cầu viện và lấy thêm lương, Hưng-đạo-vương biết ý, sai tướng lên giữ núi Kì-cấp và ải Nữ-nhi ở mặt Lạng-sơn không cho người Tàu đi lại.",
+    "seconds": 13.97664430000441,
+    "error": null,
+    "tool_calls": 4,
+    "steps": 4,
+    "capped": true,
+    "model_calls": 5,
+    "queries": [
+     {
+      "query": "Bà Triệu mặc đồ khi chiến đấu và vấn đề lương thực sau thất bại ở Vân Đồn"
+     },
+     {
+      "chunk_id": "url_to_passage"
+     },
+     {
+      "query": "Bà Triệu mặc đồ khi chiến đấu và vấn đề lương thực sau thất bại ở Vân Đồn"
+     },
+     {
+      "chunk_id": "1"
+     }
+    ],
+    "citations": []
+   },
+   {
+    "pair": [
+     "c28-blind",
+     "c275-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     true
+    ],
+    "cited_hits": [
+     true,
+     true
+    ],
+    "both_seen": true,
+    "both_cited": true,
+    "markers": 3,
+    "marker_valid": true,
+    "token_f1": 0.3157894736842105,
+    "reference_recall": 0.5714285714285714,
+    "answer": "[1] Những người Việt theo phe nhà Minh, làm quan lớn và càng ỷ thế của giặc mà tàn ác hơn người Trung Quốc. [2] Trọng Thủy tự vẫn ở trong cái giếng ở trong Loa-thành mà tự tử. [3] Những người Việt theo phe nhà Minh làm quan lớn và tàn ác hơn người Trung Quốc.",
+    "seconds": 6.982095300001674,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "Trọng Thủy tự vẫn sau khi an táng Mị Châu Những người Việt theo phe nhà Minh làm quan lớn và tàn ác hơn người Trung Quốc"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Thuộc nhà Minh, p. 266",
+     "Việt Nam sử lược, Quyển I, THƯỢNG-CỔ THỜI ĐẠI > Nhà Thục, p. 33",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Mười năm đánh quân Tàu, p. 292"
+    ]
+   },
+   {
+    "pair": [
+     "c304-blind",
+     "c332-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 2,
+    "marker_valid": true,
+    "token_f1": 0.1739130434782609,
+    "reference_recall": 0.3333333333333333,
+    "answer": "[2] Lê Lợi cử Lê Thºi đi sứ nhà Minh mang biểu và đồ cống. [3] Việc dựng bia cấm nam nữ tắm chung bến theo luật nhà Lê được lo việc của Lê Thái Tổ.",
+    "seconds": 6.398449699998309,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "Lê Lợi cử ai đi sứ nhà Minh mang biểu và đồ cống? Ai lo việc dựng bia cấm nam nữ tắm chung bến theo luật nhà Lê?"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lê, p. 311",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lê, p. 310"
+    ]
+   },
+   {
+    "pair": [
+     "c201-blind",
+     "c65-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     false,
+     true
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 2,
+    "marker_valid": true,
+    "token_f1": 0.30434782608695654,
+    "reference_recall": 0.7777777777777778,
+    "answer": "[1] Người đã hiến kế để vua Nhân Tông xử tử Ô Mã Nhi là Hưng Đạo Vương. [2] Lý Nam Đế đã giao quyền chỉ huy quân đội cho Triệu Quang Phục để đối phó với quân Lương.",
+    "seconds": 6.057328099996084,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "hiến kế xử tử Ô Mã Nhi Lý Nam Đế quyền chỉ huy quân đội"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Giặc nhà Nguyên — II, p. 203",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Giặc nhà Nguyên — II, p. 198"
+    ]
+   },
+   {
+    "pair": [
+     "c327-blind",
+     "c81-blind"
+    ],
+    "seen": 11,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 5,
+    "marker_valid": true,
+    "token_f1": 0.04687499999999999,
+    "reference_recall": 0.75,
+    "answer": "[6] Lê Thánh Tông chia nước ta thành mấy đạo không được tìm thấy trong các đoạn text. [11] Nhà Lý có công làm cho nước Nam ta nên được một nước cường-thịnh, ngoài thì đánh nước Tàu, bình nước Chiêm, trong thì chỉnh-đốn việc võ-bị, sửa-sang pháp-luật, xây vững cái nền tự-chủ. Nhà Lý đến đấy là hết, cả thảy làm vua được 216 năm, truyền ngôi được 9 đời. [8] Nhà Lê đánh Chiêm-thành năm canh-thìn (1470), đánh Lão-qua và đánh Bồn-man là phải dùng đến đại-binh. [9] Lê Thánh Tông trị-vì được 17 năm. [4] Thời Bắc-thuộc lần thứ ba, khi Trung Quốc có nội chiến, Giao Châu tự chủ được 10 năm.",
+    "seconds": 18.781381300002977,
+    "error": null,
+    "tool_calls": 4,
+    "steps": 4,
+    "capped": true,
+    "model_calls": 5,
+    "queries": [
+     {
+      "query": "Lê Thánh Tông, đạo, Giao Châu, nội chiến"
+     },
+     {
+      "chunk_id": "url_to_passage_1"
+     },
+     {
+      "query": "Lê Thánh Tông, đạo, Giao Châu tự chủ, nội chiến"
+     },
+     {
+      "chunk_id": "6",
+      "context": 1
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lý (tiếp theo), p. 150",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lý (tiếp theo), p. 151",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lê, p. 320",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lê, p. 315",
+     "Việt Nam sử lược, Quyển I, BẮC-THUỘC THỜI-ĐẠI > Bắc-thuộc lần thứ ba, p. 85"
+    ]
+   },
+   {
+    "pair": [
+     "c244-blind",
+     "c335-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     true
+    ],
+    "cited_hits": [
+     true,
+     true
+    ],
+    "both_seen": true,
+    "both_cited": true,
+    "markers": 4,
+    "marker_valid": true,
+    "token_f1": 0.05405405405405406,
+    "reference_recall": 1.0,
+    "answer": "[1] Hồ Quý Ly đã chỉnh đốn việc võ-bị: bề ngoài tuy lấy lễ mà đối-đãi với nhà Minh, nhưng vẫn biết nhà Minh có ý muốn dòm đất An-nam, cho nên thường cứ hỏi các quan rằng: \"Ta làm thế nào cho có 100 vạn quân để đánh giặc Bắc? \" Bèn lập ra hộ-tịch bắt người trong nước cứ hai tuổi trở lên thì phải biên vào sổ, ai mà ẩn-lậu thì phải phạt. Từ đó số quân lại thêm ra được nhiều. \n\n[2] Năm canh-thìn (1470) là năm Hồng-đức nguyên-niên, vua nước Chiêm-thành là Trà Toàn 茶 全 muốn sinh sự với nước Nam. Một mặt thì cho người sang cầu viện-binh bên nhà Minh, một mặt thì đem quân sang đánh phá ở đất Hóa-châu. Vua Thánh-tông cho sứ sang Tàu kể chuyện Trà Toàn làm nhiễu, rồi ngài tự làm tướng, cử đại-binh hơn 20 vạn sang đánh Chiêm-thành; khi quân vào đến Thuận-hóa, Thánh-tông đóng quân lại để luyện-tập và sai người lẻn sang vẽ địa-đồ nước Chiêm-thành để biết cho rõ chỗ hiểm chỗ không rồi mới tiến binh lên đánh lấy cửa Thị-nại (cửa Bình-định). Trà Toàn đánh thua, rút quân về giữ kinh-thành Đồ-bàn. Quân An-nam kéo đến vây đánh, phá được thành, bắt được Trà Toàn. \n\n[1] Hồ Quý Ly đã lập ra hộ-tịch bắt người trong nước cứ hai tuổi trở lên thì phải biên vào sổ, ai mà ẩn-lậu thì phải phạt. Từ đó số quân lại thêm ra được nhiều. \n\n[2] Vua Thánh-tông cử đại-binh hơn 20 vạn sang đánh Chiêm-thành.",
+    "seconds": 18.851924699993106,
+    "error": null,
+    "tool_calls": 4,
+    "steps": 4,
+    "capped": true,
+    "model_calls": 5,
+    "queries": [
+     {
+      "query": "Hồ Quý Ly quy định ai từ bao nhiêu tuổi trở lên phải đăng ký vào sổ hộ tịch và Lê Thánh Tông sai bao nhiêu lính đánh Chiêm Thành năm 1470"
+     },
+     {
+      "chunk_id": "url_search_book_1"
+     },
+     {
+      "chunk_id": "url_search_book_1"
+     },
+     {
+      "chunk_id": "url_search_book_1",
+      "context": 2
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Hồ, p. 245",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lê, p. 320"
+    ]
+   },
+   {
+    "pair": [
+     "c207-blind",
+     "c313-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     true
+    ],
+    "cited_hits": [
+     true,
+     false
+    ],
+    "both_seen": true,
+    "both_cited": false,
+    "markers": 2,
+    "marker_valid": true,
+    "token_f1": 0.21212121212121213,
+    "reference_recall": 0.875,
+    "answer": "[3] Trần Hưng Đạo mất ngày 20 tháng tám năm canh-tí (1300). [4] Ai bị đưa lên ngôi vua vì lý do là dòng dõi nhà Trần để xin hòa với nhà Minh là Hồ Ông, sau đổi tên là Trần Cao, lập nên làm vua, vương thì xưng làm Vệ-quốc-công để cầu phong với nhà Minh.",
+    "seconds": 7.17688640000415,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "Trần Hưng Đạo ngày tháng năm mất, ai bị đưa lên ngôi vua vì lý do là dòng dõi nhà Trần để xin hòa với nhà Minh"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ hai), p. 212",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Mười năm đánh quân Tàu, p. 283"
+    ]
+   },
+   {
+    "pair": [
+     "c334-blind",
+     "c52-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     true
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": true,
+    "both_cited": false,
+    "markers": 1,
+    "marker_valid": true,
+    "token_f1": 0.0,
+    "reference_recall": 0.0,
+    "answer": "[1]",
+    "seconds": 7.225119499998982,
+    "error": null,
+    "tool_calls": 3,
+    "steps": 3,
+    "capped": false,
+    "model_calls": 4,
+    "queries": [
+     {
+      "query": "Tao đàn nguyên súy và các quan trong triều làm thơ Thứ sử Giao Chỉ đầu thời Đông Hán"
+     },
+     {
+      "chunk_id": "Buta-dan nguyên-suy"
+     },
+     {
+      "chunk_id": "1"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, BẮC-THUỘC THỜI-ĐẠI > Bắc-thuộc lần thứ nhất, p. 53"
+    ]
+   },
+   {
+    "pair": [
+     "c123-blind",
+     "c80-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     false,
+     true
+    ],
+    "cited_hits": [
+     false,
+     true
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 2,
+    "marker_valid": true,
+    "token_f1": 0.07317073170731707,
+    "reference_recall": 0.5,
+    "answer": "[1] Cao Biền xây Văn Miếu đầu tiên thờ Khổng Tử ở Việt Nam. [5] Khúc thừa Mỹ nhận chức Tiết-độ-sứ của nhà Lương, chứ không thần phục nhà Nam-Hán. Vua nước Nam-Hán lấy sự ấy làm hiềm, đến năm quí-mùi (923) sai tướng là Lý khắc Chính đem quân sang đánh bắt được Khúc thừa Mỹ, rồi sai Lý Tiến sang làm thứ-sử cùng với Lý khắc Chính giữ Giao Châu.",
+    "seconds": 7.898999899996852,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "Ai xây Văn Miếu đầu tiên thờ Khổng Tử ở Việt Nam và Cao Biền giao cho ai làm Tiết độ sứ Giao Châu khi ông đi Tây Xuyên"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, BẮC-THUỘC THỜI-ĐẠI > Bắc-thuộc lần thứ ba, p. 86",
+     "Việt Nam sử lược, Quyển I, BẮC-THUỘC THỜI-ĐẠI > Bắc-thuộc lần thứ ba, p. 89"
+    ]
+   },
+   {
+    "pair": [
+     "c305-blind",
+     "c8-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     false,
+     false
+    ],
+    "cited_hits": [
+     false,
+     false
+    ],
+    "both_seen": false,
+    "both_cited": false,
+    "markers": 3,
+    "marker_valid": true,
+    "token_f1": 0.1111111111111111,
+    "reference_recall": 0.1111111111111111,
+    "answer": "[1] [2] Trương Phụ xin biến đất Việt thành một nước tự chủ. Sách Việt Nam sử lược berdasarkan pada [3]",
+    "seconds": 7.672298400000727,
+    "error": null,
+    "tool_calls": 4,
+    "steps": 4,
+    "capped": true,
+    "model_calls": 5,
+    "queries": [
+     {
+      "query": "Trương Phụ biến đất Việt thành gì và Việt Nam sử lược dựa trên tài liệu gì"
+     },
+     {
+      "chunk_id": "bytes 1000-2000 of 5000"
+     },
+     {
+      "chunk_id": "bytes 1000-2000 of 5000",
+      "context": 1
+     },
+     {
+      "chunk_id": "bytes 1000-2000 of 5000",
+      "context": 2
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Hậu-Trần, p. 254",
+     "Việt Nam sử lược, Quyển I, Nước Việt Nam, p. 20",
+     "Việt Nam sử lược, Quyển I, Bìa trong, p. 1"
+    ]
+   },
+   {
+    "pair": [
+     "c234-blind",
+     "c348-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     true
+    ],
+    "cited_hits": [
+     true,
+     true
+    ],
+    "both_seen": true,
+    "both_cited": true,
+    "markers": 2,
+    "marker_valid": true,
+    "token_f1": 0.22929936305732485,
+    "reference_recall": 0.8571428571428571,
+    "answer": "[2] Ai đã chỉ điểm thuyền của Chế Bồng Nga cho Trần Khát Chân? Ai đã chỉ điểm thuyền của Chế Bồng Nga cho Trần Khát Chân là thằng đầy-tớ của Chế Bồng Nga. Thằng đầy-tớ này có tội, sợ phải chết, nên chạy sang hàng với Trần Khát Chân. Khi Chế Bồng Nga đến gần trại của quân nhà Trần, thằng đầy-tớ này chỉ cho Trần Khát Chân biết thuyền của Chế Bồng Nga. [1] Sau khi vua Chiêu Tông giao quyền chỉ huy quân đội cho Mạc Đăng Dung để đối phó Hoàng Duy Nhạc, Mạc Đăng Dung đưa vua tới nơi nào? Sau khi vua Chiêu Tông giao quyền chỉ huy quân đội cho Mạc Đăng Dung để đối phó Hoàng Duy Nhạc, Mạc Đăng Dung đưa vua về ở Bồ-đề.",
+    "seconds": 16.57304479999584,
+    "error": null,
+    "tool_calls": 4,
+    "steps": 4,
+    "capped": true,
+    "model_calls": 5,
+    "queries": [
+     {
+      "query": "Chế Bồng Nga Trần Khát Chân Mạc Đăng Dung Hoàng Duy Nhạc"
+     },
+     {
+      "chunk_id": "user_input"
+     },
+     {
+      "query": "Chế Bồng Nga Trần Khát Chân Mạc Đăng Dung"
+     },
+     {
+      "chunk_id": "2"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ ba), p. 236",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lê, p. 326"
+    ]
+   },
+   {
+    "pair": [
+     "c139-blind",
+     "c266-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     true
+    ],
+    "cited_hits": [
+     true,
+     true
+    ],
+    "both_seen": true,
+    "both_cited": true,
+    "markers": 3,
+    "marker_valid": true,
+    "token_f1": 0.04301075268817203,
+    "reference_recall": 0.75,
+    "answer": "Tô Hiến Thành mất vào năm kỷ hợi (1179), theo sử sách ghi chép, khi ông đau ốm có quan Tham tri chính sự là Vũ tán Đường. Đến khi bà Đỗ Thái hậu đến thăm hỏi, ông tâu rằng có quan Gián nghị đại phu Trần trung Tá được cử thay ông. Thái hậu ngạc nhiên hỏi tại sao không cử Vũ tán Đường, ông đáp rằng nếu bệ hạ hỏi người hầu hạ thì xin cử người Tán Đường, hỏi người giúp nước thì xin cử người Trung Tá. [1]\n\nĐặng Dung bị áp giải ra Yên Kinh, cha con ông đều hết lòng giúp nước phò vua, tuy không thành công được, nhưng cái lòng trung liệt của nhà họ Đặng cũng đủ làm cho người đời sau tưởng nhớ đến. [2] Ông Đặng Dung có làm bài thơ thuật lại như sau: 世 事 悠 悠 奈 老 何 Thế sự du du nại lão hà! 無 窒 天 地 入 酣 歌 Vô cùng thiên địa nhập hàm ca. 時 來 屠 釣 成 功 易 Thời lai đồ điếu thành công dị, 事 去 英 雄 飲 恨 多 Sự khứ anh hùng ẩm hận đa. 致 主 有 懷 扶 地 軸 Trí chủ hữu hoài phù địa trục, 洗 兵 無 路 挽 天 河 Tẩy binh vô lộ vãn thiên hà. 國 讓 未 復 頭 先 白 Quốc thù vị phục đầu tiên bạch. 幾 度 龍 泉 帶 月 磨 Kỷ độ long tuyền đái nguyệt ma! Dịch: Việc đời bối-rối tuổi già vay, Trời đất vô-cùng một cuộc say. [3]",
+    "seconds": 24.958860599996115,
+    "error": null,
+    "tool_calls": 4,
+    "steps": 4,
+    "capped": true,
+    "model_calls": 5,
+    "queries": [
+     {
+      "query": "Tô Hiến Thành mất lúc nào Đặng Dung bị áp giải ra Yên Kinh chuyện gì đã xảy ra"
+     },
+     {
+      "chunk_id": "url_to_passage"
+     },
+     {
+      "query": "Tô Hiến Thành mất lúc nào Đặng Dung bị áp giải ra Yên Kinh chuyện gì đã xảy ra",
+      "k": 5
+     },
+     {
+      "chunk_id": "url_to_passage"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lý (tiếp theo), p. 146",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Hậu-Trần, p. 255",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Lý (tiếp theo), p. 143"
+    ]
+   },
+   {
+    "pair": [
+     "c149-blind",
+     "c85-blind"
+    ],
+    "seen": 5,
+    "seen_hits": [
+     true,
+     true
+    ],
+    "cited_hits": [
+     false,
+     true
+    ],
+    "both_seen": true,
+    "both_cited": false,
+    "markers": 2,
+    "marker_valid": true,
+    "token_f1": 0.20779220779220778,
+    "reference_recall": 0.4,
+    "answer": "[1] Trần Thủ Độ đã xử lý con cháu nhà Lý bằng cách hại hết cả dòng dõi họ Lý, trong đó có việc làm cho Thái-hậu Trần-thị giáng xuống làm Thiên-cực công-chúa để gả cho Trần Thủ Độ. [2] Kiều Công Tiễn đã cầu cứu Ngô Quyền khi bị Ngô Quyền kéo quân đánh.",
+    "seconds": 6.945442000003823,
+    "error": null,
+    "tool_calls": 1,
+    "steps": 1,
+    "capped": false,
+    "model_calls": 2,
+    "queries": [
+     {
+      "query": "Trần Thủ Độ con cháu nhà Lý xử lý, Kiều Công Tiễn cầu cứu Ngô Quyền"
+     }
+    ],
+    "citations": [
+     "Việt Nam sử lược, Quyển I, BẮC-THUỘC THỜI-ĐẠI > Bắc-thuộc lần thứ ba, p. 90",
+     "Việt Nam sử lược, Quyển I, TỰ-CHỦ THỜI-ĐẠI > Nhà Trần (Thời-kỳ thứ nhất), p. 157"
+    ]
+   }
+  ]
+ }
+}

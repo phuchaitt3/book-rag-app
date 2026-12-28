@@ -1,0 +1,230 @@
+# Starts the hosted copy (compose.hosted.yaml) on a free ARM machine with 2 processors, as many as the
+# chosen server has, and checks it from the outside (#23). The answers are fake: a run
+# needs no key, unless it is started by hand with the hosted embedder. Result and figures: docs/operations/hosting.md.
+name: Hosted check
+
+on:
+  workflow_dispatch:
+    inputs:
+      embedder:
+        description: Who embeds the book and the questions (cloudflare needs its two secrets)
+        type: choice
+        options: [ollama, cloudflare]
+        default: ollama
+      pages:
+        description: Pages of the generated book (about 2 passages each)
+        type: number
+        default: 8
+      storage:
+        description: Where the backup goes (oracle needs its four secrets, docs/operations/offsite-backup.md)
+        type: choice
+        options: [local, oracle]
+        default: local
+  pull_request:
+    paths:
+      - compose.yaml
+      - compose.ollama.yaml
+      - compose.hosted.yaml
+      - compose.observability.yaml
+      - docs/operations/*.yml
+      - infra/**
+      - apps/*/Dockerfile
+      - apps/api/src/book_rag_api/stored_files.py
+      - apps/api/src/book_rag_api/storage.py
+      - apps/web/next.config.ts
+      - .github/workflows/hosted-check.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hosted-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    env:
+      COMPOSE_FILE: compose.yaml:compose.ollama.yaml:compose.hosted.yaml
+      SITE_DOMAIN: bookrag.localhost
+      AUTH_SIGN_UP: open
+      LLM_PROVIDER: fake
+      LLM_API_KEY: none
+      EMBEDDING_PROVIDER: ${{ inputs.embedder || 'ollama' }}
+      EMBED_BATCH_SIZE: ${{ inputs.embedder == 'cloudflare' && '32' || '1' }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ inputs.embedder == 'cloudflare' && secrets.CLOUDFLARE_ACCOUNT_ID || 'none' }}
+      CLOUDFLARE_API_TOKEN: ${{ inputs.embedder == 'cloudflare' && secrets.CLOUDFLARE_API_TOKEN || 'none' }}
+      PAGES: ${{ inputs.pages || 8 }}
+      STORAGE: ${{ inputs.storage || 'local' }}
+      BACKUP_S3_ENDPOINT: ${{ inputs.storage == 'oracle' && secrets.BACKUP_S3_ENDPOINT || 'http://172.17.0.1:8334' }}
+      BACKUP_S3_REGION: ${{ inputs.storage == 'oracle' && secrets.BACKUP_S3_REGION || 'local' }}
+      BACKUP_S3_ACCESS_KEY: ${{ inputs.storage == 'oracle' && secrets.BACKUP_S3_ACCESS_KEY || 'local' }}
+      BACKUP_S3_SECRET_KEY: ${{ inputs.storage == 'oracle' && secrets.BACKUP_S3_SECRET_KEY || 'local' }}
+      BACKUP_S3_BUCKET: book-rag-backups
+      BACKUP_PING_URL: http://172.17.0.1:8099/ping
+      ALERT_PING_URL: http://172.17.0.1:8099/alerts
+      ALERT_EVERY: "15"
+      # The check asks faster than the hosted limit allows.
+      CHAT_RATE_LIMIT: "60"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Passwords for this run
+        run: |
+          for name in POSTGRES_PASSWORD BETTER_AUTH_SECRET; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - name: Build
+        run: docker compose build --quiet
+      # Switched off, not only forbidden to the containers: Ollama starts a thread for each processor
+      # the machine has, and four threads on two processors slow each other down.
+      - name: Switch off processors 2 and 3
+        run: |
+          echo 0 | sudo tee /sys/devices/system/cpu/cpu2/online /sys/devices/system/cpu/cpu3/online
+          test "$(nproc)" = 2
+      - name: Start
+        run: docker compose up -d
+      - name: Check
+        run: |
+          export CHECK_MACHINE="GitHub ubuntu-24.04-arm"
+          export CHECK_PROCESSOR="$(lscpu | sed -n 's/^Model name: *//p')"
+          export CHECK_LIMITS="processors 2 and 3 switched off"
+          uv run --frozen python infra/hosted/check.py --domain "$SITE_DOMAIN" --pages "$PAGES" --out hosted-check.json
+      # The local model stands in without an error, and its times would be taken for the service's.
+      - name: The hosted embedder did the work
+        if: inputs.embedder == 'cloudflare'
+        run: |
+          test "$(docker compose exec -T api printenv EMBEDDING_PROVIDER)" = cloudflare
+          if docker compose logs api worker | grep "hosted embedder failed"; then exit 1; fi
+      # The storage outside the server is a second copy of the file store the app uses, on its own
+      # network, so it outlives the copy that is thrown away. The message service is a small server that
+      # logs each message. The keys are made for this run; the opening one goes to a file that only the
+      # restore reads.
+      - name: A storage, a message service and a key pair for the backups
+        run: |
+          nohup python3 infra/hosted/message_log.py 172.17.0.1 8099 > "$RUNNER_TEMP/pings.log" 2>&1 &
+          docker compose build --quiet backup
+          tools() { docker compose run --rm --no-deps -T --entrypoint "$1" backup "${@:2}"; }
+          (umask 077; tools age-keygen -pq 2> /dev/null > "$RUNNER_TEMP/opening-key")
+          echo "::add-mask::$(grep '^AGE-SECRET-KEY-PQ-1' "$RUNNER_TEMP/opening-key")"
+          echo "BACKUP_LOCK_KEY=$(tools age-keygen -y < "$RUNNER_TEMP/opening-key")" >> "$GITHUB_ENV"
+          if [ "$STORAGE" = oracle ]; then
+            # A missing secret would quietly test the local storage instead.
+            for value in "$BACKUP_S3_ENDPOINT" "$BACKUP_S3_REGION" "$BACKUP_S3_ACCESS_KEY" "$BACKUP_S3_SECRET_KEY"; do
+              case $value in local | http://*) echo "one of the four secrets is missing"; exit 1 ;; esac
+            done
+            exit 0
+          fi
+          image=$(docker inspect --format '{{.Config.Image}}' "$(docker compose ps -q s3)")
+          docker run -d --name offsite -p 172.17.0.1:8334:8333 "$image" server -s3 -dir=/data
+          for _ in $(seq 30); do tools rclone mkdir "offsite:$BACKUP_S3_BUCKET" && exit 0; sleep 2; done; exit 1
+      - name: A healthy copy reports that no alert fires
+        run: |
+          for _ in $(seq 30); do grep -q '^GET /alerts ' "$RUNNER_TEMP/pings.log" && break; sleep 2; done
+          grep -m 1 '^GET /alerts ' "$RUNNER_TEMP/pings.log"
+          # The health check of the API asks for its readiness, which ReadinessFailing counts.
+          docker compose exec -T prometheus promtool query instant http://127.0.0.1:9090 \
+            'http_request_duration_seconds_count{route="/readyz",status="200"} > 0' | grep readyz
+      - name: Back up a copy with one book, as cron does
+        run: |
+          uv run --frozen python infra/hosted/check_backup.py before --domain "$SITE_DOMAIN" --state "$RUNNER_TEMP/state.json"
+          time infra/hosted/nightly.sh "$RUNNER_TEMP/on-server"
+          # Nothing readable is left on the server, and the message about the success went out.
+          find "$RUNNER_TEMP/on-server" -type f ! -name .lock | tee "$RUNNER_TEMP/left"
+          test "$(grep -c '\.tar\.age$' "$RUNNER_TEMP/left")" = 1
+          test "$(wc -l < "$RUNNER_TEMP/left")" = 1
+          test "$(head -c 21 "$RUNNER_TEMP"/on-server/*.tar.age)" = age-encryption.org/v1
+          grep -q 'GET /ping ' "$RUNNER_TEMP/pings.log"
+          if grep -q 'GET /ping/fail' "$RUNNER_TEMP/pings.log"; then exit 1; fi
+      - name: A backup that fails says so and leaves nothing readable
+        run: |
+          if BACKUP_STORE_LIMIT_GB=0 infra/hosted/nightly.sh "$RUNNER_TEMP/too-full"; then echo "it went over the limit"; exit 1; fi
+          grep -q 'GET /ping/fail' "$RUNNER_TEMP/pings.log"
+          test -z "$(find "$RUNNER_TEMP/too-full" -type f ! -name .lock ! -name '*.tar.age')"
+          # The opening key in the place of the locking one is refused, before anything is read.
+          if BACKUP_LOCK_KEY=$(grep '^AGE-SECRET' "$RUNNER_TEMP/opening-key") infra/hosted/nightly.sh "$RUNNER_TEMP/wrong-key"; then exit 1; fi
+          test -z "$(find "$RUNNER_TEMP/wrong-key" -type f ! -name .lock)"
+          if [ "$STORAGE" = oracle ]; then docker compose run --rm --no-deps -T backup check; exit 0; fi
+          # This store lets every key delete, so the check of the key's rights has to notice.
+          if docker compose run --rm --no-deps -T backup check 2> "$RUNNER_TEMP/rights"; then exit 1; fi
+          grep "this key can" "$RUNNER_TEMP/rights"
+      # What a new server has: the images, and none of the data. Its passwords are other ones, and
+      # sign-up is closed, so only an account from the backup can get in.
+      - name: Throw the copy away and choose new passwords
+        run: |
+          docker compose down
+          rm -rf "$RUNNER_TEMP/on-server" "$RUNNER_TEMP/too-full"
+          for name in db s3 redis qdrant proxy prometheus; do docker volume rm "book-rag-hosted_$name-data"; done
+          for name in POSTGRES_PASSWORD BETTER_AUTH_SECRET; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          echo "AUTH_SIGN_UP=closed" >> "$GITHUB_ENV"
+      - name: Fetch the backup, open it and restore it into the empty copy
+        run: |
+          infra/hosted/fetch.sh
+          # Another key does not open it.
+          docker compose run --rm --no-deps -T --entrypoint age-keygen backup -pq 2> /dev/null | grep '^AGE' > "$RUNNER_TEMP/other-key"
+          if infra/hosted/fetch.sh latest "$RUNNER_TEMP/first" < "$RUNNER_TEMP/other-key"; then exit 1; fi
+          test -z "$(find "$RUNNER_TEMP/first" -mindepth 1 -maxdepth 1 -type d)"
+          grep '^AGE' "$RUNNER_TEMP/opening-key" | infra/hosted/fetch.sh latest "$RUNNER_TEMP/first"
+          ls -A "$RUNNER_TEMP/first"
+          time infra/hosted/restore.sh "$RUNNER_TEMP"/first/*
+          uv run --frozen python infra/hosted/check_backup.py after --domain "$SITE_DOMAIN" --state "$RUNNER_TEMP/state.json"
+      - name: The PDFs are the same, and a copy in use is left alone
+        run: |
+          infra/hosted/backup.sh "$RUNNER_TEMP/second"
+          for copy in first second; do
+            mkdir "$RUNNER_TEMP/$copy-files"
+            tar -xf "$RUNNER_TEMP/$copy"/*/files.tar -C "$RUNNER_TEMP/$copy-files"
+          done
+          test "$(find "$RUNNER_TEMP/first-files" -name '*.pdf' | wc -l)" = 1
+          diff -r "$RUNNER_TEMP/first-files" "$RUNNER_TEMP/second-files"
+          if infra/hosted/restore.sh "$RUNNER_TEMP"/first/*; then echo "it overwrote a copy in use"; exit 1; fi
+          uv run --frozen python infra/hosted/check_backup.py after --domain "$SITE_DOMAIN" --state "$RUNNER_TEMP/state.json"
+      # Last, because it changes the settings of the running copy. The model file has to come from the
+      # disk again, as on a server where the stand-in has not been needed for days.
+      - name: With a wrong key the local model stands in, and the metric says so
+        run: |
+          EMBEDDING_PROVIDER=cloudflare CLOUDFLARE_ACCOUNT_ID=none CLOUDFLARE_API_TOKEN=none \
+            docker compose up -d --no-deps --wait api worker
+          docker compose stop ollama
+          echo 3 | sudo tee /proc/sys/vm/drop_caches
+          docker compose up -d --no-deps --wait ollama
+          uv run --frozen python infra/hosted/check_stand_in.py --domain "$SITE_DOMAIN" --state "$RUNNER_TEMP/state.json"
+          # And in Prometheus, which feeds the dashboard and the alerts.
+          COMPOSE_FILE="$COMPOSE_FILE:compose.observability.yaml" docker compose up -d prometheus
+          for _ in $(seq 30); do
+            seen=$(curl -s "http://127.0.0.1:9090/api/v1/query?query=hosted_embedder_failures_in_a_row" || true)
+            jq -e '.data.result[0].value[1] | tonumber > 0' <<< "$seen" && exit 0
+            sleep 2
+          done
+          echo "not in Prometheus: $seen"; exit 1
+      # ApiTargetDown, because it needs the shortest wait (2 minutes). When the other rules fire is
+      # tested with made-up figures (docs/operations/alerts.test.yml).
+      - name: An alert that fires sends a message, and so does its end
+        run: |
+          log=$RUNNER_TEMP/pings.log
+          # Backup, restore and restarts so far were no reason for an alarm.
+          if grep '/alerts/fail' "$log"; then exit 1; fi
+          docker compose stop api
+          for _ in $(seq 60); do grep -q '^POST /alerts/fail .*ApiTargetDown' "$log" && break; sleep 4; done
+          grep -m 1 '^POST /alerts/fail .*ApiTargetDown' "$log"
+          docker compose start api
+          for _ in $(seq 30); do grep ' /alerts' "$log" | tail -n 1 | grep '^GET /alerts ' && exit 0; sleep 4; done
+          echo "the end was not reported"; exit 1
+      - name: State at the end
+        if: always()
+        run: cat "$RUNNER_TEMP/pings.log" || true; docker compose ps -a; docker compose logs --tail 40; docker compose logs ollama | grep -iE "thread|cpu" | tail -20; free -m
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-check
+          path: hosted-check.json
+          if-no-files-found: ignore

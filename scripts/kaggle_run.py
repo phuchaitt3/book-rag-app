@@ -23,7 +23,8 @@ template, so a kernel needs no Kaggle dataset.
 
 Each family of kernels has one spec file, `scripts/kaggle_kernels/<family>.toml`, which says what
 its kernels do. At the top level it holds what they share: `template`, `prompts_as` (the name of
-the `--prompts` file in the bundle) and `[files]`. Each `[kernels.<name>]` table adds one kernel:
+the `--prompts` file in the bundle) and `[files]`, where a name that ends in `/` is a folder with
+all its tracked files. Each `[kernels.<name>]` table adds one kernel:
 `slug` and, optionally, `vars` (more placeholders of the template). To add a kernel, add it to its
 family's file or add a file; this script does not change.
 
@@ -79,6 +80,22 @@ def load_kernels(folder: Path) -> dict[str, dict]:
 KERNELS = load_kernels(ROOT / "scripts" / "kaggle_kernels")
 
 
+def with_folders(files: dict[str, str]) -> dict[str, str]:
+    """Replace a folder, written with a final `/`, by the files in it that git tracks."""
+    out: dict[str, str] = {}
+    for src, dest in files.items():
+        if not src.endswith("/"):
+            out[src] = dest
+            continue
+        listed = subprocess.run(
+            ["git", "ls-files", src], cwd=ROOT, capture_output=True, text=True, check=True
+        ).stdout.splitlines()
+        if not listed:
+            raise SystemExit(f"no tracked file in {src}")
+        out |= {path: dest + path.removeprefix(src) for path in listed}
+    return out
+
+
 def make_bundle(
     files: dict[str, str], prompts: Path | None, prompts_as: str, limit: int = 0
 ) -> str:
@@ -88,7 +105,7 @@ def make_bundle(
     """
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-        for src, dest in files.items():
+        for src, dest in with_folders(files).items():
             zf.write(ROOT / src, dest)
         if prompts is not None:
             rows = prompts.read_text(encoding="utf-8").splitlines(keepends=True)

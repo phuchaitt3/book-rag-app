@@ -1,0 +1,50 @@
+# Throw-away stack for the queue as the app ships it (#502, PREREG-502.md). Publishes no ports.
+# The images are those of the load test: docker compose -f ../load/compose.yaml build
+name: queue-shipped
+x-app: &app
+  image: bookrag-load-worker
+  working_dir: /exp
+  volumes: ["./:/exp:ro"]
+  environment: &env
+    DATABASE_URL: postgresql+asyncpg://bookrag:bookrag@db:5432/bookrag
+    REDIS_URL: redis://redis:6379/0
+    WORKER_CONCURRENCY: "8"
+    PYTHONDONTWRITEBYTECODE: "1"
+services:
+  db:
+    image: bookrag-load-db
+    environment: {POSTGRES_USER: bookrag, POSTGRES_PASSWORD: bookrag, POSTGRES_DB: bookrag}
+    volumes: ["../../infra/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U bookrag -d bookrag"]
+      interval: 3s
+      retries: 20
+    shm_size: 256m
+    cpus: 1
+    mem_limit: 1g
+  redis:
+    # The image and command of the root compose.yaml.
+    image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    command: ["redis-server", "--save", "", "--appendonly", "yes", "--appendfsync", "everysec"]
+    cpus: 1
+    mem_limit: 1g
+  migrate:
+    image: bookrag-load-api
+    working_dir: /app/apps/api
+    command: ["alembic", "upgrade", "head"]
+    environment: *env
+    depends_on: {db: {condition: service_healthy}}
+  worker:
+    <<: *app
+    command: ["python", "shipped.py", "worker"]
+    scale: 2
+    cpus: 1
+    mem_limit: 768m
+    depends_on:
+      redis: {condition: service_started}
+      migrate: {condition: service_completed_successfully}
+  driver:
+    <<: *app
+    profiles: [driver]
+    cpus: 2
+    mem_limit: 2g

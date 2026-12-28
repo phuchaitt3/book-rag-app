@@ -29,7 +29,8 @@ TOPICS = ["sông", "núi", "lúa", "triều đình", "thương mại", "làng x�
 HEADERS = {"X-Dev-User": "load-user"}
 
 
-def make_pdf(pages: int, seed: int) -> bytes:
+def make_pdf(pages: int, seed: int, start: int = 0) -> bytes:
+    """`start` numbers the first page's notes, so that two books can share no sentence."""
     rng = random.Random(seed)
     buffer = io.BytesIO()
     canvas = Canvas(buffer, pageSize=A4)
@@ -40,8 +41,9 @@ def make_pdf(pages: int, seed: int) -> bytes:
         canvas.drawString(40, 800, f"Chương {n + 1}")
         canvas.setFont(FONT, 11)
         topic = rng.choice(TOPICS)
+        note = start + n
         body = (
-            f"Người dân vùng {topic} sống bằng nghề trồng lúa và đánh cá, theo ghi chép số {n}. "
+            f"Người dân vùng {topic} sống bằng nghề trồng lúa và đánh cá, theo ghi chép số {note}. "
             f"Mùa màng phụ thuộc vào {rng.choice(TOPICS)} và thời tiết. "
         ) * 12
         y = 770.0

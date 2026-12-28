@@ -1,0 +1,70 @@
+{
+  "hardware": {
+    "machine": "GitHub ubuntu-24.04-arm",
+    "docker_architecture": "aarch64",
+    "docker_processors": 4,
+    "docker_memory_mb": 15941,
+    "processor": "Neoverse-N2",
+    "limits": "processors 2 and 3 switched off"
+  },
+  "book": {
+    "pages": 8,
+    "chunks": 18,
+    "seconds": 290.6
+  },
+  "seconds_to_passages": {
+    "questions": 10,
+    "median": 0.6,
+    "slowest": 1.42
+  },
+  "idle_memory_mb": {
+    "proxy": 16,
+    "web": 60,
+    "worker": 160,
+    "api": 146,
+    "redis": 6,
+    "qdrant": 20,
+    "ollama": 47,
+    "s3": 63,
+    "db": 33
+  },
+  "peak": {
+    "proxy": {
+      "memory_mb": 18,
+      "cpu_percent": 6.67
+    },
+    "web": {
+      "memory_mb": 61,
+      "cpu_percent": 0.07
+    },
+    "worker": {
+      "memory_mb": 270,
+      "cpu_percent": 82.41
+    },
+    "api": {
+      "memory_mb": 154,
+      "cpu_percent": 18.77
+    },
+    "redis": {
+      "memory_mb": 7,
+      "cpu_percent": 0.34
+    },
+    "qdrant": {
+      "memory_mb": 22,
+      "cpu_percent": 1.7
+    },
+    "ollama": {
+      "memory_mb": 1298,
+      "cpu_percent": 195.07
+    },
+    "s3": {
+      "memory_mb": 65,
+      "cpu_percent": 2.03
+    },
+    "db": {
+      "memory_mb": 49,
+      "cpu_percent": 5.26
+    }
+  },
+  "peak_total_memory_mb": 1929
+}

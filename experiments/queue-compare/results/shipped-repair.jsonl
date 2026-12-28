@@ -1,0 +1,4 @@
+{"part": "hardware", "at": "2026-12-25 16:49:18 UTC", "processor": "INTEL(R) XEON(R) PLATINUM 8573C", "docker_cpus": 4, "docker_memory_gb": 15.6, "docker": "28.0.4", "commit": "344f76e8938aaa76da5b41a6e8651d342a72e741", "limits": "compose.shipped.yaml"}
+{"part": "repair", "waiting": 1000, "pass_s": [0.04, 0.03, 0.03], "pass_all_lost_s": [0.02, 0.02], "sent_again": 1000, "sending_again_s": 0.31, "messages": 1000}
+{"part": "repair", "waiting": 10000, "pass_s": [0.22, 0.17, 0.17], "pass_all_lost_s": [0.05, 0.09], "sent_again": 10000, "sending_again_s": 3.27, "messages": 10000}
+{"part": "repair", "waiting": 100000, "pass_s": [1.8, 1.7, 1.68], "pass_all_lost_s": [0.55, 0.5], "sent_again": 100000, "sending_again_s": 33.25, "messages": 100000}

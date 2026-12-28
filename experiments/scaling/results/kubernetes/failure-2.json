@@ -1,0 +1,228 @@
+{
+ "run": 51762892365,
+ "commit": "e925bc7",
+ "hardware": {
+  "processor": "Intel(R) Xeon(R) 6975P-C",
+  "cpus": 4,
+  "memory_gb": 15.3,
+  "docker": "4 cpus, 16464277504 B",
+  "limits": "API copy 0.5 cpu, 768 MB; database 1 cpu, 1 GB"
+ },
+ "checks": {
+  "stop": {
+   "requests_all": 8139,
+   "failed_requests": 0,
+   "failed_at_s": [],
+   "failed_status": [],
+   "rescales": [],
+   "copies": [
+    {
+     "created": 32,
+     "ready": 35,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    },
+    {
+     "created": -215,
+     "ready": -208,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    }
+   ],
+   "action": {
+    "kind": "stop",
+    "s": 32,
+    "back_s": 4.2,
+    "old_ready": 1,
+    "new_ready": 1,
+    "error": null
+   },
+   "recovery_s": null,
+   "db_connections_max": 20,
+   "levels": [
+    {
+     "users": 100,
+     "per_s": 74.3,
+     "start_p95": 66.12
+    }
+   ],
+   "pass": true,
+   "took_s": 144
+  },
+  "crash": {
+   "requests_all": 8137,
+   "failed_requests": 20,
+   "failed_at_s": [
+    31,
+    31,
+    31,
+    32,
+    32,
+    32,
+    33,
+    33,
+    33,
+    33,
+    33,
+    33,
+    33,
+    33,
+    34,
+    34,
+    34,
+    34,
+    34,
+    34
+   ],
+   "failed_status": [
+    "0",
+    "502"
+   ],
+   "rescales": [],
+   "copies": [
+    {
+     "created": -107,
+     "ready": 36,
+     "leaving": false,
+     "restarts": 1,
+     "last_state": {
+      "terminated": {
+       "containerID": "containerd://aae2c4dd3ecba73120e29d7506f4d7c9630634f5fe460b578db36ba25bcc5039",
+       "exitCode": 137,
+       "finishedAt": "2026-12-25T09:34:40Z",
+       "reason": "Error",
+       "startedAt": "2026-12-25T09:32:20Z"
+      }
+     }
+    },
+    {
+     "created": -354,
+     "ready": -347,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    }
+   ],
+   "action": {
+    "kind": "crash",
+    "s": 33,
+    "back_s": 3.5,
+    "old_ready": 2,
+    "new_ready": 0,
+    "error": null
+   },
+   "recovery_s": null,
+   "db_connections_max": 20,
+   "levels": [
+    {
+     "users": 100,
+     "per_s": 74.3,
+     "start_p95": 68.59
+    }
+   ],
+   "pass": true,
+   "took_s": 140
+  },
+  "update": {
+   "requests_all": 8132,
+   "failed_requests": 0,
+   "failed_at_s": [],
+   "failed_status": [],
+   "rescales": [],
+   "copies": [
+    {
+     "created": 38,
+     "ready": 43,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    },
+    {
+     "created": 32,
+     "ready": 38,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    }
+   ],
+   "action": {
+    "kind": "update",
+    "s": 33,
+    "back_s": 10.5,
+    "old_ready": 0,
+    "new_ready": 2,
+    "error": null
+   },
+   "recovery_s": null,
+   "db_connections_max": 29,
+   "levels": [
+    {
+     "users": 100,
+     "per_s": 74.3,
+     "start_p95": 68.18
+    }
+   ],
+   "pass": true,
+   "took_s": 140
+  },
+  "bad-update": {
+   "requests_all": 8146,
+   "failed_requests": 0,
+   "failed_at_s": [],
+   "failed_status": [],
+   "rescales": [],
+   "copies": [
+    {
+     "created": 33,
+     "ready": null,
+     "leaving": false,
+     "restarts": 2,
+     "last_state": {
+      "terminated": {
+       "containerID": "containerd://1c612c83506dd57b373c128a148a3f25e0d358ba4f89275fb705b294fbad9e6c",
+       "exitCode": 3,
+       "finishedAt": "2026-12-25T09:40:28Z",
+       "reason": "Error",
+       "startedAt": "2026-12-25T09:39:55Z"
+      }
+     }
+    },
+    {
+     "created": -102,
+     "ready": -97,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    },
+    {
+     "created": -108,
+     "ready": -102,
+     "leaving": false,
+     "restarts": 0,
+     "last_state": null
+    }
+   ],
+   "action": {
+    "kind": "bad-update",
+    "s": 33,
+    "back_s": null,
+    "old_ready": 2,
+    "new_ready": 0,
+    "error": null
+   },
+   "recovery_s": null,
+   "db_connections_max": 20,
+   "levels": [
+    {
+     "users": 100,
+     "per_s": 74.4,
+     "start_p95": 64.92
+    }
+   ],
+   "pass": true,
+   "took_s": 140
+  }
+ }
+}

@@ -1,6 +1,7 @@
 """Object storage for uploaded PDFs, behind a small interface (S3 API: SeaweedFS locally, R2)."""
 
 import asyncio
+from collections.abc import Iterator
 from typing import Protocol
 
 import boto3
@@ -39,14 +40,19 @@ class S3Storage:
         except ClientError:
             self._client.create_bucket(Bucket=self._bucket)
 
-    async def put(self, key: str, data: bytes) -> None:
-        await asyncio.to_thread(
-            self._client.put_object,
-            Bucket=self._bucket,
-            Key=key,
-            Body=data,
-            ContentType="application/pdf",
+    def put_blocking(self, key: str, data: bytes) -> None:
+        self._client.put_object(
+            Bucket=self._bucket, Key=key, Body=data, ContentType="application/pdf"
         )
+
+    async def put(self, key: str, data: bytes) -> None:
+        await asyncio.to_thread(self.put_blocking, key, data)
+
+    def keys_blocking(self) -> Iterator[str]:
+        """The keys of all stored files (for a backup, stored_files.py)."""
+        for page in self._client.get_paginator("list_objects_v2").paginate(Bucket=self._bucket):
+            for item in page.get("Contents", []):
+                yield item["Key"]
 
     def read_blocking(self, key: str) -> bytes:
         """For callers already on a worker thread (the ingestion worker)."""

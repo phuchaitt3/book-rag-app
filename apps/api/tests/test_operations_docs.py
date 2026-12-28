@@ -33,7 +33,7 @@ def exported_series() -> set[str]:
         else:
             names.add(f"{name}_total")
     # Gauges filled at scrape time are exported by a custom collector.
-    names |= set(re.findall(r"\bGaugeMetricFamily\(\s*\"([a-z_]+)\"", text))
+    names |= set(re.findall(r"\bGauge(?:MetricFamily)?\(\s*\"([a-z_]+)\"", text))
     return names
 
 
@@ -147,7 +147,8 @@ def docker_available() -> bool:
 
 
 @pytest.mark.skipif(not docker_available(), reason="Docker is not available")
-def test_promtool_accepts_the_alert_rules() -> None:
+@pytest.mark.parametrize("command", ["check rules alerts.yml", "test rules alerts.test.yml"])
+def test_promtool_accepts_the_alert_rules(command: str) -> None:
     result = subprocess.run(
         [
             "docker",
@@ -155,12 +156,12 @@ def test_promtool_accepts_the_alert_rules() -> None:
             "--rm",
             "-v",
             f"{OPS}:/rules:ro",
+            "--workdir",
+            "/rules",
             "--entrypoint",
             "promtool",
             PROMETHEUS_IMAGE,
-            "check",
-            "rules",
-            "/rules/alerts.yml",
+            *command.split(),
         ],
         capture_output=True,
         text=True,

@@ -4,14 +4,21 @@ The app needs `pg_textsearch` (ADR 0012), which no small published image holds t
 pgvector, so the tests build the image that Compose runs instead of pulling one.
 """
 
+import json
 import re
+import socket
 import subprocess
+import time
 from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
 
+from redis import Redis
+from redis.exceptions import RedisError
 from testcontainers.community.postgres import PostgresContainer
 from testcontainers.community.redis import RedisContainer
+from testcontainers.core.container import DockerContainer
+from testcontainers.core.wait_strategies import HttpWaitStrategy
 
 
 @lru_cache(maxsize=1)
@@ -39,7 +46,60 @@ def postgres() -> PostgresContainer:
     return PostgresContainer(image(), driver="asyncpg")
 
 
+def _compose() -> str:
+    return (Path(__file__).parents[2] / "compose.yaml").read_text(encoding="utf-8")
+
+
+def free_port() -> int:
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))
+        port: int = free.getsockname()[1]
+        return port
+
+
+def qdrant_container() -> DockerContainer:
+    """A throw-away Qdrant with the image that Compose runs, to use as a context manager. Its port
+    on this machine is fixed, so it stays the same when the container restarts."""
+    found = re.search(r"image: (qdrant/qdrant:\S+)", _compose())
+    assert found is not None
+    return (
+        DockerContainer(found[1])
+        .with_env("QDRANT__TELEMETRY_DISABLED", "true")
+        .with_bind_ports(6334, free_port())
+        .with_exposed_ports(6333)
+        .waiting_for(HttpWaitStrategy(6333, "/readyz"))
+    )
+
+
+def qdrant_url(container: DockerContainer) -> str:
+    return f"http://{container.get_container_host_ip()}:{container.get_exposed_port(6334)}"
+
+
 def redis_container() -> RedisContainer:
-    """A throw-away Redis of the image that Compose runs, to use as a context manager."""
-    compose = (Path(__file__).parents[2] / "compose.yaml").read_text(encoding="utf-8")
-    return RedisContainer(re.findall(r"image: (redis:\S+)", compose)[0])
+    """A throw-away Redis with the image and the command that Compose runs, to use as a context
+    manager. Its port on this machine is fixed, so it stays the same when the container restarts."""
+    found = re.search(r"image: (redis:\S+)\n\s+command: (\[.*\])", _compose())
+    assert found is not None
+    # A list, because the command holds an empty argument, which a string would lose.
+    container = RedisContainer(found[1]).with_bind_ports(6379, free_port())
+    container._command = json.loads(found[2])
+    return container
+
+
+def redis_url(container: RedisContainer) -> str:
+    return f"redis://{container.get_container_host_ip()}:{container.get_exposed_port(6379)}/0"
+
+
+def start_again(container: RedisContainer) -> None:
+    """Start a stopped Redis and wait until it has loaded its file and answers."""
+    container.get_wrapped_container().start()
+    deadline = time.monotonic() + 30
+    with Redis.from_url(redis_url(container), socket_timeout=1) as redis:
+        while True:
+            try:
+                redis.ping()
+                return
+            except RedisError:
+                if time.monotonic() > deadline:
+                    raise
+                time.sleep(0.1)

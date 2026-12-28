@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test tests/auth.test.mts",
+    "test": "node --test \"tests/*.test.mts\"",
     "auth:migrate": "node scripts/auth-migrate.mts",
     "gen:types": "openapi-typescript src/api/openapi.json -o src/api/schema.d.ts"
   },

@@ -1,4 +1,5 @@
 # The app's API image plus the Redis queue library: an experiment, never shipped (#419).
+# The image must be built from commit fe797c0 or older: later ones have no Procrastinate (#502).
 ARG API_IMAGE
 FROM ghcr.io/astral-sh/uv:0.13.6 AS uv
 FROM ${API_IMAGE}

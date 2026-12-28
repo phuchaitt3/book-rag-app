@@ -1,0 +1,27 @@
+{
+ "mode": "full",
+ "part": "workers",
+ "job": 3,
+ "runs": {
+  "queue": {
+   "books": 100,
+   "seconds": 88,
+   "unread": 0,
+   "failed": 0,
+   "most_workers": 3,
+   "last_added_s": 17,
+   "pass": true,
+   "took_s": 96
+  },
+  "cpu": {
+   "books": 100,
+   "seconds": 212,
+   "unread": 0,
+   "failed": 0,
+   "most_workers": 1,
+   "last_added_s": 0,
+   "pass": false,
+   "took_s": 219
+  }
+ }
+}

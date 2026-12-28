@@ -13,6 +13,7 @@ import json
 import random
 import socket
 import time
+import uuid
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -31,6 +32,14 @@ def pct(values: list[float], q: float) -> float | None:
     return round(ordered[min(len(ordered) - 1, int(q * len(ordered)))], 3) if ordered else None
 
 
+def api_hosts() -> list[str]:
+    """Both API containers, asked directly: the load balancer would pick one."""
+    found = socket.getaddrinfo("api", 8080, socket.AF_INET, socket.SOCK_STREAM)
+    hosts = sorted({str(a[4][0]) for a in found})
+    assert len(hosts) == 2, hosts
+    return hosts
+
+
 class Step:
     def __init__(self, client: httpx.AsyncClient, out: Path, questions: str) -> None:
         self.client = client
@@ -47,12 +56,18 @@ class Step:
         url = f"{API}/books/{self.rng.choice(BOOKS)}/chat"
         sent = time.perf_counter() - self.start
         row: dict[str, Any] = {"planned": planned, "sent": sent, "group": group, "words": 0}
+        row["id"] = uuid.uuid4().hex  # the API copies keep their stage times under it (loadapp.py)
         outcome = "cut_off"  # the stream ended with neither `done` nor `error`
         event = ""
         try:
             async with (
                 asyncio.timeout(GIVE_UP_S),
-                self.client.stream("POST", url, json={"question": question, "top_k": 6}) as r,
+                self.client.stream(
+                    "POST",
+                    url,
+                    json={"question": question, "top_k": 6},
+                    headers={"X-Question-Id": row["id"]},
+                ) as r,
             ):
                 row["status"] = r.status_code
                 if r.status_code != 200:
@@ -66,7 +81,9 @@ class Step:
                     async for line in r.aiter_lines():
                         if line.startswith("event:"):
                             event = line[6:].strip()
-                            if event == "token":
+                            if event == "citations":
+                                row["passages"] = time.perf_counter() - self.start - planned
+                            elif event == "token":
                                 row["words"] += 1
                                 row.setdefault("first", time.perf_counter() - self.start - planned)
                             elif event in ("done", "error"):
@@ -83,9 +100,7 @@ class Step:
 
     async def watch(self) -> None:
         """Both containers' answers in progress, read together every 0.25 s."""
-        found = socket.getaddrinfo("api", 8080, socket.AF_INET, socket.SOCK_STREAM)
-        hosts = sorted({str(a[4][0]) for a in found})
-        assert len(hosts) == 2, hosts
+        hosts = api_hosts()
         while True:
             try:
                 replies = await asyncio.gather(
@@ -95,6 +110,27 @@ class Step:
             except httpx.HTTPError:
                 self.in_progress.append(-1)  # unread, counted in the summary
             await asyncio.sleep(0.25)
+
+
+def new_client() -> httpx.AsyncClient:
+    return httpx.AsyncClient(
+        headers={"X-Dev-User": "load-user"},
+        timeout=httpx.Timeout(GIVE_UP_S + 5),
+        limits=httpx.Limits(max_connections=None, max_keepalive_connections=20),
+    )
+
+
+async def warm_up(client: httpx.AsyncClient, out: Path, questions: str) -> None:
+    """Both models loaded and every container's connections open; not recorded. A cold model takes
+    longer to load than the app waits for it, so repeat until four answers complete. One at a time,
+    so that no limit refuses them."""
+    for attempt in range(6):
+        step = Step(client, out.with_name("warmup"), f"warmup-{questions}-{attempt}")
+        for _ in range(4):
+            await step.ask(0.0, "warmup")
+        if all(r["outcome"] == "done" for r in step.rows):
+            return
+    raise SystemExit("warm-up: no complete answers after 6 tries")
 
 
 async def capacity(step: Step, in_flight: int, seconds: float, at_least: int) -> None:
@@ -159,23 +195,8 @@ async def main() -> None:
     parser.add_argument("--seed", type=int, default=1, help="draws the moments, not the questions")
     parser.add_argument("--questions", required=True, help="any text; draws the questions")
     args = parser.parse_args()
-    async with httpx.AsyncClient(
-        headers={"X-Dev-User": "load-user"},
-        timeout=httpx.Timeout(GIVE_UP_S + 5),
-        limits=httpx.Limits(max_connections=None, max_keepalive_connections=20),
-    ) as client:
-        # Both models loaded and every container's connections open; not recorded. A cold model
-        # takes longer to load than the app waits for it, so repeat until four answers complete.
-        # One at a time, so that no limit refuses them.
-        for attempt in range(6):
-            name = f"warmup-{args.questions}-{attempt}"
-            warm_up = Step(client, args.out.with_name("warmup"), name)
-            for _ in range(4):
-                await warm_up.ask(0.0, "warmup")
-            if all(r["outcome"] == "done" for r in warm_up.rows):
-                break
-        else:
-            raise SystemExit("warm-up: no complete answers after 6 tries")
+    async with new_client() as client:
+        await warm_up(client, args.out, args.questions)
         step = Step(client, args.out, args.questions)
         watcher = asyncio.create_task(step.watch())
         if args.kind == "capacity":
@@ -214,4 +235,5 @@ async def main() -> None:
     print(json.dumps(summary["all"], ensure_ascii=False))
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

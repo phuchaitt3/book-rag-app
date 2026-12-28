@@ -7,13 +7,23 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from book_rag.providers import FakeEmbedder, FakeLLM
+from book_rag.providers import (
+    LLM,
+    FakeEmbedder,
+    FakeLLM,
+    LLMLimitReached,
+    LLMRefused,
+    LLMTimeout,
+    LLMUnavailable,
+    Message,
+)
 from book_rag.retrieval import HybridRetriever, RetrievedChunk
 from book_rag_api.config import Settings
 from book_rag_api.main import create_app
-from book_rag_api.metrics import JobRow, Metrics
+from book_rag_api.metrics import ANSWER_ERRORS, JobRow, Metrics
 from book_rag_api.models import Book
 from book_rag_api.routers.chat import answer_events
+from book_rag_api.vector_checks import CheckRecord
 
 UNREACHABLE_DB = "postgresql+asyncpg://x:x@127.0.0.1:1/x"
 
@@ -124,6 +134,60 @@ async def test_first_token_is_timed_for_a_model_answer_only() -> None:
     assert sample(text, "chat_first_token_duration_seconds_sum") >= 3.0
 
 
+class FailingLLM:
+    def __init__(self, error: Exception) -> None:
+        self.error = error
+
+    async def stream(self, messages: Sequence[Message]) -> AsyncIterator[str]:
+        yield "partial"
+        raise self.error
+
+
+async def ask(metrics: Metrics, llm: LLM) -> str:
+    """The name of the last event."""
+    chunk = RetrievedChunk(id=uuid4(), text="x", page=1, section_path=None)
+    book = Book(id=uuid4(), title="Sach")
+    events = [e async for e in answer_events(llm, book, "q", [chunk], metrics=metrics)]
+    return events[-1].split("\n")[0]
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        (LLMRefused("401"), "refused"),
+        (LLMLimitReached("429"), "limit"),
+        (LLMUnavailable("503"), "no_reply"),
+        (LLMTimeout("slow"), "no_reply"),
+        (TimeoutError(), "no_reply"),
+        (ConnectionRefusedError(), "no_reply"),  # what the Ollama adapter raises
+        (KeyError("choices"), "other"),
+    ],
+)
+async def test_an_answer_that_ends_in_an_error_is_counted_by_reason(
+    error: Exception, reason: str
+) -> None:
+    metrics = Metrics()
+    assert await ask(metrics, FailingLLM(error)) == "event: error"
+    text = metrics.render().decode()
+    for name in ANSWER_ERRORS:
+        expected = 1.0 if name == reason else 0.0
+        assert sample(text, f'chat_answer_errors_total{{reason="{name}"}}') == expected
+        assert sample(text, f'chat_answer_failures_in_a_row{{reason="{name}"}}') == expected
+
+
+async def test_a_whole_answer_ends_the_row_of_failures_but_not_the_count() -> None:
+    metrics = Metrics()
+    for error in (LLMRefused("401"), LLMUnavailable("503"), LLMUnavailable("503")):
+        await ask(metrics, FailingLLM(error))
+    row = 'chat_answer_failures_in_a_row{reason="no_reply"}'
+    assert sample(metrics.render().decode(), row) == 2.0
+    assert await ask(metrics, FakeLLM("a b")) == "event: done"
+    text = metrics.render().decode()
+    assert sample(text, row) == 0.0
+    assert sample(text, 'chat_answer_failures_in_a_row{reason="refused"}') == 0.0
+    assert sample(text, 'chat_answer_errors_total{reason="no_reply"}') == 2.0
+
+
 async def test_job_gauges_are_computed_from_the_rows_at_scrape_time() -> None:
     now = datetime.now(UTC)
     rows = [
@@ -155,6 +219,33 @@ async def test_a_failing_job_read_drops_the_gauges_but_not_the_endpoint() -> Non
     text = metrics.render().decode()
     assert "ingestion_jobs" not in text
     assert "# TYPE http_request_duration_seconds histogram" in text
+
+
+async def test_the_age_of_the_last_vector_check_grows_when_its_record_is_lost() -> None:
+    age, books = "vector_index_check_age_seconds", "vector_index_books_out_of_step"
+
+    async def found() -> CheckRecord | None:
+        return CheckRecord(time.time() - 50, 3)
+
+    async def gone() -> CheckRecord | None:
+        return None
+
+    async def broken() -> CheckRecord | None:
+        raise OSError("Redis is away")
+
+    metrics = Metrics()
+    assert "vector_index" not in metrics.render().decode()  # Postgres is the vector store
+    metrics.vector_check.finished_at -= 7  # the process started 7 s ago
+    for read in (gone, broken):  # an unknown state counts from the start and is not a 0
+        await metrics.refresh_vector_check(read)
+        text = metrics.render().decode()
+        assert 7 <= sample(text, age) < 17
+        assert books not in text
+    for read in (found, gone, broken):  # and later from the last record known
+        await metrics.refresh_vector_check(read)
+        text = metrics.render().decode()
+        assert 50 <= sample(text, age) < 60
+        assert sample(text, books) == 3
 
 
 async def test_metrics_endpoint_survives_an_unreachable_database(client: AsyncClient) -> None:

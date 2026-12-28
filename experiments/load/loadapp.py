@@ -7,12 +7,15 @@ event loop and the database pool, which the product does not expose.
 import asyncio
 import os
 import time
+from collections import defaultdict
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 from functools import partial
 
 from book_rag.providers import FakeEmbedder, FakeLLM
 from book_rag_api import db
 from book_rag_api.main import create_app
+from book_rag_api.metrics import Metrics
 from book_rag_api.models import EMBEDDING_DIM
 
 REPLY = " ".join(f"từ{i}" for i in range(60))  # 60 words: the nominal stream is 0.8 + 59 * 0.03 s
@@ -24,6 +27,30 @@ if os.environ.get("LOAD_POOL_SIZE"):
         pool_size=int(os.environ["LOAD_POOL_SIZE"]),
         max_overflow=int(os.environ["LOAD_MAX_OVERFLOW"]),
     )
+
+# Time to embed the question and to search, per question that names itself in X-Question-Id (#515).
+stages: dict[str, dict[str, float]] = defaultdict(dict)
+_question: ContextVar[str] = ContextVar("question", default="")
+_stage_done = Metrics.stage_done
+
+
+def _keep_stage(self: Metrics, stage: str, seconds: float) -> None:
+    _stage_done(self, stage, seconds)
+    if _question.get():
+        stages[_question.get()][stage] = seconds
+
+
+Metrics.stage_done = _keep_stage  # type: ignore[method-assign]
+
+
+class NameQuestion:
+    def __init__(self, app) -> None:  # type: ignore[no-untyped-def]
+        self.app = app
+
+    async def __call__(self, scope, receive, send) -> None:  # type: ignore[no-untyped-def]
+        _question.set(dict(scope.get("headers", [])).get(b"x-question-id", b"").decode())
+        await self.app(scope, receive, send)
+
 
 # The answer-limit test (#408) needs the queue of a real model server: then the app builds its own.
 if os.environ.get("LOAD_REAL_MODELS"):
@@ -39,6 +66,8 @@ else:
             EMBEDDING_DIM, batch_delay=float(os.environ["FAKE_QUESTION_EMBED_DELAY"])
         ),
     )
+
+app.add_middleware(NameQuestion)
 
 stats: dict[str, list[float]] = {"lag": [], "pool_wait": [], "checked_out": []}
 _original = app.router.lifespan_context
@@ -95,6 +124,11 @@ async def load_stats(reset: bool = False) -> dict[str, float]:
         for v in stats.values():
             v.clear()
     return out
+
+
+@app.get("/question-stages", include_in_schema=False)
+async def question_stages() -> dict[str, dict[str, float]]:
+    return stages
 
 
 @app.get("/in-progress", include_in_schema=False)

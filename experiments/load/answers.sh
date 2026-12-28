@@ -10,6 +10,7 @@
 set -eu
 cd "$(dirname "$0")"; OUT="$PWD/results/answers"; mkdir -p "$OUT"
 export LOAD_API_MEM=1536m
+. ./hardware.sh
 FILES="-f compose.yaml -f compose.lb.yaml -f compose.answers.yaml"
 if [ "${2:-}" = gpu ] && [ "$1" = up ]; then FILES="$FILES -f compose.answers.gpu.yaml"; fi
 dc() { docker compose -p bookrag-load $FILES "$@"; }
@@ -43,14 +44,7 @@ case $1 in
   down) dc down -v ;;  # the books go too: every start has a new database (the models' volume stays)
   capacity)
     tag=$2; shift 2; arm 0 0
-    {  # the hardware and the settings in force, read live
-      date -Is; docker info --format '{{.NCPU}} CPUs, {{.MemTotal}} bytes for Docker'
-      nvidia-smi --query-gpu=name,clocks.max.graphics,clocks.gr,power.limit --format=csv
-      python ~/claude-config/scripts/gpu_run.py cap status || true
-      powershell -NoProfile -Command "(Get-CimInstance Win32_Processor | Select-Object Name,MaxClockSpeed,CurrentClockSpeed | Out-String).Trim()"
-      docker exec bookrag-load-ollama-1 ollama ps
-      docker logs bookrag-load-ollama-1 2>&1 | grep -o 'OLLAMA_NUM_PARALLEL:[0-9]*\|OLLAMA_MAX_QUEUE:[0-9]*' | sort -u
-    } > "$OUT/hardware-$tag.txt" 2>&1
+    hardware > "$OUT/hardware-$tag.txt" 2>&1
     for n in "$@"; do
       echo "== $tag, $n in flight"
       drive "capacity-$tag-$n" capacity --in-flight "$n" --seconds "${HOLD:-40}" --at-least "${AT_LEAST:-40}"

@@ -1,23 +1,32 @@
 # Prometheus alerting rules for the API (#226). Targets and reasoning: docs/operations/slo.md.
 # Every alert has an entry of the same name in docs/operations/runbook.md (a test checks it).
 # Metric names are the ones apps/api/src/book_rag_api/metrics.py exports (a test checks that too).
-# Validate: promtool check rules docs/operations/alerts.yml
+# Validate: promtool check rules docs/operations/alerts.yml; examples: alerts.test.yml
+# On the hosted copy infra/hosted/alerts.sh sends a message when one fires (hosting.md).
 groups:
   - name: book-rag-slo
     rules:
-      # SLO 1, chat availability 99% (budget 1%). Page at burn rate 14.4 over 1h and 5m.
+      # Both chat routes count: the web app asks over /chat, also about one book.
+      # SLO 1, chat availability 99% (budget 1%). Page at burn rate 14.4 over 1h and 5m. An answer
+      # that ends in an error is a 200, so those are added from their own counter.
       - alert: ChatAvailabilityFastBurn
         expr: |
           (
-            sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat",status=~"5.."}[1h]))
-            / sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[1h]))
+            (
+              (sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat",status=~"5.."}[1h])) or vector(0))
+              + sum(rate(chat_answer_errors_total[1h]))
+            )
+            / sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[1h]))
             > (14.4 * 0.01)
           and
-            sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat",status=~"5.."}[5m]))
-            / sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[5m]))
+            (
+              (sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat",status=~"5.."}[5m])) or vector(0))
+              + sum(rate(chat_answer_errors_total[5m]))
+            )
+            / sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[5m]))
             > (14.4 * 0.01)
           )
-          and sum(increase(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[5m])) >= 5
+          and sum(increase(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[5m])) >= 5
         labels:
           severity: page
         annotations:
@@ -27,15 +36,21 @@ groups:
       - alert: ChatAvailabilitySlowBurn
         expr: |
           (
-            sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat",status=~"5.."}[6h]))
-            / sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[6h]))
+            (
+              (sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat",status=~"5.."}[6h])) or vector(0))
+              + sum(rate(chat_answer_errors_total[6h]))
+            )
+            / sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[6h]))
             > (6 * 0.01)
           and
-            sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat",status=~"5.."}[30m]))
-            / sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[30m]))
+            (
+              (sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat",status=~"5.."}[30m])) or vector(0))
+              + sum(rate(chat_answer_errors_total[30m]))
+            )
+            / sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[30m]))
             > (6 * 0.01)
           )
-          and sum(increase(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[30m])) >= 5
+          and sum(increase(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[30m])) >= 5
         labels:
           severity: ticket
         annotations:
@@ -47,16 +62,16 @@ groups:
         expr: |
           (
             1 - (
-              sum(rate(http_request_duration_seconds_bucket{route="/books/{book_id}/chat",le="30"}[1h]))
-              / sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[1h]))
+              sum(rate(http_request_duration_seconds_bucket{route=~"/chat|/books/.+/chat",le="30"}[1h]))
+              / sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[1h]))
             ) > (14.4 * 0.05)
           and
             1 - (
-              sum(rate(http_request_duration_seconds_bucket{route="/books/{book_id}/chat",le="30"}[5m]))
-              / sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[5m]))
+              sum(rate(http_request_duration_seconds_bucket{route=~"/chat|/books/.+/chat",le="30"}[5m]))
+              / sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[5m]))
             ) > (14.4 * 0.05)
           )
-          and sum(increase(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[5m])) >= 5
+          and sum(increase(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[5m])) >= 5
         labels:
           severity: page
         annotations:
@@ -67,16 +82,16 @@ groups:
         expr: |
           (
             1 - (
-              sum(rate(http_request_duration_seconds_bucket{route="/books/{book_id}/chat",le="30"}[6h]))
-              / sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[6h]))
+              sum(rate(http_request_duration_seconds_bucket{route=~"/chat|/books/.+/chat",le="30"}[6h]))
+              / sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[6h]))
             ) > (6 * 0.05)
           and
             1 - (
-              sum(rate(http_request_duration_seconds_bucket{route="/books/{book_id}/chat",le="30"}[30m]))
-              / sum(rate(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[30m]))
+              sum(rate(http_request_duration_seconds_bucket{route=~"/chat|/books/.+/chat",le="30"}[30m]))
+              / sum(rate(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[30m]))
             ) > (6 * 0.05)
           )
-          and sum(increase(http_request_duration_seconds_count{route="/books/{book_id}/chat"}[30m])) >= 5
+          and sum(increase(http_request_duration_seconds_count{route=~"/chat|/books/.+/chat"}[30m])) >= 5
         labels:
           severity: ticket
         annotations:
@@ -90,6 +105,7 @@ groups:
             sum(rate(chat_first_token_duration_seconds_bucket{le="20"}[30m]))
             / sum(rate(chat_first_token_duration_seconds_count[30m]))
           ) > (6 * 0.05)
+          and sum(increase(chat_first_token_duration_seconds_count[30m])) >= 5
         for: 10m
         labels:
           severity: ticket
@@ -104,6 +120,7 @@ groups:
             sum(rate(retrieval_duration_seconds_bucket{le="5"}[30m]))
             / sum(rate(retrieval_duration_seconds_count[30m]))
           ) > (6 * 0.05)
+          and sum(increase(retrieval_duration_seconds_count[30m])) >= 5
         for: 10m
         labels:
           severity: ticket
@@ -159,6 +176,53 @@ groups:
         annotations:
           summary: An ingestion job has waited over 15 minutes in the queue or run over an hour
           runbook: docs/operations/runbook.md#ingestionstuck
+
+      # A worker checks every 5 minutes, so 15 minutes are three
+      # checks in a row that could not put these books right.
+      - alert: VectorIndexOutOfStep
+        expr: max(vector_index_books_out_of_step) > 0
+        for: 15m
+        labels:
+          severity: ticket
+        annotations:
+          summary: Some books lack vectors in Qdrant and the check cannot put them right
+          runbook: docs/operations/runbook.md#vectorindexoutofstep
+
+      # The check itself has stopped, so the gauge above says nothing any more. `for` gives a
+      # stack that was off for a while the time to finish its first check.
+      - alert: VectorIndexCheckStale
+        expr: max(vector_index_check_age_seconds) > 1800
+        for: 5m
+        labels:
+          severity: ticket
+        annotations:
+          summary: The check of the vectors in Qdrant has not finished for over 30 minutes
+          runbook: docs/operations/runbook.md#vectorindexcheckstale
+
+      # A failure stops the asking for a minute in that process, so three in a row are more than a
+      # hiccup: a wrong key, a used-up day or an outage. Users only see slowness.
+      - alert: HostedEmbedderDown
+        expr: max(hosted_embedder_failures_in_a_row) >= 3
+        for: 5m
+        labels:
+          severity: ticket
+        annotations:
+          summary: The local embedding model stands in, because the hosted one keeps failing
+          runbook: docs/operations/runbook.md#hostedembedderdown
+
+      # A refused key or a used-up limit fails every question, so one is enough. Anything else may
+      # have been a hiccup, so two in a row. Quiet again after the next whole answer. The rules for
+      # SLO 1 need 5 questions in a short time, which a site with few visitors may never have.
+      - alert: AnswerModelFailing
+        expr: |
+          max(chat_answer_failures_in_a_row{reason=~"refused|limit"}) >= 1
+          or max(sum by (instance) (chat_answer_failures_in_a_row)) >= 2
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: Questions get an error in place of an answer, because the answer model fails
+          runbook: docs/operations/runbook.md#answermodelfailing
 
       # Upload failures at the route; stuck jobs after the upload are IngestionStuck.
       - alert: IngestionUploadErrors

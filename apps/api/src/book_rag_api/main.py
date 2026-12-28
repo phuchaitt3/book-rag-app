@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Annotated
 
-import procrastinate
+from celery import Celery
 from fastapi import Depends, FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
@@ -16,10 +16,12 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from book_rag.providers import (
     LLM,
+    CloudflareEmbedder,
     Embedder,
     FakeEmbedder,
     FakeLLM,
     FakeReranker,
+    FallbackEmbedder,
     OllamaEmbedder,
     OllamaLLM,
     OpenAICompatLLM,
@@ -44,10 +46,11 @@ from book_rag_api.observability import (
     install_problem_handlers,
 )
 from book_rag_api.openapi import add_stream_events
-from book_rag_api.rate_limit import build_limiter
-from book_rag_api.retrieval import SqlChunkSearcher
+from book_rag_api.rate_limit import build_limiter, short_timeout_redis
+from book_rag_api.retrieval import QdrantChunkSearcher, SqlChunkSearcher
 from book_rag_api.routers.chat import multi_router as multi_chat_router
 from book_rag_api.routers.chat import router as chat_router
+from book_rag_api.stand_in import read_failures, stand_in_report
 from book_rag_api.storage import ObjectStorage, S3Storage
 from book_rag_api.tracing import (
     OtelTracer,
@@ -55,6 +58,8 @@ from book_rag_api.tracing import (
     instrument_app,
     instrument_engine,
 )
+from book_rag_api.vector_checks import read_check
+from book_rag_api.vector_index import VectorIndex
 
 if TYPE_CHECKING:
     from opentelemetry.sdk.trace.export import SpanExporter
@@ -77,14 +82,14 @@ def create_app(
     settings: Settings | None = None,
     *,
     storage: ObjectStorage | None = None,
-    queue: procrastinate.App | None = None,
+    queue: Celery | None = None,
     llm: LLM | None = None,
     embedder: Embedder | None = None,
     reranker: Reranker | None = None,
     span_exporter: "SpanExporter | None" = None,
 ) -> FastAPI:
-    """Tests pass a fake `storage`, an in-memory `queue`, and fake `llm`, `embedder` and
-    `reranker`, and may pass a `span_exporter` to turn tracing on without a collector (#225)."""
+    """Tests pass a fake `storage`, `llm`, `embedder` and `reranker`, and may pass a
+    `span_exporter` to turn tracing on without a collector (#225)."""
     settings = settings or get_settings()
     metrics = Metrics()
     provider = build_tracing(settings.otel_exporter_otlp_endpoint, exporter=span_exporter)
@@ -101,7 +106,9 @@ def create_app(
         if provider is not None:
             instrument_engine(app.state.engine, provider)
         app.state.storage = storage or _s3_storage(settings)
-        app.state.queue = queue or create_queue(settings.database_url)
+        app.state.queue = queue or (
+            create_queue(settings.redis_url) if settings.redis_url else None
+        )
         app.state.llm = llm or _llm(settings)
         app.state.chat_limiter = build_limiter(
             settings.redis_url, "chat", settings.chat_rate_limit, window=60.0
@@ -121,17 +128,22 @@ def create_app(
             asyncio.get_running_loop().set_default_executor(
                 ThreadPoolExecutor(settings.answer_limit + USUAL_THREADS, "worker")
             )
+        app.state.vector_index = build_vector_index(settings)
+        if app.state.vector_index is not None and settings.redis_url:
+            app.state.vector_check_redis = short_timeout_redis(settings.redis_url)
+        if settings.embedding_provider == "cloudflare" and settings.redis_url:
+            app.state.stand_in_redis = short_timeout_redis(settings.redis_url)
         app.state.retriever = build_retriever(
             settings,
             async_sessionmaker(app.state.engine),
+            app.state.vector_index,
             embedder=embedder,
             reranker=reranker,
             observer=metrics,
             tracer=tracer,
         )
         try:
-            async with app.state.queue.open_async():
-                yield
+            yield
         finally:
             # The server has stopped taking connections. Let answers still streaming finish
             # (up to the drain timeout) before the pools they use are closed.
@@ -142,8 +154,16 @@ def create_app(
                     left,
                     settings.shutdown_drain_timeout,
                 )
+            if app.state.queue is not None:
+                app.state.queue.close()
             await app.state.chat_limiter.aclose()
             await app.state.answer_slots.aclose()
+            if app.state.vector_index is not None:
+                await app.state.vector_index.aclose()
+            if app.state.vector_check_redis is not None:
+                await app.state.vector_check_redis.aclose()
+            if app.state.stand_in_redis is not None:
+                await app.state.stand_in_redis.aclose()
             await app.state.engine.dispose()
             await app.state.health_engine.dispose()
             if provider is not None:
@@ -153,6 +173,10 @@ def create_app(
     app.state.streams = StreamTracker()
     app.state.settings = settings  # also set before startup: the identity dependency reads it
     app.state.token_verifier = build_verifier(settings)
+    # Both opened at startup if Qdrant is the vector store.
+    app.state.vector_index = None
+    app.state.vector_check_redis = None
+    app.state.stand_in_redis = None  # opened at startup if a hosted embedder is used
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -180,7 +204,12 @@ def create_app(
     @app.get("/metrics", include_in_schema=False)
     async def metrics_endpoint(request: Request) -> Response:
         """Prometheus text format (ADR 0010). Unauthenticated: only the scraper may reach it."""
-        await metrics.refresh_jobs(lambda: read_job_rows(request.app.state.engine))
+        state = request.app.state
+        await metrics.refresh_jobs(lambda: read_job_rows(state.engine))
+        if state.vector_check_redis is not None:
+            await metrics.refresh_vector_check(lambda: read_check(state.vector_check_redis))
+        if state.stand_in_redis is not None:
+            await metrics.refresh_stand_in(lambda: read_failures(state.stand_in_redis))
         return Response(metrics.render(), media_type=metrics.content_type)
 
     @app.get(
@@ -213,9 +242,18 @@ def create_app(
     return app
 
 
+def build_vector_index(settings: Settings) -> VectorIndex | None:
+    """The connection to Qdrant, for the caller to close, or None if Postgres holds the search.
+
+    It connects on first use, so the app starts without Qdrant. Call it inside the event loop.
+    """
+    return VectorIndex(settings.qdrant_url) if settings.vector_store == "qdrant" else None
+
+
 def build_retriever(
     settings: Settings,
     sessions: async_sessionmaker[AsyncSession],
+    index: VectorIndex | None,
     *,
     embedder: Embedder | None = None,
     reranker: Reranker | None = None,
@@ -225,7 +263,7 @@ def build_retriever(
     """The retriever the chat endpoint uses. The MCP server (`book_rag_api.mcp_server`) builds
     the same one."""
     return HybridRetriever(
-        SqlChunkSearcher(sessions),
+        SqlChunkSearcher(sessions) if index is None else QdrantChunkSearcher(sessions, index),
         embedder or _embedder(settings),
         reranker or _reranker(settings),
         rerank_depth=settings.rerank_depth,
@@ -240,7 +278,13 @@ def _llm(settings: Settings) -> LLM:
     if settings.llm_provider == "ollama":
         return OllamaLLM(settings.llm_model, settings.ollama_url)
     if settings.llm_provider == "openai":
-        return OpenAICompatLLM(settings.llm_model, settings.llm_base_url, settings.llm_api_key)
+        return OpenAICompatLLM(
+            settings.llm_model,
+            settings.llm_base_url,
+            settings.llm_api_key,
+            settings.llm_reasoning_effort,
+            settings.llm_max_tokens,
+        )
     raise ValueError(f"unknown llm provider {settings.llm_provider!r}")
 
 
@@ -249,6 +293,14 @@ def _embedder(settings: Settings) -> Embedder:
         return FakeEmbedder(EMBEDDING_DIM)
     if settings.embedding_provider == "ollama":
         return OllamaEmbedder(settings.embedding_model, EMBEDDING_DIM, settings.ollama_url)
+    if settings.embedding_provider == "cloudflare":
+        return FallbackEmbedder(
+            CloudflareEmbedder(
+                settings.cloudflare_account_id, settings.cloudflare_api_token, EMBEDDING_DIM
+            ),
+            OllamaEmbedder(settings.embedding_model, EMBEDDING_DIM, settings.ollama_url),
+            stand_in_report(settings.redis_url),
+        )
     raise ValueError(f"unknown embedding provider {settings.embedding_provider!r}")
 
 

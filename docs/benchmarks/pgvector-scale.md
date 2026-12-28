@@ -14,7 +14,7 @@ Measured 2026-12-24 ([#418](https://github.com/phuchaitt3/book-rag-app/issues/41
 
 Targets, for each case in every copy: recall@30 (the share of the true 30 nearest chunks that the vector search returns) at least 0.95, p95 of the whole search at most 300 ms at 5 searches per second, no errors. Each case had 300 searches at the two smaller sizes and 1,500 at the largest. An error is one failed vector or keyword query; each search makes one of both.
 
-**Next step, by the rule set before the run:** recall is the first limit hit, so index settings come first ([#521](https://github.com/phuchaitt3/book-rag-app/issues/521)), then a dedicated store ([#491](https://github.com/phuchaitt3/book-rag-app/issues/491) compares one).
+**Next step, by the rule set before the run:** recall is the first limit hit, so index settings come first ([#521](https://github.com/phuchaitt3/book-rag-app/issues/521), measured in [index-settings.md](index-settings.md): enough up to 500,000 chunks, not at 1,000,000), then a dedicated store ([#491](https://github.com/phuchaitt3/book-rag-app/issues/491) compares one).
 
 ## Why each limit is hit
 
@@ -75,4 +75,4 @@ python scripts/kaggle_run.py push pgvector-full-a
 python scripts/kaggle_run.py wait pgvector-full-a
 ```
 
-The same for `pgvector-full-b`. The counted run was built from commit `8a3ddd8`. Raw results and every latency are in [experiments/pgvector-scale/results](../../experiments/pgvector-scale/results); `run1` is the first run (two sizes), `run3` the second. Run 2 was started with an old package by mistake; it was not read. `judge` in `bench_lib.py` applies the rule to the result files.
+The same for `pgvector-full-b`. The counted run was built from commit `8a3ddd8`. Check that commit out first: the app has since dropped its vector index in Postgres and the search settings that go with it (#561), so newer code measures something else. Raw results and every latency are in [experiments/pgvector-scale/results](../../experiments/pgvector-scale/results); `run1` is the first run (two sizes), `run3` the second. Run 2 was started with an old package by mistake; it was not read. `judge` in `bench_lib.py` applies the rule to the result files.

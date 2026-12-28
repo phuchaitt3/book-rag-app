@@ -1,0 +1,180 @@
+{
+ "equal pauses": {
+  "job 1": {
+   "answers": {
+    "questions_per_s_mean": 17.5,
+    "questions_per_s_max": 76,
+    "repeats_after_s": 13,
+    "repeat_strength": 0.76,
+    "questions_after_jump": 3165,
+    "began_after_1_s": 349,
+    "longest_wait_s": 11.8
+   },
+   "cpu": {
+    "questions_per_s_mean": 17.2,
+    "questions_per_s_max": 97,
+    "repeats_after_s": 14,
+    "repeat_strength": 0.8,
+    "questions_after_jump": 3107,
+    "began_after_1_s": 723,
+    "longest_wait_s": 12.4
+   },
+   "fixed3": {
+    "questions_per_s_mean": 18.9,
+    "questions_per_s_max": 54,
+    "repeats_after_s": 13,
+    "repeat_strength": 0.82,
+    "questions_after_jump": 3394,
+    "began_after_1_s": 0,
+    "longest_wait_s": 0.8
+   }
+  },
+  "job 2": {
+   "answers": {
+    "questions_per_s_mean": 17.7,
+    "questions_per_s_max": 58,
+    "repeats_after_s": 13,
+    "repeat_strength": 0.76,
+    "questions_after_jump": 3184,
+    "began_after_1_s": 316,
+    "longest_wait_s": 17.3
+   },
+   "cpu": {
+    "questions_per_s_mean": 17.3,
+    "questions_per_s_max": 53,
+    "repeats_after_s": 14,
+    "repeat_strength": 0.72,
+    "questions_after_jump": 3131,
+    "began_after_1_s": 509,
+    "longest_wait_s": 22.7
+   },
+   "fixed3": {
+    "questions_per_s_mean": 18.8,
+    "questions_per_s_max": 41,
+    "repeats_after_s": 13,
+    "repeat_strength": 0.85,
+    "questions_after_jump": 3370,
+    "began_after_1_s": 0,
+    "longest_wait_s": 0.9
+   }
+  },
+  "job 3": {
+   "answers": {
+    "questions_per_s_mean": 18.6,
+    "questions_per_s_max": 46,
+    "repeats_after_s": 13,
+    "repeat_strength": 0.81,
+    "questions_after_jump": 3350,
+    "began_after_1_s": 42,
+    "longest_wait_s": 2.7
+   },
+   "cpu": {
+    "questions_per_s_mean": 17.5,
+    "questions_per_s_max": 94,
+    "repeats_after_s": 14,
+    "repeat_strength": 0.8,
+    "questions_after_jump": 3162,
+    "began_after_1_s": 447,
+    "longest_wait_s": 3.1
+   },
+   "fixed3": {
+    "questions_per_s_mean": 19.0,
+    "questions_per_s_max": 34,
+    "repeats_after_s": 13,
+    "repeat_strength": 0.81,
+    "questions_after_jump": 3405,
+    "began_after_1_s": 0,
+    "longest_wait_s": 0.2
+   }
+  }
+ },
+ "random pauses": {
+  "job 1": {
+   "answers": {
+    "questions_per_s_mean": 18.8,
+    "questions_per_s_max": 28,
+    "repeats_after_s": 17,
+    "repeat_strength": 0.2,
+    "questions_after_jump": 3378,
+    "began_after_1_s": 49,
+    "longest_wait_s": 3.0
+   },
+   "cpu": {
+    "questions_per_s_mean": 18.5,
+    "questions_per_s_max": 32,
+    "repeats_after_s": 14,
+    "repeat_strength": 0.18,
+    "questions_after_jump": 3340,
+    "began_after_1_s": 6,
+    "longest_wait_s": 1.3
+   },
+   "fixed3": {
+    "questions_per_s_mean": 19.0,
+    "questions_per_s_max": 32,
+    "repeats_after_s": 11,
+    "repeat_strength": 0.2,
+    "questions_after_jump": 3410,
+    "began_after_1_s": 0,
+    "longest_wait_s": 0.3
+   }
+  },
+  "job 2": {
+   "answers": {
+    "questions_per_s_mean": 18.4,
+    "questions_per_s_max": 31,
+    "repeats_after_s": 10,
+    "repeat_strength": 0.15,
+    "questions_after_jump": 3310,
+    "began_after_1_s": 185,
+    "longest_wait_s": 9.6
+   },
+   "cpu": {
+    "questions_per_s_mean": 17.4,
+    "questions_per_s_max": 30,
+    "repeats_after_s": 15,
+    "repeat_strength": 0.27,
+    "questions_after_jump": 3145,
+    "began_after_1_s": 540,
+    "longest_wait_s": 12.7
+   },
+   "fixed3": {
+    "questions_per_s_mean": 18.9,
+    "questions_per_s_max": 28,
+    "repeats_after_s": 10,
+    "repeat_strength": 0.1,
+    "questions_after_jump": 3386,
+    "began_after_1_s": 0,
+    "longest_wait_s": 0.5
+   }
+  },
+  "job 3": {
+   "answers": {
+    "questions_per_s_mean": 18.8,
+    "questions_per_s_max": 31,
+    "repeats_after_s": 13,
+    "repeat_strength": 0.14,
+    "questions_after_jump": 3374,
+    "began_after_1_s": 62,
+    "longest_wait_s": 3.9
+   },
+   "cpu": {
+    "questions_per_s_mean": 18.5,
+    "questions_per_s_max": 31,
+    "repeats_after_s": 15,
+    "repeat_strength": 0.13,
+    "questions_after_jump": 3342,
+    "began_after_1_s": 105,
+    "longest_wait_s": 3.5
+   },
+   "fixed3": {
+    "questions_per_s_mean": 18.9,
+    "questions_per_s_max": 32,
+    "repeats_after_s": 14,
+    "repeat_strength": 0.18,
+    "questions_after_jump": 3393,
+    "began_after_1_s": 0,
+    "longest_wait_s": 0.4
+   }
+  }
+ }
+}

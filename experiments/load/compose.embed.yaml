@@ -1,0 +1,100 @@
+# The embedding servers compared in #579, one profile each. embed_servers.py starts and stops them.
+# Plan: docs/benchmarks/embedding-servers.md. Ports are open on this machine only.
+# EMBED_MODELS is a folder or a volume for the model files (about 4 GB, and 2.3 GB more for TEI).
+name: embed-servers
+
+x-gpu: &gpu
+  resources:
+    reservations:
+      devices: [{driver: nvidia, count: all, capabilities: [gpu]}]
+
+x-ollama: &ollama
+  # The image compose.ollama.yaml pins.
+  image: ollama/ollama@sha256:ccc42bcd3d5fcf7ab0d532b300382154e1a4da56fc666bdb313b78ebdd912754
+  environment: {OLLAMA_MODELS: /models/ollama, OLLAMA_KEEP_ALIVE: "-1"}
+  volumes: ["${EMBED_MODELS:-embed-models}:/models"]
+  labels: {com.book-rag-app.owner: "${EMBED_OWNER:-embed-servers}"}
+
+services:
+  # Once: today's 16-bit model file from the shared volume, and 32-bit and 8-bit copies of it.
+  # A 32-bit copy of 16-bit weights holds the same numbers; only the arithmetic changes.
+  prepare:
+    <<: *ollama
+    profiles: [prepare]
+    volumes:
+      - ${EMBED_MODELS:-embed-models}:/models
+      - ollama-models:/shared:ro
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -euo pipefail
+        [ -s /models/q8.path ] && { echo "already prepared"; exit 0; }
+        ollama serve >/tmp/serve.log 2>&1 &
+        for _ in $$(seq 30); do ollama list >/dev/null 2>&1 && break; sleep 1; done
+        manifest=/shared/models/manifests/registry.ollama.ai/library/bge-m3/latest
+        digest=$$(tr ',' '\n' <$$manifest | grep -A1 'image.model' | grep -o 'sha256:[0-9a-f]*')
+        source=/shared/models/blobs/$${digest/:/-}
+        for format in f16 f32 q8; do
+          case $$format in f16) file=$$source ;; f32) type=F32 ;; q8) type=Q8_0 ;; esac
+          if [ $$format != f16 ]; then
+            file=/models/$$format.gguf
+            LD_LIBRARY_PATH=/usr/lib/ollama /usr/lib/ollama/llama-quantize $$source $$file $$type
+          fi
+          echo "FROM $$file" >/tmp/Modelfile
+          ollama create bge-m3-$$format -f /tmp/Modelfile
+          rm -f /models/$$format.gguf
+          ollama show bge-m3-$$format --modelfile | sed -n 's/^FROM //p' >/models/$$format.path
+          cat /models/$$format.path
+        done
+
+  ollama:
+    <<: *ollama
+    profiles: [ollama, two-ollamas]
+    ports: ["127.0.0.1:18434:11434"]
+    deploy: *gpu
+
+  ollama-uploads:
+    <<: *ollama
+    profiles: [two-ollamas]
+    ports: ["127.0.0.1:18435:11434"]
+    deploy: *gpu
+
+  # llama.cpp's own server, the copy inside the Ollama image, so both run the same engine.
+  llamacpp:
+    <<: *ollama
+    profiles: [llamacpp]
+    ports: ["127.0.0.1:18436:8080"]
+    deploy: *gpu
+    environment:
+      LD_LIBRARY_PATH: /usr/lib/ollama:/usr/lib/ollama/${LLAMA_CUDA:-cuda_v12}
+      GGML_BACKEND_PATH: /usr/lib/ollama/${LLAMA_CUDA:-cuda_v12}/libggml-cuda.so
+      FORMAT: ${LLAMA_FORMAT:-f16}
+    entrypoint: ["/bin/bash", "-c"]
+    # 4,096 tokens per batch: the default of 512 holds about one chunk. 8 slots of 2,048 tokens.
+    command:
+      - >
+        exec /usr/lib/ollama/llama-server -m "$$(cat /models/$$FORMAT.path)" --embedding
+        --pooling cls -ngl 99 -np 8 -c 16384 -b 4096 -ub 4096 --host 0.0.0.0 --port 8080
+
+  # 32-bit, because 16-bit was about 4x slower on this card (compose.reranker.yaml).
+  tei: &tei
+    image: ghcr.io/huggingface/text-embeddings-inference:turing-1.9.4
+    profiles: [tei]
+    command: ["--model-id=BAAI/bge-m3", "--dtype=float32", "--pooling=cls",
+              "--max-batch-tokens=${TEI_BATCH_TOKENS:-4096}", "--max-client-batch-size=32"]
+    ports: ["127.0.0.1:18437:80"]
+    volumes: ["${EMBED_MODELS:-embed-models}:/data"]
+    labels: {com.book-rag-app.owner: "${EMBED_OWNER:-embed-servers}"}
+    deploy: *gpu
+
+  # Without a graphics card: for embed_same.py on a machine whose card TEI does not support.
+  tei-cpu:
+    <<: *tei
+    profiles: [tei-cpu]
+    deploy: !reset null
+
+volumes:
+  embed-models:
+    name: embed-models
+  ollama-models:
+    external: true

@@ -1,0 +1,46 @@
+# The stack for the scaling test (#512): a one-node Kubernetes (k3s) for the API and the workers;
+# the database, the file store and Redis stay outside it, as a managed service would.
+# ./up.sh starts it. Stop: docker compose -p scale512 down -v  (all volumes are this test's own)
+name: scale512
+x-net: &net {driver: bridge, ipam: {config: [{subnet: 172.30.12.0/24}]}}
+services:
+  db:
+    image: scale512-db:1
+    shm_size: 256m
+    environment: {POSTGRES_USER: bookrag, POSTGRES_PASSWORD: bookrag, POSTGRES_DB: bookrag}
+    volumes: ["../../infra/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U bookrag -d bookrag"], interval: 3s, retries: 20}
+    networks: {default: {ipv4_address: 172.30.12.10}}
+    cpus: 1
+    mem_limit: 1g
+  s3:
+    image: chrislusf/seaweedfs:4.54@sha256:4b42c212543a0acd4c0e675215ecdcaf62a186ef98def76c7e12701871222d15
+    command: server -s3 -dir=/data
+    networks: {default: {ipv4_address: 172.30.12.11}}
+    cpus: 1
+    mem_limit: 512m
+  redis:
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    command: ["redis-server", "--save", "", "--appendonly", "yes", "--appendfsync", "everysec"]
+    networks: {default: {ipv4_address: 172.30.12.12}}
+    mem_limit: 128m
+  migrate:
+    image: scale512-api:1
+    working_dir: /app/apps/api
+    command: ["alembic", "upgrade", "head"]
+    environment: {DATABASE_URL: "postgresql+asyncpg://bookrag:bookrag@db:5432/bookrag"}
+    depends_on: {db: {condition: service_healthy}}
+  k3s:
+    image: rancher/k3s:v1.36.8-k3s1@sha256:be6b5f16c4979560eb7a6450470bff646e84e7c1f00d6cfc473c6c0894b2a834
+    command: server --disable=local-storage
+    privileged: true
+    tmpfs: [/run, /var/run]
+    volumes:
+      - k3s-data:/var/lib/rancher/k3s
+      - ../load:/load:ro
+      - ./k8s:/k8s:ro
+    ports: ["127.0.0.1:18512:80"]
+    networks: {default: {ipv4_address: 172.30.12.20}}
+    mem_limit: 4g
+networks: {default: *net}
+volumes: {k3s-data: {}}

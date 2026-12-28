@@ -23,10 +23,12 @@ unknown id, a book still being ingested, no `book_id` when the index holds more 
 ## Launch
 
 The server needs the same database and provider settings as the API (`DATABASE_URL`,
-`EMBEDDING_PROVIDER`, `OLLAMA_URL`, `RERANKER_PROVIDER`, ... see `.env.example`):
+`EMBEDDING_PROVIDER`, `OLLAMA_URL`, `RERANKER_PROVIDER`, ... see `.env.example`), with one
+exception. It runs outside Docker, where the Qdrant of the Compose stack cannot be reached, so set
+`VECTOR_STORE=postgres`: Postgres holds every vector too.
 
 ```sh
-uv run python -m book_rag_api.mcp_server
+VECTOR_STORE=postgres uv run python -m book_rag_api.mcp_server
 ```
 
 It speaks the protocol on stdout and logs to stderr, so start it from a client, not by hand.
@@ -36,7 +38,7 @@ It speaks the protocol on stdout and logs to stderr, so start it from a client, 
 Claude Code, from the repository root:
 
 ```sh
-claude mcp add book-rag -- uv run --directory /path/to/book-rag-app python -m book_rag_api.mcp_server
+claude mcp add book-rag -e VECTOR_STORE=postgres -- uv run --directory /path/to/book-rag-app python -m book_rag_api.mcp_server
 ```
 
 Or the generic `mcpServers` form (Claude Desktop, Cursor, ...):
@@ -47,7 +49,10 @@ Or the generic `mcpServers` form (Claude Desktop, Cursor, ...):
     "book-rag": {
       "command": "uv",
       "args": ["run", "--directory", "/path/to/book-rag-app", "python", "-m", "book_rag_api.mcp_server"],
-      "env": { "DATABASE_URL": "postgresql+asyncpg://bookrag:bookrag@127.0.0.1:5432/bookrag" }
+      "env": {
+        "DATABASE_URL": "postgresql+asyncpg://bookrag:bookrag@127.0.0.1:5432/bookrag",
+        "VECTOR_STORE": "postgres"
+      }
     }
   }
 }

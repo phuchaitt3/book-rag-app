@@ -7,13 +7,14 @@
 
 `drain` queues JOBS uploads (default 300) while the workers are stopped, starts them and takes the
 rate between 20% and 80% of the completions, so start-up and tail do not count. It empties the
-books and queue tables first: never point it at a database you want to keep.
+books tables and Redis first: never point it at a database you want to keep.
 Limits and pass criteria: docs/benchmarks/load-test.md, "Jobs per worker against more workers".
 """
 
 import json
 import os
 import platform
+import re
 import statistics
 import subprocess
 import sys
@@ -62,8 +63,10 @@ def replace_workers(count: int, jobs: int, delay: float = 0.3) -> None:
         raise SystemExit(f"expected {count} workers, found {len(workers())}")
 
 
-def empty_tables() -> None:
-    sql("TRUNCATE books, procrastinate_jobs RESTART IDENTITY CASCADE")
+def empty_stores() -> None:
+    """The books with their job rows, and the queue with its leases."""
+    sql("TRUNCATE books RESTART IDENTITY CASCADE")
+    sh("docker", "exec", "bookrag-load-redis-1", "redis-cli", "flushall")
 
 
 def upload(pdf: bytes, count: int) -> None:
@@ -146,13 +149,21 @@ def sampling() -> Iterator[dict[str, list[float]]]:
 
 def hardware() -> dict[str, str]:
     """Read at run time, so a result names the laptop state it was made in."""
-    info = {"machine": "laptop", "cpu": platform.processor(), "worker_limit": "1 CPU, 768 MB"}
+    cpuinfo = Path("/proc/cpuinfo")  # on Linux `platform` only knows the architecture
+    models = re.findall(r"model name\s*: (.+)", cpuinfo.read_text()) if cpuinfo.exists() else []
+    info = {
+        "machine": platform.node(),
+        "cpu": models[0] if models else platform.processor(),
+        "worker_limit": "1 CPU, 768 MB",
+    }
     info["docker"] = sh(
         "docker", "info", "-f", "{{.NCPU}} CPUs, {{.MemTotal}} bytes, {{.ServerVersion}}"
     )
     if platform.system() == "Windows":
         query = ["powercfg", "/qh", "SCHEME_CURRENT", "SUB_PROCESSOR", "PROCFREQMAX"]
-        lines = [x for x in sh(*query).splitlines() if "AC Power Setting Index" in x]
+        # Not every machine has this setting; powercfg then prints nothing to read here.
+        out = subprocess.run(query, capture_output=True, encoding="utf-8").stdout
+        lines = [x for x in out.splitlines() if "AC Power Setting Index" in x]
         info["cpu_max_mhz_hex"] = lines[0].split(":")[1].strip() if lines else "unknown"
     info["commit"] = sh("git", "-C", str(HERE), "rev-parse", "--short", "HEAD")
     return info
@@ -163,7 +174,7 @@ def measure(config: str, pdf: bytes, count: int, limit: float) -> dict[str, Any]
     replace_workers(n, jobs)
     ids = workers()
     sh("docker", "stop", *ids)
-    empty_tables()
+    empty_stores()
     upload(pdf, count)
     with sampling() as seen:
         sh("docker", "start", *ids)
@@ -179,7 +190,7 @@ def measure(config: str, pdf: bytes, count: int, limit: float) -> dict[str, Any]
     low, high = len(done) // 5, len(done) * 4 // 5
     window = done[high] - done[low] if len(done) > 5 else 0.0
     oom = sh("docker", "inspect", "-f", "{{.State.OOMKilled}}", *ids).split()
-    retried = int(sql("select count(*) from procrastinate_jobs where attempts > 1")[0][0])
+    retried = int(sql("select count(*) from ingestion_jobs where attempts > 1")[0][0])
     return {
         "config": config,
         "jobs": count,
@@ -208,9 +219,16 @@ def series(kind: str, name: str, configs: list[str], pdf: bytes, count: int, lim
 
 def job_rows() -> list[list[str]]:
     return sql(
-        "select j.status, q.status, coalesce(j.error, '') from ingestion_jobs j "
-        "join procrastinate_jobs q on q.args->>'job_id' = j.id::text order by j.created_at"
+        "select status, attempts, coalesce(error, '') from ingestion_jobs order by created_at"
     )
+
+
+def whole_books(count: int) -> bool:
+    """Every job succeeded, and every book has the same number of chunks, all with a vector."""
+    per_book = {r[1] for r in sql("select book_id, count(*) from chunks group by 1")}
+    missing = sql("select count(*) from chunks where embedding is null")[0][0]
+    print(f"  {statuses()}, chunks per book {per_book}, without vector {missing}")
+    return statuses() == {"succeeded": count} and len(per_book) == 1 and missing == "0"
 
 
 def wait_running(count: int) -> None:
@@ -224,9 +242,9 @@ def wait_running(count: int) -> None:
 
 
 def stop_check(pdf: bytes) -> None:
-    """Four jobs at once: SIGTERM returns them all, SIGKILL leaves them for the sweep."""
+    """Four jobs at once: SIGTERM returns them all, and after SIGKILL the repair loop does."""
     replace_workers(1, 4, delay=90)
-    empty_tables()
+    empty_stores()
     upload(pdf, 6)
     wait_running(4)
     before = time.time()
@@ -236,36 +254,23 @@ def stop_check(pdf: bytes) -> None:
     rows = job_rows()
     interrupted = [r for r in rows if "shutdown" in r[2]]
     print(f"SIGTERM: {time.time() - before:.1f} s, exit {code}, {len(interrupted)} interrupted")
-    ok = code == "0" and len(interrupted) == 4 and all(r[:2] == ["queued", "todo"] for r in rows)
+    ok = code == "0" and len(interrupted) == 4 and all(r[:2] == ["queued", "0"] for r in rows)
     replace_workers(2, 4)
     wait_until_done(6, 60)
-    per_book = {r[1] for r in sql("select book_id, count(*) from chunks group by 1")}
-    missing = sql("select count(*) from chunks where embedding is null")[0][0]
-    print(f"after restart: {statuses()}, chunks per book {per_book}, without vector {missing}")
-    ok = ok and statuses() == {"succeeded": 6} and len(per_book) == 1 and missing == "0"
+    ok = whole_books(6) and ok
 
     replace_workers(1, 4, delay=90)
-    empty_tables()
+    empty_stores()
     upload(pdf, 4)
     wait_running(4)
     [worker] = workers()
     sh("docker", "kill", worker)
-    time.sleep(12)
-    sh("docker", "start", worker)
-    upload(pdf, 4)
-    wait_running(8)  # four left behind, four alive
-    sweep = (
-        "import asyncio; from datetime import timedelta; from sqlalchemy import text;"
-        "from book_rag_api.db import create_engine;"
-        "from book_rag_worker.config import get_worker_settings;"
-        "from book_rag_worker.ingest import fail_stuck_jobs;"
-        "print(asyncio.run(fail_stuck_jobs(create_engine(get_worker_settings().database_url),"
-        " timedelta(seconds=10))))"
-    )
-    swept = sh("docker", "exec", worker, "python", "-c", sweep)
-    order = [r[0] for r in job_rows()]
-    print(f"SIGKILL: sweep failed {swept}, statuses oldest first {order}")
-    ok = ok and swept == "4" and order == ["failed"] * 4 + ["running"] * 4
+    killed = time.time()
+    replace_workers(1, 4)
+    # The leases of the killed runs must expire (40 s) and the repair loop must look twice (15 s).
+    wait_until_done(4, 150)
+    print(f"SIGKILL: all finished {time.time() - killed:.0f} s later, rows {job_rows()}")
+    ok = whole_books(4) and all(r[1] == "2" for r in job_rows()) and ok
     print("stop check:", "pass" if ok else "FAIL")
     if not ok:
         raise SystemExit(1)
@@ -283,7 +288,7 @@ def main() -> None:
     elif command == "up":
         n, jobs = (int(x) for x in args[0].split("x"))
         replace_workers(n, jobs)
-        empty_tables()
+        empty_stores()
     elif command == "stop":
         stop_check(make_pdf(10, seed=999))
     else:

@@ -1,0 +1,223 @@
+# The whole app on one server, open to the internet (#23, ADR 0018). Steps, settings and the memory
+# of each part: docs/operations/hosting.md.
+#   docker compose -f compose.yaml -f compose.ollama.yaml -f compose.hosted.yaml up -d --build
+# On the server COMPOSE_FILE in .env names the three files, so no command can leave one out.
+#
+# A layer over compose.yaml, not a copy, so image versions and health checks have one source. What a
+# hosted copy must never take from there is replaced here: the public passwords, the development
+# mode of the API and the published ports. scripts/test_hosted_compose.py checks the result, for
+# services added later too. A setting written `:?` has no default: without it nothing starts.
+#
+# Redis, Qdrant and the file store have no login. They are safe only because no port of theirs is
+# published and the proxy is not on their network.
+name: book-rag-hosted
+
+x-hosted: &hosted
+  # Back after a crash or a restart of the server.
+  restart: unless-stopped
+  # Docker keeps logs without limit by default, until the disk is full.
+  logging: &logging
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+x-api-database: &api-database
+  DATABASE_URL: postgresql+asyncpg://bookrag:${POSTGRES_PASSWORD:?set it, see docs/operations/hosting.md}@db:5432/bookrag
+
+x-embedding: &embedding
+  # Books and questions are embedded by Cloudflare's free service; the local model stands in when
+  # that fails (ADR 0021). "ollama" uses the local model only.
+  EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-cloudflare}
+  CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:?set it, see docs/operations/hosting.md}
+  CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:?set it, see docs/operations/hosting.md}
+
+x-auth-env: &auth-env
+  DATABASE_URL: postgresql://bookrag:${POSTGRES_PASSWORD:?set it, see docs/operations/hosting.md}@db:5432/bookrag
+  BETTER_AUTH_URL: https://${SITE_DOMAIN:?set it, see docs/operations/hosting.md}
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set it, see docs/operations/hosting.md}
+  # The proxy overwrites this header on every request (infra/hosted/Caddyfile).
+  AUTH_CLIENT_IP_HEADER: x-real-ip
+  # "open" only while the first account is made.
+  AUTH_SIGN_UP: ${AUTH_SIGN_UP:-closed}
+
+services:
+  proxy:
+    <<: *hosted
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?set it, see docs/operations/hosting.md}
+    # The only published ports. A copy that forgets PUBLIC_BIND can be reached from its own machine
+    # only; the server sets 0.0.0.0. Port 80 answers the certificate check and sends visitors to 443.
+    ports:
+      - "${PUBLIC_BIND:-127.0.0.1}:80:80"
+      - "${PUBLIC_BIND:-127.0.0.1}:443:443"
+    volumes:
+      - ./infra/hosted/Caddyfile:/etc/caddy/Caddyfile:ro
+      # The certificate and its key. Kept, because the issuer limits how often a new one is made.
+      - proxy-data:/data
+    networks: [edge]
+    depends_on:
+      - web
+      - api
+
+  db:
+    <<: *hosted
+    environment:
+      # Read only when the database is first created; changing it later needs ALTER ROLE too.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it, see docs/operations/hosting.md}
+    ports: !reset []
+
+  s3:
+    <<: *hosted
+    ports: !reset []
+
+  redis:
+    <<: *hosted
+
+  qdrant:
+    <<: *hosted
+
+  ollama:
+    <<: *hosted
+    environment:
+      # Keep the embedding model loaded. By default it leaves after 5 quiet minutes, and the next
+      # question waits for it to load.
+      OLLAMA_KEEP_ALIVE: "-1"
+
+  ollama-pull:
+    logging: *logging
+    # The embedding model only: the answers come from the hosted service.
+    entrypoint: ["ollama", "pull", "bge-m3"]
+
+  migrate:
+    logging: *logging
+    environment:
+      <<: *api-database
+
+  api:
+    <<: *hosted
+    environment:
+      <<: [*api-database, *embedding]
+      ENVIRONMENT: production
+      LOG_FORMAT: json
+      CORS_ORIGINS: '["https://${SITE_DOMAIN}"]'
+      AUTH_ISSUER: https://${SITE_DOMAIN}
+      LLM_PROVIDER: ${LLM_PROVIDER:-openai}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.groq.com/openai}
+      LLM_MODEL: ${LLM_MODEL:-openai/gpt-oss-20b}
+      LLM_API_KEY: ${LLM_API_KEY:?set it, see docs/operations/hosting.md}
+      LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT-low}
+      # The longest answer, thinking included. At the app's default of 512 this model's answers were
+      # cut off, 3 of 24 (docs/operations/hosting.md, "The answer model").
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-2048}
+      ANSWER_LIMIT: ${ANSWER_LIMIT:-4}
+      # Questions a minute for one user. The free plan of the answer service allows about 2 a minute
+      # for everyone together (docs/design/free-api-host.md).
+      CHAT_RATE_LIMIT: ${CHAT_RATE_LIMIT:-2}
+    # Nothing restarts on this. It asks whether the database answers, and the alert ReadinessFailing
+    # counts the replies: without somebody who asks, that alert could never fire.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/readyz', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      start_interval: 2s
+    ports: !reset []
+    extra_hosts: !reset []
+    networks: [default, edge]
+
+  worker:
+    <<: *hosted
+    environment:
+      <<: [*api-database, *embedding]
+      LOG_FORMAT: json
+      # Passages per request. The hosted service gains from more; the stand-in still gets one at a
+      # time. With EMBEDDING_PROVIDER=ollama set this to 1 (ADR 0017).
+      EMBED_BATCH_SIZE: ${EMBED_BATCH_SIZE:-32}
+    extra_hosts: !reset []
+
+  auth-migrate:
+    logging: *logging
+    build:
+      target: build
+      args: &web-args
+        NEXT_PUBLIC_API_URL: /backend
+    environment:
+      <<: *auth-env
+
+  web:
+    <<: *hosted
+    build:
+      target: hosted
+      args: *web-args
+    environment:
+      <<: *auth-env
+      NEXT_PUBLIC_API_URL: /backend
+    ports: !reset []
+    networks: [default, edge]
+
+  # Evaluates the alert rules all day. No login, so no port here; the dashboard's layer opens one on
+  # the server itself.
+  prometheus:
+    <<: *hosted
+    extends:
+      file: compose.observability.yaml
+      service: prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      # The rules look back 6 hours; the rest is for the dashboard. The size is a safety limit.
+      - --storage.tsdb.retention.time=30d
+      - --storage.tsdb.retention.size=1GB
+    volumes:
+      - prometheus-data:/prometheus
+    ports: !reset []
+
+  # Tells Healthchecks.io every 5 minutes whether an alert fires (alerts.sh).
+  alerts:
+    <<: *hosted
+    build: ./infra/hosted/offsite
+    # Without it the shell ignores the signal to stop, and every stop takes 10 seconds.
+    init: true
+    entrypoint: ["sh", "/alerts.sh"]
+    environment:
+      # "none" sends nothing.
+      ALERT_PING_URL: ${ALERT_PING_URL:?set it, see docs/operations/hosting.md}
+      ALERT_EVERY: ${ALERT_EVERY:-300}
+    volumes:
+      - ./infra/hosted/alerts.sh:/alerts.sh:ro
+    depends_on:
+      - prometheus
+
+  # Locks the nightly backup and puts it outside the server (nightly.sh, fetch.sh). It runs only when
+  # they call it. The settings have no default and no `:?`, because that would stop a start of the
+  # app without them; offsite.sh checks them.
+  backup:
+    profiles: [backup]
+    build: ./infra/hosted/offsite
+    logging: *logging
+    environment:
+      HOME: /tmp
+      RCLONE_CONFIG_OFFSITE_TYPE: s3
+      RCLONE_CONFIG_OFFSITE_PROVIDER: Other
+      RCLONE_CONFIG_OFFSITE_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      RCLONE_CONFIG_OFFSITE_REGION: ${BACKUP_S3_REGION:-}
+      RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY:-}
+      RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_KEY:-}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_STORE_LIMIT_GB: ${BACKUP_STORE_LIMIT_GB:-18}
+      # Only the key that locks. The one that opens is not on the server.
+      BACKUP_LOCK_KEY: ${BACKUP_LOCK_KEY:-}
+      BACKUP_PING_URL: ${BACKUP_PING_URL:-}
+    volumes:
+      - ./infra/hosted/offsite/offsite.sh:/offsite.sh:ro
+      - ${BACKUP_FOLDER:-/tmp}:/backups
+
+networks:
+  # The proxy sees the web app and the API, and nothing behind them.
+  edge:
+
+volumes:
+  proxy-data:
+  prometheus-data:

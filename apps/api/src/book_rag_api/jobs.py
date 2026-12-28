@@ -1,48 +1,120 @@
-"""Ingestion jobs: enqueue a book for the worker, and read a job's progress."""
+"""Ingestion jobs: enqueue a book for the worker, and read a job's progress.
 
+The row in `ingestion_jobs` is the truth and the message in Redis only a hint to look at it, so a
+lost or doubled message does no harm: the worker's repair loop sends the message of a waiting row
+again, and a run starts only when its row is waiting (ADR 0019).
+"""
+
+import asyncio
+import logging
 import uuid
 from datetime import datetime
 from typing import Annotated
 
-import procrastinate
+from celery import Celery
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from book_rag_api.auth import Owner
-from book_rag_api.db import to_asyncpg_url
 from book_rag_api.models import Book, Chunk, IngestionJob
 
-# The task the worker registers under this name; the API defers it without importing the worker.
+log = logging.getLogger(__name__)
+
+# The task the worker registers under this name; the API sends it without importing the worker.
 INGEST_TASK = "ingest_book"
+# The Redis list that holds the waiting messages. The repair loop reads it.
+QUEUE_NAME = "ingestion"
+# Message header with the job id, so that the repair loop need not decode the message body.
+JOB_ID_HEADER = "ingestion_job_id"
+
+# How long an upload may wait for Redis before it is accepted without a message.
+SEND_LIMIT_S = 2.0
+# The same for one answer of Redis. The libraries try several times, which the limit above cuts off.
+_SOCKET_TIMEOUT_S = 0.5
+
+# First half of the lock key for one user's uploads. Any fixed number does, as long as no other
+# two-part lock in this database uses it (Postgres keeps these apart from one-part locks).
+UPLOAD_LOCK_KEY = 550
 
 
-def to_libpq_dsn(database_url: str) -> str:
-    """Procrastinate talks to Postgres through psycopg, which wants a libpq URL."""
-    url = to_asyncpg_url(database_url)
-    query = {("sslmode" if k == "ssl" else k): v for k, v in url.query.items()}
-    return url.set(drivername="postgresql", query=query).render_as_string(hide_password=False)
+def create_queue(redis_url: str, *, socket_timeout: float = _SOCKET_TIMEOUT_S) -> Celery:
+    """The Celery app, used by the API to send jobs and by the worker to take them."""
+    queue = Celery("book-rag", broker=redis_url, set_as_current=False)
+    queue.conf.update(
+        task_default_queue=QUEUE_NAME,
+        task_ignore_result=True,  # the job row holds the result
+        # A message is removed when its run ends, not when it starts, so a worker that is told to
+        # stop puts it back, and a worker holds no message beyond the ones it is working on.
+        task_acks_late=True,
+        worker_prefetch_multiplier=1,
+        broker_connection_retry_on_startup=True,
+        broker_transport_options={
+            "socket_connect_timeout": socket_timeout,
+            "socket_timeout": socket_timeout,
+        },
+    )
+    return queue
 
 
-def create_queue(database_url: str) -> procrastinate.App:
-    """The Procrastinate app, backed by the same Postgres as the data (no Redis)."""
-    connector = procrastinate.PsycopgConnector(conninfo=to_libpq_dsn(database_url))
-    return procrastinate.App(connector=connector)
+def send_ingestion(queue: Celery, job_id: uuid.UUID, *, countdown: float | None = None) -> None:
+    """Put the message for `job_id` in the queue. Blocks, and raises when Redis is away."""
+    queue.send_task(
+        INGEST_TASK,
+        args=[str(job_id)],
+        headers={JOB_ID_HEADER: str(job_id)},
+        countdown=countdown,
+        retry=False,
+    )
+
+
+async def lock_uploads(session: AsyncSession, owner: str) -> None:
+    """Let one upload of `owner` at a time pass, over all API copies, until the session's
+    transaction ends. Users whose ids share a hash wait for each other, which is harmless."""
+    await session.execute(
+        text("SELECT pg_advisory_xact_lock(CAST(:key AS int), hashtext(:owner))"),
+        {"key": UPLOAD_LOCK_KEY, "owner": owner},
+    )
+
+
+async def count_unfinished_books(session: AsyncSession, owner: str) -> int:
+    """Books of `owner` that wait for a worker or are in work."""
+    return (
+        await session.scalar(
+            select(func.count(IngestionJob.book_id.distinct()))
+            .join(Book, Book.id == IngestionJob.book_id)
+            .where(Book.owner_id == owner, IngestionJob.status.in_(("queued", "running")))
+        )
+        or 0
+    )
+
+
+async def hand_to_worker(queue: Celery | None, job_id: uuid.UUID) -> None:
+    """Send the message of a committed job. Never raises: when Redis is away (or `queue` is None)
+    the job waits until a worker's repair loop finds it, so the upload is accepted all the same.
+    A send that is cut off may still arrive later, which does no harm."""
+    if queue is None:
+        return
+    try:
+        async with asyncio.timeout(SEND_LIMIT_S):
+            await asyncio.to_thread(send_ingestion, queue, job_id)
+    except Exception as error:  # whatever the reason, the row is committed: do not fail here
+        log.warning("job %s has no message yet, a worker will find it: %r", job_id, error)
 
 
 async def enqueue_ingestion(
-    engine: AsyncEngine, queue: procrastinate.App, book_id: uuid.UUID
+    engine: AsyncEngine, queue: Celery | None, book_id: uuid.UUID
 ) -> uuid.UUID:
-    """Record a queued job for `book_id` and hand it to the worker. The queue must be open."""
+    """Record a waiting job for a book that is already stored and hand it to the worker. Does not
+    look at the limit on unfinished books."""
     async with AsyncSession(engine) as session:
         job = IngestionJob(book_id=book_id)
         session.add(job)
         await session.flush()
         job_id = job.id
         await session.commit()
-    # One lock per book: two jobs for the same book never run at the same time.
-    await queue.configure_task(INGEST_TASK, lock=str(book_id)).defer_async(job_id=str(job_id))
+    await hand_to_worker(queue, job_id)
     return job_id
 
 

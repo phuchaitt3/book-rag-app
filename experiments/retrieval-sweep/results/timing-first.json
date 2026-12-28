@@ -1,0 +1,358 @@
+{
+ "values": {
+  "3": {
+   "n": 20,
+   "median ms": 975.6,
+   "range ms": [
+    797.1,
+    1100.3
+   ]
+  },
+  "5": {
+   "n": 20,
+   "median ms": 1469.4,
+   "range ms": [
+    1304.2,
+    1636.5
+   ]
+  },
+  "6": {
+   "n": 20,
+   "median ms": 1850.5,
+   "range ms": [
+    1514.0,
+    2045.5
+   ]
+  },
+  "8": {
+   "n": 20,
+   "median ms": 2548.6,
+   "range ms": [
+    2241.9,
+    2834.5
+   ]
+  },
+  "11": {
+   "n": 20,
+   "median ms": 3899.0,
+   "range ms": [
+    3275.0,
+    4214.9
+   ]
+  },
+  "15": {
+   "n": 20,
+   "median ms": 5844.1,
+   "range ms": [
+    4932.0,
+    6323.7
+   ]
+  },
+  "20": {
+   "n": 20,
+   "median ms": 3365.3,
+   "range ms": [
+    3344.3,
+    8461.1
+   ]
+  }
+ },
+ "ms": {
+  "3": [
+   969.8,
+   980.1,
+   1016.1,
+   1003.3,
+   878.1,
+   1024.6,
+   842.8,
+   797.1,
+   1100.3,
+   1050.3,
+   978.8,
+   927.6,
+   924.2,
+   987.5,
+   1027.6,
+   1004.3,
+   919.6,
+   883.1,
+   972.3,
+   889.4
+  ],
+  "5": [
+   1464.3,
+   1467.0,
+   1459.3,
+   1503.6,
+   1476.6,
+   1468.2,
+   1542.2,
+   1461.2,
+   1446.9,
+   1388.4,
+   1467.8,
+   1636.5,
+   1572.6,
+   1558.2,
+   1470.6,
+   1377.8,
+   1304.2,
+   1513.7,
+   1535.7,
+   1567.9
+  ],
+  "6": [
+   1913.5,
+   1878.4,
+   1938.4,
+   1733.5,
+   1854.4,
+   1573.8,
+   1952.6,
+   1831.2,
+   1780.4,
+   1932.8,
+   1879.3,
+   1846.5,
+   1589.3,
+   1840.3,
+   2045.5,
+   1984.7,
+   1951.5,
+   1745.1,
+   1514.0,
+   1528.3
+  ],
+  "8": [
+   2539.9,
+   2325.0,
+   2241.9,
+   2636.5,
+   2680.6,
+   2557.3,
+   2431.2,
+   2718.1,
+   2357.7,
+   2602.2,
+   2531.7,
+   2522.5,
+   2442.6,
+   2608.6,
+   2614.0,
+   2375.6,
+   2533.9,
+   2802.0,
+   2780.2,
+   2834.5
+  ],
+  "11": [
+   4057.2,
+   3985.1,
+   4214.9,
+   3988.7,
+   3541.3,
+   3339.8,
+   3926.5,
+   3885.5,
+   3847.8,
+   3793.2,
+   4112.9,
+   3275.0,
+   3850.1,
+   3859.7,
+   3912.4,
+   3921.6,
+   3991.1,
+   3943.4,
+   3620.0,
+   3476.5
+  ],
+  "15": [
+   6323.7,
+   5599.1,
+   5510.2,
+   6155.1,
+   6089.4,
+   6229.0,
+   5748.7,
+   5635.2,
+   4932.0,
+   5864.0,
+   5887.0,
+   5824.1,
+   5754.8,
+   5994.2,
+   5317.5,
+   5749.1,
+   5805.7,
+   6072.9,
+   5987.7,
+   5977.9
+  ],
+  "20": [
+   3367.7,
+   3369.3,
+   3363.8,
+   7972.3,
+   3344.3,
+   3365.3,
+   3349.4,
+   8338.0,
+   3350.3,
+   3344.9,
+   7116.9,
+   3364.4,
+   3366.0,
+   3347.5,
+   3366.1,
+   3361.7,
+   8461.1,
+   8350.7,
+   3364.3,
+   3365.2
+  ]
+ },
+ "disturbed rounds": [],
+ "other programs per round": [
+  {
+   "round": 0,
+   "attempt": 0,
+   "others_pct": 5.6,
+   "others_max_pct": 5.6,
+   "others_over_mark_pct": 0,
+   "others_top": {
+    "System": 2.8,
+    "svchost.exe": 1.3,
+    "MsMpEng.exe": 0.5
+   },
+   "fixed work, times calm": 1.9
+  },
+  {
+   "round": 1,
+   "attempt": 0,
+   "others_pct": 5.8,
+   "others_max_pct": 5.8,
+   "others_over_mark_pct": 0,
+   "others_top": {
+    "System": 2.3,
+    "svchost.exe": 1.8,
+    "MsMpEng.exe": 0.6
+   },
+   "fixed work, times calm": 2.01
+  },
+  {
+   "round": 2,
+   "attempt": 0,
+   "others_pct": 8.6,
+   "others_max_pct": 8.6,
+   "others_over_mark_pct": 0,
+   "others_top": {
+    "Memory Compression": 2.7,
+    "System": 2.4,
+    "svchost.exe": 1.8
+   },
+   "fixed work, times calm": 1.75
+  },
+  {
+   "round": 3,
+   "attempt": 0,
+   "others_pct": 7.8,
+   "others_max_pct": 7.8,
+   "others_over_mark_pct": 0,
+   "others_top": {
+    "System": 2.9,
+    "Memory Compression": 1.7,
+    "svchost.exe": 1.6
+   },
+   "fixed work, times calm": 1.59
+  },
+  {
+   "round": 4,
+   "attempt": 0,
+   "others_pct": 5.7,
+   "others_max_pct": 5.7,
+   "others_over_mark_pct": 0,
+   "others_top": {
+    "System": 2.4,
+    "svchost.exe": 1.8,
+    "MsMpEng.exe": 0.5
+   },
+   "fixed work, times calm": 1.88
+  },
+  {
+   "round": 5,
+   "attempt": 0,
+   "others_pct": 5.7,
+   "others_max_pct": 5.7,
+   "others_over_mark_pct": 0,
+   "others_top": {
+    "System": 2.7,
+    "svchost.exe": 1.5,
+    "MsMpEng.exe": 0.5
+   },
+   "fixed work, times calm": 1.84
+  },
+  {
+   "round": 6,
+   "attempt": 0,
+   "others_pct": 6.0,
+   "others_max_pct": 6.0,
+   "others_over_mark_pct": 0,
+   "others_top": {
+    "System": 2.5,
+    "svchost.exe": 1.8,
+    "MsMpEng.exe": 0.6
+   },
+   "fixed work, times calm": 1.61
+  }
+ ],
+ "prompt tokens the server read": {
+  "3": {
+   "median": 1494,
+   "min": 1306,
+   "max": 1644
+  },
+  "5": {
+   "median": 2304,
+   "min": 2032,
+   "max": 2481
+  },
+  "6": {
+   "median": 2688,
+   "min": 2346,
+   "max": 2952
+  },
+  "8": {
+   "median": 3515,
+   "min": 3088,
+   "max": 3766
+  },
+  "11": {
+   "median": 4786,
+   "min": 4194,
+   "max": 5093
+  },
+  "15": {
+   "median": 6410,
+   "min": 5687,
+   "max": 6747
+  },
+  "20": {
+   "median": 4098,
+   "min": 4098,
+   "max": 8188
+  }
+ },
+ "hardware": [
+  "2026-12-25T15:14:26+07:00",
+  "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz",
+  "processor cap on mains (hex percent): 0x00000063",
+  "processor speed cap on mains (hex MHz): 0x00000000",
+  "GPU clock cap is ON (1000-1350 MHz)",
+  "mains power: True",
+  "12 processors and 4107014144 bytes for Docker 29.10.1",
+  "NVIDIA GeForce GTX 1660 Ti, 6144 MiB, 616.92",
+  "commit ee72535"
+ ]
+}

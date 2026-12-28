@@ -1,6 +1,6 @@
 # 0004: Ingestion queue in Postgres
 
-**Status:** Superseded by [ADR 0014](0014-ingestion-queue-in-redis.md); in use until [#502](https://github.com/phuchaitt3/book-rag-app/issues/502) moves the queue   **Date:** 2026-10-30
+**Status:** Superseded by [ADR 0014](0014-ingestion-queue-in-redis.md)   **Date:** 2026-10-30
 **Decided by:** agents (before study-design mode)   **Confidence:** high
 **Review:** [#37](https://github.com/phuchaitt3/book-rag-app/issues/37)   **Study note:** [docs/design/0004-ingestion-queue-in-postgres.md](../design/0004-ingestion-queue-in-postgres.md)
 

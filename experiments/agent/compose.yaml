@@ -1,0 +1,48 @@
+# The database and the model server for the agent comparison (#350). The MCP server and the runner
+# run on the host, so both ports are published, on this machine only.
+name: i350
+services:
+  db:
+    build: ../../infra/db
+    shm_size: 1g
+    environment:
+      POSTGRES_USER: bookrag
+      POSTGRES_PASSWORD: bookrag
+      POSTGRES_DB: bookrag
+    ports:
+      - "127.0.0.1:55350:5432"
+    volumes:
+      - ../../infra/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U bookrag -d bookrag"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  ollama:
+    image: ollama/ollama@sha256:ccc42bcd3d5fcf7ab0d532b300382154e1a4da56fc666bdb313b78ebdd912754
+    ports:
+      - "127.0.0.1:55351:11434"
+    environment:
+      OLLAMA_KEEP_ALIVE: "-1"
+      # No store of finished prompts, so a later pass cannot reuse the work of an earlier one.
+      LLAMA_ARG_CACHE_RAM: "0"
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+volumes:
+  ollama-models:
+    external: true
+    name: ollama-bench-models

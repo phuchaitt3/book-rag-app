@@ -1,0 +1,456 @@
+{
+ "runs": [
+  {
+   "name": "steady1",
+   "disturbed": false,
+   "fixed_work_ms": 106.9,
+   "machine_cpu": {
+    "median": 18,
+    "max": 27,
+    "min": 16
+   },
+   "steal": {
+    "median": 0.0,
+    "max": 0.0
+   },
+   "other_programs": 13.8,
+   "restarts": 0,
+   "peak": {
+    "scale512-db-1": {
+     "cpu_max": 17.26,
+     "mem_mb_max": 84
+    },
+    "scale512-k3s-1": {
+     "cpu_max": 78.93,
+     "mem_mb_max": 1334
+    },
+    "scale512-redis-1": {
+     "cpu_max": 2.1,
+     "mem_mb_max": 8
+    },
+    "scale512-s3-1": {
+     "cpu_max": 1.51,
+     "mem_mb_max": 75
+    },
+    "k6-scale512": {
+     "cpu_max": 11.69,
+     "mem_mb_max": 34
+    }
+   },
+   "levels": [
+    {
+     "users": 30,
+     "requests": 3665,
+     "chats": 390,
+     "per_s": 22.2,
+     "failed": 0,
+     "start_p50": 72.46,
+     "start_p95": 132.69,
+     "chat_total_p50": 2681.96,
+     "read_p95": 34.89,
+     "answers_in_progress": 6.4,
+     "own_start_p50": 22.46,
+     "own_start_p95": 82.69
+    }
+   ]
+  },
+  {
+   "name": "steady2",
+   "disturbed": false,
+   "fixed_work_ms": 107.0,
+   "machine_cpu": {
+    "median": 18,
+    "max": 26,
+    "min": 15
+   },
+   "steal": {
+    "median": 0.0,
+    "max": 0.0
+   },
+   "other_programs": 13.9,
+   "restarts": 0,
+   "peak": {
+    "scale512-db-1": {
+     "cpu_max": 17.5,
+     "mem_mb_max": 84
+    },
+    "scale512-k3s-1": {
+     "cpu_max": 90.62,
+     "mem_mb_max": 1356
+    },
+    "scale512-redis-1": {
+     "cpu_max": 0.76,
+     "mem_mb_max": 10
+    },
+    "scale512-s3-1": {
+     "cpu_max": 3.25,
+     "mem_mb_max": 75
+    },
+    "k6-scale512": {
+     "cpu_max": 10.17,
+     "mem_mb_max": 35
+    }
+   },
+   "levels": [
+    {
+     "users": 30,
+     "requests": 3661,
+     "chats": 389,
+     "per_s": 22.2,
+     "failed": 0,
+     "start_p50": 72.8,
+     "start_p95": 161.68,
+     "chat_total_p50": 2688.48,
+     "read_p95": 33.75,
+     "answers_in_progress": 6.4,
+     "own_start_p50": 22.8,
+     "own_start_p95": 111.68
+    }
+   ]
+  },
+  {
+   "name": "steady3",
+   "disturbed": false,
+   "fixed_work_ms": 106.8,
+   "machine_cpu": {
+    "median": 19,
+    "max": 25,
+    "min": 15
+   },
+   "steal": {
+    "median": 0.0,
+    "max": 0.0
+   },
+   "other_programs": 9.6,
+   "restarts": 0,
+   "peak": {
+    "scale512-db-1": {
+     "cpu_max": 15.32,
+     "mem_mb_max": 87
+    },
+    "scale512-k3s-1": {
+     "cpu_max": 130.46,
+     "mem_mb_max": 1350
+    },
+    "scale512-redis-1": {
+     "cpu_max": 0.92,
+     "mem_mb_max": 10
+    },
+    "scale512-s3-1": {
+     "cpu_max": 2.16,
+     "mem_mb_max": 75
+    },
+    "k6-scale512": {
+     "cpu_max": 9.75,
+     "mem_mb_max": 35
+    }
+   },
+   "levels": [
+    {
+     "users": 30,
+     "requests": 3647,
+     "chats": 389,
+     "per_s": 22.1,
+     "failed": 0,
+     "start_p50": 76.42,
+     "start_p95": 132.11,
+     "chat_total_p50": 2694.92,
+     "read_p95": 46.78,
+     "answers_in_progress": 6.4,
+     "own_start_p50": 26.42,
+     "own_start_p95": 82.11
+    }
+   ]
+  },
+  {
+   "name": "steady4",
+   "disturbed": false,
+   "fixed_work_ms": 105.9,
+   "machine_cpu": {
+    "median": 19,
+    "max": 23,
+    "min": 17
+   },
+   "steal": {
+    "median": 0.0,
+    "max": 0.0
+   },
+   "other_programs": 9.0,
+   "restarts": 0,
+   "peak": {
+    "scale512-db-1": {
+     "cpu_max": 15.27,
+     "mem_mb_max": 88
+    },
+    "scale512-k3s-1": {
+     "cpu_max": 76.49,
+     "mem_mb_max": 1366
+    },
+    "scale512-redis-1": {
+     "cpu_max": 0.5,
+     "mem_mb_max": 10
+    },
+    "scale512-s3-1": {
+     "cpu_max": 1.15,
+     "mem_mb_max": 75
+    },
+    "k6-scale512": {
+     "cpu_max": 12.05,
+     "mem_mb_max": 35
+    }
+   },
+   "levels": [
+    {
+     "users": 30,
+     "requests": 3662,
+     "chats": 390,
+     "per_s": 22.2,
+     "failed": 0,
+     "start_p50": 73.51,
+     "start_p95": 118.91,
+     "chat_total_p50": 2690.88,
+     "read_p95": 27.57,
+     "answers_in_progress": 6.4,
+     "own_start_p50": 23.51,
+     "own_start_p95": 68.91
+    }
+   ]
+  },
+  {
+   "name": "steady5",
+   "disturbed": false,
+   "fixed_work_ms": 106.1,
+   "machine_cpu": {
+    "median": 19,
+    "max": 32,
+    "min": 17
+   },
+   "steal": {
+    "median": 0.0,
+    "max": 0.0
+   },
+   "other_programs": 7.5,
+   "restarts": 0,
+   "peak": {
+    "scale512-db-1": {
+     "cpu_max": 15.1,
+     "mem_mb_max": 84
+    },
+    "scale512-k3s-1": {
+     "cpu_max": 103.45,
+     "mem_mb_max": 1372
+    },
+    "scale512-redis-1": {
+     "cpu_max": 0.61,
+     "mem_mb_max": 10
+    },
+    "scale512-s3-1": {
+     "cpu_max": 2.0,
+     "mem_mb_max": 75
+    },
+    "k6-scale512": {
+     "cpu_max": 11.64,
+     "mem_mb_max": 34
+    }
+   },
+   "levels": [
+    {
+     "users": 30,
+     "requests": 3659,
+     "chats": 390,
+     "per_s": 22.2,
+     "failed": 0,
+     "start_p50": 76.71,
+     "start_p95": 131.29,
+     "chat_total_p50": 2694.3,
+     "read_p95": 47.12,
+     "answers_in_progress": 6.5,
+     "own_start_p50": 26.71,
+     "own_start_p95": 81.29
+    }
+   ]
+  },
+  {
+   "name": "near1",
+   "disturbed": false,
+   "fixed_work_ms": 106.1,
+   "machine_cpu": {
+    "median": 23,
+    "max": 32,
+    "min": 18
+   },
+   "steal": {
+    "median": 0.0,
+    "max": 0.0
+   },
+   "other_programs": 8.4,
+   "restarts": 0,
+   "peak": {
+    "scale512-db-1": {
+     "cpu_max": 36.14,
+     "mem_mb_max": 128
+    },
+    "scale512-k3s-1": {
+     "cpu_max": 111.81,
+     "mem_mb_max": 1372
+    },
+    "scale512-redis-1": {
+     "cpu_max": 0.65,
+     "mem_mb_max": 10
+    },
+    "scale512-s3-1": {
+     "cpu_max": 1.25,
+     "mem_mb_max": 75
+    },
+    "k6-scale512": {
+     "cpu_max": 16.12,
+     "mem_mb_max": 48
+    }
+   },
+   "levels": [
+    {
+     "users": 48,
+     "requests": 5221,
+     "chats": 558,
+     "per_s": 34.8,
+     "failed": 0,
+     "start_p50": 82.79,
+     "start_p95": 822.74,
+     "chat_total_p50": 2779.62,
+     "read_p95": 223.06,
+     "answers_in_progress": 11.1,
+     "own_start_p50": 32.79,
+     "own_start_p95": 772.74
+    }
+   ]
+  },
+  {
+   "name": "near2",
+   "disturbed": false,
+   "fixed_work_ms": 106.2,
+   "machine_cpu": {
+    "median": 25,
+    "max": 38,
+    "min": 18
+   },
+   "steal": {
+    "median": 0.0,
+    "max": 0.0
+   },
+   "other_programs": 12.8,
+   "restarts": 0,
+   "peak": {
+    "scale512-db-1": {
+     "cpu_max": 33.42,
+     "mem_mb_max": 116
+    },
+    "scale512-k3s-1": {
+     "cpu_max": 121.43,
+     "mem_mb_max": 1406
+    },
+    "scale512-redis-1": {
+     "cpu_max": 0.91,
+     "mem_mb_max": 10
+    },
+    "scale512-s3-1": {
+     "cpu_max": 2.21,
+     "mem_mb_max": 75
+    },
+    "k6-scale512": {
+     "cpu_max": 15.96,
+     "mem_mb_max": 48
+    }
+   },
+   "levels": [
+    {
+     "users": 48,
+     "requests": 5032,
+     "chats": 536,
+     "per_s": 33.5,
+     "failed": 0,
+     "start_p50": 97.74,
+     "start_p95": 1344.02,
+     "chat_total_p50": 2999.07,
+     "read_p95": 496.0,
+     "answers_in_progress": 11.8,
+     "own_start_p50": 47.74,
+     "own_start_p95": 1294.02
+    }
+   ]
+  },
+  {
+   "name": "near3",
+   "disturbed": false,
+   "fixed_work_ms": 106.5,
+   "machine_cpu": {
+    "median": 23,
+    "max": 38,
+    "min": 19
+   },
+   "steal": {
+    "median": 0.0,
+    "max": 0.0
+   },
+   "other_programs": 9.8,
+   "restarts": 0,
+   "peak": {
+    "scale512-db-1": {
+     "cpu_max": 28.78,
+     "mem_mb_max": 106
+    },
+    "scale512-k3s-1": {
+     "cpu_max": 114.66,
+     "mem_mb_max": 1408
+    },
+    "scale512-redis-1": {
+     "cpu_max": 0.64,
+     "mem_mb_max": 10
+    },
+    "scale512-s3-1": {
+     "cpu_max": 1.96,
+     "mem_mb_max": 75
+    },
+    "k6-scale512": {
+     "cpu_max": 16.46,
+     "mem_mb_max": 48
+    }
+   },
+   "levels": [
+    {
+     "users": 48,
+     "requests": 5161,
+     "chats": 548,
+     "per_s": 34.4,
+     "failed": 0,
+     "start_p50": 80.88,
+     "start_p95": 1160.51,
+     "chat_total_p50": 2762.88,
+     "read_p95": 342.89,
+     "answers_in_progress": 11.2,
+     "own_start_p50": 30.88,
+     "own_start_p95": 1110.51
+    }
+   ]
+  }
+ ],
+ "hardware": {
+  "machine": "DESKTOP-KC2MSDA",
+  "processor": "Intel64 Family 6 Model 158 Stepping 11, GenuineIntel",
+  "cpus": 4,
+  "memory_gb": 15.9,
+  "docker": "4 cpus, 8284315648 B",
+  "limits": "API copy 0.5 cpu, 768 MB; database 1 cpu, 1 GB"
+ },
+ "steady_spread_pct": {
+  "own_start_p50": 18.1,
+  "own_start_p95": 52.1,
+  "read_p95": 56.0,
+  "per_s": 0.5
+ },
+ "near_spread_pct": {
+  "own_start_p50": 51.4,
+  "own_start_p95": 46.9,
+  "read_p95": 79.6,
+  "per_s": 3.8
+ }
+}

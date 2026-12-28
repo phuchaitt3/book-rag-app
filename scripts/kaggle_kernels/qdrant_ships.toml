@@ -1,0 +1,67 @@
+# The app's own Qdrant search, copy and check (#561). CPU only.
+template = "experiments/qdrant-ships/kaggle_ships.py.tmpl"
+prompts_as = "unused.jsonl"
+gpu = false
+
+# The test at the top, and under repo/ the app in its own layout, so that uv can install its lockfile.
+[files]
+"experiments/pgvector-scale/bench.py" = "bench.py"
+"experiments/pgvector-scale/bench_lib.py" = "bench_lib.py"
+"experiments/qdrant-compare/compare.py" = "compare.py"
+"experiments/qdrant-compare/compare_lib.py" = "compare_lib.py"
+"experiments/qdrant-compare/driver.py" = "driver.py"
+"experiments/qdrant-compare/app_search.py" = "app_search.py"
+"experiments/qdrant-compare/processors.py" = "processors.py"
+"experiments/qdrant-compare/qdrant_arm.py" = "qdrant_arm.py"
+"experiments/index-settings/screen.py" = "screen.py"
+"experiments/index-settings/screen_lib.py" = "screen_lib.py"
+"experiments/index-settings/tuned_search.py" = "tuned_search.py"
+"experiments/qdrant-ships/ships.py" = "ships.py"
+"experiments/qdrant-ships/ships_lib.py" = "ships_lib.py"
+"experiments/qdrant-ships/programs.py" = "programs.py"
+"experiments/qdrant-ships/job_copy.py" = "job_copy.py"
+"pyproject.toml" = "repo/pyproject.toml"
+"uv.lock" = "repo/uv.lock"
+"apps/api/pyproject.toml" = "repo/apps/api/pyproject.toml"
+"apps/api/alembic.ini" = "repo/apps/api/alembic.ini"
+"apps/api/migrations/" = "repo/apps/api/migrations/"
+"apps/api/src/" = "repo/apps/api/src/"
+"apps/worker/pyproject.toml" = "repo/apps/worker/pyproject.toml"
+"apps/worker/src/" = "repo/apps/worker/src/"
+"packages/rag/pyproject.toml" = "repo/packages/rag/pyproject.toml"
+"packages/rag/src/" = "repo/packages/rag/src/"
+
+# Smoke runs: every step on a small corpus, to find bugs. Nothing from them is a result.
+[kernels.ships-smoke-2k]
+slug = "book-rag-ships-smoke-2k"
+vars = { __ARGS__ = "--small-size 10 --steps 75 --seconds 10 --rate-seconds 3 --n-queries 50 --tag smoke2k" }
+
+[kernels.ships-smoke-20k]
+slug = "book-rag-ships-smoke-20k"
+vars = { __ARGS__ = "--small-size 100 --steps 75 --seconds 20 --rate-seconds 10 --n-queries 50 --tag smoke20k" }
+
+# The full runs of PREREG-561.md: one kernel per size and copy, side by side.
+
+[kernels.ships-full-200k-a]
+slug = "book-rag-ships-full-200k-a"
+vars = { __ARGS__ = "--steps 75 --seed 418 --tag full-200k-a" }
+
+[kernels.ships-full-200k-b]
+slug = "book-rag-ships-full-200k-b"
+vars = { __ARGS__ = "--steps 75 --seed 419 --tag full-200k-b" }
+
+[kernels.ships-full-500k-a]
+slug = "book-rag-ships-full-500k-a"
+vars = { __ARGS__ = "--steps 375 --seed 418 --tag full-500k-a" }
+
+[kernels.ships-full-500k-b]
+slug = "book-rag-ships-full-500k-b"
+vars = { __ARGS__ = "--steps 375 --seed 419 --tag full-500k-b" }
+
+[kernels.ships-full-1m-a]
+slug = "book-rag-ships-full-1m-a"
+vars = { __ARGS__ = "--steps 875 --seed 418 --tag full-1m-a" }
+
+[kernels.ships-full-1m-b]
+slug = "book-rag-ships-full-1m-b"
+vars = { __ARGS__ = "--steps 875 --seed 419 --tag full-1m-b" }

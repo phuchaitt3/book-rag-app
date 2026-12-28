@@ -1,0 +1,1031 @@
+{
+ "args": {
+  "small_size": 1000,
+  "steps": 375,
+  "n_queries": 100,
+  "held_small": 20,
+  "cutoff": 200,
+  "max_hours": 5,
+  "tag": "full-500k-b",
+  "out": "/kaggle/working/results",
+  "pgdata": "/tmp/pgdata",
+  "first": "inline",
+  "seconds": 300,
+  "rate_seconds": 30,
+  "qps": 5,
+  "seed": "419",
+  "sender_overflow": 0,
+  "no_setup": false
+ },
+ "timings": {
+  "download_read_s": 67.7,
+  "copy_s": 221.7
+ },
+ "machine": {
+  "cores": 4,
+  "cpu_model": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "physical_cores": 2,
+  "mem_total": 33658023936,
+  "python": "3.13.18 (main, Oct 26 2026, 15:28:15) [GCC 13.3.0]"
+ },
+ "postgres_settings": {
+  "shared_buffers": "10GB",
+  "shared_preload_libraries": "pg_textsearch",
+  "maintenance_work_mem": "10GB",
+  "max_parallel_maintenance_workers": 3,
+  "max_connections": 300,
+  "fsync": "off",
+  "synchronous_commit": "off",
+  "full_page_writes": "off",
+  "wal_level": "minimal",
+  "max_wal_senders": 0,
+  "max_wal_size": "8GB",
+  "checkpoint_timeout": "30min",
+  "dev_shm_free_bytes": 15032385536,
+  "postgres": "psql (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1)"
+ },
+ "processors": {
+  "senders": [
+   0,
+   2
+  ],
+  "stores": [
+   1,
+   3
+  ]
+ },
+ "texts_with_overlong_words": 6,
+ "steps": {
+  "500000": {
+   "inline": {
+    "vacuum_full_s": 64.1,
+    "bm25_s": 214.0,
+    "vacuum_analyze_s": 27.1,
+    "hnsw_s": 247.0,
+    "disk": {
+     "table_bytes": 6176800768,
+     "vectors_bytes": 2052000000,
+     "ix_chunks_embedding_hnsw": 4094705664,
+     "ix_chunks_bm25": 679862272
+    },
+    "rows_bytes": 4096000000,
+    "settings": {
+     "tune": [
+      "SET LOCAL hnsw.ef_search = 40",
+      "SET LOCAL hnsw.iterative_scan = relaxed_order"
+     ],
+     "force": []
+    },
+    "cases": {
+     "A": {
+      "n_calls": 1500,
+      "total": {
+       "calls": 1500,
+       "errors": 0,
+       "p50_ms": 29.2,
+       "p95_ms": 59.2,
+       "p95_interval_ms": [
+        54.4,
+        64.8
+       ],
+       "p99_ms": 80.0
+      },
+      "vec": {
+       "calls": 1500,
+       "errors": 0,
+       "p50_ms": 24.8,
+       "p95_ms": 58.4,
+       "p95_interval_ms": [
+        53.4,
+        64.1
+       ],
+       "p99_ms": 79.6,
+       "rows_min": 30,
+       "rows_mean": 30.0
+      },
+      "kw": {
+       "calls": 1500,
+       "errors": 0,
+       "p50_ms": 26.0,
+       "p95_ms": 41.1,
+       "p95_interval_ms": [
+        40.2,
+        42.5
+       ],
+       "p99_ms": 54.5,
+       "rows_min": 6,
+       "rows_mean": 29.9
+      },
+      "paths": {
+       "ix_chunks_book_id": 1500,
+       "ix_chunks_bm25": 1500
+      },
+      "driver_cpu": 0.077,
+      "cpu": {
+       "postgres_ms": 21.09,
+       "qdrant_ms": 0.0,
+       "machine_cores": 0.25
+      },
+      "recall_mean": 1.0,
+      "recall_min": 1.0,
+      "calls_with_too_few_rows": 0
+     },
+     "B": {
+      "n_calls": 1500,
+      "total": {
+       "calls": 1500,
+       "errors": 0,
+       "p50_ms": 58.5,
+       "p95_ms": 84.0,
+       "p95_interval_ms": [
+        82.1,
+        86.6
+       ],
+       "p99_ms": 112.8
+      },
+      "vec": {
+       "calls": 1500,
+       "errors": 0,
+       "p50_ms": 38.8,
+       "p95_ms": 53.9,
+       "p95_interval_ms": [
+        51.9,
+        56.9
+       ],
+       "p99_ms": 86.4,
+       "rows_min": 30,
+       "rows_mean": 30.0
+      },
+      "kw": {
+       "calls": 1500,
+       "errors": 0,
+       "p50_ms": 57.0,
+       "p95_ms": 82.3,
+       "p95_interval_ms": [
+        80.5,
+        84.5
+       ],
+       "p99_ms": 110.9,
+       "rows_min": 1,
+       "rows_mean": 30.0
+      },
+      "paths": {
+       "ix_chunks_book_id": 14612,
+       "uq_chunks_book_id_ordinal": 3000,
+       "ix_chunks_bm25": 1500
+      },
+      "driver_cpu": 0.082,
+      "cpu": {
+       "postgres_ms": 78.32,
+       "qdrant_ms": 0.0,
+       "machine_cores": 0.53
+      },
+      "recall_mean": 1.0,
+      "recall_min": 1.0,
+      "calls_with_too_few_rows": 0
+     },
+     "C": {
+      "n_calls": 1500,
+      "total": {
+       "calls": 1500,
+       "errors": 0,
+       "p50_ms": 50.4,
+       "p95_ms": 83.1,
+       "p95_interval_ms": [
+        78.1,
+        87.2
+       ],
+       "p99_ms": 133.2
+      },
+      "vec": {
+       "calls": 1500,
+       "errors": 0,
+       "p50_ms": 32.8,
+       "p95_ms": 74.1,
+       "p95_interval_ms": [
+        71.2,
+        78.1
+       ],
+       "p99_ms": 131.2,
+       "rows_min": 30,
+       "rows_mean": 30.0
+      },
+      "kw": {
+       "calls": 1500,
+       "errors": 0,
+       "p50_ms": 46.8,
+       "p95_ms": 70.6,
+       "p95_interval_ms": [
+        67.7,
+        73.5
+       ],
+       "p99_ms": 94.1,
+       "rows_min": 30,
+       "rows_mean": 30.0
+      },
+      "paths": {
+       "ix_chunks_embedding_hnsw": 1500,
+       "uq_chunks_book_id_ordinal": 3000,
+       "ix_chunks_bm25": 1500
+      },
+      "driver_cpu": 0.08,
+      "cpu": {
+       "postgres_ms": 70.96,
+       "qdrant_ms": 0.0,
+       "machine_cores": 0.48
+      },
+      "recall_mean": 0.9655,
+      "recall_min": 0.7667,
+      "calls_with_too_few_rows": 0
+     }
+    },
+    "rates": {
+     "A": {
+      "held": 113,
+      "at_least": false,
+      "rows": [
+       {
+        "qps": 10,
+        "planned": 300,
+        "finished_in_time": 300,
+        "errors": 0,
+        "p50_ms": 23.0,
+        "p95_ms": 35.5,
+        "driver_cpu": 0.061,
+        "holds": true,
+        "cpu": {
+         "postgres_ms": 18.53,
+         "qdrant_ms": 0.0,
+         "machine_cores": 0.35,
+         "store_cpus_busy": 0.2,
+         "drivers": [
+          0.06,
+          0.061
+         ]
+        },
+        "wait_idle_s": 2.0,
+        "connections_opened": 2
+       },
+       {
+        "qps": 14,
+        "planned": 420,
+        "finished_in_time": 420,
+        "errors": 0,
+        "p50_ms": 23.7,
+        "p95_ms": 49.0,
+        "driver_cpu": 0.103,
+        "holds": true,
+        "cpu": {
+         "postgres_ms": 22.05,
+         "qdrant_ms": 0.0,
+         "machine_cores": 0.57,
+         "store_cpus_busy": 0.33,
+         "drivers": [
+          0.103,
+          0.102
+         ]
+        },
+        "wait_idle_s": 2.0,
+        "connections_opened": 2
+       },
+       {
+        "qps": 20,
+        "planned": 600,
+        "finished_in_time": 600,
+        "errors": 0,
+        "p50_ms": 19.4,
+        "p95_ms": 33.4,
+        "driver_cpu": 0.12,
+        "holds": true,
+        "cpu": {
+         "postgres_ms": 17.07,
+         "qdrant_ms": 0.0,
+         "machine_cores": 0.64,
+         "store_cpus_busy": 0.36,
+         "drivers": [
+          0.12,
+          0.12
+         ]
+        },
+        "wait_idle_s": 2.0,
+        "connections_opened": 2
+       },
+       {
+        "qps": 28,
+        "planned": 840,
+        "finished_in_time": 840,
+        "errors": 0,
+        "p50_ms": 18.0,
+        "p95_ms": 31.4,
+        "driver_cpu": 0.167,
+        "holds": true,
+        "cpu": {
+         "postgres_ms": 16.0,
+         "qdrant_ms": 0.0,
+         "machine_cores": 0.84,
+         "store_cpus_busy": 0.47,
+         "drivers": [
+          0.167,
+          0.166
+         ]
+        },
+        "wait_idle_s": 2.0,
+        "connections_opened": 2
+       },
+       {
+        "qps": 40,
+        "planned": 1200,
+        "finished_in_time": 1200,
+        "errors": 0,
+        "p50_ms": 16.6,
+        "p95_ms": 27.5,
+        "driver_cpu": 0.229,
+        "holds": true,
+        "cpu": {
+         "postgres_ms": 15.23,
+         "qdrant_ms": 0.0,
+         "machine_cores": 1.13,
+         "store_cpus_busy": 0.62,
+         "drivers": [
+          0.229,
+          0.229
+         ]
+        },
+        "wait_idle_s": 2.0,
+        "connections_opened": 2
+       },
+       {
+        "qps": 57,
+        "planned": 1710,
+        "finished_in_time": 1710,
+        "errors": 0,
+        "p50_ms": 16.2,
+        "p95_ms": 25.8,
+        "driver_cpu": 0.327,
+        "holds": true,
+        "cpu": {
+         "postgres_ms": 14.7,
+         "qdrant_ms": 0.0,
+         "machine_cores": 1.58,
+         "store_cpus_busy": 0.87,
+         "drivers": [
+          0.327,
+          0.327
+         ]
+        },
+        "wait_idle_s": 2.0,
+        "connections_opened": 2
+       },
+       {
+        "qps": 80,
+        "planned": 2400,
+        "finished_in_time": 2400,
+        "errors": 0,
+        "p50_ms": 17.8,
+        "p95_ms": 29.4,
+        "driver_cpu": 0.516,
+        "holds": true,
+        "cpu": {
+         "postgres_ms": 14.37,
+         "qdrant_ms": 0.0,
+         "machine_cores": 2.25,
+         "store_cpus_busy": 1.19,
+         "drivers": [
+          0.516,
+          0.512
+         ]
+        },
+        "wait_idle_s": 2.0,
+        "connections_opened": 2
+       },
+       {
+        "qps": 113,
+        "planned": 3390,
+        "finished_in_time": 3390,
+        "errors": 0,
+        "p50_ms": 26.4,
+        "p95_ms": 78.8,
+        "driver_cpu": 0.734,
+        "holds": true,
+        "cpu": {
+         "postgres_ms": 14.74,
+         "qdrant_ms": 0.0,
+         "machine_cores": 3.11,
+         "store_cpus_busy": 1.66,
+         "drivers": [
+          0.734,
+          0.726
+         ]
+        },
+        "wait_idle_s": 2.0,
+        "connections_opened": 2
+       },
+       {
+        "qps": 160,
+        "planned": 4800,
+        "finished_in_time": 3510,
+        "errors": 0,
+        "p50_ms": 3940.6,
+        "p95_ms": 12872.1,
+        "driver_cpu": 0.881,
+        "holds": false,
+        "cpu": {
+         "postgres_ms": 12.09,
+         "qdrant_ms": 0.0,
+         "machine_cores": 3.58,
+         "store_cpus_busy": 1.82,
+         "drivers": [
+          0.881,
+          0.877
+         ]
+        },
+        "wait_idle_s": 2.9,
+        "connections_opened": 2
+       }
+      ],
+      "processors_given_back": true
+     },
+     "B": {
+      "held": 14,
+      "at_least": false,
+      "rows": [
+       {
+        "qps": 10,
+        "planned": 300,
+        "finished_in_time": 300,
+        "errors": 0,
+        "p50_ms": 70.8,
+        "p95_ms": 95.1,
+        "driver_cpu": 0.069,
+        "holds": true,
+        "cpu": {
+         "postgres_ms": 103.23,
+         "qdrant_ms": 0.0,
+         "machine_cores": 1.19,
+         "store_cpus_busy": 1.02,
+         "drivers": [
+          0.069,
+          0.068
+         ]
+        },
+        "wait_idle_s": 2.0,
+        "connections_opened": 2
+       },
+       {
+        "qps": 14,
+        "planned": 420,
+        "finished_in_time": 420,
+        "errors": 0,
+        "p50_ms": 70.9,
+        "p95_ms": 104.4,
+        "driver_cpu": 0.099,
+        "holds": true,
+        "cpu": {
+         "postgres_ms": 101.1,
+         "qdrant_ms": 0.0,
+         "machine_cores": 1.64,
+         "store_cpus_busy": 1.4,
+         "drivers": [
+          0.099,
+          0.097
+         ]
+        },
+        "wait_idle_s": 2.0,
+        "connections_opened": 2
+       },
+       {
+        "qps": 20,
+        "planned": 600,
+        "finished_in_time": 544,
+        "errors": 0,
+        "p50_ms": 2713.2,
+        "p95_ms": 4263.2,
+        "driver_cpu": 0.162,
+        "holds": false,
+        "cpu": {
+         "postgres_ms": 109.68,
+         "qdrant_ms": 0.0,
+         "machine_cores": 2.28,
+         "store_cpus_busy": 1.97,
+         "drivers": [
+          0.162,
+          0.159
+         ]
+        },
+        "wait_idle_s": 4.2,
+        "connections_opened": 2
+       }
+      ],
+      "processors_given_back": true
+     },
+     "C": {
+      "held": 5,
+      "at_least": false,
+      "rows": [
+       {
+        "qps": 10,
+        "planned": 300,
+        "finished_in_time": 300,
+        "errors": 0,
+        "p50_ms": 73.9,
+        "p95_ms": 451.3,
+        "driver_cpu": 0.081,
+        "holds": false,
+        "cpu": {
+         "postgres_ms": 106.97,
+         "qdrant_ms": 0.0,
+         "machine_cores": 1.6,
+         "store_cpus_busy": 1.21,
+         "drivers": [
+          0.081,
+          0.081
+         ]
+        },
+        "wait_idle_s": 2.0,
+        "connections_opened": 2
+       }
+      ],
+      "processors_given_back": true
+     }
+    },
+    "arm_s": 2063.4
+   },
+   "index": {
+    "vacuum_full_s": 92.6,
+    "bm25_s": 217.8,
+    "vacuum_analyze_s": 25.9,
+    "hnsw_s": 280.6,
+    "disk": {
+     "table_bytes": 4679712768,
+     "vectors_bytes": 2050000000,
+     "ix_chunks_embedding_hnsw": 4094705664,
+     "ix_chunks_bm25": 679862272
+    },
+    "rows_bytes": 483893248,
+    "settings": {
+     "tune": [
+      "SET LOCAL hnsw.ef_search = 40",
+      "SET LOCAL hnsw.iterative_scan = relaxed_order"
+     ],
+     "force": [
+      "SET LOCAL plan_cache_mode = force_custom_plan",
+      "SET LOCAL enable_sort = off"
+     ]
+    },
+    "cases": {
+     "A": {
+      "n_calls": 1500,
+      "total": {
+       "calls": 1500,
+       "errors": 0,
+       "p50_ms": 21.5,
+       "p95_ms": 28.3,
+       "p95_interval_ms": [
+        27.4,
+        29.8
+       ],
+       "p99_ms": 45.7
+      },
+      "vec": {
+       "calls": 1500,
+       "errors": 0,
+       "p50_ms": 21.2,
+       "p95_ms": 28.0,
+       "p95_interval_ms": [
+        27.1,
+        29.5
+       ],
+       "p99_ms": 45.1,
+       "rows_min": 30,
+       "rows_mean": 30.0
+      },
+      "kw": {
+       "calls": 1500,
+       "errors": 0,
+       "p50_ms": 11.3,
+       "p95_ms": 13.7,
+       "p95_interval_ms": [
+        13.4,
+        14.1
+       ],
+       "p99_ms": 21.5,
+       "rows_min": 6,
+       "rows_mean": 29.9
+      },
+      "paths": {
+       "ix_chunks_book_id": 1500,
+       "ix_chunks_bm25": 1500
+      },
+      "driver_cpu": 0.07,
+      "cpu": {
+       "postgres_ms": 19.53,
+       "qdrant_ms": 0.0,
+       "machine_cores": 0.2
+      },
+      "recall_mean": 1.0,
+      "recall_min": 1.0,
+      "calls_with_too_few_rows": 0
+     },
+     "B": {
+      "n_calls": 1500,
+      "total": {
+       "calls": 1500,
+       "errors": 0,
+       "p50_ms": 61.8,
+       "p95_ms": 95.1,
+       "p95_interval_ms": [
+        93.0,
+        97.4
+       ],
+       "p99_ms": 114.6
+      },
+      "vec": {
+       "calls": 1500,
+       "errors": 0,
+       "p50_ms": 52.1,
+       "p95_ms": 93.3,
+       "p95_interval_ms": [
+        91.9,
+        95.5
+       ],
+       "p99_ms": 111.1,
+       "rows_min": 30,
+       "rows_mean": 30.0
+      },
+      "kw": {
+       "calls": 1500,
+       "errors": 0,
+       "p50_ms": 49.7,
+       "p95_ms": 72.2,
+       "p95_interval_ms": [
+        70.9,
+        73.7
+       ],
+       "p99_ms": 92.8,
+       "rows_min": 1,
+       "rows_mean": 30.0
+      },
+      "paths": {
+       "ix_chunks_embedding_hnsw": 1500,
+       "uq_chunks_book_id_ordinal": 3000,
+       "ix_chunks_bm25": 1500
+      },
+      "driver_cpu": 0.085,
+      "cpu": {
+       "postgres_ms": 89.19,
+       "qdrant_ms": 0.0,
+       "machine_cores": 0.56
+      },
+      "recall_mean": 0.9654,
+      "recall_min": 0.4,
+      "calls_with_too_few_rows": 0
+     },
+     "C": {
+      "n_calls": 1500,
+      "total": {
+       "calls": 1500,
+       "errors": 0,
+       "p50_ms": 53.4,
+       "p95_ms": 91.4,
+       "p95_interval_ms": [
+        87.3,
+        98.5
+       ],
+       "p99_ms": 123.7
+      },
+      "vec": {
+       "calls": 1500,
+       "errors": 0,
+       "p50_ms": 38.1,
+       "p95_ms": 88.4,
+       "p95_interval_ms": [
+        84.0,
+        95.3
+       ],
+       "p99_ms": 121.6,
+       "rows_min": 30,
+       "rows_mean": 30.0
+      },
+      "kw": {
+       "calls": 1500,
+       "errors": 0,
+       "p50_ms": 48.4,
+       "p95_ms": 69.9,
+       "p95_interval_ms": [
+        67.4,
+        72.3
+       ],
+       "p99_ms": 90.4,
+       "rows_min": 30,
+       "rows_mean": 30.0
+      },
+      "paths": {
+       "ix_chunks_embedding_hnsw": 1500,
+       "uq_chunks_book_id_ordinal": 3000,
+       "ix_chunks_bm25": 1500
+      },
+      "driver_cpu": 0.092,
+      "cpu": {
+       "postgres_ms": 76.19,
+       "qdrant_ms": 0.0,
+       "machine_cores": 0.51
+      },
+      "recall_mean": 0.9664,
+      "recall_min": 0.8,
+      "calls_with_too_few_rows": 0
+     }
+    },
+    "rates": {
+     "A": {
+      "held": 40,
+      "at_least": false,
+      "rows": [
+       {
+        "qps": 10,
+        "planned": 300,
+        "finished_in_time": 300,
+        "errors": 0,
+        "p50_ms": 21.6,
+        "p95_ms": 26.2,
+        "driver_cpu": 0.059,
+        "holds": true,
+        "cpu": {
+         "postgres_ms": 21.23,
+         "qdrant_ms": 0.0,
+         "machine_cores": 0.35,
+         "store_cpus_busy": 0.22,
+         "drivers": [
+          0.057,
+          0.059
+         ]
+        },
+        "wait_idle_s": 2.0,
+        "connections_opened": 2
+       },
+       {
+        "qps": 14,
+        "planned": 420,
+        "finished_in_time": 420,
+        "errors": 0,
+        "p50_ms": 22.6,
+        "p95_ms": 76.7,
+        "driver_cpu": 0.134,
+        "holds": true,
+        "cpu": {
+         "postgres_ms": 32.26,
+         "qdrant_ms": 0.0,
+         "machine_cores": 0.8,
+         "store_cpus_busy": 0.48,
+         "drivers": [
+          0.131,
+          0.134
+         ]
+        },
+        "wait_idle_s": 2.1,
+        "connections_opened": 2
+       },
+       {
+        "qps": 20,
+        "planned": 600,
+        "finished_in_time": 600,
+        "errors": 0,
+        "p50_ms": 21.5,
+        "p95_ms": 33.3,
+        "driver_cpu": 0.121,
+        "holds": true,
+        "cpu": {
+         "postgres_ms": 20.78,
+         "qdrant_ms": 0.0,
+         "machine_cores": 0.85,
+         "store_cpus_busy": 0.53,
+         "drivers": [
+          0.121,
+          0.121
+         ]
+        },
+        "wait_idle_s": 2.0,
+        "connections_opened": 2
+       },
+       {
+        "qps": 28,
+        "planned": 840,
+        "finished_in_time": 840,
+        "errors": 0,
+        "p50_ms": 21.3,
+        "p95_ms": 24.0,
+        "driver_cpu": 0.167,
+        "holds": true,
+        "cpu": {
+         "postgres_ms": 19.46,
+         "qdrant_ms": 0.0,
+         "machine_cores": 0.91,
+         "store_cpus_busy": 0.55,
+         "drivers": [
+          0.164,
+          0.167
+         ]
+        },
+        "wait_idle_s": 2.0,
+        "connections_opened": 2
+       },
+       {
+        "qps": 40,
+        "planned": 1200,
+        "finished_in_time": 1200,
+        "errors": 0,
+        "p50_ms": 20.7,
+        "p95_ms": 23.7,
+        "driver_cpu": 0.233,
+        "holds": true,
+        "cpu": {
+         "postgres_ms": 19.19,
+         "qdrant_ms": 0.0,
+         "machine_cores": 1.27,
+         "store_cpus_busy": 0.78,
+         "drivers": [
+          0.232,
+          0.233
+         ]
+        },
+        "wait_idle_s": 2.0,
+        "connections_opened": 2
+       },
+       {
+        "qps": 57,
+        "planned": 1710,
+        "finished_in_time": 1710,
+        "errors": 0,
+        "p50_ms": 22.9,
+        "p95_ms": 1530.7,
+        "driver_cpu": 0.415,
+        "holds": false,
+        "cpu": {
+         "postgres_ms": 23.15,
+         "qdrant_ms": 0.0,
+         "machine_cores": 2.17,
+         "store_cpus_busy": 1.32,
+         "drivers": [
+          0.415,
+          0.414
+         ]
+        },
+        "wait_idle_s": 2.0,
+        "connections_opened": 2
+       }
+      ],
+      "processors_given_back": true
+     },
+     "B": {
+      "held": 14,
+      "at_least": false,
+      "rows": [
+       {
+        "qps": 10,
+        "planned": 300,
+        "finished_in_time": 300,
+        "errors": 0,
+        "p50_ms": 85.1,
+        "p95_ms": 176.4,
+        "driver_cpu": 0.08,
+        "holds": true,
+        "cpu": {
+         "postgres_ms": 126.7,
+         "qdrant_ms": 0.0,
+         "machine_cores": 1.47,
+         "store_cpus_busy": 1.29,
+         "drivers": [
+          0.078,
+          0.08
+         ]
+        },
+        "wait_idle_s": 2.0,
+        "connections_opened": 2
+       },
+       {
+        "qps": 14,
+        "planned": 420,
+        "finished_in_time": 420,
+        "errors": 0,
+        "p50_ms": 112.0,
+        "p95_ms": 281.5,
+        "driver_cpu": 0.115,
+        "holds": true,
+        "cpu": {
+         "postgres_ms": 122.83,
+         "qdrant_ms": 0.0,
+         "machine_cores": 1.95,
+         "store_cpus_busy": 1.69,
+         "drivers": [
+          0.115,
+          0.112
+         ]
+        },
+        "wait_idle_s": 2.0,
+        "connections_opened": 2
+       },
+       {
+        "qps": 20,
+        "planned": 600,
+        "finished_in_time": 477,
+        "errors": 0,
+        "p50_ms": 4500.0,
+        "p95_ms": 8400.0,
+        "driver_cpu": 0.168,
+        "holds": false,
+        "cpu": {
+         "postgres_ms": 109.82,
+         "qdrant_ms": 0.0,
+         "machine_cores": 2.29,
+         "store_cpus_busy": 1.97,
+         "drivers": [
+          0.167,
+          0.168
+         ]
+        },
+        "wait_idle_s": 4.4,
+        "connections_opened": 2
+       }
+      ],
+      "processors_given_back": true
+     },
+     "C": {
+      "held": 14,
+      "at_least": false,
+      "rows": [
+       {
+        "qps": 10,
+        "planned": 300,
+        "finished_in_time": 300,
+        "errors": 0,
+        "p50_ms": 67.4,
+        "p95_ms": 134.0,
+        "driver_cpu": 0.078,
+        "holds": true,
+        "cpu": {
+         "postgres_ms": 106.4,
+         "qdrant_ms": 0.0,
+         "machine_cores": 1.23,
+         "store_cpus_busy": 1.06,
+         "drivers": [
+          0.078,
+          0.078
+         ]
+        },
+        "wait_idle_s": 2.0,
+        "connections_opened": 2
+       },
+       {
+        "qps": 14,
+        "planned": 420,
+        "finished_in_time": 420,
+        "errors": 0,
+        "p50_ms": 65.1,
+        "p95_ms": 133.8,
+        "driver_cpu": 0.11,
+        "holds": true,
+        "cpu": {
+         "postgres_ms": 96.38,
+         "qdrant_ms": 0.0,
+         "machine_cores": 1.58,
+         "store_cpus_busy": 1.33,
+         "drivers": [
+          0.11,
+          0.109
+         ]
+        },
+        "wait_idle_s": 2.0,
+        "connections_opened": 2
+       },
+       {
+        "qps": 20,
+        "planned": 600,
+        "finished_in_time": 561,
+        "errors": 0,
+        "p50_ms": 1776.8,
+        "p95_ms": 3680.7,
+        "driver_cpu": 0.183,
+        "holds": false,
+        "cpu": {
+         "postgres_ms": 107.8,
+         "qdrant_ms": 0.0,
+         "machine_cores": 2.29,
+         "store_cpus_busy": 1.97,
+         "drivers": [
+          0.182,
+          0.183
+         ]
+        },
+        "wait_idle_s": 2.5,
+        "connections_opened": 2
+       }
+      ],
+      "processors_given_back": true
+     }
+    },
+    "arm_s": 2093.7
+   }
+  }
+ },
+ "finished": true,
+ "total_s": 4478.7
+}

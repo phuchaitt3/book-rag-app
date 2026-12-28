@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { type Book, MAX_CHAT_BOOKS, apiFetch, routes } from "@/api/client";
+import { type Book, MAX_CHAT_BOOKS, apiFetch, bookPath, routes } from "@/api/client";
+import { deleteBook } from "@/lib/delete-book";
 
 import { Chat } from "./chat";
 import { UploadForm } from "./upload-form";
@@ -10,6 +11,7 @@ import { UploadForm } from "./upload-form";
 export function Library() {
   const [books, setBooks] = useState<Book[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
+  const [deleting, setDeleting] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -40,6 +42,23 @@ export function Library() {
           : ids,
     );
 
+  // Also offered while the book is being processed: the worker stops at its next step (#537).
+  const remove = async (book: Book) => {
+    setError(null);
+    setDeleting((ids) => [...ids, book.id]);
+    const outcome = await deleteBook(
+      book,
+      (question) => window.confirm(question),
+      (id) => apiFetch(bookPath(id), { method: "DELETE" }),
+    );
+    setDeleting((ids) => ids.filter((x) => x !== book.id));
+    if (outcome.status === "failed") setError(outcome.message);
+    if (outcome.status !== "deleted") return;
+    setBooks((all) => all.filter((b) => b.id !== book.id));
+    // The chat is keyed by the selected books, so this also closes a chat about this one.
+    setSelected((ids) => ids.filter((x) => x !== book.id));
+  };
+
   return (
     <div className="flex flex-col gap-8">
       <UploadForm onUploaded={load} />
@@ -58,17 +77,26 @@ export function Library() {
         )}
         <ul className="flex flex-col gap-1">
           {books.map((b) => (
-            <li key={b.id}>
+            <li key={b.id} className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => toggle(b.id)}
                 aria-pressed={selected.includes(b.id)}
-                className="w-full rounded px-2 py-1 text-left hover:bg-zinc-100 aria-pressed:bg-zinc-200 dark:hover:bg-zinc-800 dark:aria-pressed:bg-zinc-700"
+                className="flex-1 rounded px-2 py-1 text-left hover:bg-zinc-100 aria-pressed:bg-zinc-200 dark:hover:bg-zinc-800 dark:aria-pressed:bg-zinc-700"
               >
                 {b.title}
                 {b.page_count != null && (
                   <span className="text-sm text-zinc-500"> · {b.page_count} pages</span>
                 )}
+              </button>
+              <button
+                type="button"
+                onClick={() => void remove(b)}
+                disabled={deleting.includes(b.id)}
+                aria-label={`Delete ${b.title}`}
+                className="rounded px-2 py-1 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50 dark:hover:bg-red-950"
+              >
+                {deleting.includes(b.id) ? "Deleting…" : "Delete"}
               </button>
             </li>
           ))}

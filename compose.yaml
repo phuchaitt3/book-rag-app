@@ -4,8 +4,8 @@ services:
   db:
     # Postgres with pgvector and pg_textsearch, the keyword search's index (ADR 0012).
     build: infra/db
-    # Docker's default /dev/shm is 64 MB; a parallel HNSW build with a large maintenance_work_mem
-    # (2GB) asks Postgres for a shared-memory segment that size and fails without this.
+    # An upper limit, not a reservation. Postgres builds an index in parallel in shared memory, up to
+    # `maintenance_work_mem`; with Docker's default of 64 MB a build with 2 GB failed.
     shm_size: 3g
     environment:
       POSTGRES_USER: bookrag
@@ -32,11 +32,30 @@ services:
     volumes:
       - s3-data:/data
 
-  # The count behind the chat limit, shared by all API copies (#399). It lives for a minute, so
-  # nothing is saved to disk. No published port: Redis has no login here.
+  # The upload queue (ADR 0019), and the counts behind the chat limits, shared by all API copies
+  # (#399). Every change is appended to a file that reaches the disk once per second. The second a
+  # power cut may lose costs no upload: the worker finds waiting books in Postgres and sends their
+  # messages again. No published port: Redis has no login here.
   redis:
     image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
-    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    command: ["redis-server", "--save", "", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - redis-data:/data
+
+  # Vector search (ADR 0020). No published port, because Qdrant has no login here, and no backup,
+  # because Postgres holds every vector and can fill it again.
+  qdrant:
+    image: qdrant/qdrant:v1.20.0@sha256:9bfc89f9914fc14876a88c05270685921a55b8877b254a98bcc1cc2f0a424cd2
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+    volumes:
+      - qdrant-data:/qdrant/storage
+    # The image has no curl. A worker checks Qdrant as it starts, and again only 5 minutes later.
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/6334"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   # One-shot: creates or upgrades the tables, then exits. The api and worker wait for it.
   migrate:
@@ -62,6 +81,10 @@ services:
       CORS_ORIGINS: '["http://localhost:3000"]'
       S3_ENDPOINT_URL: http://s3:8333
       REDIS_URL: redis://redis:6379/0
+      # "postgres" is the way back (ADR 0020). A stack with books from before Qdrant: see "Moving an
+      # existing stack to Qdrant" in docs/operations/runbook.md.
+      VECTOR_STORE: ${VECTOR_STORE:-qdrant}
+      QDRANT_URL: http://qdrant:6334
       # The host's Ollama, for the question embedding and the answer.
       OLLAMA_URL: http://host.docker.internal:11434
       # The answer model. The small default stays loaded next to bge-m3 and the reranker on a 6 GB
@@ -89,9 +112,12 @@ services:
       - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:8000:8080"
-    # Redis is not waited for: without it the API still answers (rate_limit.py).
+    # Redis and Qdrant are not waited for: without Redis the API still answers (rate_limit.py), and
+    # without either it accepts uploads.
     depends_on:
       redis:
+        condition: service_started
+      qdrant:
         condition: service_started
       db:
         condition: service_healthy
@@ -107,10 +133,17 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://bookrag:bookrag@db:5432/bookrag
       S3_ENDPOINT_URL: http://s3:8333
+      # The upload queue. The worker starts without Redis too, and connects when it is there.
+      REDIS_URL: redis://redis:6379/0
       # The host's Ollama; set EMBEDDING_PROVIDER=fake to run without a model.
       OLLAMA_URL: http://host.docker.internal:11434
-      # Ingestion jobs at once in this worker: docs/operations/worker-concurrency.md.
+      # Ingestion jobs at once in this worker, each in its own process: docs/operations/worker-concurrency.md.
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-1}
+      # Chunks per embedding request: docs/adr/0017-one-chunk-per-embedding-request.md.
+      EMBED_BATCH_SIZE: ${EMBED_BATCH_SIZE:-1}
+      # The same as the API's.
+      VECTOR_STORE: ${VECTOR_STORE:-qdrant}
+      QDRANT_URL: http://qdrant:6334
       # Reading image-only pages: "none" skips them, "tesseract" (in the worker image) or "ollama"
       # (a vision model on the host; pull it first). docs/benchmarks/page-readers.md compares them.
       PAGE_READER: ${PAGE_READER:-tesseract}
@@ -121,6 +154,10 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
+      redis:
+        condition: service_started
+      qdrant:
+        condition: service_healthy
       db:
         condition: service_healthy
       s3:
@@ -171,4 +208,6 @@ services:
 
 volumes:
   db-data:
+  qdrant-data:
+  redis-data:
   s3-data:

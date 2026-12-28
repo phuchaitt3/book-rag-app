@@ -102,13 +102,6 @@ class Chunk(Base):
 
     __table_args__ = (
         UniqueConstraint("book_id", "ordinal", name="uq_chunks_book_id_ordinal"),
-        Index(
-            "ix_chunks_embedding_hnsw",
-            "embedding",
-            postgresql_using="hnsw",
-            postgresql_with={"m": 16, "ef_construction": 64},
-            postgresql_ops={"embedding": "vector_cosine_ops"},
-        ),
         # The keyword search's index (ADR 0012); migration 0009 also creates the function.
         Index(
             "ix_chunks_bm25",
@@ -144,16 +137,21 @@ class IngestionJob(Base):
         ForeignKey("books.id", ondelete="CASCADE"), index=True
     )
     status: Mapped[str] = mapped_column(String(16), default="queued", server_default="queued")
-    # Current step while running: "parse", "read", "chunk" or "embed".
+    # Current step while running: "parse", "read", "chunk", "embed" or "copy".
     stage: Mapped[str | None] = mapped_column(String(16))
     error: Mapped[str | None] = mapped_column(Text)
     # Pages the parser flagged as needing reading (thin text under an image); 0 until parsed.
     pages_flagged: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # Flagged pages whose text a reader has stored (stage "read"); never above pages_flagged.
     pages_read: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Runs started, without the ones a worker's own shutdown cut off. At 3 the job is given up.
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Start of the latest run. It also names that run: a run writes its end only while this is its
+    # own start, so an older run cannot overwrite a newer one.
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # Last time a page was read (stage "read"); the stuck-job sweep counts from here when set.
+    # Last sign of progress: a page read, or chunks embedded (written at most every 10 s). The
+    # repair loop's check for a stuck run counts from here when set.
     progress_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

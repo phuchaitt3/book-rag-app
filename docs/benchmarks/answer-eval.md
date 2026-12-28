@@ -12,10 +12,11 @@ A harness that scores the chat endpoint's answers with deterministic metrics, so
 |---|---|
 | Citation hit | A returned citation's chunk contains the question's `evidence` sentence. Same matching as [retrieval_check.py](../../experiments/e2e/retrieval_check.py) (its `norm` is imported): lowercase letters only, no digits, punctuation or Han characters. Questions with no evidence (unanswerable) are not scored. |
 | Cited-answer hit | The same, but only chunks the answer cites with a `[n]` marker. Lower than citation hit when the answer cites the wrong passage or none. |
-| Citation validity | Every `[n]` marker in the answer is between 1 and the number of citations. An answer with no marker is valid; it is counted in "answers with no marker" instead. |
 | Token F1, reference recall | Word-token overlap (NFC, lowercase, markers removed, repeats counted) between the answer and the reference `answer`. Only questions that have one. Containment-style recall is the share of reference words found in the answer. |
 | Format errors | Status not 200, a malformed event block, first event not `citations`, no single final `done`, unexpected event names, an empty answer, or a transport failure. |
 | Stream errors | The stream carried an `error` event (model failed or timed out part-way). Counted separately from format errors. |
+
+**Format check, not a result: citation validity.** Every `[n]` marker in the answer is between 1 and the number of citations. An answer with no marker is valid; it is counted in "answers with no marker" instead. It only catches a marker that points outside the returned passages, not a marker on the wrong passage, and it was 99.5% (95% interval 98.5 to 100, n=197 answers) in the one recorded real-model run ([qwen2.5:3b-instruct](e2e-real-model.md)), so it says little as a headline number and new reports leave it out (#345). It stays in the JSON output (`citation_valid` per question, `citation_valid_pct` in the summary), and the CI gate below still fails when it drops.
 
 Token overlap rewards the right words, not the right meaning, and punishes long answers; treat it as a regression signal, not a quality score. A judge model would add faithfulness, which is not measured here.
 
@@ -32,6 +33,8 @@ Token overlap rewards the right words, not the right meaning, and punishes long 
 | Citation validity | 85.7% |
 | Answers with no marker | 28.6% |
 | Token F1, mean (n=6) | 0.8333 |
+
+Citation validity is in this table because the run predates #345; it is a format check, and a new report does not show it.
 
 ## Run it
 

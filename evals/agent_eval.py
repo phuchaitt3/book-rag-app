@@ -18,7 +18,10 @@ Arms, all on the same retriever (hybrid search, reranker off):
 
 Environment: BOOK_ID (required), API_URL, DATABASE_URL, QUESTIONS, LABEL, OUT_DIR, PAIRS (40),
 SEED (243), MAX_STEPS (4), MODEL (qwen2.5:3b-instruct), MODE (native|json), OLLAMA_URL, TOP_K (6),
-CONTROL_K (12), ARMS (single,agent,control), LIMIT (0 = all pairs).
+CONTROL_K (12), ARMS (single,agent,control), LIMIT (0 = all pairs), VECTOR_STORE (postgres),
+NUM_PREDICT (0 = no cap on the length of a reply).
+
+The results file is written again after every question, so a stopped run keeps what it measured.
 """
 
 from __future__ import annotations
@@ -26,6 +29,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import platform
 import random
 import statistics
 import subprocess
@@ -185,6 +189,24 @@ def git_commit() -> str:
     return out.stdout.strip()
 
 
+def hardware() -> dict[str, str]:
+    """The machine as it is now. Times are comparable only between runs on the same setup."""
+
+    def out(*command: str) -> str:
+        try:
+            return subprocess.run(command, capture_output=True, text=True).stdout.strip()
+        except OSError:
+            return "not available"
+
+    gpu = "name,memory.total,memory.used,power.limit,clocks.max.graphics,driver_version"
+    return {
+        "system": f"{platform.system()} {platform.release()} ({platform.version()})",
+        "processor": f"{platform.processor()}, {os.cpu_count()} threads",
+        "gpu": out("nvidia-smi", f"--query-gpu={gpu}", "--format=csv,noheader"),
+        "docker": out("docker", "info", "--format", "{{.NCPU}} CPUs, {{.MemTotal}} bytes"),
+    }
+
+
 async def main() -> None:
     env = os.environ
     book_id = env["BOOK_ID"]
@@ -220,7 +242,10 @@ async def main() -> None:
         pairs = pairs[:limit]
     print(f"{len(pairs)} pairs from {len(questions)} blind questions", flush=True)
 
-    model = book_agent.OllamaToolModel(model_name, mode=mode, base_url=ollama_url)
+    num_predict = int(env.get("NUM_PREDICT", "0")) or None
+    model = book_agent.OllamaToolModel(
+        model_name, mode=mode, base_url=ollama_url, num_predict=num_predict
+    )
     server = StdioServerParameters(
         command=sys.executable,
         args=["-m", "book_rag_api.mcp_server"],
@@ -229,10 +254,27 @@ async def main() -> None:
                 "MCP_DATABASE_URL", "postgresql+asyncpg://bookrag:bookrag@127.0.0.1:5432/bookrag"
             ),
             "OLLAMA_URL": ollama_url,
+            # Qdrant, the app's default, cannot be reached from outside the Compose network.
+            "VECTOR_STORE": env.get("VECTOR_STORE", "postgres"),
         },
         cwd=str(ROOT),
     )
     per_arm: dict[str, list[dict[str, Any]]] = {a: [] for a in arms}
+    summary: dict[str, Any] = {
+        "label": label,
+        "book_id": book_id,
+        "commit": git_commit(),
+        "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "hardware": hardware(),
+        "model": model_name,
+        "mode": mode,
+        "num_predict": num_predict,
+        "max_steps": max_steps,
+        "top_k": top_k,
+        "control_k": control_k,
+        "seed": seed,
+        "pairs": len(pairs),
+    }
     async with (
         Client(server) as mcp,
         httpx.AsyncClient(base_url=env.get("API_URL", "http://localhost:8000"), timeout=300) as api,
@@ -295,20 +337,9 @@ async def main() -> None:
                     }
                 )
             print(i + 1, {a: per_arm[a][-1]["both_seen"] for a in arms}, flush=True)
+            write_results(out_dir, label, {"summary": summary, "results": per_arm})
 
-    summary: dict[str, Any] = {
-        "label": label,
-        "book_id": book_id,
-        "commit": git_commit(),
-        "model": model_name,
-        "mode": mode,
-        "max_steps": max_steps,
-        "top_k": top_k,
-        "control_k": control_k,
-        "seed": seed,
-        "pairs": len(pairs),
-        "arms": {a: summarise(r, seed) for a, r in per_arm.items()},
-    }
+    summary["arms"] = {a: summarise(r, seed) for a, r in per_arm.items()}
     if "single" in per_arm and "agent" in per_arm:
         for key in ("both_seen", "both_cited"):
             d = paired_diff(

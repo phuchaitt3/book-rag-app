@@ -50,6 +50,14 @@ def test_limit_keeps_the_first_prompts(tmp_path: Path) -> None:
     assert bundle.read("prompts.jsonl").decode().splitlines() == ['{"id": "a"}', '{"id": "b"}']
 
 
+def test_a_folder_stands_for_its_tracked_files() -> None:
+    files = kaggle_run.with_folders({"uv.lock": "lock", "scripts/kaggle_kernels/": "x/"})
+    assert files["uv.lock"] == "lock"
+    assert files["scripts/kaggle_kernels/fair.toml"] == "x/fair.toml"
+    with pytest.raises(SystemExit):
+        kaggle_run.with_folders({"no-such-folder/": "x/"})
+
+
 def test_kernel_runs_only_a_checksummed_ollama() -> None:
     for name in ("serving", "fair"):
         template = kaggle_run.KERNELS[name]["template"].read_text(encoding="utf-8")

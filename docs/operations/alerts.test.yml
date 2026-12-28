@@ -1,0 +1,134 @@
+# Do the rules in alerts.yml fire when they should, and stay quiet on a site with few visitors (#23)?
+#   promtool test rules docs/operations/alerts.test.yml
+# apps/api/tests/test_operations_docs.py runs it.
+rule_files: [alerts.yml]
+evaluation_interval: 15s
+tests:
+  - name: one slow question on a quiet site is no alert
+    interval: 1m
+    input_series:
+      - {series: 'retrieval_duration_seconds_bucket{le="5"}', values: "0x40"}
+      - {series: retrieval_duration_seconds_count, values: "0 1x39"}
+      - {series: 'chat_first_token_duration_seconds_bucket{le="20"}', values: "0x40"}
+      - {series: chat_first_token_duration_seconds_count, values: "0 1x39"}
+    alert_rule_test:
+      - {alertname: RetrievalSlow, eval_time: 20m, exp_alerts: []}
+      - {alertname: ChatFirstTokenSlow, eval_time: 20m, exp_alerts: []}
+
+  - name: eight slow questions are
+    interval: 1m
+    input_series:
+      - {series: 'retrieval_duration_seconds_bucket{le="5"}', values: "0x40"}
+      - {series: retrieval_duration_seconds_count, values: "0 8x39"}
+      - {series: 'chat_first_token_duration_seconds_bucket{le="20"}', values: "0x40"}
+      - {series: chat_first_token_duration_seconds_count, values: "0 8x39"}
+    alert_rule_test:
+      - alertname: RetrievalSlow
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations:
+              summary: Retrieval (time to the citations) is over 5 s for more than 30% of questions
+              runbook: docs/operations/runbook.md#retrievalslow
+      - alertname: ChatFirstTokenSlow
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations:
+              summary: The first token takes over 20 s for more than 30% of answers
+              runbook: docs/operations/runbook.md#chatfirsttokenslow
+
+  - name: three failures of the hosted embedder in a row, for 5 minutes
+    interval: 1m
+    input_series:
+      - {series: hosted_embedder_failures_in_a_row, values: "0 1 2 3x20"}
+    alert_rule_test:
+      - {alertname: HostedEmbedderDown, eval_time: 7m, exp_alerts: []}
+      - alertname: HostedEmbedderDown
+        eval_time: 9m
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations:
+              summary: The local embedding model stands in, because the hosted one keeps failing
+              runbook: docs/operations/runbook.md#hostedembedderdown
+
+  # The health check of the API in compose.hosted.yaml asks twice a minute.
+  - name: the database is away
+    interval: 30s
+    input_series:
+      - {series: 'http_request_duration_seconds_count{route="/readyz",status="200"}', values: "0+1x20 20x40"}
+      - {series: 'http_request_duration_seconds_count{route="/readyz",status="503"}', values: "0x20 1+1x39"}
+    alert_rule_test:
+      - {alertname: ReadinessFailing, eval_time: 10m, exp_alerts: []}
+      - alertname: ReadinessFailing
+        eval_time: 25m
+        exp_alerts:
+          - exp_labels: {severity: page}
+            exp_annotations:
+              summary: Most readiness probes answer 503 (the database does not answer)
+              runbook: docs/operations/runbook.md#readinessfailing
+
+  # One visitor asks at minute 1, and the next one, after the repair, at minute 20.
+  - name: one question with a refused key, on a quiet site
+    interval: 1m
+    input_series:
+      - {series: 'chat_answer_failures_in_a_row{instance="a",reason="refused"}', values: "0 1x18 0x20"}
+      - {series: 'chat_answer_failures_in_a_row{instance="a",reason="no_reply"}', values: "0x40"}
+    alert_rule_test:
+      - {alertname: AnswerModelFailing, eval_time: 5m, exp_alerts: []}
+      - alertname: AnswerModelFailing
+        eval_time: 7m
+        exp_alerts: &answer_model_failing
+          - exp_labels: {severity: page}
+            exp_annotations:
+              summary: Questions get an error in place of an answer, because the answer model fails
+              runbook: docs/operations/runbook.md#answermodelfailing
+      - {alertname: AnswerModelFailing, eval_time: 21m, exp_alerts: []}
+
+  - name: one answer that did not come is a hiccup, two in a row are not
+    interval: 1m
+    input_series:
+      - {series: 'chat_answer_failures_in_a_row{instance="a",reason="refused"}', values: "0x40"}
+      - {series: 'chat_answer_failures_in_a_row{instance="a",reason="no_reply"}', values: "0 1x19 2x20"}
+    alert_rule_test:
+      - {alertname: AnswerModelFailing, eval_time: 19m, exp_alerts: []}
+      - {alertname: AnswerModelFailing, eval_time: 27m, exp_alerts: *answer_model_failing}
+
+  # The web app's route, every reply a 200 and no 5xx series at all.
+  - name: half of the answers end in an error
+    interval: 1m
+    input_series:
+      - {series: 'http_request_duration_seconds_count{route="/chat",status="200"}', values: "0+2x70"}
+      - {series: 'chat_answer_errors_total{reason="no_reply"}', values: "0+1x70"}
+    alert_rule_test:
+      - alertname: ChatAvailabilityFastBurn
+        eval_time: 65m
+        exp_alerts:
+          - exp_labels: {severity: page}
+            exp_annotations:
+              summary: Chat is failing fast enough to spend 2% of the 30-day error budget in an hour
+              runbook: docs/operations/runbook.md#chatavailabilityfastburn
+
+  - name: half of the questions get a 5xx, on the route for one book
+    interval: 1m
+    input_series:
+      - {series: 'http_request_duration_seconds_count{route="/books/{book_id}/chat",status="200"}', values: "0+1x70"}
+      - {series: 'http_request_duration_seconds_count{route="/books/{book_id}/chat",status="503"}', values: "0+1x70"}
+      - {series: 'chat_answer_errors_total{reason="no_reply"}', values: "0x70"}
+    alert_rule_test:
+      - alertname: ChatAvailabilityFastBurn
+        eval_time: 65m
+        exp_alerts:
+          - exp_labels: {severity: page}
+            exp_annotations:
+              summary: Chat is failing fast enough to spend 2% of the 30-day error budget in an hour
+              runbook: docs/operations/runbook.md#chatavailabilityfastburn
+
+  - name: every answer is whole
+    interval: 1m
+    input_series:
+      - {series: 'http_request_duration_seconds_count{route="/chat",status="200"}', values: "0+2x70"}
+      - {series: 'chat_answer_errors_total{reason="no_reply"}', values: "0x70"}
+    alert_rule_test:
+      - {alertname: ChatAvailabilityFastBurn, eval_time: 65m, exp_alerts: []}
+      - {alertname: ChatAvailabilitySlowBurn, eval_time: 65m, exp_alerts: []}
