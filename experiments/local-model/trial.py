@@ -4,10 +4,14 @@ A screen on 12 questions about one English book, not a measurement of answer qua
 
   python trial.py prompts BOOK.pdf       # asks the running app; saves its answers and its prompts
   python trial.py run MODEL [--ctx N]    # the same prompts straight to Ollama, one after another
+      --app-sampling                     # with the values the app sends to every Ollama model
+      --tag NAME                         # added to the result's file name, such as the machine
 
 `prompts` needs the app at :8000 (sign-in by X-Dev-User) and Ollama at :11435, Compose project
 q287. In `run`, each question is embedded first with bge-m3, as the app does, so the two models
-compete for the graphics card as they would in use. The first question includes loading.
+compete for the graphics card as they would in use. The first question includes loading. The card's
+clock and power state are read twice a second during each answer: a card stuck in a power-saving
+state makes every time wrong, and nothing else in the result shows it.
 """
 
 from __future__ import annotations
@@ -16,7 +20,10 @@ import argparse
 import datetime
 import json
 import platform
+import statistics
 import subprocess
+import sys
+import threading
 import time
 import urllib.request
 import uuid
@@ -38,6 +45,9 @@ SAMPLING: dict[str, dict[str, float]] = {
     "gemma4": {"temperature": 1.0, "top_p": 0.95, "top_k": 64},
     "ministral": {"temperature": 0.05},
 }
+
+# What the app sends whatever the model: CHAT_OPTIONS in book_rag/providers/ollama.py.
+APP_SAMPLING = {**QWEN, "repeat_penalty": 1.1}
 
 IN_API = """
 import asyncio, json, os, sys
@@ -78,6 +88,38 @@ def get(url: str) -> Any:
 def smi(fields: str) -> str:
     cmd = ["nvidia-smi", f"--query-gpu={fields}", "--format=csv,noheader,nounits"]
     return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout.strip()
+
+
+class CardLog:
+    """Reads the card twice a second in the background, through one nvidia-smi process."""
+
+    FIELDS = "clocks.gr,pstate,power.draw,temperature.gpu,utilization.gpu"
+
+    def __init__(self) -> None:
+        self.samples: list[tuple[float, list[str]]] = []
+        cmd = ["nvidia-smi", f"--query-gpu={self.FIELDS}", "--format=csv,noheader,nounits"]
+        self.process = subprocess.Popen([*cmd, "-lms", "500"], stdout=subprocess.PIPE, text=True)
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self) -> None:
+        assert self.process.stdout
+        for line in self.process.stdout:
+            self.samples.append((time.monotonic(), [v.strip() for v in line.split(",")]))
+
+    def between(self, start: float, end: float) -> dict[str, Any]:
+        """The samples taken while the card was at work (over half busy) in this time."""
+        rows = [v for t, v in self.samples if start <= t <= end and float(v[4]) > 50]
+        if not rows:
+            return {"samples": 0}
+        clocks = [int(v[0]) for v in rows]
+        return {
+            "samples": len(rows),
+            "clock_mhz_median": int(statistics.median(clocks)),
+            "clock_mhz_min": min(clocks),
+            "power_states": sorted({v[1] for v in rows}),
+            "power_w_max": max(float(v[2]) for v in rows),
+            "temperature_c_max": max(int(v[3]) for v in rows),
+        }
 
 
 def save(path: Path, data: Any) -> None:
@@ -146,9 +188,10 @@ def prompts(pdf: Path) -> None:
     save(OUT / "prompts.json", rows)
 
 
-def run(model: str, ctx: int, rounds: int) -> None:
+def run(model: str, ctx: int, rounds: int, app_sampling: bool, tag: str) -> None:
     rows = json.loads((OUT / "prompts.json").read_text(encoding="utf-8"))
-    sampling = next(v for k, v in SAMPLING.items() if model.startswith(k))
+    own = next(v for k, v in SAMPLING.items() if model.startswith(k))
+    sampling = APP_SAMPLING if app_sampling else own
     options = {**sampling, "num_ctx": ctx, "num_predict": 512}
     for loaded in json.load(urllib.request.urlopen(f"{OLLAMA}/api/ps"))["models"]:
         post(f"{OLLAMA}/api/generate", {"model": loaded["name"], "keep_alive": 0}).read()
@@ -160,9 +203,11 @@ def run(model: str, ctx: int, rounds: int) -> None:
         "machine": platform.node(),
         "processor": platform.processor(),
         "gpu": smi("name,driver_version,power.limit"),
+        "gpu_clock_max_mhz": int(smi("clocks.max.gr")),
         "gpu_memory_before_mib": int(smi("memory.used")),
         "answers": [],
     }
+    card = CardLog()
     for row, seed in [(row, 287 + n) for n in range(rounds) for row in rows]:
         started = time.monotonic()
         post(f"{OLLAMA}/api/embed", {"model": "bge-m3", "input": [row["q"]]}).read()
@@ -179,27 +224,32 @@ def run(model: str, ctx: int, rounds: int) -> None:
                 if piece and not first:
                     first = time.monotonic() - started
                 answer += piece
+        ended = time.monotonic()
         report["answers"].append(
             {
                 "id": row["id"],
                 "seed": seed,
                 "embed_s": round(embedded, 2),
                 "first_s": round(first, 2),
-                "total_s": round(time.monotonic() - started, 2),
+                "total_s": round(ended - started, 2),
                 "load_s": round(last.get("load_duration", 0) / 1e9, 2),
                 "prompt_tokens": last.get("prompt_eval_count"),
                 "answer_tokens": last.get("eval_count"),
                 "tokens_per_s": round(last["eval_count"] / (last["eval_duration"] / 1e9), 1),
                 "stopped": last.get("done_reason"),
                 "gpu_memory_mib": int(smi("memory.used")),
+                "card": card.between(started, ended),
                 "answer": answer,
             }
         )
+    card.process.terminate()
     report["loaded_at_end"] = [
         {k: m.get(k) for k in ("name", "size", "size_vram", "context_length")}
         for m in json.load(urllib.request.urlopen(f"{OLLAMA}/api/ps"))["models"]
     ]
-    save(OUT / f"{model.replace(':', '-')}-ctx{ctx}-x{rounds}.json", report)
+    name = f"{model.replace(':', '-')}-ctx{ctx}-x{rounds}"
+    name += "-app-sampling" * app_sampling + (f"-{tag}" if tag else "")
+    save(OUT / f"{name}.json", report)
     warm = sorted(a["first_s"] for a in report["answers"][1:])
     total = sorted(a["total_s"] for a in report["answers"][1:])
     print(
@@ -215,6 +265,7 @@ def run(model: str, ctx: int, rounds: int) -> None:
         report["loaded_at_end"],
     )
     for a in report["answers"]:
+        print("  ", a["id"], a["first_s"], a["total_s"], a["tokens_per_s"], a["card"])
         print(f"   {a['id']}: {a['answer'][:230]!r}")
 
 
@@ -226,8 +277,11 @@ if __name__ == "__main__":
     one.add_argument("model")
     one.add_argument("--ctx", type=int, default=8192)
     one.add_argument("--rounds", type=int, default=1)
+    one.add_argument("--app-sampling", action="store_true")
+    one.add_argument("--tag", default="")
     args = parser.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]  # Vietnamese answers
     if args.step == "prompts":
         prompts(args.pdf)
     else:
-        run(args.model, args.ctx, args.rounds)
+        run(args.model, args.ctx, args.rounds, args.app_sampling, args.tag)

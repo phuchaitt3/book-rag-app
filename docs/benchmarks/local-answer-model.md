@@ -2,7 +2,7 @@
 
 2026-12-27. **A screen, not a measurement of answer quality**: 12 questions about one short English book, marked by the agent that ran them (Claude). It is enough to drop models that clearly fail, not to quote a success rate.
 
-**Result.** `qwen3:4b-instruct` fits on a 6 GB graphics card next to the embedder and answered 10 of 12 questions right and 2 half right; the default `qwen2.5:0.5b-instruct` got 5 right and 1 half right. **Speed at full clock is still open**: the card was stuck in a power-saving state during the runs of the newer models ("Speed" below).
+**Result.** `qwen3:4b-instruct` fits on a 6 GB graphics card next to the embedder and answered 10 of 12 questions right and 2 half right; the default `qwen2.5:0.5b-instruct` got 5 right and 1 half right. **On the laptop it is too slow**: about 10 s to the first word in its everyday mode and about 8 s at full speed, against a rule of about 5 s. **On the PC, speed at full clock is still open**: the card was stuck in a power-saving state during the runs of the newer models ("Speed" below).
 
 ## Is the search or the writing at fault?
 
@@ -23,7 +23,7 @@ The same prompts went to every model: the app's own search (6 passages, reranker
 - `qwen2.5:3b-instruct` copied out whole passages instead of answering, and turned the baby into the Cheshire cat. It is not the way up from 0.5B.
 - `qwen3.5:4b` told the reader the question about the bottle rests on a misunderstanding.
 - `qwen3:4b-instruct` marked the same in two more rounds with half the context (4,096 tokens).
-- Settings: each maker's sampling values, not the 0.5B values the app sends to every Ollama model. How Qwen3 answers with the app's values (a repetition penalty of 1.1) is not tested.
+- Settings: each maker's sampling values, not the 0.5B values the app sends to every Ollama model. With the app's values (a repetition penalty of 1.1) `qwen3:4b-instruct` was marked the same on the laptop: 10 right, 2 half right in one round, as with its own values.
 
 ## Speed
 
@@ -40,6 +40,22 @@ PC: GTX 1060 6 GB, driver 581.80, 120 W limit, Intel i3-8100, 15.9 GB of memory,
 The same 3B model ran 2.6 times slower the second time. Checked after the runs, under full load: 708 of 1,961 MHz and 25 of 120 W, state P5, 57 °C, no heat or power limit reported. Why is not known; unloading the models did not end it. By the same factor `qwen3:4b-instruct` would need about 3.5 s to the first word at full speed: **an estimate, not measured**. The clock was not recorded during the runs, so "slowed" is concluded from the 3B pair. The first question after a start also loads the model: 15 to 28 s.
 
 Half the context saved 0.6 GB and no time.
+
+### Laptop (2026-12-28)
+
+GTX 1660 Ti 6 GB, driver 616.92, Intel i7-9750H, 16 GB of memory (Docker limited to 4 GB), Ollama 0.40.17 in Docker, the same 12 prompts. Medians of the questions after the first. Night mode, the laptop's everyday mode, holds the graphics clock at 1,350 MHz at most, with processor turbo off.
+
+| `qwen3:4b-instruct` | Clock under load | First word | Whole answer | Tokens a second |
+|---|---|---|---|---|
+| night mode, its own values | 1,350 MHz | 10.1 s | 10.6 s | 49 |
+| night mode, the app's values | 1,350 MHz | 9.9 s | 11.1 s | 43 |
+| full speed, one trial round | about 1,910 MHz | 8.2 s | 9.6 s | 60 |
+
+- The full-speed row is a trial round whose result file was not kept.
+- **The wait is the reading, not the writing.** The card reads the roughly 2,000 tokens of prompt at about 205 a second (about 250 at full speed), on every question and with or without the embedder in use, while it is fully busy and in its top power state. So a higher clock cannot bring it to 5 s.
+- **Likely cause:** Ollama's log warns that this card "will have suboptimal performance due to a lack of tensor cores" and suggests a special build. That this explains the whole gap is an inference; no such build was tried. The PC's GTX 1060 is of an older generation that the warning does not name, so this result does not predict the PC's speed.
+- The last question took 0.2 s because it shares its passages with the one before: Ollama had already read them.
+- Other programs used 8% of the processors on average during the two night-mode rounds.
 
 ## Free hosted services
 
@@ -64,6 +80,7 @@ Use `qwen3:4b-instruct` for local use on a machine with a 6 GB graphics card, an
 
 - **Why local first:** no account, no daily limit, book text stays on the machine, and nothing is taken from the Groq allowance the hosted copy and #391 use.
 - **Why keep hosted as an option:** a machine without a graphics card. The 0.5B model stays the only small choice there.
+- **Not on the laptop as it is:** it misses the 5 s rule there at any clock ("Laptop" above). Fewer or shorter passages would shorten the wait; their effect on the answers is not measured.
 - **What would change it:** the first word taking over about 5 s at full speed (a judgement), or #391 showing a hosted model clearly better.
 - **Does not fit:** with the reranker (about 3.2 GB) on the same 6 GB card.
 
