@@ -23,11 +23,28 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
-      - run: uv run pytest --cov --cov-report=xml
+      # A pull request that changes only documentation skips the slow tests (#616). The job itself
+      # always runs, because it is a required check. HEAD is GitHub's merge of the pull request
+      # into main, so HEAD^1 is main. A push to main always runs everything.
+      - name: Is this a documentation-only pull request?
+        id: changes
+        if: github.event_name == 'pull_request'
+        run: |
+          docs_only=$(python scripts/docs_only.py HEAD^1 HEAD)
+          echo "documentation only: $docs_only"
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+      # Add a test file here when it reads a Markdown file of this repository.
+      - name: Tests that read the documentation
+        if: steps.changes.outputs.docs_only == 'true'
+        run: uv run pytest apps/api/tests/test_operations_docs.py
+      - name: All tests
+        if: steps.changes.outputs.docs_only != 'true'
+        run: uv run pytest --cov --cov-report=xml --durations=40
       # Coverage of changed lines (#302). Warn-only until 2026-12-01: a miss shows as a
       # warning, not a red check. To make it fail: delete the next line
       # (continue-on-error) and the "Warn-only" word in the step name.
       - name: Changed-line coverage floor (Warn-only)
+        if: steps.changes.outputs.docs_only != 'true'
         continue-on-error: true
         run: uv run diff-cover coverage.xml --compare-branch=origin/main --fail-under=80
       - run: python scripts/check_sample_sizes.py
