@@ -30,7 +30,7 @@ from worker_process import COPYING, EMBEDDING, READING, Options
 
 from book_rag_api.jobs import create_queue, enqueue_ingestion
 from book_rag_api.models import Book, IngestionJob
-from book_rag_api.vector_index import VectorIndex
+from book_rag_api.vector_index import KEYWORD_COLLECTION, VectorIndex
 from book_rag_worker.ingest import RETRY_WAIT_BASE
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="Celery has no process pool there")
@@ -239,7 +239,7 @@ async def test_a_worker_refills_an_emptied_qdrant_and_ends_its_check_when_it_sto
     worker = start(qdrant=qdrant_url(qdrant), check_interval=2)
     ids = await send(2)  # type: ignore[misc]
     await all_succeed(engine, ids)
-    await index._client.delete_collection("chunks")
+    await index._client.delete_collection(KEYWORD_COLLECTION)
     await index.ensure()
     books = [job.book_id for job in await jobs(engine, ids)]
     async with asyncio.timeout(30):

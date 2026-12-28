@@ -53,3 +53,4 @@ Memory did not fail, so by the rule written before the test option B (ten one-bo
 
 - 2026-12-28: proposed after the checks, before any build ([#618](https://github.com/phuchaitt3/book-rag-app/issues/618)).
 - 2026-12-28: rejected after four full runs.
+- 2026-12-28: the owner switched the default after seeing the results ([ADR 0023](0023-keyword-search-in-qdrant-by-default.md)). The test verdict stays "failed" (#618).

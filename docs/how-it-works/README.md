@@ -24,7 +24,7 @@ The picture is in the [README](../../README.md#architecture). "Server" below mea
 | Web app | Serves the page and signs people in | server | Postgres (accounts) |
 | API | Checks who is asking, takes uploads, answers questions | server, one process by default | Postgres, Qdrant, file store, Redis, models, web app (public keys) |
 | Worker | Turns a PDF into searchable chunks. It has no web address: work reaches it only through the queue | server, one by default | Postgres, Qdrant, Redis, file store, embedder |
-| Postgres | Books, chunks, vectors, the keyword index, accounts and the record of every upload job | server | |
+| Postgres | Books, chunks, vectors, the keyword index kept as a fallback, accounts and the record of every upload job | server | |
 | Qdrant | Searches by meaning, over a copy of the vectors | server | |
 | File store | The uploaded PDFs (S3 API) | server | |
 | Redis | The upload queue, and two shared counts: questions per user, and answers in progress | server | |
@@ -96,7 +96,7 @@ erDiagram
 
 - **A line** joins two tables; the forked end means "many". One book has many chunks, and each chunk belongs to one book.
 - **PK** (primary key) marks what identifies a row. **FK** (foreign key) marks a column that holds the id of a row in another table.
-- **`tsv_bi`** is the list of words in the chunk, which the keyword index is built from.
+- **`tsv_bi`** is the list of words in the chunk, which both keyword indexes are built from.
 - **Not shown:** the account tables, which the web app manages, and the copy of the vectors in Qdrant.
 
 The tables are defined in [`models.py`](../../apps/api/src/book_rag_api/models.py). A pull request that changes a table or a link between tables updates this picture.
@@ -107,7 +107,7 @@ Deleting a book removes its database record first, and everything Postgres holds
 
 The [decision records](../adr/README.md) hold the options and trade-offs. These are the ones to read first:
 
-- **One database holds the truth.** Books, chunks, vectors, keyword search and the record of every upload job are all in Postgres, so there is one system to back up, and a book and its chunks cannot drift apart ([ADR 0002](../adr/0002-postgres-pgvector-hybrid-search.md)).
+- **One database holds the truth.** Books, chunks, vectors and the record of every upload job are all in Postgres, so there is one system to back up, and a book and its chunks cannot drift apart ([ADR 0002](../adr/0002-postgres-pgvector-hybrid-search.md)).
   - The search by meaning runs in Qdrant, over a copy. Postgres fell short in chats over ten large books, and better index settings fix that up to 500,000 chunks but not at 1,000,000. Qdrant met every target there ([results](../benchmarks/qdrant-ships.md)). The price is a second store that can fall behind, so a worker compares the two every 5 minutes ([ADR 0020](../adr/0020-vector-search-in-qdrant.md)).
   - The upload queue is in Redis, because that holds a higher job rate ([ADR 0014](../adr/0014-ingestion-queue-in-redis.md)). It can be rebuilt from Postgres at any time ([ADR 0019](../adr/0019-celery-and-the-job-row-decides.md)).
 - **Slow work has its own process.** Turning a PDF into chunks takes minutes, so the worker does it and the API stays free to answer ([ADR 0004](../adr/0004-ingestion-queue-in-postgres.md)).

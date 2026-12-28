@@ -21,7 +21,9 @@ class WorkerSettings(BaseSettings):
     # Where vectors are searched (ADR 0020); the same settings as the API's. With "qdrant" an
     # upload ends with a copy of its vectors there.
     vector_store: Literal["postgres", "qdrant"] = "qdrant"
-    keyword_store: Literal["postgres", "qdrant"] = "postgres"
+    # Which Qdrant collection the copy fills. It does not follow `vector_store`: the runbook fills
+    # the collection with words while questions still search in Postgres.
+    keyword_store: Literal["postgres", "qdrant"] = "qdrant"
     qdrant_url: str = "http://127.0.0.1:6334"  # the gRPC port, not the HTTP port 6333
     # Where uploaded PDFs live (Book.storage_key is a path below it).
     storage_dir: Path = Path("storage")

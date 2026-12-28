@@ -9,9 +9,11 @@ import re
 import socket
 import subprocess
 import time
+from collections.abc import Sequence
 from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
+from uuid import UUID
 
 from redis import Redis
 from redis.exceptions import RedisError
@@ -19,6 +21,8 @@ from testcontainers.community.postgres import PostgresContainer
 from testcontainers.community.redis import RedisContainer
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.wait_strategies import HttpWaitStrategy
+
+from book_rag_api.vector_index import VectorIndex
 
 
 @lru_cache(maxsize=1)
@@ -103,3 +107,20 @@ def start_again(container: RedisContainer) -> None:
                 if time.monotonic() > deadline:
                     raise
                 time.sleep(0.1)
+
+
+class WordIndex(VectorIndex):
+    """The index the app uses by default: the collection with words. A test that writes a point by
+    hand, and is not about words, gives it none."""
+
+    def __init__(self, url: str) -> None:
+        super().__init__(url, keywords=True)
+
+    async def upsert(
+        self,
+        book_id: UUID,
+        ids: Sequence[UUID],
+        vectors: Sequence[Sequence[float]],
+        words: Sequence[str] | None = None,
+    ) -> None:
+        await super().upsert(book_id, ids, vectors, [""] * len(ids) if words is None else words)

@@ -2,6 +2,8 @@
 
 Measured 2026-12-28 ([#618](https://github.com/phuchaitt3/book-rag-app/issues/618)). Question: may keyword search move from Postgres to Qdrant ([ADR 0022](../adr/0022-keyword-search-in-qdrant.md))? Limits and the rule were written before any run, in [PREREG-618.md](../../experiments/qdrant-keyword/PREREG-618.md), and not changed after a full run was seen.
 
+After these results the owner switched the default to Qdrant all the same ([ADR 0023](../adr/0023-keyword-search-in-qdrant-by-default.md), 2026-12-28). The verdict below is unchanged.
+
 ## Result
 
 **Fail: keyword search stays in Postgres.** Both runs at 1 million chunks miss the same limits in the same cases, so no third run is needed.

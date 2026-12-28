@@ -77,7 +77,7 @@ class SqlChunkSearcher:
 
 class QdrantChunkSearcher(SqlChunkSearcher):
     """Vector search in Qdrant (ADR 0020); texts and the owner check in Postgres. Keyword search
-    in Postgres, or in Qdrant when the index holds the words (ADR 0022)."""
+    in Postgres, or in Qdrant when the index holds the words (ADR 0023)."""
 
     def __init__(self, sessions: async_sessionmaker[AsyncSession], index: VectorIndex) -> None:
         super().__init__(sessions)

@@ -17,7 +17,7 @@ Agents decide the architecture and record it here, following the `workflow:adr` 
 | [0009](0009-reranker-local-tei-service.md) | The reranker runs locally as a TEI service; production hosting is decided at deployment | Accepted | owner (local only), agents (details) |
 | [0010](0010-metrics-endpoint-prometheus.md) | The API serves Prometheus metrics at /metrics; retrieval reports through an observer | Accepted | agents |
 | [0011](0011-bm25-in-postgres-stored-statistics.md) | The full-text leg ranks with BM25 computed in Postgres from stored per-book statistics | Superseded by 0012 | agents |
-| [0012](0012-bm25-design-comparison.md) | The keyword leg ranks with pg_textsearch, in one shared index over all books | Accepted | owner, agents |
+| [0012](0012-bm25-design-comparison.md) | The keyword leg ranks with pg_textsearch, in one shared index over all books | Superseded by 0023 | owner, agents |
 | [0013](0013-hosted-answer-model-first.md) | The first deployment pays a vendor per question for the answer model | Accepted | agents (vendor and spending: owner) |
 | [0014](0014-ingestion-queue-in-redis.md) | The ingestion queue moves to Redis | Accepted | owner |
 | [0015](0015-shared-limit-on-answers-in-progress.md) | One shared limit on answers in progress, with a short wait before refusing | Accepted | agents |
@@ -28,6 +28,7 @@ Agents decide the architecture and record it here, following the `workflow:adr` 
 | [0020](0020-vector-search-in-qdrant.md) | Vector search moves to Qdrant, a copy that Postgres can rebuild | Accepted | owner (Qdrant, plan), agents |
 | [0021](0021-hosted-embeddings-with-local-stand-in.md) | On the server, Cloudflare's hosted bge-m3 embeds books and questions, and the local model stands in | Accepted | owner (hosted service), agents |
 | [0022](0022-keyword-search-in-qdrant.md) | Keyword search moves to Qdrant, next to the vectors | Rejected: failed #618's test | owner (try it first), agents |
+| [0023](0023-keyword-search-in-qdrant-by-default.md) | Keyword search runs in Qdrant by default, Postgres stays as the fallback | Accepted | owner, agents |
 
 ## Template for new records
 

@@ -20,7 +20,7 @@ from throwaway_db import qdrant_url, redis_url
 from book_rag.providers import FakeEmbedder
 from book_rag_api.models import EMBEDDING_DIM, Book, IngestionJob
 from book_rag_api.vector_checks import read_check
-from book_rag_api.vector_index import VectorIndex, VectorIndexUnavailable
+from book_rag_api.vector_index import KEYWORD_COLLECTION, VectorIndex, VectorIndexUnavailable
 from book_rag_worker import vector_check
 from book_rag_worker.config import WorkerSettings
 from book_rag_worker.vector_check import LEASE_KEY, Result, check, run
@@ -64,7 +64,9 @@ async def set_status(engine: AsyncEngine, job_id: uuid.UUID, status: str) -> Non
 async def test_an_emptied_qdrant_is_filled_again(engine: AsyncEngine, index: VectorIndex) -> None:
     books = await add_books(engine, 3)
     assert await check(engine, index) == Result(3, 0)
-    await index._client.delete_collection("chunks")  # a lost disk: not even the collection is left
+    await index._client.delete_collection(
+        KEYWORD_COLLECTION
+    )  # a lost disk: not even the collection is left
     assert await check(engine, index) == Result(3, 0)
     for book in books:
         await assert_same_in_both(engine, index, book)
@@ -202,7 +204,7 @@ async def test_a_qdrant_that_comes_back_empty_after_an_outage_is_filled(
     books = await add_books(engine, 2)
     assert await run(settings) == 0
     before = await read_check(redis)
-    await index._client.delete_collection("chunks")
+    await index._client.delete_collection(KEYWORD_COLLECTION)
     qdrant.get_wrapped_container().kill()
     try:
         assert await run(settings) == 1

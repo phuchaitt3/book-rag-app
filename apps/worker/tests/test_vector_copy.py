@@ -27,7 +27,7 @@ from throwaway_db import qdrant_url
 
 from book_rag.providers import FakeEmbedder
 from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, IngestionJob
-from book_rag_api.vector_index import VectorIndex, VectorIndexUnavailable
+from book_rag_api.vector_index import KEYWORD_COLLECTION, VectorIndex, VectorIndexUnavailable
 from book_rag_worker import ingest, vector_copy
 from book_rag_worker.config import WorkerSettings
 from book_rag_worker.vector_copy import copy_book
@@ -262,7 +262,7 @@ async def test_an_upload_notices_a_qdrant_that_was_emptied_during_the_copy(
     job_id = await add_job(engine)
 
     async def empty() -> None:
-        await index._client.delete_collection("chunks")
+        await index._client.delete_collection(KEYWORD_COLLECTION)
         await index.ensure()
 
     after_two(empty)
