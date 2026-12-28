@@ -44,8 +44,9 @@ sh(f"uv pip install --python {VENV}/bin/python pyarrow huggingface_hub")
 sh(f"{SYNC} --inexact --check")
 sh(f"uv pip freeze --python {VENV}/bin/python > {W}/results/packages.txt")
 
-QDRANT = "https://github.com/qdrant/qdrant/releases/download/v1.21.0/qdrant-x86_64-unknown-linux-gnu.tar.gz"
-SHA256 = "77c84ab3fea38257456df2da6a3d5e0579d4d710310df3fbd2137ff671ec7438"
+# The static (musl) build: the gnu build of 1.21.0 needs GLIBC 2.43, newer than the machine has.
+QDRANT = "https://github.com/qdrant/qdrant/releases/download/v1.21.0/qdrant-x86_64-unknown-linux-musl.tar.gz"
+SHA256 = "3d31e85e54cf6e461680dafdbe7d45ac6e16635ba6e7fa721e1b65c707d03e69"
 data = urllib.request.urlopen(QDRANT, timeout=300).read()
 if hashlib.sha256(data).hexdigest() != SHA256:
     raise SystemExit("the Qdrant download does not match its checksum")
