@@ -1,0 +1,226 @@
+{
+ "args": {
+  "small_size": 1000,
+  "steps": 875,
+  "n_queries": 200,
+  "held_small": 20,
+  "cutoff": 200,
+  "max_hours": 7,
+  "tag": "fill-1m",
+  "out": "/kaggle/working/results",
+  "pgdata": "/tmp/pgdata",
+  "seconds": 300,
+  "rate_seconds": 30,
+  "qps": 5,
+  "seed": "618",
+  "sender_overflow": 0,
+  "qdrant_bin": "/tmp/qdrant-bin/qdrant",
+  "qdrant_root": "/tmp/qdrant-data",
+  "no_setup": false,
+  "fill_only": true,
+  "low_memory": false
+ },
+ "timings": {
+  "download_read_s": 57.4
+ },
+ "machine": {
+  "cores": 4,
+  "cpu_model": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "physical_cores": 2,
+  "mem_total": 33658028032,
+  "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]"
+ },
+ "postgres_settings": {
+  "shared_buffers": "10GB",
+  "shared_preload_libraries": "pg_textsearch",
+  "maintenance_work_mem": "10GB",
+  "max_parallel_maintenance_workers": 3,
+  "max_connections": 300,
+  "fsync": "off",
+  "synchronous_commit": "off",
+  "full_page_writes": "off",
+  "wal_level": "minimal",
+  "max_wal_senders": 0,
+  "max_wal_size": "8GB",
+  "checkpoint_timeout": "30min",
+  "dev_shm_free_bytes": 15032385536,
+  "postgres": "psql (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1)"
+ },
+ "versions": {
+  "numpy": "2.5.5",
+  "sqlalchemy": "2.1.6",
+  "asyncpg": "0.32.0",
+  "pgvector": "0.5.1",
+  "qdrant-client": "1.21.0",
+  "grpcio": "1.86.1",
+  "celery": "5.7.0"
+ },
+ "qdrant": "qdrant 1.21.0",
+ "processors": {
+  "senders": [
+   0,
+   2
+  ],
+  "stores": [
+   1,
+   3
+  ]
+ },
+ "texts_with_overlong_words": 10,
+ "steps": {
+  "1000000": {
+   "books": 886,
+   "chunks": 1000000,
+   "ids": {
+    "after_fill": {
+     "missing_in_qdrant": 0,
+     "only_in_qdrant": 0,
+     "equal": true,
+     "points_without_words": 0
+    }
+   },
+   "checks": {},
+   "load": {
+    "copy_s": 446.9,
+    "vacuum_full_s": 178.4,
+    "bm25_s": 429.2,
+    "vacuum_analyze_s": 17.2
+   },
+   "fill": {
+    "code": 0,
+    "wall_s": 1691.29,
+    "logged_s": 1687.2,
+    "repaired": 886,
+    "out_of_step": 0,
+    "started": 1798449156.6027176,
+    "own_mib": 200.3,
+    "with_shared_mib": 214.6,
+    "index": {
+     "points": 1000000,
+     "indexed_vectors": 1000000,
+     "segments": 5,
+     "config": {
+      "params": {
+       "vectors": {
+        "size": 1024,
+        "distance": "Cosine",
+        "hnsw_config": null,
+        "quantization_config": null,
+        "on_disk": null,
+        "memory": null,
+        "datatype": null,
+        "multivector_config": null
+       },
+       "shard_number": 1,
+       "sharding_method": null,
+       "replication_factor": 1,
+       "write_consistency_factor": 1,
+       "read_fan_out_factor": null,
+       "read_fan_out_delay_ms": null,
+       "on_disk_payload": true,
+       "payload": null,
+       "id_tracker": null,
+       "sparse_vectors": null
+      },
+      "hnsw_config": {
+       "m": 16,
+       "ef_construct": 64,
+       "full_scan_threshold": 500,
+       "max_indexing_threads": 0,
+       "on_disk": false,
+       "memory": null,
+       "payload_m": null,
+       "inline_storage": null,
+       "indexing_algorithm": null,
+       "indexing_effort": null
+      },
+      "optimizer_config": {
+       "deleted_threshold": 0.2,
+       "vacuum_min_vector_number": 1000,
+       "default_segment_number": 0,
+       "max_segment_size": null,
+       "memmap_threshold": null,
+       "indexing_threshold": 10000,
+       "flush_interval_sec": 5,
+       "max_optimization_threads": null,
+       "prevent_unoptimized": null
+      },
+      "wal_config": {
+       "wal_capacity_mb": 32,
+       "wal_segments_ahead": 0,
+       "wal_retain_closed": 1
+      },
+      "quantization_config": null,
+      "strict_mode_config": null,
+      "metadata": null,
+      "rescoring_strategy": null
+     }
+    },
+    "with_index_s": 2388.9
+   },
+   "memory_loaded": {
+    "available_bytes": 8727646208,
+    "stores": {
+     "postgres": {
+      "processes": 6,
+      "anon": 4943872,
+      "shared": 250359808
+     },
+     "qdrant": {
+      "processes": 1,
+      "anon": 4548476928,
+      "shared": 0
+     }
+    },
+    "postgres_file_cache": 557056,
+    "qdrant_file_cache": 1582493696
+   },
+   "qdrant_bytes": 7338106880,
+   "qdrant_after_fill": {
+    "VmHWM": 11610497024,
+    "RssAnon": 3759624192
+   },
+   "segments_after_fill": 5,
+   "keyword_disk": {
+    "postgres_index_bytes": 1251090432,
+    "qdrant_index_bytes": 1546260011,
+    "qdrant_index_files": 49,
+    "qdrant_storage_bytes": 7534630794
+   },
+   "word_pairs": {
+    "real_book": {
+     "chunks": 392,
+     "pairs": 87467,
+     "different": 48160
+    },
+    "first 392 chunks": {
+     "pairs": 37413,
+     "different": 22172
+    },
+    "first 20000 chunks": {
+     "pairs": 2166808,
+     "different": 526411
+    }
+   },
+   "memory_after": {
+    "available_bytes": 9829949440,
+    "stores": {
+     "postgres": {
+      "processes": 6,
+      "anon": 4943872,
+      "shared": 250359808
+     },
+     "qdrant": {
+      "processes": 1,
+      "anon": 3748536320,
+      "shared": 0
+     }
+    },
+    "postgres_file_cache": 565248,
+    "qdrant_file_cache": 1522786304
+   }
+  }
+ },
+ "finished": true,
+ "total_s": 3632.8
+}

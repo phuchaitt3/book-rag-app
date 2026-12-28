@@ -66,11 +66,12 @@ async def _serve(
         searcher: Any = CandidateSearcher(sessions, **tune)
     elif arm == "postgres":
         searcher = LightSearcher(sessions)
-    elif arm == "app":  # the search that ships (#561)
+    elif arm.startswith("app"):  # the search that ships (#561); keywords in Qdrant too (#618)
         from book_rag_api.retrieval import QdrantChunkSearcher
         from book_rag_api.vector_index import VectorIndex
 
-        index = VectorIndex("http://127.0.0.1:6334")
+        keywords = arm == "app-qdrant"
+        index = VectorIndex("http://127.0.0.1:6334", collection or None, keywords=keywords)
         searcher = QdrantChunkSearcher(sessions, index)
     else:
         from qdrant_arm import URL, QdrantIndex, QdrantSearcher
