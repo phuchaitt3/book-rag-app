@@ -10,8 +10,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        repeat: [1, 2, 3]
-        args: ["-n 4 --dist loadfile", "-n 4 --dist worksteal", "-n 8 --dist worksteal"]
+        repeat: [1, 2, 3, 4, 5, 6, 7, 8]
+        args: ["-n 4 --dist worksteal"]
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6

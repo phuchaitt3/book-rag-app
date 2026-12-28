@@ -86,6 +86,18 @@ def checks_of(worker: WorkerProcess) -> list[int]:
     return found
 
 
+async def one_check_stays(worker: WorkerProcess, seconds: float, limit: float = 25) -> None:
+    """Waits until the same check has run for `seconds`. A check that finds it is not its turn
+    ends by itself soon after it starts, so one that is merely seen may be gone a moment later."""
+    seen, since = checks_of(worker), time.monotonic()
+    async with asyncio.timeout(limit):
+        while len(seen) != 1 or time.monotonic() - since < seconds:
+            await asyncio.sleep(0.1)
+            now = checks_of(worker)
+            if now != seen:
+                seen, since = now, time.monotonic()
+
+
 Start = Callable[..., WorkerProcess]
 
 
@@ -239,9 +251,7 @@ async def test_a_worker_refills_an_emptied_qdrant_and_ends_its_check_when_it_sto
 
     qdrant.get_wrapped_container().pause()  # the next check now waits for its answer
     try:
-        await until(lambda: checks_of(worker), limit=20)
-        await asyncio.sleep(1.5)
-        assert len(checks_of(worker)) == 1  # it runs longer than a check without a problem
+        await one_check_stays(worker, seconds=3)  # longer than a check without a problem
         assert await worker.stop(limit=15) == 0
         assert checks_of(worker) == []
     finally:

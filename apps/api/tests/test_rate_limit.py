@@ -7,6 +7,7 @@ import redis
 from testcontainers.community.redis import RedisContainer
 from throwaway_db import redis_container as start_redis
 
+from book_rag_api import rate_limit
 from book_rag_api.rate_limit import Limiter, RateLimiter, build_limiter
 
 
@@ -67,8 +68,11 @@ def redis_url(redis_container: RedisContainer) -> str:
 
 
 @pytest.fixture
-async def copies(redis_url: str) -> AsyncIterator[list[Limiter]]:
+async def copies(redis_url: str, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[list[Limiter]]:
     """The limiters of two API copies."""
+    # The app gives up on Redis after 0.25 s and then counts per copy. On a busy test machine a
+    # healthy Redis can be slower than that, so these tests wait longer (#616).
+    monkeypatch.setattr(rate_limit, "REDIS_TIMEOUT_S", 10.0)
     limiters = [build_limiter(redis_url, "chat", 10, window=60) for _ in range(2)]
     yield limiters
     for limiter in limiters:
