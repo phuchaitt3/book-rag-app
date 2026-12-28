@@ -1,8 +1,8 @@
 # 0022: Keyword search moves to Qdrant, next to the vectors
 
-**Status:** Proposed   **Open until:** [#618](https://github.com/phuchaitt3/book-rag-app/issues/618)   **Date:** 2026-12-28
+**Status:** Rejected: the test failed ([results](../benchmarks/qdrant-keyword.md))   **Date:** 2026-12-28
 **Decided by:** owner (try Qdrant first; ship only if the test passes), agents (the details)   **Confidence:** medium
-**Would supersede:** [ADR 0012](0012-bm25-design-comparison.md). Until the test is read, today's search stays.
+**Would have superseded:** [ADR 0012](0012-bm25-design-comparison.md), which stays. Keyword search stays in Postgres.
 
 ## Context
 
@@ -43,6 +43,13 @@ Keyword search runs in Qdrant's full-text index (A1), if the test in [PREREG-618
 - Qdrant's upgrade also touches vector search, so the test repeats its targets.
 - After a pass, the keyword index in Postgres and the special database image go. The words still come from built-in Postgres functions, so [#505](https://github.com/phuchaitt3/book-rag-app/issues/505) (an upload failing on text without spaces) stays and needs its own fix.
 
+## Outcome
+
+The test failed in both runs at 1 million chunks: keyword search in Qdrant was slower than vector search in all three cases, and ten books of 2,500 chunks held 5 searches a second where 20 were required. It did meet the limits on answers found, memory and keeping both stores in step, and it was much faster than Postgres for ten books of 1,000 chunks ([results](../benchmarks/qdrant-keyword.md)).
+
+Memory did not fail, so by the rule written before the test option B (ten one-book searches in Postgres, merged) is next, not A2. B has not been tested at this size. The setting that switches on the Qdrant search stays off until [#625](https://github.com/phuchaitt3/book-rag-app/issues/625) removes it or the other one.
+
 ## Change log
 
 - 2026-12-28: proposed after the checks, before any build ([#618](https://github.com/phuchaitt3/book-rag-app/issues/618)).
+- 2026-12-28: rejected after four full runs.

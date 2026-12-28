@@ -27,7 +27,7 @@ Agents decide the architecture and record it here, following the `workflow:adr` 
 | [0019](0019-celery-and-the-job-row-decides.md) | Celery carries the upload queue, and the job row in Postgres decides | Accepted | owner (Celery), agents |
 | [0020](0020-vector-search-in-qdrant.md) | Vector search moves to Qdrant, a copy that Postgres can rebuild | Accepted | owner (Qdrant, plan), agents |
 | [0021](0021-hosted-embeddings-with-local-stand-in.md) | On the server, Cloudflare's hosted bge-m3 embeds books and questions, and the local model stands in | Accepted | owner (hosted service), agents |
-| [0022](0022-keyword-search-in-qdrant.md) | Keyword search moves to Qdrant, next to the vectors | Proposed, open until #618's test is read | owner (try it first), agents |
+| [0022](0022-keyword-search-in-qdrant.md) | Keyword search moves to Qdrant, next to the vectors | Rejected: failed #618's test | owner (try it first), agents |
 
 ## Template for new records
 
