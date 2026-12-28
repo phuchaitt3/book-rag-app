@@ -83,43 +83,41 @@ Every part in the picture exists and runs locally; nothing is hosted yet. Decisi
 
 ```mermaid
 flowchart LR
-    subgraph local["User's machine"]
-        U[Browser]
-    end
+    U["<b>Browser</b>"]
     subgraph server["Server side (Docker Compose)"]
-        W[Next.js web]
-        A[FastAPI API]
-        K[Worker]
-        DB[(PostgreSQL)]
-        V[(Qdrant)]
-        S[(File store)]
-        Q[(Redis)]
+        W["<b>Next.js web</b><br/>page, sign-in"]
+        A["<b>FastAPI API</b><br/>uploads, questions"]
+        Q[("<b>Redis</b><br/>queue, limits")]
+        K["<b>Worker</b><br/>processes books"]
+        subgraph stores["Stored data"]
+            DB[("<b>PostgreSQL</b><br/>accounts, books, chunks")]
+            V[("<b>Qdrant</b><br/>vectors")]
+            S[("<b>File store</b><br/>PDFs")]
+        end
     end
     subgraph models["Model servers"]
-        E[Embedder]
-        R[Reranker]
-        L[LLM]
+        E["<b>Embedder</b><br/>text to vectors"]
+        R["<b>Reranker</b><br/>re-orders results (optional)"]
+        L["<b>LLM</b><br/>writes the answer"]
     end
     U -->|load page, sign in| W
-    U -->|upload, ask, with a signed token| A
-    A -.->|answer, streamed| U
-    W -->|accounts| DB
-    A -->|read public keys to check tokens| W
-    A -->|queue uploads, count questions and answers in progress| Q
-    A -->|save book and job, search by keyword, read chunks| DB
-    A -->|search by meaning| V
-    A -->|save PDF| S
-    K -->|take job| Q
-    K -->|store chunks and vectors| DB
-    K -->|copy vectors| V
-    K -->|read PDF| S
-    A -->|embed question| E
-    A -->|re-order results| R
-    A -->|write answer| L
+    U <-->|upload, ask / answer| A
+    A -->|add job| Q
+    Q -->|take job| K
+    W -->|accounts| stores
+    A -->|save PDF and book, search| stores
+    K -->|read PDF, save chunks and vectors| stores
+    A -->|embed question, re-order, write answer| models
     K -->|embed chunks| E
 ```
 
-The diagram groups boxes by where they run. The page's JavaScript calls the API directly: the web app serves the page and signs people in, but questions and answers do not pass through it. The worker is a separate process (`apps/worker`) that parses, chunks and embeds a book; one runs today and more can run. Each model sits behind a provider interface and is a fake, Ollama or a hosted service.
+The diagram groups boxes by where they run. An arrow to a group means the caller uses the parts named on the arrow, not always every box in the group.
+
+- **Browser:** the page's JavaScript calls the API directly. The web app serves the page and signs people in, but questions and answers do not pass through it. The API reads the web app's public keys to check each signed token, and streams the answer back as it is written.
+- **Worker:** a separate process (`apps/worker`) that parses, chunks and embeds a book; one runs today and more can run.
+- **Stored data:** Postgres holds accounts, books and chunks, serves the keyword search, and keeps the original vectors. Qdrant holds a copy of the vectors and serves the search by meaning.
+- **Redis:** the upload queue, and two shared counts: questions per user and answers in progress.
+- **Models:** the API uses all three, the worker only the embedder. Each sits behind a provider interface and is a fake, Ollama or a hosted service.
 
 An answer is built from hybrid retrieval (vector search in Qdrant, [ADR 0020](docs/adr/0020-vector-search-in-qdrant.md), plus BM25 keyword search in Postgres, [ADR 0012](docs/adr/0012-bm25-design-comparison.md)), an optional cross-encoder rerank step (bge-reranker-v2-m3 served by Hugging Face TEI; local runs only so far, [ADR 0009](docs/adr/0009-reranker-local-tei-service.md)), and a streamed LLM reply that cites book, section and page. Every model sits behind an interface, so local, test and production runs differ only in configuration.
 
