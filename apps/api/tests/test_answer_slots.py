@@ -7,6 +7,7 @@ import redis
 from testcontainers.community.redis import RedisContainer
 from throwaway_db import redis_container as start_redis
 
+from book_rag_api import rate_limit
 from book_rag_api.answer_slots import AnswerSlots, PlaceResponse, build_answer_slots
 
 
@@ -77,7 +78,10 @@ def redis_container() -> Iterator[RedisContainer]:
 
 
 @pytest.fixture
-def redis_url(redis_container: RedisContainer) -> str:
+def redis_url(redis_container: RedisContainer, monkeypatch: pytest.MonkeyPatch) -> str:
+    # The app gives up on Redis after 0.25 s and then counts per copy. On a busy test machine a
+    # healthy Redis can be slower than that, so these tests wait longer (#616).
+    monkeypatch.setattr(rate_limit, "REDIS_TIMEOUT_S", 10.0)
     host, port = redis_container.get_container_host_ip(), redis_container.get_exposed_port(6379)
     redis.Redis(host=host, port=int(port)).flushall()
     return f"redis://{host}:{port}/0"

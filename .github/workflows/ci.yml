@@ -39,7 +39,8 @@ jobs:
         run: uv run pytest apps/api/tests/test_operations_docs.py
       - name: All tests
         if: steps.changes.outputs.docs_only != 'true'
-        run: uv run pytest --cov --cov-report=xml --durations=40
+        # Four at a time: the slowest tests mostly wait (#616). Eight was faster but failed at random.
+        run: uv run pytest -n 4 --dist worksteal --cov --cov-report=xml --durations=40
       # Coverage of changed lines (#302). Warn-only until 2026-12-01: a miss shows as a
       # warning, not a red check. To make it fail: delete the next line
       # (continue-on-error) and the "Warn-only" word in the step name.

@@ -28,6 +28,7 @@ dev = [
     "font-roboto>=0.0.1",
     "diff-cover>=11.0.4",
     "pytest-cov>=7.1.0",
+    "pytest-xdist>=3.8",
 ]
 
 [tool.ruff]
