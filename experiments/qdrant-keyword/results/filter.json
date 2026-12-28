@@ -1,0 +1,108 @@
+{
+ "hardware": {
+  "processor": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+  "system": "Windows-11-10.0.26300-SP0",
+  "docker": "12 processors, 4107022336 bytes in Docker",
+  "container_limits": "4 processors, 1700 MB each",
+  "state": "laptop, night mode: processor at most 99% (no turbo)"
+ },
+ "ms": "[median, p95]",
+ "rows": [
+  {
+   "version": "1.20.0",
+   "chunks": 50000,
+   "indexed": 44000,
+   "segments": 4,
+   "one_of_1000": [
+    2.63,
+    3.19
+   ],
+   "ten_of_1000": [
+    2.0,
+    2.87
+   ],
+   "ten_of_2500": [
+    2.06,
+    2.71
+   ],
+   "no_filter": [
+    1.58,
+    2.14
+   ]
+  },
+  {
+   "version": "1.20.0",
+   "chunks": 200000,
+   "indexed": 200000,
+   "segments": 4,
+   "one_of_1000": [
+    4.39,
+    6.84
+   ],
+   "ten_of_1000": [
+    3.9,
+    5.82
+   ],
+   "ten_of_2500": [
+    3.71,
+    6.12
+   ],
+   "ten_of_5000": [
+    4.19,
+    9.36
+   ],
+   "no_filter": [
+    3.19,
+    4.65
+   ]
+  },
+  {
+   "version": "1.21.0",
+   "chunks": 50000,
+   "indexed": 45000,
+   "segments": 4,
+   "one_of_1000": [
+    1.02,
+    1.33
+   ],
+   "ten_of_1000": [
+    2.53,
+    3.5
+   ],
+   "ten_of_2500": [
+    1.6,
+    2.02
+   ],
+   "no_filter": [
+    1.8,
+    2.52
+   ]
+  },
+  {
+   "version": "1.21.0",
+   "chunks": 200000,
+   "indexed": 200000,
+   "segments": 4,
+   "one_of_1000": [
+    0.92,
+    2.33
+   ],
+   "ten_of_1000": [
+    1.72,
+    2.34
+   ],
+   "ten_of_2500": [
+    3.25,
+    5.25
+   ],
+   "ten_of_5000": [
+    4.26,
+    5.82
+   ],
+   "no_filter": [
+    2.58,
+    4.01
+   ]
+  }
+ ]
+}

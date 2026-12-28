@@ -1,0 +1,64 @@
+[
+ {
+  "version": "1.21.0",
+  "index": "text",
+  "chunks": 12000,
+  "different_pairs": 895780,
+  "own_memory_mib": 553,
+  "highest_own_memory_mib": 562,
+  "disk_mib": 99
+ },
+ {
+  "version": "1.21.0",
+  "index": "sparse",
+  "chunks": 12000,
+  "different_pairs": 895780,
+  "own_memory_mib": 231,
+  "highest_own_memory_mib": 500,
+  "disk_mib": 136
+ },
+ {
+  "version": "1.21.0",
+  "index": "text",
+  "chunks": 25000,
+  "different_pairs": 1663611,
+  "own_memory_mib": 974,
+  "highest_own_memory_mib": 987,
+  "disk_mib": 175
+ },
+ {
+  "version": "1.21.0",
+  "index": "sparse",
+  "chunks": 25000,
+  "different_pairs": 1663611,
+  "own_memory_mib": 267,
+  "highest_own_memory_mib": 608,
+  "disk_mib": 348
+ },
+ {
+  "version": "1.21.0",
+  "index": "text",
+  "chunks": 40000,
+  "different_pairs": 2490480,
+  "own_memory_mib": 603,
+  "highest_own_memory_mib": 1945,
+  "disk_mib": 476
+ },
+ {
+  "version": "1.21.0",
+  "index": "sparse",
+  "chunks": 40000,
+  "different_pairs": 2490480,
+  "own_memory_mib": 105,
+  "highest_own_memory_mib": 792,
+  "disk_mib": 387
+ },
+ {
+  "index": "text",
+  "own_memory_mib_after_restart": 27
+ },
+ {
+  "index": "sparse",
+  "own_memory_mib_after_restart": 93
+ }
+]

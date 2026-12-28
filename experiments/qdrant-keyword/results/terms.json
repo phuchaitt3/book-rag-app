@@ -1,0 +1,29 @@
+{
+ "chunks": 482,
+ "queries": 205,
+ "plain_bm25_on_words_split_twice_overlap_with_pg_textsearch": 0.9899,
+ "servers": {
+  "1.20.0": {
+   "terms_checked": 1617,
+   "terms_found_wrongly": [],
+   "same_ranking_as_plain_bm25": {
+    "all_books": 205,
+    "three_books_global_statistics": 205,
+    "three_books_own_statistics": 205
+   },
+   "same_30_as_pg_textsearch": 9,
+   "mean_overlap_with_pg_textsearch": 0.8465
+  },
+  "1.21.0": {
+   "terms_checked": 1617,
+   "terms_found_wrongly": [],
+   "same_ranking_as_plain_bm25": {
+    "all_books": 205,
+    "three_books_global_statistics": 205,
+    "three_books_own_statistics": 205
+   },
+   "same_30_as_pg_textsearch": 9,
+   "mean_overlap_with_pg_textsearch": 0.8465
+  }
+ }
+}
