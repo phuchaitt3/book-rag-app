@@ -111,6 +111,15 @@ One entry per alert in [alerts.yml](alerts.yml). Targets: [slo.md](slo.md). The 
 
 Not an alert. Start Qdrant, then run `docker compose exec worker python -m book_rag_worker.vector_check --full`, also while the app still searches in Postgres. It compares the ids of every finished book, where the regular check compares only their number, so also run it after a time in which `VECTOR_STORE` was `postgres`: a book uploaded again meanwhile can have the same number of vectors but other ones. It says how many books it put right and exits with 1 if any is left, or if another check is running.
 
+## Trying keyword search in Qdrant
+
+Not an alert, and not the default: it is under test ([ADR 0022](../adr/0022-keyword-search-in-qdrant.md), Proposed). It needs `VECTOR_STORE=qdrant` and writes each chunk's words into its point, in a second collection (`chunks_words`) that starts empty. The old collection stays, so the disk holds the vectors twice until it is deleted.
+
+1. Fill it while the app still uses the old one: `docker compose exec -e KEYWORD_STORE=qdrant worker python -m book_rag_worker.vector_check --full`.
+2. Switch both: `KEYWORD_STORE=qdrant docker compose up -d`.
+
+A book uploaded between the two steps has no points in the new collection, so questions about it get "search is unavailable" until the regular check (every 5 minutes) copies it. To go back: `docker compose up -d` without the variable, then run `vector_check --full`.
+
 ## Moving an existing stack to Qdrant
 
 Not an alert. For a stack with books from before Qdrant became the default (#561). Fill it first, then switch, so that no question fails:

@@ -3,6 +3,10 @@
 Postgres stays the source of truth: a point holds only a chunk's id, its vector and its book's id,
 so the whole collection can be rebuilt from the `chunks` table. Qdrant knows no owners; whoever
 uses a result checks the owner in Postgres.
+
+With `keywords`, a point also holds the chunk's search words, and keyword search runs here too
+(ADR 0022, Proposed). Those points go into a collection of their own: points written without words
+would never get them, because the copy compares ids only.
 """
 
 from collections.abc import Collection, Iterator, Sequence
@@ -17,7 +21,10 @@ from qdrant_client.common.client_exceptions import ResourceExhaustedResponse
 from book_rag_api.models import EMBEDDING_DIM
 
 COLLECTION = "chunks"
+KEYWORD_COLLECTION = "chunks_words"
 BOOK_ID = "book_id"
+# The words of a chunk as Postgres makes them (`lexical.words_of_chunk`), separated by spaces.
+WORDS = "words"
 
 # Measured in docs/benchmarks/qdrant-compare.md. `HNSW_EF` is how many candidates a search looks
 # at: the test chose 128 or 256 per size, and 128 left too little room above the target recall.
@@ -84,11 +91,12 @@ def _translated() -> Iterator[None]:
 class VectorIndex:
     """Create it inside the event loop that uses it: a gRPC connection belongs to one loop."""
 
-    def __init__(self, url: str, collection: str = COLLECTION) -> None:
+    def __init__(self, url: str, collection: str | None = None, *, keywords: bool = False) -> None:
         parts = urlsplit(url)
         if not parts.hostname:
             raise ValueError(f"not an address of the form http://host:{GRPC_PORT}: {url!r}")
-        self._collection = collection
+        self.keywords = keywords
+        self._collection = collection or (KEYWORD_COLLECTION if keywords else COLLECTION)
         self._client = AsyncQdrantClient(
             host=parts.hostname,
             grpc_port=parts.port or GRPC_PORT,
@@ -103,7 +111,7 @@ class VectorIndex:
         await self._client.close()
 
     async def ensure(self) -> None:
-        """Create the collection and its index on the book id if they are missing.
+        """Create the collection and its indexes (book id; with `keywords`, words) if missing.
 
         Several processes may do this at once, and one may have died between the two steps.
         """
@@ -137,18 +145,44 @@ class VectorIndex:
                     ),
                     wait=True,
                 )
+            if self.keywords and WORDS not in info.payload_schema:
+                # The words arrive ready made: split at spaces and nowhere else, keep the case.
+                # Ranking is BM25 with Qdrant's defaults, k = 1.2 and b = 0.75.
+                await self._client.create_payload_index(
+                    self._collection,
+                    WORDS,
+                    field_schema=models.TextIndexParams(
+                        type=models.TextIndexType.TEXT,
+                        tokenizer=models.TokenizerType.WHITESPACE,
+                        lowercase=False,
+                        scoring=models.TextScoringParams(type=models.TextScoringType.BM25),
+                    ),
+                    wait=True,
+                )
 
     async def upsert(
-        self, book_id: UUID, ids: Sequence[UUID], vectors: Sequence[Sequence[float]]
+        self,
+        book_id: UUID,
+        ids: Sequence[UUID],
+        vectors: Sequence[Sequence[float]],
+        words: Sequence[str] | None = None,
     ) -> None:
         """Add chunks of one book, or write them again. When it returns, a search finds them."""
+        if (words is None) == self.keywords:
+            raise ValueError(
+                "words go with the points of a collection with keywords, and only there"
+            )
+        payloads: list[dict[str, str]] = [{BOOK_ID: str(book_id)} for _ in ids]
+        if words is not None:
+            for payload, text in zip(payloads, words, strict=True):
+                payload[WORDS] = text
         with _translated():
             await self._client.upsert(
                 self._collection,
                 points=models.Batch(
                     ids=[str(i) for i in ids],
                     vectors=[list(v) for v in vectors],
-                    payloads=[{BOOK_ID: str(book_id)}] * len(ids),
+                    payloads=list(payloads),
                 ),
                 wait=True,
             )
@@ -228,6 +262,21 @@ class VectorIndex:
                 search_params=models.SearchParams(
                     hnsw_ef=HNSW_EF, exact=size.count <= EXACT_CHUNKS
                 ),
+                limit=limit,
+                with_payload=False,
+                timeout=SEARCH_TIMEOUT,
+            )
+        return [UUID(str(p.id)) for p in answer.points]
+
+    async def keyword_search(self, book_ids: Sequence[UUID], words: str, limit: int) -> list[UUID]:
+        """Ids of the chunks of these books that hold a word of `words`, best BM25 score first,
+        whoever owns them. The word statistics are those of the whole collection (#422)."""
+        with _translated():
+            answer = await self._client.query_points(
+                self._collection,
+                query=models.TextQuery(text=words),
+                using=WORDS,
+                query_filter=_of_books(book_ids),
                 limit=limit,
                 with_payload=False,
                 timeout=SEARCH_TIMEOUT,

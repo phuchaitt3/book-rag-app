@@ -16,6 +16,7 @@ from uuid import UUID
 from sqlalchemy import Row, Select, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from book_rag_api.lexical import words_of_chunk
 from book_rag_api.models import Chunk
 from book_rag_api.vector_index import VectorIndex, VectorIndexUnavailable
 
@@ -49,12 +50,19 @@ async def copy_book(engine: AsyncEngine, index: VectorIndex, book_id: UUID) -> i
     await index.remove(leftover)
     written = 0
     for start in range(0, len(missing), BATCH):
+        columns: list[Any] = [Chunk.id, Chunk.embedding]
+        if index.keywords:
+            columns.append(words_of_chunk().label("words"))
         batch = await read_rows(
-            engine,
-            select(Chunk.id, Chunk.embedding).where(Chunk.id.in_(missing[start : start + BATCH])),
+            engine, select(*columns).where(Chunk.id.in_(missing[start : start + BATCH]))
         )
         if batch:  # empty when the chunks were deleted meanwhile
-            await index.upsert(book_id, [r.id for r in batch], [r.embedding for r in batch])
+            await index.upsert(
+                book_id,
+                [r.id for r in batch],
+                [r.embedding for r in batch],
+                [r.words for r in batch] if index.keywords else None,
+            )
             written += len(batch)
     # Every write was confirmed, but a Qdrant that lost its disk halfway confirms the later ones.
     expected = len(there & here) + written
