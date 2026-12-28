@@ -247,7 +247,9 @@ def build_vector_index(settings: Settings) -> VectorIndex | None:
 
     It connects on first use, so the app starts without Qdrant. Call it inside the event loop.
     """
-    return VectorIndex(settings.qdrant_url) if settings.vector_store == "qdrant" else None
+    if settings.vector_store != "qdrant":
+        return None
+    return VectorIndex(settings.qdrant_url, keywords=settings.keyword_store == "qdrant")
 
 
 def build_retriever(

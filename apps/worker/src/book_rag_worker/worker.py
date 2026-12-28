@@ -188,7 +188,9 @@ class Worker:
     async def _copy(self, engine: AsyncEngine, book_id: uuid.UUID) -> None:
         # A new client for each copy: it belongs to one event loop and to one process, and next to
         # an upload it costs nothing.
-        index = VectorIndex(self.settings.qdrant_url)
+        index = VectorIndex(
+            self.settings.qdrant_url, keywords=self.settings.keyword_store == "qdrant"
+        )
         try:
             await index.ensure()
             await copy_book(engine, index, book_id)

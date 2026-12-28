@@ -19,7 +19,7 @@ from jobs_in_db import (
     job_of,
 )
 from redis.asyncio import Redis
-from sqlalchemy import delete, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 from testcontainers.community.postgres import PostgresContainer
 from testcontainers.core.container import DockerContainer
@@ -32,6 +32,26 @@ from book_rag_worker import ingest, vector_copy
 from book_rag_worker.config import WorkerSettings
 from book_rag_worker.vector_copy import copy_book
 from book_rag_worker.worker import Worker, build_worker
+
+
+async def test_a_keyword_collection_gets_each_chunks_words(
+    engine: AsyncEngine, qdrant: DockerContainer
+) -> None:
+    book_id = await add_chunks(engine, 3)
+    index = VectorIndex(qdrant_url(qdrant), keywords=True)
+    try:
+        await index.ensure()
+        assert await copy_book(engine, index, book_id) == 3
+        points, _ = await index._client.scroll("chunks_words", limit=10, with_payload=True)
+        async with engine.connect() as connection:
+            texts = dict((await connection.execute(select(Chunk.id, Chunk.text))).all())
+        for point in points:
+            chunk = texts[uuid.UUID(str(point.id))]
+            words = set((point.payload or {})["words"].split())
+            assert {w.lower() for w in chunk.split() if w.isalpha()} <= words
+            assert not any(w.startswith("bk") for w in words)
+    finally:
+        await index.aclose()
 
 
 class CountingEmbedder(FakeEmbedder):
@@ -76,9 +96,10 @@ def after_two(monkeypatch: pytest.MonkeyPatch) -> Callable[[Between], None]:
             book_id: uuid.UUID,
             ids: Sequence[uuid.UUID],
             vectors: Sequence[Sequence[float]],
+            words: Sequence[str] | None = None,
         ) -> None:
             nonlocal written
-            await write(self, book_id, ids, vectors)
+            await write(self, book_id, ids, vectors, words)
             written += 1
             if written == 2:
                 await happens()

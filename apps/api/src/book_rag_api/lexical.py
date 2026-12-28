@@ -1,11 +1,16 @@
-"""BM25 keyword search with pg_textsearch: one index over all chunks (ADR 0012).
+"""BM25 keyword search: the words of texts, and the search with pg_textsearch (ADR 0012).
 
 Terms are the lexemes of the `simple` text search configuration plus adjacent-word pairs
 (`chunks.tsv_bi`, #95: a stand-in for word segmentation that needs no dependency), so query and
 chunks tokenise alike. Migration 0009 creates the index `ix_chunks_bm25` and the `bm25_*` functions.
+Keyword search in Qdrant (ADR 0022, a setting) takes the same words, without the marker word.
 """
 
-from sqlalchemy import TextClause, text
+from typing import Any
+
+from sqlalchemy import ColumnElement, TextClause, func, text
+
+from book_rag_api.models import Chunk
 
 # Settings of the searching transaction (`true`: until it ends, so they also hold behind a pooler).
 # - `text @@ tsquery` parses the text with `default_text_search_config`, and the index is used only
@@ -54,6 +59,19 @@ SEARCH_ONE_BOOK = text(
 )
 # Several books: a plain filter after ranking, about twice as fast there (#423).
 SEARCH_BOOKS = text(_sql(_OWNED))
+
+
+def words_of_chunk() -> ColumnElement[Any]:
+    """A column of `chunks`: its search words separated by spaces, as `bm25_doc` writes them but
+    without the marker word of the book that they start with."""
+    return func.substr(
+        func.bm25_doc(Chunk.tsv_bi, Chunk.book_id),
+        func.length(func.bm25_book(Chunk.book_id)) + 2,
+    )
+
+
+# The words of a question, separated by spaces; NULL when it has none.
+QUERY_WORDS = text("SELECT bm25_words(:query)")
 
 
 def search_statement(n_books: int) -> TextClause:

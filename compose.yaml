@@ -84,6 +84,7 @@ services:
       # "postgres" is the way back (ADR 0020). A stack with books from before Qdrant: see "Moving an
       # existing stack to Qdrant" in docs/operations/runbook.md.
       VECTOR_STORE: ${VECTOR_STORE:-qdrant}
+      KEYWORD_STORE: ${KEYWORD_STORE:-postgres}
       QDRANT_URL: http://qdrant:6334
       # The host's Ollama, for the question embedding and the answer.
       OLLAMA_URL: http://host.docker.internal:11434
@@ -143,6 +144,7 @@ services:
       EMBED_BATCH_SIZE: ${EMBED_BATCH_SIZE:-1}
       # The same as the API's.
       VECTOR_STORE: ${VECTOR_STORE:-qdrant}
+      KEYWORD_STORE: ${KEYWORD_STORE:-postgres}
       QDRANT_URL: http://qdrant:6334
       # Reading image-only pages: "none" skips them, "tesseract" (in the worker image) or "ollama"
       # (a vision model on the host; pull it first). docs/benchmarks/page-readers.md compares them.
