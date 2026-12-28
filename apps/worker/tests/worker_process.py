@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID
 
+from book_rag_api import rate_limit
 from book_rag_api.models import EMBEDDING_DIM
 from book_rag_api.observability import configure_logging
 from book_rag_api.vector_index import VectorIndex
@@ -84,6 +85,9 @@ def main() -> int:
         time.sleep(options.read_seconds)
         return (Path(options.storage) / key).read_bytes()
 
+    # The app gives up on Redis after 0.25 s, and a job then waits for the repair loop. On a busy
+    # test machine a healthy Redis can be slower than that. Shorter than the lease below (#616).
+    rate_limit.REDIS_TIMEOUT_S = 2.0
     if options.copy_seconds:
         slow_down_the_copy(options.copy_seconds)
     worker = build_worker(
