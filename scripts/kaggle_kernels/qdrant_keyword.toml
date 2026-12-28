@@ -1,0 +1,63 @@
+# Keyword search in Qdrant against Postgres (PREREG-618.md). CPU only.
+template = "experiments/qdrant-keyword/kaggle_keyword.py.tmpl"
+prompts_as = "unused.jsonl"
+gpu = false
+
+# The test at the top, and under repo/ the app in its own layout, so that uv can install its lockfile.
+[files]
+"experiments/pgvector-scale/bench.py" = "bench.py"
+"experiments/pgvector-scale/bench_lib.py" = "bench_lib.py"
+"experiments/qdrant-compare/compare.py" = "compare.py"
+"experiments/qdrant-compare/compare_lib.py" = "compare_lib.py"
+"experiments/qdrant-compare/driver.py" = "driver.py"
+"experiments/qdrant-compare/app_search.py" = "app_search.py"
+"experiments/qdrant-compare/processors.py" = "processors.py"
+"experiments/qdrant-compare/qdrant_arm.py" = "qdrant_arm.py"
+"experiments/index-settings/screen.py" = "screen.py"
+"experiments/index-settings/screen_lib.py" = "screen_lib.py"
+"experiments/index-settings/tuned_search.py" = "tuned_search.py"
+"experiments/qdrant-ships/ships.py" = "ships.py"
+"experiments/qdrant-ships/ships_lib.py" = "ships_lib.py"
+"experiments/qdrant-ships/programs.py" = "programs.py"
+"experiments/qdrant-keyword/speed.py" = "speed.py"
+"pyproject.toml" = "repo/pyproject.toml"
+"uv.lock" = "repo/uv.lock"
+"apps/api/pyproject.toml" = "repo/apps/api/pyproject.toml"
+"apps/api/alembic.ini" = "repo/apps/api/alembic.ini"
+"apps/api/migrations/" = "repo/apps/api/migrations/"
+"apps/api/src/" = "repo/apps/api/src/"
+"apps/worker/pyproject.toml" = "repo/apps/worker/pyproject.toml"
+"apps/worker/src/" = "repo/apps/worker/src/"
+"packages/rag/pyproject.toml" = "repo/packages/rag/pyproject.toml"
+"packages/rag/src/" = "repo/packages/rag/src/"
+
+# Trials of PREREG-618.md. Nothing from the smoke run is a result.
+[kernels.keyword-smoke-20k]
+slug = "book-rag-keyword-smoke-20k"
+vars = { __ARGS__ = "--small-size 100 --steps 75 --seconds 20 --rate-seconds 10 --n-queries 50 --tag smoke20k" }
+
+[kernels.keyword-fill-1m]
+slug = "book-rag-keyword-fill-1m"
+vars = { __ARGS__ = "--steps 875 --fill-only --tag fill-1m" }
+
+[kernels.keyword-fill-1m-low]
+slug = "book-rag-keyword-fill-1m-low"
+vars = { __ARGS__ = "--steps 875 --fill-only --low-memory --tag fill-1m-low" }
+
+# The full runs: one kernel per size and copy, side by side.
+
+[kernels.keyword-full-200k-a]
+slug = "book-rag-keyword-full-200k-a"
+vars = { __ARGS__ = "--steps 75 --seed 618 --tag full-200k-a" }
+
+[kernels.keyword-full-200k-b]
+slug = "book-rag-keyword-full-200k-b"
+vars = { __ARGS__ = "--steps 75 --seed 619 --tag full-200k-b" }
+
+[kernels.keyword-full-1m-a]
+slug = "book-rag-keyword-full-1m-a"
+vars = { __ARGS__ = "--steps 875 --seed 618 --tag full-1m-a" }
+
+[kernels.keyword-full-1m-b]
+slug = "book-rag-keyword-full-1m-b"
+vars = { __ARGS__ = "--steps 875 --seed 619 --tag full-1m-b" }
