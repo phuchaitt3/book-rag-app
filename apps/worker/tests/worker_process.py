@@ -66,9 +66,13 @@ def slow_down_the_copy(seconds: float) -> None:
     write = VectorIndex.upsert
 
     async def write_slowly(
-        self: VectorIndex, book_id: UUID, ids: Sequence[UUID], vectors: Sequence[Sequence[float]]
+        self: VectorIndex,
+        book_id: UUID,
+        ids: Sequence[UUID],
+        vectors: Sequence[Sequence[float]],
+        words: Sequence[str] | None = None,
     ) -> None:
-        await write(self, book_id, ids, vectors)
+        await write(self, book_id, ids, vectors, words)
         print(COPYING, os.getpid(), flush=True)
         await asyncio.sleep(seconds)
 
