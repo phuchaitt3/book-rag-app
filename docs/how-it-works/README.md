@@ -51,6 +51,56 @@ The default models are `bge-m3` as the embedder and `qwen2.5:0.5b-instruct` as t
 - **In the file store:** the PDF itself.
 - **Accounts** are in the same Postgres, in a separate schema (a named group of tables) that the web app manages.
 
+The app's tables in Postgres, with the main columns only:
+
+```mermaid
+erDiagram
+    books ||--o{ sections : "has"
+    books ||--o{ chunks : "is cut into"
+    books ||--o{ ingestion_jobs : "is processed by"
+    books ||--o{ page_reads : "has scanned pages read into"
+    sections |o--o{ chunks : "contains"
+    books {
+        uuid id PK
+        text owner_id "the one user who may see it"
+        text title
+    }
+    sections {
+        uuid id PK
+        uuid book_id FK
+        uuid parent_id FK "the section it sits in"
+        text title
+    }
+    chunks {
+        uuid id PK
+        uuid book_id FK
+        uuid section_id FK
+        text text "the passage"
+        int page
+        vector embedding "for search by meaning"
+        tsvector tsv_bi "the word list"
+    }
+    ingestion_jobs {
+        uuid id PK
+        uuid book_id FK
+        text status "queued, running, succeeded or failed"
+    }
+    page_reads {
+        uuid book_id PK, FK
+        int page PK
+        text reader PK
+        text reader_version PK
+        text text "read from the scan"
+    }
+```
+
+- **A line** joins two tables; the forked end means "many". One book has many chunks, and each chunk belongs to one book.
+- **PK** (primary key) marks what identifies a row. **FK** (foreign key) marks a column that holds the id of a row in another table.
+- **`tsv_bi`** is the list of words in the chunk, which the keyword index is built from.
+- **Not shown:** the account tables, which the web app manages, and the copy of the vectors in Qdrant.
+
+The tables are defined in [`models.py`](../../apps/api/src/book_rag_api/models.py). A pull request that changes a table or a link between tables updates this picture.
+
 Deleting a book removes its database record first, and everything Postgres holds for that book goes with it. Its vectors in Qdrant and the PDF in the file store are deleted after that. The reader does this with the "Delete" button beside the book, which asks first and cannot be undone. It also works while the book is being processed ([what the worker does then](upload.md#when-something-fails)).
 
 ## The choices that shape it
