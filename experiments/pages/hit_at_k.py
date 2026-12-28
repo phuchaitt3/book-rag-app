@@ -97,8 +97,10 @@ def write_inputs(source: str, pages_dir: Path, out: Path, outputs: Path | None =
             "closed_book_correct": False,  # not tested
             "question": q["question"],
             "generator": "agent-drafted (#271)",
-            "source_chunk": of_page[q["page_id"]][0],
-            "gold_chunks": of_page[q["page_id"]],  # a hit is any chunk of the right page
+            # A page the reader failed on has no chunk: its question can never hit. bench.py
+            # reads source_chunk only for its word-overlap diagnostic.
+            "source_chunk": of_page.get(q["page_id"], [0])[0],
+            "gold_chunks": of_page.get(q["page_id"], []),  # a hit is any chunk of the right page
         }
         for q in jsonl(HERE / "questions.jsonl")
     ]

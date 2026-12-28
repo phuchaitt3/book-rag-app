@@ -29,7 +29,11 @@ the character error rate; lower is better.
   0.098 against 0.113 with `vie+eng`, and its accent errors fall by 40%
   ([result](#result-342-2026-12-22-provisional)). `TESSERACT_LANGUAGES=vie+eng` restores the old
   setting. The dev row above is the old setting, measured on the laptop.
-- **No vision model has passed.** The held-out pages were not run for them. `qwen3.5:0.8b` is the
+- **No vision model has passed.** `qwen2.5vl:3b` (4-bit) missed the CER target on the 40 held-out
+  pages, 0.060 against at most 0.05, with one failed page counted as wrong
+  ([result](#result-run-2026-12-24-and-2026-12-28-provisional); provisional: ground truth
+  spot-checked on 3 of 50 pages; questions not owner-reviewed). The held-out pages were not run for
+  the two vision models in the table. `qwen3.5:0.8b` is the
   default model to keep development fast, not a recommendation.
 - **`qwen3.5:0.8b` errors:** it wrote one of the 10 pages entirely in capitals (CER 0.739) and often
   gets Vietnamese tone and vowel marks wrong. Its model card gives no Vietnamese score
@@ -304,15 +308,55 @@ changes after a held-out result is seen.
 - **Targets, from the plan:** held-out micro CER at most 0.05, and Hit@5 on the 40 questions within
   0.10 of the ground truth's on the primary arm.
 
+### Result (run 2026-12-24 and 2026-12-28): PROVISIONAL
+
+*Every CER and Hit@5 figure in this section is provisional: ground truth spot-checked on 3 of 50
+pages; questions not owner-reviewed.*
+
+**The 4-bit model misses the CER target and passes the Hit@5 target.** One of the 40 held-out pages,
+b08p041, failed (the server answered HTTP 500, "unexpected EOF"). By the rule above it counts as an
+empty transcription and was not rerun.
+
+| Measure | Target | 4-bit result | Against the target |
+|---|---|---|---|
+| Held-out micro CER, n = 40 pages in 10 books | at most 0.05 | 0.060 (95% interval 0.040 to 0.095) | **fail** |
+| Hit@5, primary arm, n = 40 questions | ground truth minus 0.10 at least | 97.5% against 100.0% | pass |
+| Seconds per page, median (range), 39 pages | none set | 51.9 (30.9 to 148.6) | |
+| Peak VRAM, whole card | none set | 4,370 MiB | |
+| Peak RAM of the Ollama container | none set | 3,309 MiB | |
+
+- **The failed page decides the CER verdict.** On the 39 pages it read, the CER is 0.046 (the
+  full-precision model on the same 39: 0.044). This was computed after seeing the result, so it is
+  exploratory and does not change the verdict. The cause of the failure is not known: the container
+  was removed before its log was read. Docker had 3.8 GiB of memory, which may matter (not tested).
+- CER with diacritics stripped: 0.047. Tesseract (`vie+eng`) on the same 40 pages: 0.113 (0.085 to
+  0.150). 4-bit minus Tesseract: -0.053 (-0.090 to -0.009). The model has the lower CER on 37 of 40
+  pages.
+- 4-bit minus full precision (Kaggle): +0.015 (-0.002 to 0.048), paired by page, books resampled.
+- By page, on the 39 read: 6 below 0.02, 19 from 0.02 to 0.05, 12 from 0.05 to 0.10, 2 from 0.10 to
+  0.30. No page reached the 3000-token limit (at most 725 output tokens).
+- Hit@5 and Hit@1 are both 97.5% (book-resampled interval 92.5 to 100.0) on the primary arm and with
+  the reranker. The only question missed on those two arms is b08p041's, because the page has no
+  text. bge-m3 alone and BM25 alone: Hit@5 97.5%, Hit@1 92.5%. The ceiling is saturated (80 chunks),
+  so this shows little beyond "no large loss", as for Tesseract (95.0%).
+- The brief sets no time or memory budget yet. The model sat wholly on the card (2,781 MiB).
+
+**Setup.** Laptop, i7-9750H, GTX 1660 Ti (6,144 MiB), 15.9 GiB of memory, Docker 3.8 GiB; CPU at most
+99% (turbo off), GPU clock capped at 1350 MHz, Lenovo mode quiet; Ollama 0.40.17, digest
+`fb90415cde1e`. 10 pages were read on 2026-12-24 and the other 40 (30 held-out, 10 dev) on
+2026-12-28, with the same settings. Prompt tokens were at most 2,584, about the image limit plus the
+prompt. The dev pages were read only to build the search index. Raw output, scores and ranks:
+`experiments/pages/results/ollama-4bit-heldout/`. The search run uses `hit_at_k.py`, changed so that
+a page with no text has no chunk and its question cannot hit.
+
 ## Not done
 
-Tracked in #273 (plan steps 2 to 4, not started):
+Tracked in #273:
 
-- The Ollama 4-bit run of the VLM on this laptop (CER on the 40 held-out pages, seconds per page,
-  peak VRAM and RAM).
-- Hit@5 on the 40 questions for the VLM's text, which has no row in the retrieval table above.
-- The hallucination check: the owner reads 10 VLM outputs against their images and counts invented
-  lines.
+- The hallucination check (plan step 4): the owner reads 10 VLM outputs against their images and
+  counts invented lines.
+- The choice of the default reader and its record.
+- The cause of the b08p041 failure, and whether it repeats.
 
 ## Small VLM through Ollama (#366): criteria fixed before any run
 
