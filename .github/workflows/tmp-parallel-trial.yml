@@ -1,0 +1,24 @@
+name: Parallel trial (temporary, #616)
+on:
+  push:
+    branches: [task/616-parallel-tests]
+permissions:
+  contents: read
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        repeat: [1, 2, 3]
+        args: ["-n 4 --dist loadfile", "-n 4 --dist worksteal", "-n 8 --dist worksteal"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --frozen
+      - run: nproc; free -m; grep -m1 'model name' /proc/cpuinfo
+      - run: uv run pytest --cov --cov-report=xml --durations=25 ${{ matrix.args }}
+      - if: always()
+        run: free -m; docker ps -a --format '{{.Image}}' | sort | uniq -c
