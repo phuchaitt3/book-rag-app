@@ -136,7 +136,8 @@ async def keyword_disk(t: Test) -> dict:
     finally:
         await conn.close()
     files = await asyncio.to_thread(storage_files, t.server.storage)
-    words = [p for p in files if any("words" in part for part in p.parts)]
+    # index folders are named like <id>-words-text; the collection itself is chunks_words
+    words = [p for p in files if any("-words-" in part for part in p.parts)]
     return {
         "postgres_index_bytes": postgres,
         "qdrant_index_bytes": sum(p.stat().st_size for p in words),
