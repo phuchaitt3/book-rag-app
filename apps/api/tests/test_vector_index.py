@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from test_books import FakeStorage, database_url  # noqa: F401
 from test_metrics import sample
 from testcontainers.core.container import DockerContainer
-from throwaway_db import qdrant_container, qdrant_url, redis_container, redis_url
+from throwaway_db import WordIndex, qdrant_container, qdrant_url, redis_container, redis_url
 
 from book_rag.providers import FakeEmbedder, FakeLLM
 from book_rag_api import vector_index
@@ -43,7 +43,7 @@ def qdrant() -> Iterator[DockerContainer]:
 
 @pytest.fixture
 async def index(qdrant: DockerContainer) -> AsyncIterator[VectorIndex]:
-    index = VectorIndex(qdrant_url(qdrant))
+    index = WordIndex(qdrant_url(qdrant))
     await index.ensure()
     yield index
     await index.aclose()

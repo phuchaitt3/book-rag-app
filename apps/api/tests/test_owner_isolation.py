@@ -10,15 +10,17 @@ from uuid import UUID, uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from test_books import FakeStorage, make_pdf
 from test_chat import database_url  # noqa: F401
 from testcontainers.core.container import DockerContainer
-from throwaway_db import qdrant_container, qdrant_url
+from throwaway_db import WordIndex, qdrant_container, qdrant_url
 
 from book_rag.providers import FakeEmbedder, FakeLLM
 from book_rag_api.auth import DEV_USER_HEADER
 from book_rag_api.config import Settings
+from book_rag_api.lexical import words_of_chunk
 from book_rag_api.main import create_app
 from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, IngestionJob
 from book_rag_api.retrieval import QdrantChunkSearcher, SqlChunkSearcher
@@ -49,7 +51,7 @@ def qdrant() -> Iterator[DockerContainer]:
 
 @pytest.fixture
 async def index(qdrant: DockerContainer) -> AsyncIterator[VectorIndex]:
-    index = VectorIndex(qdrant_url(qdrant))
+    index = WordIndex(qdrant_url(qdrant))
     await index.ensure()
     yield index
     await index.aclose()
@@ -71,7 +73,16 @@ async def seed(engine_url: str, index: VectorIndex, owner: str) -> tuple[UUID, U
         session.add(job)
         await session.flush()
         job_id = job.id
-    await index.upsert(book.id, [c.id for c in chunks], vectors)
+    async with AsyncSession(engine) as session:
+        words = dict(
+            (
+                await session.execute(
+                    select(Chunk.id, words_of_chunk()).where(Chunk.book_id == book.id)
+                )
+            ).all()
+        )
+    ids = [c.id for c in chunks]
+    await index.upsert(book.id, ids, vectors, [words[i] for i in ids])
     await engine.dispose()
     return book.id, job_id
 

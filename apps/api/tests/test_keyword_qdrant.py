@@ -1,5 +1,5 @@
-"""Keyword search in Qdrant behind the `keyword_store` setting (ADR 0022). Needs Docker (a Postgres
-and a Qdrant container)."""
+"""Keyword search in Qdrant behind the `keyword_store` setting (ADR 0022, 0023). Needs
+Docker (a Postgres and a Qdrant container)."""
 
 from collections.abc import AsyncIterator
 from uuid import UUID, uuid4
@@ -17,6 +17,7 @@ from book_rag_api.lexical import words_of_chunk
 from book_rag_api.models import Chunk
 from book_rag_api.retrieval import QdrantChunkSearcher, SqlChunkSearcher
 from book_rag_api.vector_index import KEYWORD_COLLECTION, VectorIndex, VectorIndexUnavailable
+from book_rag_worker.config import WorkerSettings
 
 TEXTS = [
     "Hai Bà Trưng khởi nghĩa ở Giao-châu năm 40",
@@ -102,4 +103,9 @@ def test_keywords_in_qdrant_need_vectors_there() -> None:
     with pytest.raises(ValidationError, match="needs vector_store"):
         Settings(keyword_store="qdrant", vector_store="postgres")
     assert Settings(keyword_store="qdrant").keyword_store == "qdrant"
-    assert Settings().keyword_store == "postgres"
+    assert Settings().keyword_store == "qdrant"
+    # The documented way back names the vectors only, and must still start.
+    assert Settings(vector_store="postgres").keyword_store == "postgres"
+    assert WorkerSettings().keyword_store == "qdrant"
+    # The worker does not follow: it fills the collection the switch will search.
+    assert WorkerSettings(vector_store="postgres").keyword_store == "qdrant"

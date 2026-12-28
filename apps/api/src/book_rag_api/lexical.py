@@ -3,7 +3,7 @@
 Terms are the lexemes of the `simple` text search configuration plus adjacent-word pairs
 (`chunks.tsv_bi`, #95: a stand-in for word segmentation that needs no dependency), so query and
 chunks tokenise alike. Migration 0009 creates the index `ix_chunks_bm25` and the `bm25_*` functions.
-Keyword search in Qdrant (ADR 0022, a setting) takes the same words, without the marker word.
+Keyword search in Qdrant (ADR 0023, the default) takes the same words, without the marker word.
 """
 
 from typing import Any

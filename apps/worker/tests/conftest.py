@@ -17,6 +17,7 @@ from testcontainers.community.postgres import PostgresContainer
 from testcontainers.community.redis import RedisContainer
 from testcontainers.core.container import DockerContainer
 from throwaway_db import (
+    WordIndex,
     free_port,
     postgres,
     qdrant_container,
@@ -26,7 +27,7 @@ from throwaway_db import (
 )
 
 from book_rag_api.db import create_engine
-from book_rag_api.vector_index import VectorIndex
+from book_rag_api.vector_index import KEYWORD_COLLECTION, VectorIndex
 
 ALEMBIC_INI = Path(__file__).parents[2] / "api" / "alembic.ini"
 FONT = "Roboto"  # has Vietnamese glyphs; the base-14 fonts do not
@@ -105,8 +106,8 @@ def qdrant() -> Iterator[DockerContainer]:
 @pytest.fixture
 async def index(qdrant: DockerContainer) -> AsyncIterator[VectorIndex]:
     """An empty collection in Qdrant."""
-    index = VectorIndex(qdrant_url(qdrant))
-    await index._client.delete_collection("chunks")
+    index = WordIndex(qdrant_url(qdrant))
+    await index._client.delete_collection(KEYWORD_COLLECTION)
     await index.ensure()
     yield index
     await index.aclose()

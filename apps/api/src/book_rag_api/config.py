@@ -82,10 +82,10 @@ class Settings(BaseSettings):
     # back. Before returning to "qdrant", fill it (docs/operations/runbook.md, "Filling Qdrant from
     # Postgres").
     vector_store: Literal["postgres", "qdrant"] = "qdrant"
-    # Where keywords are searched; the worker needs the same value. "qdrant" is under test
-    # (ADR 0022, Proposed) and needs `vector_store` "qdrant": the words sit in the same points, in
-    # their own collection, which the worker's full check fills. Removed once the test is decided.
-    keyword_store: Literal["postgres", "qdrant"] = "postgres"
+    # Where keywords are searched (ADR 0023); the worker needs the same value. "qdrant" needs
+    # `vector_store` "qdrant": the words sit in the same points, in their own collection, which the
+    # worker's check fills. "postgres" is the way back; unset, it follows `vector_store`.
+    keyword_store: Literal["postgres", "qdrant"] = "qdrant"
     # Qdrant's gRPC port, not its HTTP port 6333.
     qdrant_url: str = "http://127.0.0.1:6334"
     # Answers in progress at once, over all API copies when `redis_url` is set (ADR 0015); 0 turns
@@ -130,6 +130,8 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _keywords_need_qdrant(self) -> "Settings":
         # Silently keeping Postgres would let a test measure the wrong search.
+        if self.vector_store != "qdrant" and "keyword_store" not in self.model_fields_set:
+            self.keyword_store = "postgres"  # unset, it goes back to Postgres with the vectors
         if self.keyword_store == "qdrant" and self.vector_store != "qdrant":
             raise ValueError("keyword_store 'qdrant' needs vector_store 'qdrant'")
         return self

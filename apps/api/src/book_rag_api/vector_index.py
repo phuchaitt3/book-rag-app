@@ -5,7 +5,7 @@ so the whole collection can be rebuilt from the `chunks` table. Qdrant knows no 
 uses a result checks the owner in Postgres.
 
 With `keywords`, a point also holds the chunk's search words, and keyword search runs here too
-(ADR 0022, Proposed). Those points go into a collection of their own: points written without words
+(ADR 0023). Those points go into a collection of their own: points written without words
 would never get them, because the copy compares ids only.
 """
 

@@ -57,7 +57,7 @@ This project is also how its author is learning system design. Each architecture
 |---|---|
 | Web | Next.js 16 (App Router), TypeScript, Tailwind CSS |
 | API | FastAPI, Pydantic settings, SQLAlchemy 2 (async) |
-| Data | PostgreSQL (books, texts, keyword search, every vector) |
+| Data | PostgreSQL (books, texts, every vector) |
 | Vector search | Qdrant, a copy that Postgres can refill |
 | Queue and shared counts | Redis (upload queue with Celery; questions per user, answers in progress) |
 | File store | any S3-compatible store, for the uploaded PDFs |
@@ -106,8 +106,8 @@ flowchart LR
     W -->|accounts| DB
     A -->|read public keys to check tokens| W
     A -->|queue uploads, count questions and answers in progress| Q
-    A -->|save book and job, search by keyword, read chunks| DB
-    A -->|search by meaning| V
+    A -->|save book and job, read chunks| DB
+    A -->|search by meaning and by keyword| V
     A -->|save PDF| S
     K -->|take job| Q
     K -->|store chunks and vectors| DB
@@ -121,7 +121,7 @@ flowchart LR
 
 The diagram groups boxes by where they run. The page's JavaScript calls the API directly: the web app serves the page and signs people in, but questions and answers do not pass through it. The worker is a separate process (`apps/worker`) that parses, chunks and embeds a book; one runs today and more can run. Each model sits behind a provider interface and is a fake, Ollama or a hosted service.
 
-An answer is built from hybrid retrieval (vector search in Qdrant, [ADR 0020](docs/adr/0020-vector-search-in-qdrant.md), plus BM25 keyword search in Postgres, [ADR 0012](docs/adr/0012-bm25-design-comparison.md)), an optional cross-encoder rerank step (bge-reranker-v2-m3 served by Hugging Face TEI; local runs only so far, [ADR 0009](docs/adr/0009-reranker-local-tei-service.md)), and a streamed LLM reply that cites book, section and page. Every model sits behind an interface, so local, test and production runs differ only in configuration.
+An answer is built from hybrid retrieval (vector search, [ADR 0020](docs/adr/0020-vector-search-in-qdrant.md), plus BM25 keyword search, [ADR 0023](docs/adr/0023-keyword-search-in-qdrant-by-default.md), both in Qdrant), an optional cross-encoder rerank step (bge-reranker-v2-m3 served by Hugging Face TEI; local runs only so far, [ADR 0009](docs/adr/0009-reranker-local-tei-service.md)), and a streamed LLM reply that cites book, section and page. Every model sits behind an interface, so local, test and production runs differ only in configuration.
 
 **The reranker is off by default**, because it needs an NVIDIA GPU to be fast enough; `pnpm stack:up:rerank` starts the stack with it. Without it, the app catches few of the questions a book does not answer ([how often, with and without](docs/how-it-works/question.md#answer-or-say-not-found)).
 
@@ -134,7 +134,7 @@ Every figure comes from one machine at a time, never from a hosted copy. What ca
 | API | One process is at its edge at about 160 people chatting plus 160 reading, because its processor is full. Two containers do about 1.5 times the work of one (models faked, one laptop, 60 s per step; [load test](docs/benchmarks/load-test.md)) | Add a copy when one uses more than 60% of its processor ([ADR 0018](docs/adr/0018-one-fixed-copy-on-one-server.md)); the app does not report that use yet ([#595](https://github.com/phuchaitt3/book-rag-app/issues/595)). Five copies fit the database's connection limit |
 | Answer model | The first limit with real models: a local Ollama fails most questions when far more arrive than it can answer. A shared limit of 4 answers at once turns those failures into a quick "try again" ([load test](docs/benchmarks/load-test.md)) | A hosted model, with its own limit ([ADR 0013](docs/adr/0013-hosted-answer-model-first.md)) |
 | Embedder | One Ollama server gets no faster with more requests at once, so more workers do not finish uploads sooner ([measured](docs/operations/worker-concurrency.md)) | Compare servers that embed several texts together ([#579](https://github.com/phuchaitt3/book-rag-app/issues/579)) |
-| Search | Every target met at 1,000,000 synthetic chunks: 95% of searches within 146 ms (1,500 searches per case, 2 runs; [results](docs/benchmarks/qdrant-ships.md)) | None needed yet; the keyword search in Postgres is the slower half |
+| Search | Every target met at 1,000,000 synthetic chunks: 95% of searches within 146 ms (1,500 searches per case, 2 runs; [results](docs/benchmarks/qdrant-ships.md), keyword search still in Postgres) | With keyword search in Qdrant: chats over ten books of 2,500 chunks hold 5 searches a second, where 20 are wanted ([results](docs/benchmarks/qdrant-keyword.md)) |
 | Upload queue | 200 very short test jobs a second in three of three repeats ([results](docs/benchmarks/queue-compare.md)) | None needed yet |
 | Large uploads | Not tested under load. The API holds each PDF, up to 50 MB, in memory | Pass the file on in pieces ([#594](https://github.com/phuchaitt3/book-rag-app/issues/594)) |
 

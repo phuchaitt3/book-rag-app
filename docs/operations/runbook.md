@@ -111,26 +111,21 @@ One entry per alert in [alerts.yml](alerts.yml). Targets: [slo.md](slo.md). The 
 
 Not an alert. Start Qdrant, then run `docker compose exec worker python -m book_rag_worker.vector_check --full`, also while the app still searches in Postgres. It compares the ids of every finished book, where the regular check compares only their number, so also run it after a time in which `VECTOR_STORE` was `postgres`: a book uploaded again meanwhile can have the same number of vectors but other ones. It says how many books it put right and exits with 1 if any is left, or if another check is running.
 
-## Trying keyword search in Qdrant
-
-Not an alert, and not the default: it is under test ([ADR 0022](../adr/0022-keyword-search-in-qdrant.md), Proposed). It needs `VECTOR_STORE=qdrant` and writes each chunk's words into its point, in a second collection (`chunks_words`) that starts empty. The old collection stays, so the disk holds the vectors twice until it is deleted.
-
-1. Fill it while the app still uses the old one: `docker compose exec -e KEYWORD_STORE=qdrant worker python -m book_rag_worker.vector_check --full`.
-2. Switch both: `KEYWORD_STORE=qdrant docker compose up -d`.
-
-A book uploaded between the two steps has no points in the new collection, so questions about it get "search is unavailable" until the regular check (every 5 minutes) copies it. To go back: `docker compose up -d` without the variable, then run `vector_check --full`.
-
 ## Moving an existing stack to Qdrant
 
-Not an alert. For a stack with books from before Qdrant became the default (#561). Fill it first, then switch, so that no question fails:
+Not an alert. For a stack with books from before keyword search (ADR 0023) or vector search (#561) moved to Qdrant. Both searches use one collection, `chunks_words`, which starts empty. Fill it first, then switch, so that no question fails:
 
-1. Start the new version, still searching in Postgres: `VECTOR_STORE=postgres docker compose up -d --build`.
-2. Fill Qdrant: `docker compose exec worker python -m book_rag_worker.vector_check --full`.
+1. Start the new version, still searching keywords in Postgres: `KEYWORD_STORE=postgres docker compose up -d --build`. For a stack from before vector search moved, use `VECTOR_STORE=postgres` instead.
+2. Fill the collection: `docker compose exec -e KEYWORD_STORE=qdrant worker python -m book_rag_worker.vector_check --full`.
 3. Switch: `docker compose up -d`.
 
-Without steps 1 and 2 nothing is lost either: the worker fills Qdrant as soon as it starts, and until a book's turn comes, questions about it get "search is unavailable". That took about 3 minutes for 200,000 chunks.
+Without steps 1 and 2 nothing is lost either: the worker fills the collection by itself, with the regular check (every 5 minutes), and until a book's turn comes, questions about it get "search is unavailable". The old collection (`chunks`) stays, so the disk holds the vectors twice until it is deleted.
 
-To go back, start both with `VECTOR_STORE=postgres`. No data has to move, because Postgres holds every vector. It has no vector index since migration 0011, so it compares every chunk of the chosen books: exact, and about 0.2 s (median) for ten books of 2,500 chunks, but at 5 searches a second they piled up at times and took over 1 s ([measured](../benchmarks/qdrant-compare.md#why-postgres-misses-and-what-that-says-about-the-fix)).
+## Going back to keyword search in Postgres
+
+Not an alert. Start both services with `KEYWORD_STORE=postgres`, then run `docker compose exec worker python -m book_rag_worker.vector_check --full`: vector search then uses the old collection (`chunks`), which did not get books uploaded meanwhile. No other data has to move.
+
+To also search vectors in Postgres, start both with `VECTOR_STORE=postgres`; keyword search goes back with it. Postgres holds every vector. It has no vector index since migration 0011, so it compares every chunk of the chosen books: exact, and about 0.2 s (median) for ten books of 2,500 chunks, but at 5 searches a second they piled up at times and took over 1 s ([measured](../benchmarks/qdrant-compare.md#why-postgres-misses-and-what-that-says-about-the-fix)).
 
 ## Upgrading a database to migration 0011 (no vector index in Postgres)
 

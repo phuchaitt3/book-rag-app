@@ -63,7 +63,7 @@ The page then asks for progress every two seconds and shows pages read and chunk
 7. **Copy the vectors to Qdrant,** where questions search them. Postgres keeps every vector, so Qdrant can always be filled again ([ADR 0020](../adr/0020-vector-search-in-qdrant.md)).
    - The worker compares which chunks each store holds, writes the missing ones and removes old ones. A copy that was interrupted therefore goes on where it stopped.
    - At the end it counts. A Qdrant that lost its data halfway would confirm the later writes all the same.
-   - With keyword search in Qdrant switched on ([under test](../adr/0022-keyword-search-in-qdrant.md), off by default), each point also gets the chunk's search words, as Postgres makes them.
+   - For keyword search ([ADR 0023](../adr/0023-keyword-search-in-qdrant-by-default.md)), each point also gets the chunk's search words, as Postgres makes them.
 8. **Mark the job succeeded.** Only now can the book be asked about.
 
 ## When something fails
