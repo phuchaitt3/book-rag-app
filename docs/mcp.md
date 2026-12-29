@@ -22,23 +22,20 @@ unknown id, a book still being ingested, no `book_id` when the index holds more 
 
 ## Launch
 
-The server needs the same database and provider settings as the API (`DATABASE_URL`,
-`EMBEDDING_PROVIDER`, `OLLAMA_URL`, `RERANKER_PROVIDER`, ... see `.env.example`), with one
-exception. It runs outside Docker, where the Qdrant of the Compose stack cannot be reached, so set
-`VECTOR_STORE=postgres`: Postgres holds every vector too.
+The server searches in Qdrant, which has no login and no port outside the Compose network. So it runs inside the API container of the running stack, with that container's settings:
 
 ```sh
-VECTOR_STORE=postgres uv run python -m book_rag_api.mcp_server
+docker compose exec -T api python -m book_rag_api.mcp_server
 ```
 
-It speaks the protocol on stdout and logs to stderr, so start it from a client, not by hand.
+It speaks the protocol on stdout and logs to stderr, so start it from a client, not by hand. Outside Docker it needs `DATABASE_URL`, the provider settings and a `QDRANT_URL` it can reach (see `.env.example`).
 
 ## Register in a client
 
-Claude Code, from the repository root:
+Claude Code:
 
 ```sh
-claude mcp add book-rag -e VECTOR_STORE=postgres -- uv run --directory /path/to/book-rag-app python -m book_rag_api.mcp_server
+claude mcp add book-rag -- docker compose -f /path/to/book-rag-app/compose.yaml exec -T api python -m book_rag_api.mcp_server
 ```
 
 Or the generic `mcpServers` form (Claude Desktop, Cursor, ...):
@@ -47,16 +44,14 @@ Or the generic `mcpServers` form (Claude Desktop, Cursor, ...):
 {
   "mcpServers": {
     "book-rag": {
-      "command": "uv",
-      "args": ["run", "--directory", "/path/to/book-rag-app", "python", "-m", "book_rag_api.mcp_server"],
-      "env": {
-        "DATABASE_URL": "postgresql+asyncpg://bookrag:bookrag@127.0.0.1:5432/bookrag",
-        "VECTOR_STORE": "postgres"
-      }
+      "command": "docker",
+      "args": ["compose", "-f", "/path/to/book-rag-app/compose.yaml", "exec", "-T", "api", "python", "-m", "book_rag_api.mcp_server"]
     }
   }
 }
 ```
+
+On Windows, a client that starts servers with a trimmed set of variables (the Python MCP library does) makes Docker lose Compose (`unknown shorthand flag`). Give the server `"env": {"ProgramFiles": "C:\\Program Files"}`.
 
 ## Tests
 

@@ -147,7 +147,6 @@ async def test_the_worker_waits_for_a_redis_that_answers_slowly(
     settings = WorkerSettings(
         database_url=database_url,
         redis_url=redis_url(broker),
-        vector_store="postgres",
         embedding_provider="fake",
     )
     worker = build_worker(settings)

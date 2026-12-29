@@ -51,4 +51,4 @@ Known gap: with no worker running, nothing is repaired. The first worker to star
 - **It is a program of its own,** started by a worker at its start and every 5 minutes. All workers together run one at a time.
 - **It needs no lock against uploads and deletes.** The repair compares the ids of the chunks and reads Qdrant before Postgres, so whatever Postgres does not know by then is left over from a deleted chunk.
 
-Known gap: the right number of vectors but the wrong ones. No failure is known that causes it while Qdrant is in use. It can happen when a book is uploaded again while the app searches in Postgres, so a [full comparison](runbook.md#filling-qdrant-from-postgres) belongs to every switch to Qdrant.
+Known gap: the right number of vectors but the wrong ones. No failure is known that causes it. It could happen when a book was uploaded again while an older version searched in Postgres, so [upgrading from one](runbook.md#moving-an-existing-stack-to-qdrant) ends with a full comparison.

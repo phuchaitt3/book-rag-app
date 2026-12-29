@@ -47,7 +47,7 @@ from book_rag_api.observability import (
 )
 from book_rag_api.openapi import add_stream_events
 from book_rag_api.rate_limit import build_limiter, short_timeout_redis
-from book_rag_api.retrieval import QdrantChunkSearcher, SqlChunkSearcher
+from book_rag_api.retrieval import QdrantChunkSearcher
 from book_rag_api.routers.chat import multi_router as multi_chat_router
 from book_rag_api.routers.chat import router as chat_router
 from book_rag_api.stand_in import read_failures, stand_in_report
@@ -129,7 +129,7 @@ def create_app(
                 ThreadPoolExecutor(settings.answer_limit + USUAL_THREADS, "worker")
             )
         app.state.vector_index = build_vector_index(settings)
-        if app.state.vector_index is not None and settings.redis_url:
+        if settings.redis_url:
             app.state.vector_check_redis = short_timeout_redis(settings.redis_url)
         if settings.embedding_provider == "cloudflare" and settings.redis_url:
             app.state.stand_in_redis = short_timeout_redis(settings.redis_url)
@@ -173,7 +173,7 @@ def create_app(
     app.state.streams = StreamTracker()
     app.state.settings = settings  # also set before startup: the identity dependency reads it
     app.state.token_verifier = build_verifier(settings)
-    # Both opened at startup if Qdrant is the vector store.
+    # Both opened at startup, the second one if there is a Redis.
     app.state.vector_index = None
     app.state.vector_check_redis = None
     app.state.stand_in_redis = None  # opened at startup if a hosted embedder is used
@@ -242,20 +242,18 @@ def create_app(
     return app
 
 
-def build_vector_index(settings: Settings) -> VectorIndex | None:
-    """The connection to Qdrant, for the caller to close, or None if Postgres holds the search.
+def build_vector_index(settings: Settings) -> VectorIndex:
+    """The connection to Qdrant, for the caller to close.
 
     It connects on first use, so the app starts without Qdrant. Call it inside the event loop.
     """
-    if settings.vector_store != "qdrant":
-        return None
-    return VectorIndex(settings.qdrant_url, keywords=settings.keyword_store == "qdrant")
+    return VectorIndex(settings.qdrant_url)
 
 
 def build_retriever(
     settings: Settings,
     sessions: async_sessionmaker[AsyncSession],
-    index: VectorIndex | None,
+    index: VectorIndex,
     *,
     embedder: Embedder | None = None,
     reranker: Reranker | None = None,
@@ -265,7 +263,7 @@ def build_retriever(
     """The retriever the chat endpoint uses. The MCP server (`book_rag_api.mcp_server`) builds
     the same one."""
     return HybridRetriever(
-        SqlChunkSearcher(sessions) if index is None else QdrantChunkSearcher(sessions, index),
+        QdrantChunkSearcher(sessions, index),
         embedder or _embedder(settings),
         reranker or _reranker(settings),
         rerank_depth=settings.rerank_depth,

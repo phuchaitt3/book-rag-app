@@ -10,7 +10,7 @@ A worker mostly waits for the embedding service, so several jobs at once help on
 
 When the embedding service finishes at least 25% more with two requests at once, for example a hosted service or an Ollama server set to several slots. Neither has been tested here, and a hosted service's rate limit counts too. `experiments/load/embed_parallel.py` measures it for Ollama.
 
-**At most 2 jobs with the 768 MB a worker has in the load test** (calculated, on the safe side), or 6 with `VECTOR_STORE=postgres`. Each job needs memory of its own, see below.
+**At most 2 jobs with the 768 MB a worker has in the load test** (calculated, on the safe side). Each job needs memory of its own, see below.
 
 Measured on 2026-12-25 with a fake embedder that is never busy, so this is the best case (150 waiting 10-page PDFs, three rounds, 1 CPU and 768 MB per worker, on a GitHub-hosted runner; [plan](../../experiments/queue-compare/PREREG-502.md)):
 

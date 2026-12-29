@@ -148,7 +148,7 @@ async def run(settings: WorkerSettings, *, every: float | None = None, full: boo
     redis = Redis.from_url(
         settings.redis_url, socket_timeout=REDIS_TIMEOUT, socket_connect_timeout=REDIS_TIMEOUT
     )
-    index = VectorIndex(settings.qdrant_url, keywords=settings.keyword_store == "qdrant")
+    index = VectorIndex(settings.qdrant_url)
     try:
         if every is not None and not await redis.set(TURN_KEY, "1", nx=True, px=int(every * 900)):
             return 0

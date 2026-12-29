@@ -315,8 +315,7 @@ async def serve(settings: Settings | None = None) -> None:
         )
         await create_server(index).run_stdio_async()
     finally:
-        if vectors is not None:
-            await vectors.aclose()
+        await vectors.aclose()
         await engine.dispose()
 
 

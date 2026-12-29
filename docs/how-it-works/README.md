@@ -24,8 +24,8 @@ The picture is in the [README](../../README.md#architecture). "Server" below mea
 | Web app | Serves the page and signs people in | server | Postgres (accounts) |
 | API | Checks who is asking, takes uploads, answers questions | server, one process by default | Postgres, Qdrant, file store, Redis, models, web app (public keys) |
 | Worker | Turns a PDF into searchable chunks. It has no web address: work reaches it only through the queue | server, one by default | Postgres, Qdrant, Redis, file store, embedder |
-| Postgres | Books, chunks, vectors, the keyword index kept as a fallback, accounts and the record of every upload job | server | |
-| Qdrant | Searches by meaning, over a copy of the vectors | server | |
+| Postgres | Books, chunks, vectors, accounts and the record of every upload job | server | |
+| Qdrant | Searches by meaning and by keyword, over a copy of the chunks' vectors and words | server | |
 | File store | The uploaded PDFs (S3 API) | server | |
 | Redis | The upload queue, and two shared counts: questions per user, and answers in progress | server | |
 | Embedder | Turns text into a vector | model server | |
@@ -47,7 +47,7 @@ The default models are `bge-m3` as the embedder and `qwen2.5:0.5b-instruct` as t
 ## What is stored
 
 - **In Postgres, for each book:** its owner, its sections, its chunks (text, page, section and vector), its upload jobs, and the text read from scanned pages.
-- **In Qdrant:** a copy of each vector with the ids of its chunk and book, and nothing else. It can be filled again from Postgres.
+- **In Qdrant:** a copy of each vector with the ids of its chunk and book and the chunk's search words, and nothing else. It can be filled again from Postgres.
 - **In the file store:** the PDF itself.
 - **Accounts** are in the same Postgres, in a separate schema (a named group of tables) that the web app manages.
 
@@ -78,7 +78,6 @@ erDiagram
         text text "the passage"
         int page
         vector embedding "for search by meaning"
-        tsvector tsv_bi "the word list"
     }
     ingestion_jobs {
         uuid id PK
@@ -96,8 +95,7 @@ erDiagram
 
 - **A line** joins two tables; the forked end means "many". One book has many chunks, and each chunk belongs to one book.
 - **PK** (primary key) marks what identifies a row. **FK** (foreign key) marks a column that holds the id of a row in another table.
-- **`tsv_bi`** is the list of words in the chunk, which both keyword indexes are built from.
-- **Not shown:** the account tables, which the web app manages, and the copy of the vectors in Qdrant.
+- **Not shown:** the account tables, which the web app manages, and the copy of the vectors and search words in Qdrant.
 
 The tables are defined in [`models.py`](../../apps/api/src/book_rag_api/models.py). A pull request that changes a table or a link between tables updates this picture.
 

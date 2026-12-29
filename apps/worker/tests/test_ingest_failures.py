@@ -74,8 +74,11 @@ class HoldingEmbedder(CountingEmbedder):
         return await super().embed(texts)
 
 
+pytestmark = pytest.mark.usefixtures("app_qdrant")
+
+
 def make_worker(storage: Path, embedder: FakeEmbedder, timing: Timing | None = None) -> Worker:
-    settings = WorkerSettings(storage_dir=storage, embed_batch_size=BATCH, vector_store="postgres")
+    settings = WorkerSettings(storage_dir=storage, embed_batch_size=BATCH)
     return build_worker(settings, embedder=embedder, timing=timing)
 
 

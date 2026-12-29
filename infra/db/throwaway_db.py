@@ -110,11 +110,7 @@ def start_again(container: RedisContainer) -> None:
 
 
 class WordIndex(VectorIndex):
-    """The index the app uses by default: the collection with words. A test that writes a point by
-    hand, and is not about words, gives it none."""
-
-    def __init__(self, url: str) -> None:
-        super().__init__(url, keywords=True)
+    """The app's index. A test that writes a point by hand, and is not about words, gives none."""
 
     async def upsert(
         self,

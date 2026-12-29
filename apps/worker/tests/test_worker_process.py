@@ -30,7 +30,7 @@ from worker_process import COPYING, EMBEDDING, READING, Options
 
 from book_rag_api.jobs import create_queue, enqueue_ingestion
 from book_rag_api.models import Book, IngestionJob
-from book_rag_api.vector_index import KEYWORD_COLLECTION, VectorIndex
+from book_rag_api.vector_index import COLLECTION, VectorIndex
 from book_rag_worker.ingest import RETRY_WAIT_BASE
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="Celery has no process pool there")
@@ -103,13 +103,18 @@ Start = Callable[..., WorkerProcess]
 
 @pytest.fixture
 async def start(
-    engine: AsyncEngine, redis: Redis, broker: RedisContainer, storage: Path, database_url: str
+    engine: AsyncEngine,
+    redis: Redis,
+    broker: RedisContainer,
+    storage: Path,
+    database_url: str,
+    qdrant: DockerContainer,
 ) -> AsyncIterator[Start]:
     """Starts a worker at each call; all are killed at the end, and their output is printed."""
     async with engine.begin() as conn:  # the tests of the module share one database
         await conn.execute(delete(Book))
     # Asked for now, because a test may stop Redis before it starts a worker.
-    base = Options(database_url, redis_url(broker), str(storage))
+    base = Options(database_url, redis_url(broker), str(storage), qdrant_url(qdrant))
     workers: list[WorkerProcess] = []
 
     def start_one(**options: object) -> WorkerProcess:
@@ -214,7 +219,7 @@ async def test_a_worker_killed_while_it_copies_vectors_leaves_nothing_behind(
     index: VectorIndex,
     qdrant: DockerContainer,
 ) -> None:
-    first = start(qdrant=qdrant_url(qdrant), copy_seconds=1)
+    first = start(copy_seconds=1)
     [job_id] = await send()  # type: ignore[misc]
     await until(lambda: len(first.job_processes(COPYING)) == 2)
     first.kill()
@@ -223,7 +228,7 @@ async def test_a_worker_killed_while_it_copies_vectors_leaves_nothing_behind(
     lost = await index.ids(job.book_id)
     assert len(lost) == 2
 
-    start(qdrant=qdrant_url(qdrant))
+    start()
     assert await all_succeed(engine, [job_id]) == [2]
     await assert_same_in_both(engine, index, job.book_id)
     assert not lost & await index.ids(job.book_id)
@@ -236,10 +241,10 @@ async def test_a_worker_refills_an_emptied_qdrant_and_ends_its_check_when_it_sto
     index: VectorIndex,
     qdrant: DockerContainer,
 ) -> None:
-    worker = start(qdrant=qdrant_url(qdrant), check_interval=2)
+    worker = start(check_interval=2)
     ids = await send(2)  # type: ignore[misc]
     await all_succeed(engine, ids)
-    await index._client.delete_collection(KEYWORD_COLLECTION)
+    await index._client.delete_collection(COLLECTION)
     await index.ensure()
     books = [job.book_id for job in await jobs(engine, ids)]
     async with asyncio.timeout(30):

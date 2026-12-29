@@ -27,18 +27,18 @@ from throwaway_db import qdrant_url
 
 from book_rag.providers import FakeEmbedder
 from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, IngestionJob
-from book_rag_api.vector_index import KEYWORD_COLLECTION, VectorIndex, VectorIndexUnavailable
+from book_rag_api.vector_index import COLLECTION, VectorIndex, VectorIndexUnavailable
 from book_rag_worker import ingest, vector_copy
 from book_rag_worker.config import WorkerSettings
 from book_rag_worker.vector_copy import copy_book
 from book_rag_worker.worker import Worker, build_worker
 
 
-async def test_a_keyword_collection_gets_each_chunks_words(
+async def test_the_copy_holds_each_chunks_words(
     engine: AsyncEngine, qdrant: DockerContainer
 ) -> None:
     book_id = await add_chunks(engine, 3)
-    index = VectorIndex(qdrant_url(qdrant), keywords=True)
+    index = VectorIndex(qdrant_url(qdrant))
     try:
         await index.ensure()
         assert await copy_book(engine, index, book_id) == 3
@@ -73,7 +73,6 @@ def worker(storage: Path, qdrant: DockerContainer, embedder: CountingEmbedder) -
         WorkerSettings(
             storage_dir=storage,
             embed_batch_size=2,
-            vector_store="qdrant",
             qdrant_url=qdrant_url(qdrant),
         ),
         embedder=embedder,
@@ -262,7 +261,7 @@ async def test_an_upload_notices_a_qdrant_that_was_emptied_during_the_copy(
     job_id = await add_job(engine)
 
     async def empty() -> None:
-        await index._client.delete_collection(KEYWORD_COLLECTION)
+        await index._client.delete_collection(COLLECTION)
         await index.ensure()
 
     after_two(empty)
@@ -327,9 +326,7 @@ async def test_a_qdrant_that_stays_away_costs_one_attempt(
 ) -> None:
     monkeypatch.setattr(ingest, "COPY_PATIENCE", 1.0)
     monkeypatch.setattr(ingest, "COPY_PAUSE", 0.1)
-    settings = WorkerSettings(
-        storage_dir=storage, vector_store="qdrant", qdrant_url="http://127.0.0.1:1"
-    )
+    settings = WorkerSettings(storage_dir=storage, qdrant_url="http://127.0.0.1:1")
     worker = build_worker(settings, embedder=FakeEmbedder(EMBEDDING_DIM))
     job_id = await add_job(engine)
     assert await worker.run_job(engine, redis, job_id) == ingest.RETRY_WAIT_BASE

@@ -27,7 +27,7 @@ from throwaway_db import (
 )
 
 from book_rag_api.db import create_engine
-from book_rag_api.vector_index import KEYWORD_COLLECTION, VectorIndex
+from book_rag_api.vector_index import COLLECTION, VectorIndex
 
 ALEMBIC_INI = Path(__file__).parents[2] / "api" / "alembic.ini"
 FONT = "Roboto"  # has Vietnamese glyphs; the base-14 fonts do not
@@ -103,11 +103,27 @@ def qdrant() -> Iterator[DockerContainer]:
         yield container
 
 
+@pytest.fixture(scope="session", autouse=True)
+def no_qdrant_by_default() -> Iterator[None]:
+    """The setting's own default is the port of a developer's real Qdrant. Nothing listens here."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("QDRANT_URL", "http://127.0.0.1:1")
+        yield
+
+
+@pytest.fixture(scope="module")
+def app_qdrant(qdrant: DockerContainer) -> Iterator[str]:
+    """A worker that a test of this module creates uses this Qdrant."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("QDRANT_URL", qdrant_url(qdrant))
+        yield qdrant_url(qdrant)
+
+
 @pytest.fixture
 async def index(qdrant: DockerContainer) -> AsyncIterator[VectorIndex]:
     """An empty collection in Qdrant."""
     index = WordIndex(qdrant_url(qdrant))
-    await index._client.delete_collection(KEYWORD_COLLECTION)
+    await index._client.delete_collection(COLLECTION)
     await index.ensure()
     yield index
     await index.aclose()

@@ -9,7 +9,8 @@ Metrics ([ADR 0010](../adr/), [slo.md](slo.md)) give aggregates: "first token p9
 ```sh
 docker compose -f compose.observability.yaml up -d jaeger     # UI http://127.0.0.1:16686
 export OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318      # OTLP over HTTP
-VECTOR_STORE=postgres uv run uvicorn book_rag_api.main:app                          # and, for ingestion: uv run python -m book_rag_worker
+docker run -d -p 127.0.0.1:6334:6334 qdrant/qdrant:v1.21.0                        # search runs here
+uv run uvicorn book_rag_api.main:app                          # and, for ingestion: uv run python -m book_rag_worker
 ```
 
 The worker needs a Redis at `REDIS_URL`; the one in Compose has no port open to your machine. Without a `.env` file, set `ENVIRONMENT=development` for the API if a script calls it with the `X-Dev-User` header; to use the web app's sign-in, set `AUTH_ISSUER=http://localhost:3000`.
@@ -23,9 +24,9 @@ POST /books/{book_id}/chat              server span (FastAPI instrumentation)
 ├─ SELECT ...                            SQLAlchemy: book lookup, latest ingestion job
 ├─ embed_query                           book_id
 ├─ vector_search                         book_id, k (candidates asked for), candidates (returned)
-│  └─ SELECT / SET                       SQLAlchemy statements of the pgvector query
+│  └─ SELECT                             SQLAlchemy: reads the chunks Qdrant found (Qdrant calls have no span)
 ├─ lexical_search                        book_id, k, candidates   (runs at the same time as vector_search)
-│  └─ SELECT                             SQLAlchemy statements of the BM25 query
+│  └─ SELECT                             SQLAlchemy: the question's words, then the chunks Qdrant found
 ├─ fuse                                  book_id, vector_candidates, lexical_candidates, fused_candidates, top_k
 ├─ rerank                                book_id, candidates, fallback (true when the reranker failed or timed out)
 └─ llm.stream                            book_id, citations, pieces (the whole streamed answer)
@@ -52,7 +53,7 @@ With tracing on, every JSON log line written inside a span carries `trace_id` (3
 
 ## Example trace
 
-[traces/chat-request.json](traces/chat-request.json) is one chat request, exported as JSON (name, ids, parent, start, duration, status, attributes per span, sorted by start). How it was produced: `uv run python scripts/export_chat_trace.py` starts a throwaway pgvector container, loads a two-chunk book, builds the API with the fake embedder, fake LLM and fake reranker and an in-memory span exporter, sends one question, and writes the spans. It is a real run of the real code path, not a hand-written file, but it has no real model latency: the durations show the shape of the trace and the cold-start cost of the first SQL statements, not what a user sees. A trace of a real Ollama request with numbers belongs under `docs/benchmarks/` with its script and conditions; none has been taken yet.
+[traces/chat-request.json](traces/chat-request.json) is one chat request, exported as JSON (name, ids, parent, start, duration, status, attributes per span, sorted by start). How it was produced: `uv run python scripts/export_chat_trace.py` starts throwaway Postgres and Qdrant containers, loads a two-chunk book, copies it to Qdrant, builds the API with the fake embedder, fake LLM and fake reranker and an in-memory span exporter, sends one question, and writes the spans. It is a real run of the real code path, not a hand-written file, but it has no real model latency: the durations show the shape of the trace and the cold-start cost of the first SQL statements, not what a user sees. A trace of a real Ollama request with numbers belongs under `docs/benchmarks/` with its script and conditions; none has been taken yet.
 
 ## Notes
 

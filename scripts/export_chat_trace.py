@@ -1,8 +1,9 @@
 """Export the spans of one chat request to JSON (#225): docs/operations/traces/chat-request.json.
 
-Needs Docker (a throwaway pgvector container, as in the tests) and no model: the fake embedder,
-LLM and reranker answer, and an in-memory span exporter collects the spans. Timings are those of
-the fakes on the machine that ran it, so they show the shape of the trace, not real latency.
+Needs Docker (throwaway Postgres and Qdrant containers, as in the tests) and no model: the fake
+embedder, LLM and reranker answer, and an in-memory span exporter collects the spans. Timings are
+those of the fakes on the machine that ran it, so they show the shape of the trace, not real
+latency.
 
   uv run python scripts/export_chat_trace.py
 """
@@ -25,11 +26,13 @@ from book_rag_api.auth import DEV_OWNER, DEV_USER_HEADER
 from book_rag_api.config import Settings
 from book_rag_api.main import create_app
 from book_rag_api.models import EMBEDDING_DIM, Book, Chunk
+from book_rag_api.vector_index import VectorIndex
+from book_rag_worker.vector_copy import copy_book
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "infra" / "db"))
 
-from throwaway_db import postgres  # noqa: E402
+from throwaway_db import postgres, qdrant_container, qdrant_url  # noqa: E402
 
 OUT = ROOT / "docs" / "operations" / "traces" / "chat-request.json"
 TEXTS = [
@@ -55,7 +58,7 @@ def as_json(span: ReadableSpan) -> dict[str, object]:
     }
 
 
-async def chat_trace(database_url: str) -> list[dict[str, object]]:
+async def chat_trace(database_url: str, qdrant: str) -> list[dict[str, object]]:
     engine = create_async_engine(database_url)
     vectors = await FakeEmbedder(EMBEDDING_DIM).embed([t for t, _, _ in TEXTS])
     book = Book(id=uuid4(), title="Địa lý Việt Nam", owner_id=DEV_OWNER)
@@ -66,6 +69,11 @@ async def chat_trace(database_url: str) -> list[dict[str, object]]:
             Chunk(book_id=book.id, ordinal=i, text=t, page=p, section_path=s, embedding=v)
             for i, ((t, s, p), v) in enumerate(zip(TEXTS, vectors, strict=True))
         )
+    # What the worker does at the end of an upload.
+    index = VectorIndex(qdrant)
+    await index.ensure()
+    await copy_book(engine, index, book.id)
+    await index.aclose()
     await engine.dispose()
 
     exporter = InMemorySpanExporter()
@@ -73,7 +81,7 @@ async def chat_trace(database_url: str) -> list[dict[str, object]]:
         Settings(
             environment="test",
             database_url=database_url,
-            vector_store="postgres",
+            qdrant_url=qdrant,
             reranker_provider="fake",
         ),
         storage=object(),  # type: ignore[arg-type]
@@ -98,12 +106,12 @@ async def chat_trace(database_url: str) -> list[dict[str, object]]:
 
 
 def main() -> None:
-    with postgres() as pg:
+    with postgres() as pg, qdrant_container() as qdrant:
         url = pg.get_connection_url()
         config = Config(str(ROOT / "apps" / "api" / "alembic.ini"))
         config.set_main_option("sqlalchemy.url", url)
         command.upgrade(config, "head")
-        spans = asyncio.run(chat_trace(url))
+        spans = asyncio.run(chat_trace(url, qdrant_url(qdrant)))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({"spans": spans}, indent=2, ensure_ascii=False) + "\n", "utf-8")
     print(f"wrote {len(spans)} spans to {OUT.relative_to(ROOT)}")

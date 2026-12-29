@@ -1,17 +1,17 @@
 import asyncio
+import unicodedata
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import text
+from sqlalchemy import TextClause, text
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 from throwaway_db import postgres
 
 from book_rag_api.models import EMBEDDING_DIM
-from book_rag_api.retrieval import SqlChunkSearcher
 
 ALEMBIC_INI = Path(__file__).parents[1] / "alembic.ini"
 
@@ -37,7 +37,9 @@ async def test_upgrade_creates_extension_and_tables(database_url: str) -> None:
     try:
         async with engine.begin() as conn:
             extensions = (await conn.execute(text("SELECT extname FROM pg_extension"))).scalars()
-            assert {"vector", "pg_textsearch"} <= set(extensions)
+            names = set(extensions)
+            assert "vector" in names
+            assert "pg_textsearch" not in names  # gone since 0012
 
             tables = (
                 await conn.execute(
@@ -51,9 +53,9 @@ async def test_upgrade_creates_extension_and_tables(database_url: str) -> None:
                     text("SELECT indexname FROM pg_indexes WHERE tablename='chunks'")
                 )
             ).scalars()
-            assert "ix_chunks_bm25" in set(indexes)
+            assert "ix_chunks_bm25" not in set(indexes)
 
-            # Insert a chunk and find it through both retrieval paths.
+            # Insert a chunk, find it by its vector and read its search words.
             vector = "[" + ",".join(["0.1"] * EMBEDDING_DIM) + "]"
             await conn.execute(
                 text(
@@ -69,13 +71,8 @@ async def test_upgrade_creates_extension_and_tables(database_url: str) -> None:
                 {"v": vector},
             )
             assert nearest.scalar_one() == "Chào thế giới"
-            full_text = await conn.execute(
-                text(
-                    "SELECT text FROM chunks ORDER BY bm25_doc(tsv_bi, book_id)"
-                    " <@> to_bm25query(bm25_words('thế giới'), 'ix_chunks_bm25') LIMIT 1"
-                )
-            )
-            assert full_text.scalar_one() == "Chào thế giới"
+            words = await conn.execute(text("SELECT bm25_chunk_words(text) FROM chunks"))
+            assert {"thế", "giới", "thếqxqgiới"} <= set(words.scalar_one().split())
     finally:
         await engine.dispose()
 
@@ -228,7 +225,10 @@ async def test_keyword_index_migration_keeps_the_books_both_ways(database_url: s
             before = (await conn.execute(old_statistics)).one()
         await engine.dispose()  # each layout gets fresh connections
 
-        searcher = SqlChunkSearcher(async_sessionmaker(engine))
+        best = text(
+            "SELECT text FROM chunks ORDER BY bm25_doc(tsv_bi, book_id)"
+            " <@> to_bm25query(bm25_words('thủ đô'), 'ix_chunks_bm25') LIMIT 1"
+        )
         for target in ("0009", "0008", "0009"):
             step = command.downgrade if target == "0008" else command.upgrade
             await asyncio.to_thread(step, config, target)
@@ -237,8 +237,8 @@ async def test_keyword_index_migration_keeps_the_books_both_ways(database_url: s
                     assert (await conn.execute(old_statistics)).one() == before
                 await engine.dispose()
             else:
-                found = await searcher.text_search([book_id], "thủ đô", 5, owner_id="dev-user")
-                assert [c.text for c in found] == ["Hà Nội là thủ đô"]
+                async with engine.connect() as conn:
+                    assert await conn.scalar(best) == "Hà Nội là thủ đô"
                 await engine.dispose()
     finally:
         await engine.dispose()
@@ -342,5 +342,69 @@ async def test_vector_index_migration_keeps_the_vectors_both_ways(database_url: 
         async with engine.connect() as conn:
             assert (await conn.execute(index)).scalar_one() == before
             assert (await conn.execute(vectors)).scalar_one() == 1
+    finally:
+        await engine.dispose()
+
+
+# Vietnamese in both Unicode forms, words that repeat, numbers, addresses, other scripts, no words.
+WORD_TEXTS = [
+    "Học sinh học, học sinh giỏi; HỌC SINH!",
+    unicodedata.normalize("NFD", "Đường Trường Sơn những năm 1959-1975"),
+    "Ngô Quyền đánh quân Nam Hán trên sông Bạch Đằng năm 938.",
+    "Ông O'Brien đọc c:\\temp\\file_name-v2.txt và 'xin chào' tại http://a.b/c?d=1, me@x.vn",
+    "qxq bk1 -3.14 1,000.5 50% a/b/c e-mail state-of-the-art x² ½",
+    "漢字 и кириллица ελληνικά 😀 emoji",
+    "từ " * 300 + "cuối",
+    "... ?! —",
+    "",
+]
+
+
+async def test_keyword_search_leaves_postgres_and_the_words_stay_the_same(
+    database_url: str,
+) -> None:
+    """0012 against the words that 0011 sent to Qdrant, for chunks and for questions, both ways."""
+    config = alembic_config(database_url)
+    await asyncio.to_thread(command.downgrade, config, "base")
+    await asyncio.to_thread(command.upgrade, config, "0011")
+    # The marker word of the book, which the app cut off, is 34 letters.
+    old_chunks = text("SELECT substr(bm25_doc(tsv_bi, book_id), 36) FROM chunks ORDER BY ordinal")
+    new_chunks = text("SELECT bm25_chunk_words(text) FROM chunks ORDER BY ordinal")
+    questions = text("SELECT bm25_words(text) FROM chunks ORDER BY ordinal")
+    engine = create_async_engine(database_url)
+
+    async def read(query: TextClause) -> list[str | None]:
+        async with engine.connect() as conn:
+            rows = list(await conn.scalars(query))
+        await engine.dispose()  # each layout gets fresh connections
+        return rows
+
+    try:
+        async with engine.begin() as conn:
+            book = await conn.scalar(
+                text(
+                    "INSERT INTO books (id, title, owner_id)"
+                    " VALUES (gen_random_uuid(), 'W', 'dev-user') RETURNING id"
+                )
+            )
+            assert await conn.scalar(text("SELECT length(bm25_book(:b))"), {"b": book}) == 34
+            await conn.execute(
+                text(
+                    "INSERT INTO chunks (id, book_id, ordinal, text)"
+                    " VALUES (gen_random_uuid(), :b, :o, :t)"
+                ),
+                [{"b": book, "o": i, "t": t} for i, t in enumerate(WORD_TEXTS)],
+            )
+        words, asked = await read(old_chunks), await read(questions)
+        assert "họcqxqsinh" in (words[0] or "")
+        assert words[-2:] == ["", ""]
+
+        await asyncio.to_thread(command.upgrade, config, "0012")
+        assert await read(new_chunks) == words
+        assert await read(questions) == asked
+
+        await asyncio.to_thread(command.downgrade, config, "0011")
+        assert await read(old_chunks) == words
+        assert await read(questions) == asked
     finally:
         await engine.dispose()

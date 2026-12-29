@@ -7,7 +7,7 @@ from sqlalchemy import Row, exists, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from book_rag.retrieval import RetrievedChunk
-from book_rag_api.lexical import QUERY_WORDS, SEARCH_SETTINGS, search_statement
+from book_rag_api.lexical import QUERY_WORDS
 from book_rag_api.models import Book, Chunk
 from book_rag_api.vector_index import VectorIndex, VectorIndexUnavailable
 
@@ -27,60 +27,12 @@ def _found(rows: Iterable[Row[Any]]) -> list[RetrievedChunk]:
     ]
 
 
-class SqlChunkSearcher:
-    """Searches the `chunks` table: pgvector cosine distance and BM25 keyword rank."""
-
-    def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
-        self._sessions = sessions
-
-    async def vector_search(
-        self, book_ids: Sequence[UUID], embedding: Sequence[float], limit: int, *, owner_id: str
-    ) -> list[RetrievedChunk]:
-        """Compares every chunk of the chosen books: there is no vector index (ADR 0020)."""
-        stmt = (
-            select(*_FOUND_COLUMNS)
-            .join(Book, Book.id == Chunk.book_id)
-            .where(
-                Chunk.book_id.in_(book_ids),
-                Book.owner_id == owner_id,
-                Chunk.embedding.is_not(None),
-            )
-            .order_by(Chunk.embedding.cosine_distance(list(embedding)))
-            .limit(limit)
-        )
-        async with self._sessions() as session:
-            return _found(await session.execute(stmt))
-
-    async def text_search(
-        self, book_ids: Sequence[UUID], query: str, limit: int, *, owner_id: str
-    ) -> list[RetrievedChunk]:
-        """BM25 over the index that all chunks share (ADR 0012).
-
-        Scores of different books are comparable, so several books give one list, best match
-        first, whichever book it is in.
-        """
-        if not _WORD.search(query):
-            return []
-        async with self._sessions() as session:
-            await session.execute(SEARCH_SETTINGS)
-            rows = await session.execute(
-                search_statement(len(book_ids)),
-                {
-                    "book_ids": list(book_ids),
-                    "owner_id": owner_id,
-                    "query": query,
-                    "limit": limit,
-                },
-            )
-            return _found(rows)
-
-
-class QdrantChunkSearcher(SqlChunkSearcher):
-    """Vector search in Qdrant (ADR 0020); texts and the owner check in Postgres. Keyword search
-    in Postgres, or in Qdrant when the index holds the words (ADR 0023)."""
+class QdrantChunkSearcher:
+    """Searches vectors (ADR 0020) and keywords (ADR 0023) in Qdrant; texts and the owner check come
+    from Postgres."""
 
     def __init__(self, sessions: async_sessionmaker[AsyncSession], index: VectorIndex) -> None:
-        super().__init__(sessions)
+        self._sessions = sessions
         self._index = index
 
     async def vector_search(
@@ -106,8 +58,8 @@ class QdrantChunkSearcher(SqlChunkSearcher):
     async def text_search(
         self, book_ids: Sequence[UUID], query: str, limit: int, *, owner_id: str
     ) -> list[RetrievedChunk]:
-        if not self._index.keywords:
-            return await super().text_search(book_ids, query, limit, owner_id=owner_id)
+        """BM25 with the word statistics of all books, so scores of different books are comparable:
+        several books give one list, best match first, whichever book it is in."""
         if not _WORD.search(query):
             return []
         async with self._sessions() as session:

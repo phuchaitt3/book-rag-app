@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Measured defaults, docs/benchmarks/abstain.md ("Current default"). The reranked cut-off is the
@@ -78,15 +78,8 @@ class Settings(BaseSettings):
     llm_total_timeout: float = Field(default=180.0, gt=0)
     chat_rate_limit: int = Field(default=30, ge=0)
     redis_url: str | None = None
-    # Where vectors are searched (ADR 0020); the worker needs the same value. "postgres" is the way
-    # back. Before returning to "qdrant", fill it (docs/operations/runbook.md, "Filling Qdrant from
-    # Postgres").
-    vector_store: Literal["postgres", "qdrant"] = "qdrant"
-    # Where keywords are searched (ADR 0023); the worker needs the same value. "qdrant" needs
-    # `vector_store` "qdrant": the words sit in the same points, in their own collection, which the
-    # worker's check fills. "postgres" is the way back; unset, it follows `vector_store`.
-    keyword_store: Literal["postgres", "qdrant"] = "qdrant"
-    # Qdrant's gRPC port, not its HTTP port 6333.
+    # Qdrant searches vectors (ADR 0020) and keywords (ADR 0023); the worker needs the same address.
+    # Its gRPC port, not its HTTP port 6333.
     qdrant_url: str = "http://127.0.0.1:6334"
     # Answers in progress at once, over all API copies when `redis_url` is set (ADR 0015); 0 turns
     # the limit off. The model server works on a fixed number of answers and queues the rest, so
@@ -126,15 +119,6 @@ class Settings(BaseSettings):
     # Tracing (#225): off unless this is set, for example http://localhost:4318 (Jaeger, see
     # docs/operations/tracing.md). Same name as the standard OpenTelemetry variable.
     otel_exporter_otlp_endpoint: str | None = None
-
-    @model_validator(mode="after")
-    def _keywords_need_qdrant(self) -> "Settings":
-        # Silently keeping Postgres would let a test measure the wrong search.
-        if self.vector_store != "qdrant" and "keyword_store" not in self.model_fields_set:
-            self.keyword_store = "postgres"  # unset, it goes back to Postgres with the vectors
-        if self.keyword_store == "qdrant" and self.vector_store != "qdrant":
-            raise ValueError("keyword_store 'qdrant' needs vector_store 'qdrant'")
-        return self
 
 
 @lru_cache

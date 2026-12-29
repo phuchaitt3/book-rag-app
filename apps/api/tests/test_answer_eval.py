@@ -16,7 +16,7 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from test_chat import database_url, make_client  # noqa: F401
+from test_chat import copy_to_qdrant, database_url, make_client  # noqa: F401
 
 from book_rag.providers import FakeEmbedder, Message
 from book_rag_api.auth import DEV_OWNER
@@ -93,6 +93,7 @@ async def book(database_url: str) -> tuple[UUID, dict[str, str]]:  # noqa: F811
         rows = (
             await session.execute(select(Chunk.id, Chunk.text).where(Chunk.book_id == book.id))
         ).all()
+    await copy_to_qdrant(engine, book.id)
     await engine.dispose()
     return book.id, {str(i): t for i, t in rows}
 
