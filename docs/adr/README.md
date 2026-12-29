@@ -29,6 +29,7 @@ Agents decide the architecture and record it here, following the `workflow:adr` 
 | [0021](0021-hosted-embeddings-with-local-stand-in.md) | On the server, Cloudflare's hosted bge-m3 embeds books and questions, and the local model stands in | Accepted | owner (hosted service), agents |
 | [0022](0022-keyword-search-in-qdrant.md) | Keyword search moves to Qdrant, next to the vectors | Rejected: failed #618's test | owner (try it first), agents |
 | [0023](0023-keyword-search-in-qdrant-by-default.md) | Keyword search runs in Qdrant by default, Postgres stays as the fallback | Accepted | owner, agents |
+| [0024](0024-search-runs-only-in-qdrant.md) | Search runs only in Qdrant; the Postgres search and its settings are removed | Accepted | owner |
 
 ## Template for new records
 

@@ -1,6 +1,6 @@
 # 0023: Keyword search runs in Qdrant by default, Postgres stays as the fallback
 
-**Status:** Accepted   **Date:** 2026-12-28
+**Status:** Accepted; its Postgres fallback is superseded by [0024](0024-search-runs-only-in-qdrant.md)   **Date:** 2026-12-28
 **Decided by:** owner (to switch, after seeing the results), agents (the details)   **Confidence:** medium
 **Supersedes:** [ADR 0012](0012-bm25-design-comparison.md) for where keywords are searched. Its Postgres index stays as the fallback.
 
@@ -41,3 +41,4 @@ One place for both searches is easier to run, in the owner's judgement. Option B
 ## Change log
 
 - 2026-12-28: accepted ([#618](https://github.com/phuchaitt3/book-rag-app/issues/618)).
+- 2026-12-29: the Postgres keyword search, its index and both settings are removed ([ADR 0024](0024-search-runs-only-in-qdrant.md)).

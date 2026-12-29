@@ -57,7 +57,7 @@ The page then asks for progress every two seconds and shows pages read and chunk
 4. **Cut into chunks.** Whole sentences are added until the next would pass 1,200 characters. A longer single sentence is cut between words.
    - A chunk never crosses into another section, and it remembers its section and page. That is what makes citations possible.
    - The next chunk repeats the last whole sentences that fit in 150 characters, so "This is why it failed" keeps the sentence before it. If the last sentence is longer than that, nothing is repeated ([how often](../benchmarks/chunk-overlap.md)).
-5. **Store the chunks.** They replace whatever an earlier attempt left, so a rerun makes no duplicates. The keyword index covers them from this moment.
+5. **Store the chunks.** They replace whatever an earlier attempt left, so a rerun makes no duplicates. Search finds them once they are copied to Qdrant.
 6. **Embed them.** Chunks go to the embedder one per request, and each vector is saved before the next chunk is sent. Questions use the same embedder and wait for the request in front of them, so a request is kept short ([ADR 0017](../adr/0017-one-chunk-per-embedding-request.md)).
    - Changing the embedder means embedding every stored book again, because vectors from two models cannot be compared. The app has no command for that and does not notice a mix: today each book must be uploaded again.
 7. **Copy the vectors to Qdrant,** where questions search them. Postgres keeps every vector, so Qdrant can always be filled again ([ADR 0020](../adr/0020-vector-search-in-qdrant.md)).

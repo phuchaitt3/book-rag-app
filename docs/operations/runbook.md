@@ -89,7 +89,7 @@ One entry per alert in [alerts.yml](alerts.yml). Targets: [slo.md](slo.md). The 
 ## VectorIndexCheckStale
 
 **Symptom.** Ticket. No check of the vectors has finished for over 30 minutes (`vector_index_check_age_seconds`), so a gap in Qdrant would go unnoticed.
-**Likely causes.** Qdrant is down (questions then fail too); no worker is running, or it has `VECTOR_STORE=postgres`; Redis is down, because the check takes its turn and leaves its result there; a first fill of a large Qdrant is still going on.
+**Likely causes.** Qdrant is down (questions then fail too); no worker is running; Redis is down, because the check takes its turn and leaves its result there; a first fill of a large Qdrant is still going on.
 **Checks.** `docker compose ps`. In the worker logs: `the check of the vectors did not finish` gives the reason, and `vectors checked in` marks a finished one.
 **Fix.** Restore what is down; a running worker checks again within 5 minutes. A first fill needs nothing: it took about 3 minutes for 200,000 chunks ([ADR 0020](../adr/0020-vector-search-in-qdrant.md)).
 
@@ -109,29 +109,45 @@ One entry per alert in [alerts.yml](alerts.yml). Targets: [slo.md](slo.md). The 
 
 ## Filling Qdrant from Postgres
 
-Not an alert. Start Qdrant, then run `docker compose exec worker python -m book_rag_worker.vector_check --full`, also while the app still searches in Postgres. It compares the ids of every finished book, where the regular check compares only their number, so also run it after a time in which `VECTOR_STORE` was `postgres`: a book uploaded again meanwhile can have the same number of vectors but other ones. It says how many books it put right and exits with 1 if any is left, or if another check is running.
+Not an alert. Start Qdrant, then run `docker compose exec worker python -m book_rag_worker.vector_check --full`. It compares the ids of every finished book, where the regular check compares only their number. It says how many books it put right and exits with 1 if any is left, or if another check is running.
 
 ## Moving an existing stack to Qdrant
 
-Not an alert. For a stack with books from before keyword search (ADR 0023) or vector search (#561) moved to Qdrant. Both searches use one collection, `chunks_words`, which starts empty. Fill it first, then switch, so that no question fails:
+Not an alert. Search runs only in Qdrant since migration 0012 (#625). A stack that already searched vectors and keywords in Qdrant (the default before that) has nothing to prepare: `docker compose up -d --build`. The words are made by the same rules as before, so what Qdrant holds stays valid.
 
-1. Start the new version, still searching keywords in Postgres: `KEYWORD_STORE=postgres docker compose up -d --build`. For a stack from before vector search moved, use `VECTOR_STORE=postgres` instead.
-2. Fill the collection: `docker compose exec -e KEYWORD_STORE=qdrant worker python -m book_rag_worker.vector_check --full`.
-3. Switch: `docker compose up -d`.
+A stack that searched in Postgres (`KEYWORD_STORE` or `VECTOR_STORE` was `postgres`), or has books from before keyword search moved (ADR 0023), has books that Qdrant's collection `chunks_words` does not hold. Fill it first with the last version that searches both ways, commit `4ccef4c`, so that no question fails:
 
-Without steps 1 and 2 nothing is lost either: the worker fills the collection by itself, with the regular check (every 5 minutes), and until a book's turn comes, questions about it get "search is unavailable". The old collection (`chunks`) stays, so the disk holds the vectors twice until it is deleted.
+1. `git checkout 4ccef4c`, then start it searching as before: `KEYWORD_STORE=postgres docker compose up -d --build` (with vectors in Postgres, `VECTOR_STORE=postgres` instead).
+2. Fill the collection, and repeat until it exits with 0: `docker compose exec -e KEYWORD_STORE=qdrant worker python -m book_rag_worker.vector_check --full`. On the laptop in night mode, 20,000 chunks took 77 s.
+3. Check out the new version, remove `KEYWORD_STORE` and `VECTOR_STORE` from `.env`, and run `docker compose up -d --build`. Then compare once more: `docker compose exec worker python -m book_rag_worker.vector_check --full`.
 
-## Going back to keyword search in Postgres
+Without steps 1 and 2 nothing is lost either: the worker fills the collection by itself, with the regular check (every 5 minutes), and until a book's turn comes, questions about it get "search is unavailable".
 
-Not an alert. Start both services with `KEYWORD_STORE=postgres`, then run `docker compose exec worker python -m book_rag_worker.vector_check --full`: vector search then uses the old collection (`chunks`), which did not get books uploaded meanwhile. No other data has to move.
+## Removing the old Qdrant collection
 
-To also search vectors in Postgres, start both with `VECTOR_STORE=postgres`; keyword search goes back with it. Postgres holds every vector. It has no vector index since migration 0011, so it compares every chunk of the chosen books: exact, and about 0.2 s (median) for ten books of 2,500 chunks, but at 5 searches a second they piled up at times and took over 1 s ([measured](../benchmarks/qdrant-compare.md#why-postgres-misses-and-what-that-says-about-the-fix)).
+Not an alert. A stack from before ADR 0023 still holds its vectors a second time, in the collection `chunks`. Nothing reads it. Once you will not go back to such a version, delete it (this cannot be undone):
+
+```sh
+docker compose exec api python -c "from qdrant_client import QdrantClient; print(QdrantClient(host='qdrant', prefer_grpc=True).delete_collection('chunks'))"
+```
+
+It prints `True`. `chunks_words` is not touched.
+
+## Going back to a version that searches in Postgres
+
+Not an alert. With the new version still checked out:
+
+1. `docker compose stop api worker`: the new code needs what the next step removes.
+2. `docker compose run --rm migrate alembic downgrade 0011`. It works out the words of every chunk and builds the keyword index again, so it takes long on a large database (64 s for 20,000 chunks on the laptop in night mode).
+3. `git checkout 4ccef4c` and `docker compose up -d --build`. To search in Postgres, set `KEYWORD_STORE=postgres` (keywords) or `VECTOR_STORE=postgres` (both).
+
+Postgres holds every vector. It has no vector index since migration 0011, so it compares every chunk of the chosen books: exact, and about 0.2 s (median) for ten books of 2,500 chunks, but at 5 searches a second they piled up at times and took over 1 s ([measured](../benchmarks/qdrant-compare.md#why-postgres-misses-and-what-that-says-about-the-fix)).
 
 ## Upgrading a database to migration 0011 (no vector index in Postgres)
 
-Not an alert, and nothing to prepare. For a stack from before Qdrant became the default, follow the section above; its step 1 runs this migration too. A stack that still searches in Postgres keeps working without the index. The vectors stay; only the index goes, and its disk space is free at once. Dropping it waits for running searches and holds up new ones for that moment.
+Not an alert, and nothing to prepare: the section on moving to Qdrant above covers it. The vectors stay; only the index goes, and its disk space is free at once. Dropping it waits for running searches and holds up new ones for that moment.
 
-Going back to Postgres does not need the index (the section above). A version from before this migration does need it. While this version is still checked out, rebuild the index with `docker compose run --rm migrate alembic downgrade 0010`, then start the old version. Uploads wait meanwhile. The build took about 1.5 minutes at 200,000 chunks and 10 at 1 million with `maintenance_work_mem` at 10 GB; with the default of 64 MB it takes much longer, so raise it first on a large database (`ALTER DATABASE bookrag SET maintenance_work_mem = '2GB'`, and `RESET` it afterwards). Do not create the index for this version: the search no longer sets what makes the index safe with a book filter, and could return too few passages.
+A version from before this migration needs the index. While this version is still checked out, rebuild it with `docker compose run --rm migrate alembic downgrade 0010`, then start the old version. Uploads wait meanwhile. The build took about 1.5 minutes at 200,000 chunks and 10 at 1 million with `maintenance_work_mem` at 10 GB; with the default of 64 MB it takes much longer, so raise it first on a large database (`ALTER DATABASE bookrag SET maintenance_work_mem = '2GB'`, and `RESET` it afterwards).
 
 ## Upgrading a database to migration 0010 (upload queue in Redis)
 
@@ -139,5 +155,5 @@ Not an alert. Stop the old workers first, then run the migration and start the n
 
 ## Upgrading a database to migration 0009 (keyword search on pg_textsearch)
 
-Not an alert. The database needs the image in [infra/db](../../infra/db/Dockerfile) (`pg_textsearch` preloaded): `docker compose up -d --build` builds it and runs the migration on the existing data; no book is uploaded again. Uploads wait while the index builds (about 30 s at 20,000 chunks on the laptop); searches by the old API fail once its tables are dropped, so restart the API with the new code at the same time. `alembic downgrade 0008` restores the old layout from the stored text.
+Not an alert. The database needs the image in [infra/db](../../infra/db/Dockerfile) (`pg_textsearch` preloaded): `docker compose up -d --build` builds it and runs the migration on the existing data; no book is uploaded again. Uploads wait while the index builds (about 30 s at 20,000 chunks on the laptop); searches by the old API fail once its tables are dropped, so restart the API with the new code at the same time. `alembic downgrade 0008` restores the old layout from the stored text. Migration 0012 removes this index again, but the image is still needed.
 

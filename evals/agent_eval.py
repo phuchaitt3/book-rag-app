@@ -18,7 +18,7 @@ Arms, all on the same retriever (hybrid search, reranker off):
 
 Environment: BOOK_ID (required), API_URL, DATABASE_URL, QUESTIONS, LABEL, OUT_DIR, PAIRS (40),
 SEED (243), MAX_STEPS (4), MODEL (qwen2.5:3b-instruct), MODE (native|json), OLLAMA_URL, TOP_K (6),
-CONTROL_K (12), ARMS (single,agent,control), LIMIT (0 = all pairs), VECTOR_STORE (postgres),
+CONTROL_K (12), ARMS (single,agent,control), LIMIT (0 = all pairs),
 NUM_PREDICT (0 = no cap on the length of a reply).
 
 The results file is written again after every question, so a stopped run keeps what it measured.
@@ -246,17 +246,11 @@ async def main() -> None:
     model = book_agent.OllamaToolModel(
         model_name, mode=mode, base_url=ollama_url, num_predict=num_predict
     )
+    # In the API container of the running Compose stack: Qdrant has no port outside its network.
     server = StdioServerParameters(
-        command=sys.executable,
-        args=["-m", "book_rag_api.mcp_server"],
-        env={
-            "DATABASE_URL": env.get(
-                "MCP_DATABASE_URL", "postgresql+asyncpg://bookrag:bookrag@127.0.0.1:5432/bookrag"
-            ),
-            "OLLAMA_URL": ollama_url,
-            # Qdrant, the app's default, cannot be reached from outside the Compose network.
-            "VECTOR_STORE": env.get("VECTOR_STORE", "postgres"),
-        },
+        command="docker",
+        args=["compose", "exec", "-T", "api", "python", "-m", "book_rag_api.mcp_server"],
+        env=dict(env),
         cwd=str(ROOT),
     )
     per_arm: dict[str, list[dict[str, Any]]] = {a: [] for a in arms}
