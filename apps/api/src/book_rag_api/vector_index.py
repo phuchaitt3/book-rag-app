@@ -1,12 +1,8 @@
-"""The copy of the chunks' vectors in Qdrant (ADR 0020).
+"""The chunks in Qdrant, where vectors (ADR 0020) and keywords (ADR 0023) are searched.
 
-Postgres stays the source of truth: a point holds only a chunk's id, its vector and its book's id,
-so the whole collection can be rebuilt from the `chunks` table. Qdrant knows no owners; whoever
-uses a result checks the owner in Postgres.
-
-With `keywords`, a point also holds the chunk's search words, and keyword search runs here too
-(ADR 0023). Those points go into a collection of their own: points written without words
-would never get them, because the copy compares ids only.
+Postgres stays the source of truth: a point holds only a chunk's id, its vector, its book's id and
+its search words, so the whole collection can be rebuilt from the `chunks` table. Qdrant knows no
+owners; whoever uses a result checks the owner in Postgres.
 """
 
 from collections.abc import Collection, Iterator, Sequence
@@ -20,8 +16,9 @@ from qdrant_client.common.client_exceptions import ResourceExhaustedResponse
 
 from book_rag_api.models import EMBEDDING_DIM
 
-COLLECTION = "chunks"
-KEYWORD_COLLECTION = "chunks_words"
+# Not "chunks": that was the collection without words, which an older install may still hold
+# (docs/operations/runbook.md, "Removing the old Qdrant collection").
+COLLECTION = "chunks_words"
 BOOK_ID = "book_id"
 # The words of a chunk as Postgres makes them (`lexical.words_of_chunk`), separated by spaces.
 WORDS = "words"
@@ -91,12 +88,11 @@ def _translated() -> Iterator[None]:
 class VectorIndex:
     """Create it inside the event loop that uses it: a gRPC connection belongs to one loop."""
 
-    def __init__(self, url: str, collection: str | None = None, *, keywords: bool = False) -> None:
+    def __init__(self, url: str, collection: str = COLLECTION) -> None:
         parts = urlsplit(url)
         if not parts.hostname:
             raise ValueError(f"not an address of the form http://host:{GRPC_PORT}: {url!r}")
-        self.keywords = keywords
-        self._collection = collection or (KEYWORD_COLLECTION if keywords else COLLECTION)
+        self._collection = collection
         self._client = AsyncQdrantClient(
             host=parts.hostname,
             grpc_port=parts.port or GRPC_PORT,
@@ -111,7 +107,7 @@ class VectorIndex:
         await self._client.close()
 
     async def ensure(self) -> None:
-        """Create the collection and its indexes (book id; with `keywords`, words) if missing.
+        """Create the collection and its indexes (book id, words) if missing.
 
         Several processes may do this at once, and one may have died between the two steps.
         """
@@ -145,7 +141,7 @@ class VectorIndex:
                     ),
                     wait=True,
                 )
-            if self.keywords and WORDS not in info.payload_schema:
+            if WORDS not in info.payload_schema:
                 # The words arrive ready made: split at spaces and nowhere else, keep the case.
                 # Ranking is BM25 with Qdrant's defaults, k = 1.2 and b = 0.75.
                 await self._client.create_payload_index(
@@ -165,24 +161,18 @@ class VectorIndex:
         book_id: UUID,
         ids: Sequence[UUID],
         vectors: Sequence[Sequence[float]],
-        words: Sequence[str] | None = None,
+        words: Sequence[str],
     ) -> None:
         """Add chunks of one book, or write them again. When it returns, a search finds them."""
-        if (words is None) == self.keywords:
-            raise ValueError(
-                "words go with the points of a collection with keywords, and only there"
-            )
-        payloads: list[dict[str, str]] = [{BOOK_ID: str(book_id)} for _ in ids]
-        if words is not None:
-            for payload, text in zip(payloads, words, strict=True):
-                payload[WORDS] = text
         with _translated():
             await self._client.upsert(
                 self._collection,
                 points=models.Batch(
                     ids=[str(i) for i in ids],
                     vectors=[list(v) for v in vectors],
-                    payloads=list(payloads),
+                    payloads=[
+                        {BOOK_ID: str(book_id), WORDS: w} for _, w in zip(ids, words, strict=True)
+                    ],
                 ),
                 wait=True,
             )

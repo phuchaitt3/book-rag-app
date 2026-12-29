@@ -4,7 +4,7 @@ Qdrant is empty, frozen or gone. Needs Docker (a Postgres and a Qdrant container
 import asyncio
 import random
 import time
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 from uuid import UUID, uuid4
@@ -13,32 +13,28 @@ import grpc
 import pytest
 from httpx import ASGITransport, AsyncClient
 from redis.asyncio import Redis
-from sqlalchemy import select
+from sqlalchemy import event, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from test_books import FakeStorage, database_url  # noqa: F401
 from test_metrics import sample
 from testcontainers.core.container import DockerContainer
-from throwaway_db import WordIndex, qdrant_container, qdrant_url, redis_container, redis_url
+from throwaway_db import WordIndex, qdrant_url, redis_container, redis_url
 
-from book_rag.providers import FakeEmbedder, FakeLLM
+from book_rag.providers import FakeEmbedder, FakeLLM, FakeReranker
+from book_rag.retrieval import HybridRetriever
 from book_rag_api import vector_index
 from book_rag_api.auth import DEV_USER_HEADER
 from book_rag_api.config import Settings
+from book_rag_api.lexical import words_of_chunk
 from book_rag_api.main import create_app
 from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, IngestionJob
-from book_rag_api.retrieval import QdrantChunkSearcher, SqlChunkSearcher
+from book_rag_api.retrieval import QdrantChunkSearcher
 from book_rag_api.vector_checks import CheckRecord, save_check
-from book_rag_api.vector_index import BOOK_ID, VectorIndex, VectorIndexUnavailable
+from book_rag_api.vector_index import BOOK_ID, WORDS, VectorIndex, VectorIndexUnavailable
 
 TEXTS = [f"passage {i} about rivers" for i in range(12)]
 
 Sessions = async_sessionmaker[AsyncSession]
-
-
-@pytest.fixture(scope="module")
-def qdrant() -> Iterator[DockerContainer]:
-    with qdrant_container() as container:
-        yield container
 
 
 @pytest.fixture
@@ -79,9 +75,15 @@ async def add_book(
 async def copy(sessions: Sessions, index: VectorIndex, book_id: UUID) -> None:
     async with sessions() as session:
         rows = (
-            await session.execute(select(Chunk.id, Chunk.embedding).where(Chunk.book_id == book_id))
+            await session.execute(
+                select(Chunk.id, Chunk.embedding, words_of_chunk().label("words")).where(
+                    Chunk.book_id == book_id
+                )
+            )
         ).all()
-    await index.upsert(book_id, [r.id for r in rows], [r.embedding for r in rows])
+    await index.upsert(
+        book_id, [r.id for r in rows], [r.embedding for r in rows], [r.words for r in rows]
+    )
 
 
 async def question(text: str = TEXTS[3]) -> list[float]:
@@ -114,7 +116,6 @@ async def app_client(
         Settings(
             environment="test",
             database_url=database_url,
-            vector_store="qdrant",
             qdrant_url=qdrant_url(qdrant),
             redis_url=redis_url,
         ),
@@ -151,9 +152,45 @@ async def test_finds_the_same_chunks_in_the_same_order_as_postgres(
         books[:2], vector, 10, owner_id="o"
     )
     assert len(found) == 10
-    assert found == await SqlChunkSearcher(sessions).vector_search(
-        books[:2], vector, 10, owner_id="o"
+    async with sessions() as session:
+        expected = await session.scalars(
+            select(Chunk.id)
+            .where(Chunk.book_id.in_(books[:2]))
+            .order_by(Chunk.embedding.cosine_distance(vector))
+            .limit(10)
+        )
+        assert [c.id for c in found] == list(expected)
+
+
+async def test_a_search_does_not_load_the_vectors(sessions: Sessions, index: VectorIndex) -> None:
+    """Nothing reads them, and they were over half of the app's work per search (#506)."""
+    book = await add_book(sessions, "o")
+    await copy(sessions, index, book)
+    statements: list[str] = []
+    engine = sessions.kw["bind"].sync_engine
+    event.listen(engine, "before_cursor_execute", lambda *args: statements.append(args[2]))
+    await QdrantChunkSearcher(sessions, index).vector_search(
+        [book], await question(), 2, owner_id="o"
     )
+    [load] = [s for s in statements if "FROM chunks" in s]
+    assert "chunks.text" in load
+    assert "embedding" not in load
+
+
+async def test_both_searches_together_return_only_the_chosen_books(
+    sessions: Sessions, index: VectorIndex
+) -> None:
+    """Three books hold the same passages; a search over two of them never returns the third's."""
+    books = [await add_book(sessions, "o") for _ in range(3)]
+    for book in books:
+        await copy(sessions, index, book)
+    retriever = HybridRetriever(
+        QdrantChunkSearcher(sessions, index), FakeEmbedder(EMBEDDING_DIM), FakeReranker()
+    )
+    chosen = [books[0], books[2]]
+    found = await retriever.retrieve(chosen, TEXTS[3], owner_id="o", top_k=2)
+    assert [c.text for c in found] == [TEXTS[3]] * 2
+    assert {c.book_id for c in found} == set(chosen)
 
 
 async def test_small_selections_are_compared_exactly_and_large_ones_use_the_graph(
@@ -266,10 +303,13 @@ async def test_ensure_finishes_what_a_dead_process_began(qdrant: DockerContainer
     index = VectorIndex(qdrant_url(qdrant), "half")
     try:
         await index.ensure()
-        await index._client.delete_payload_index("half", BOOK_ID)
+        for field in (BOOK_ID, WORDS):
+            await index._client.delete_payload_index("half", field)
         assert (await index._client.get_collection("half")).payload_schema == {}
         await index.ensure()
-        params = (await index._client.get_collection("half")).payload_schema[BOOK_ID].params
+        schema = (await index._client.get_collection("half")).payload_schema
+        assert WORDS in schema
+        params = schema[BOOK_ID].params
         assert params is not None
         assert params.is_tenant is True
     finally:

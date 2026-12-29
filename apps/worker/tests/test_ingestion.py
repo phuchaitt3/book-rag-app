@@ -14,15 +14,18 @@ from book_rag_api.auth import DEV_OWNER, DEV_USER_HEADER
 from book_rag_api.config import Settings
 from book_rag_api.main import create_app
 from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, Section
-from book_rag_api.retrieval import SqlChunkSearcher
+from book_rag_api.retrieval import QdrantChunkSearcher
+from book_rag_api.vector_index import VectorIndex
 from book_rag_worker.config import WorkerSettings
 from book_rag_worker.ingest import MAX_ATTEMPTS
 from book_rag_worker.storage import LocalStorage
 from book_rag_worker.worker import Worker, build_worker
 
+pytestmark = pytest.mark.usefixtures("app_qdrant")
+
 
 def make_worker(storage: Path, embedder: FakeEmbedder) -> Worker:
-    settings = WorkerSettings(storage_dir=storage, embed_batch_size=4, vector_store="postgres")
+    settings = WorkerSettings(storage_dir=storage, embed_batch_size=4)
     return build_worker(settings, embedder=embedder)
 
 
@@ -32,7 +35,7 @@ def worker(storage: Path) -> Worker:
 
 
 async def test_job_runs_and_progress_is_readable_through_the_api(
-    worker: Worker, engine: AsyncEngine, redis: Redis, database_url: str
+    worker: Worker, engine: AsyncEngine, redis: Redis, database_url: str, app_qdrant: str
 ) -> None:
     book_id = await add_book(engine)
     job_id = await add_job(engine, book_id)
@@ -77,12 +80,14 @@ async def test_job_runs_and_progress_is_readable_through_the_api(
     assert by_title["Chương 2"].parent_id is None
     assert sorted(c.ordinal for c in chunks) == list(range(len(chunks)))
     assert all(c.embedding is not None and c.section_id is not None for c in chunks)
-    # The keyword index holds the new chunks at once: no step after the upload fills it.
-    searcher = SqlChunkSearcher(async_sessionmaker(engine))
+    # The upload also filled Qdrant.
+    index = VectorIndex(app_qdrant)
+    searcher = QdrantChunkSearcher(async_sessionmaker(engine), index)
     async with AsyncSession(engine) as session:
         owner = await session.scalar(select(Book.owner_id).where(Book.id == book_id))
     assert owner is not None
     found = await searcher.text_search([book_id], chunks[0].text, 30, owner_id=owner)
+    await index.aclose()
     assert chunks[0].id in {c.id for c in found}
     assert {c.section_path for c in chunks} == {
         "Chương 1",

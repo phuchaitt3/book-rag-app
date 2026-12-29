@@ -5,18 +5,15 @@ from typing import Any
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     CheckConstraint,
-    Computed,
     DateTime,
     ForeignKey,
-    Index,
     Integer,
     String,
     Text,
     UniqueConstraint,
     func,
 )
-from sqlalchemy import text as sql_text
-from sqlalchemy.dialects.postgresql import TSVECTOR, UUID
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 # Must match the embedder behind the provider interface (T13). bge-m3 produces 1024.
@@ -92,24 +89,10 @@ class Chunk(Base):
     section_path: Mapped[str | None] = mapped_column(Text)
     # Null until the ingestion worker embeds the chunk.
     embedding: Mapped[Any] = mapped_column(Vector(EMBEDDING_DIM), nullable=True)
-    # The terms of the keyword search: words and adjacent-word pairs ("hoc sinh", #95). 'simple'
-    # config: no stemming or stop words, so it works for Vietnamese without an extension.
-    tsv_bi: Mapped[Any] = mapped_column(
-        TSVECTOR, Computed("to_tsvector('simple', text) || bigram_tsvector(text)", persisted=True)
-    )
 
     book: Mapped[Book] = relationship(back_populates="chunks")
 
-    __table_args__ = (
-        UniqueConstraint("book_id", "ordinal", name="uq_chunks_book_id_ordinal"),
-        # The keyword search's index (ADR 0012); migration 0009 also creates the function.
-        Index(
-            "ix_chunks_bm25",
-            sql_text("bm25_doc(tsv_bi, book_id)"),
-            postgresql_using="bm25",
-            postgresql_with={"text_config": "'simple'", "k1": 1.2, "b": 0.75},
-        ),
-    )
+    __table_args__ = (UniqueConstraint("book_id", "ordinal", name="uq_chunks_book_id_ordinal"),)
 
 
 class PageRead(Base):

@@ -22,7 +22,9 @@ from book_rag.retrieval import HybridRetriever
 from book_rag_api.auth import DEV_OWNER
 from book_rag_api.mcp_server import BookIndex, create_server, format_citation
 from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, IngestionJob
-from book_rag_api.retrieval import SqlChunkSearcher
+from book_rag_api.retrieval import QdrantChunkSearcher
+from book_rag_api.vector_index import VectorIndex
+from book_rag_worker.vector_copy import copy_book
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURE = json.loads((ROOT / "evals" / "fixtures" / "mini-book.json").read_text(encoding="utf-8"))
@@ -30,7 +32,10 @@ BAD_ID = "00000000-0000-4000-8000-000000000000"
 
 
 @pytest.fixture
-async def book(database_url: str) -> AsyncIterator[tuple[UUID, list[UUID]]]:  # noqa: F811
+async def book(
+    database_url: str,  # noqa: F811
+    app_qdrant: str,
+) -> AsyncIterator[tuple[UUID, list[UUID]]]:
     """A fresh book from the fixture (pages 10, 11, ...) and its chunk ids in book order."""
     engine = create_async_engine(database_url)
     chunks = FIXTURE["chunks"]
@@ -56,6 +61,10 @@ async def book(database_url: str) -> AsyncIterator[tuple[UUID, list[UUID]]]:  # 
                 select(Chunk.id).where(Chunk.book_id == book.id).order_by(Chunk.ordinal)
             )
         )
+    index = VectorIndex(app_qdrant)
+    await index.ensure()
+    await copy_book(engine, index, book.id)
+    await index.aclose()
     yield book.id, ids
     async with AsyncSession(engine) as session, session.begin():
         row = await session.get(Book, book.id)
@@ -65,16 +74,22 @@ async def book(database_url: str) -> AsyncIterator[tuple[UUID, list[UUID]]]:  # 
 
 
 @pytest.fixture
-async def mcp(database_url: str) -> AsyncIterator[MCPServer]:  # noqa: F811
+async def mcp(
+    database_url: str,  # noqa: F811
+    app_qdrant: str,
+) -> AsyncIterator[MCPServer]:
     """The server; each call below opens an in-process client on it (the client's task group
     cannot span a pytest-asyncio fixture's setup and teardown)."""
     engine = create_async_engine(database_url)
     sessions = async_sessionmaker(engine, expire_on_commit=False)
+    vectors = VectorIndex(app_qdrant)
+    await vectors.ensure()
     retriever = HybridRetriever(
-        SqlChunkSearcher(sessions), FakeEmbedder(EMBEDDING_DIM), FakeReranker()
+        QdrantChunkSearcher(sessions, vectors), FakeEmbedder(EMBEDDING_DIM), FakeReranker()
     )
     index = BookIndex(sessions, retriever, owner_id=DEV_OWNER, retrieval_timeout=10)
     yield create_server(index)
+    await vectors.aclose()
     await engine.dispose()
 
 

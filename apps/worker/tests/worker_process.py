@@ -33,6 +33,7 @@ class Options:
     database_url: str
     redis_url: str
     storage: str
+    qdrant: str  # its address
     embed_seconds: float = 0.0  # per request; the test book has three
     read_seconds: float = 0.0  # reading the file, in a thread that nothing can interrupt
     concurrency: int = 1
@@ -41,7 +42,6 @@ class Options:
     failures: int = 0  # embedding requests that fail with a connection error before one works
     repair_interval: float = 1.0
     traces: str | None = None  # the address spans are sent to
-    qdrant: str | None = None  # its address; None: Postgres is the vector store
     check_interval: float = 300.0  # between two checks of the vectors in Qdrant
     copy_seconds: float = 0.0  # after each vector written to Qdrant, then written one by one
 
@@ -70,7 +70,7 @@ def slow_down_the_copy(seconds: float) -> None:
         book_id: UUID,
         ids: Sequence[UUID],
         vectors: Sequence[Sequence[float]],
-        words: Sequence[str] | None = None,
+        words: Sequence[str],
     ) -> None:
         await write(self, book_id, ids, vectors, words)
         print(COPYING, os.getpid(), flush=True)
@@ -103,8 +103,7 @@ def main() -> int:
             worker_concurrency=options.concurrency,
             shutdown_timeout=options.grace,
             otel_exporter_otlp_endpoint=options.traces,
-            vector_store="qdrant" if options.qdrant else "postgres",
-            qdrant_url=options.qdrant or "",
+            qdrant_url=options.qdrant,
         ),
         embedder=SlowEmbedder(options.embed_seconds, options.failures),
         read_pdf=read_pdf,

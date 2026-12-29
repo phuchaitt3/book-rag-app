@@ -8,7 +8,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 from throwaway_db import postgres, redis_container, redis_url
 
 from book_rag.providers import FakeEmbedder, FakeLLM, Message
@@ -19,6 +19,8 @@ from book_rag_api.main import create_app
 from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, IngestionJob
 from book_rag_api.prompts import NO_PASSAGES_REPLY, NOT_FOUND_REPLY, build_messages
 from book_rag_api.routers.chat import sse
+from book_rag_api.vector_index import VectorIndex
+from book_rag_worker.vector_copy import copy_book
 
 ALEMBIC_INI = Path(__file__).parents[1] / "alembic.ini"
 
@@ -63,13 +65,21 @@ def parse_sse(text: str) -> list[tuple[str, object]]:
 
 
 @pytest.fixture(scope="module")
-def database_url() -> Iterator[str]:
+def database_url(app_qdrant: str) -> Iterator[str]:
     with postgres() as pg:
         config = Config(str(ALEMBIC_INI))
         url = pg.get_connection_url()
         config.set_main_option("sqlalchemy.url", url)
         command.upgrade(config, "head")
         yield url
+
+
+async def copy_to_qdrant(engine: AsyncEngine, book_id: UUID) -> None:
+    """What the worker does at the end of an upload."""
+    index = VectorIndex(Settings().qdrant_url)
+    await index.ensure()
+    await copy_book(engine, index, book_id)
+    await index.aclose()
 
 
 @pytest.fixture
@@ -85,6 +95,7 @@ async def book_id(database_url: str) -> UUID:
             Chunk(book_id=book.id, ordinal=i, text=t, page=p, section_path=s, embedding=v)
             for i, ((t, s, p), v) in enumerate(zip(TEXTS, vectors, strict=True))
         )
+    await copy_to_qdrant(engine, book.id)
     await engine.dispose()
     return book.id
 
@@ -96,10 +107,9 @@ async def make_client(
     owner: str = DEV_OWNER,
     **settings: float | str,
 ) -> AsyncIterator[AsyncClient]:
-    """The chat over chunks that are in Postgres only; test_vector_index.py asks through Qdrant."""
     app = create_app(
         Settings(  # type: ignore[arg-type]
-            environment="test", database_url=database_url, vector_store="postgres", **settings
+            environment="test", database_url=database_url, **settings
         ),
         storage=object(),  # type: ignore[arg-type]
         llm=llm,  # type: ignore[arg-type]

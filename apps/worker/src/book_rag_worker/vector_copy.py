@@ -1,4 +1,4 @@
-"""Bring a book's vectors in Qdrant in line with its chunks in Postgres (ADR 0020).
+"""Bring a book's vectors and search words in Qdrant in line with its chunks in Postgres (ADR 0020).
 
 One function serves the upload, the repair and the move. It compares ids and writes only what
 differs, so an interrupted copy goes on where it stopped.
@@ -50,18 +50,18 @@ async def copy_book(engine: AsyncEngine, index: VectorIndex, book_id: UUID) -> i
     await index.remove(leftover)
     written = 0
     for start in range(0, len(missing), BATCH):
-        columns: list[Any] = [Chunk.id, Chunk.embedding]
-        if index.keywords:
-            columns.append(words_of_chunk().label("words"))
         batch = await read_rows(
-            engine, select(*columns).where(Chunk.id.in_(missing[start : start + BATCH]))
+            engine,
+            select(Chunk.id, Chunk.embedding, words_of_chunk().label("words")).where(
+                Chunk.id.in_(missing[start : start + BATCH])
+            ),
         )
         if batch:  # empty when the chunks were deleted meanwhile
             await index.upsert(
                 book_id,
                 [r.id for r in batch],
                 [r.embedding for r in batch],
-                [r.words for r in batch] if index.keywords else None,
+                [r.words for r in batch],
             )
             written += len(batch)
     # Every write was confirmed, but a Qdrant that lost its disk halfway confirms the later ones.

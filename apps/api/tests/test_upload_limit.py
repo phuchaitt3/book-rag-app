@@ -44,7 +44,6 @@ async def open_api(database_url: str) -> AsyncIterator[OpenApi]:  # noqa: F811
                 Settings(
                     environment="test",
                     database_url=database_url,
-                    vector_store="postgres",
                     max_unfinished_books=limit,
                 ),
                 storage=storage,

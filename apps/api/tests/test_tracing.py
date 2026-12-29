@@ -14,6 +14,7 @@ from opentelemetry.sdk.trace import ReadableSpan
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import SpanKind
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from test_chat import copy_to_qdrant
 from throwaway_db import postgres
 
 from book_rag.providers import FakeEmbedder, FakeLLM
@@ -81,7 +82,7 @@ def test_log_lines_carry_trace_id_only_inside_a_span() -> None:
 
 
 @pytest.fixture(scope="module")
-def database_url() -> Iterator[str]:
+def database_url(app_qdrant: str) -> Iterator[str]:
     with postgres() as pg:
         config = Config(str(ALEMBIC_INI))
         url = pg.get_connection_url()
@@ -102,6 +103,7 @@ async def book_id(database_url: str) -> UUID:
             Chunk(book_id=book.id, ordinal=i, text=t, page=p, section_path=s, embedding=v)
             for i, ((t, s, p), v) in enumerate(zip(TEXTS, vectors, strict=True))
         )
+    await copy_to_qdrant(engine, book.id)
     await engine.dispose()
     return book.id
 
@@ -115,7 +117,6 @@ async def traced_client(
         Settings(
             environment="test",
             database_url=database_url,
-            vector_store="postgres",
             reranker_provider="fake",
             # This test is about the spans of an answered request, so abstaining is off.
             abstain_below_reranked=None,

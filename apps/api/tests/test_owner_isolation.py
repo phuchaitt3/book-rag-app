@@ -4,7 +4,7 @@ Another owner's book is 404, never 403, so a caller cannot tell it from a book t
 exist. Needs Docker (a Postgres and a Qdrant container), like the other database tests.
 """
 
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from test_books import FakeStorage, make_pdf
 from test_chat import database_url  # noqa: F401
 from testcontainers.core.container import DockerContainer
-from throwaway_db import WordIndex, qdrant_container, qdrant_url
+from throwaway_db import WordIndex, qdrant_url
 
 from book_rag.providers import FakeEmbedder, FakeLLM
 from book_rag_api.auth import DEV_USER_HEADER
@@ -23,7 +23,7 @@ from book_rag_api.config import Settings
 from book_rag_api.lexical import words_of_chunk
 from book_rag_api.main import create_app
 from book_rag_api.models import EMBEDDING_DIM, Book, Chunk, IngestionJob
-from book_rag_api.retrieval import QdrantChunkSearcher, SqlChunkSearcher
+from book_rag_api.retrieval import QdrantChunkSearcher
 from book_rag_api.vector_index import VectorIndex
 
 TEXTS = ["Sông Hồng chảy qua Hà Nội", "Núi Fansipan cao nhất Đông Dương"]
@@ -41,12 +41,6 @@ class World:
     b_job: UUID
     owner_a: str
     owner_b: str
-
-
-@pytest.fixture(scope="module")
-def qdrant() -> Iterator[DockerContainer]:
-    with qdrant_container() as container:
-        yield container
 
 
 @pytest.fixture
@@ -190,14 +184,14 @@ async def test_a_search_returns_nothing_for_another_owners_book(
     [vector] = await FakeEmbedder(EMBEDDING_DIM).embed([TEXTS[0]])
     book = [world.b_book]
     try:
-        for searcher in (QdrantChunkSearcher(sessions, index), SqlChunkSearcher(sessions)):
-            # The owner finds the passages, by BM25 and by vector.
-            assert await searcher.text_search(book, "Hà Nội", 5, owner_id=world.owner_b)
-            assert await searcher.vector_search(book, vector, 5, owner_id=world.owner_b)
-            # Anyone else gets none, through the same code.
-            for other in (world.owner_a, "nobody"):
-                assert await searcher.text_search(book, "Hà Nội", 5, owner_id=other) == []
-                assert await searcher.vector_search(book, vector, 5, owner_id=other) == []
+        searcher = QdrantChunkSearcher(sessions, index)
+        # The owner finds the passages, by BM25 and by vector.
+        assert await searcher.text_search(book, "Hà Nội", 5, owner_id=world.owner_b)
+        assert await searcher.vector_search(book, vector, 5, owner_id=world.owner_b)
+        # Anyone else gets none, through the same code.
+        for other in (world.owner_a, "nobody"):
+            assert await searcher.text_search(book, "Hà Nội", 5, owner_id=other) == []
+            assert await searcher.vector_search(book, vector, 5, owner_id=other) == []
     finally:
         await engine.dispose()
 

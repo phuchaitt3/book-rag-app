@@ -32,7 +32,6 @@ async def api(database_url: str, redis: str) -> AsyncIterator[AsyncClient]:  # n
         environment="test",
         database_url=database_url,
         redis_url=redis,
-        vector_store="postgres",
         max_unfinished_books=0,
     )
     app = create_app(settings, storage=FakeStorage())

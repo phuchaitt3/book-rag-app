@@ -1,238 +1,143 @@
-"""The keyword search on pg_textsearch (ADR 0012), against the app's own schema and searcher."""
+"""Keyword search in Qdrant (ADR 0023): the words of chunks and questions, and what is found. Needs
+Docker."""
 
-import asyncio
-from collections.abc import AsyncIterator, Iterator
-from pathlib import Path
+from collections.abc import AsyncIterator
 from uuid import UUID, uuid4
 
 import pytest
-from alembic import command
-from alembic.config import Config
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
-from throwaway_db import postgres
+from sqlalchemy import select, text
+from test_chat import database_url  # noqa: F401
+from test_vector_index import Sessions, add_book, copy, sessions  # noqa: F401
+from testcontainers.core.container import DockerContainer
+from throwaway_db import qdrant_url
 
-from book_rag_api.lexical import SEARCH_SETTINGS, search_statement
-from book_rag_api.retrieval import SqlChunkSearcher
+from book_rag_api.lexical import words_of_chunk
+from book_rag_api.models import Chunk
+from book_rag_api.retrieval import QdrantChunkSearcher
+from book_rag_api.vector_index import COLLECTION, VectorIndex, VectorIndexUnavailable
 
-ALEMBIC_INI = Path(__file__).parents[1] / "alembic.ini"
-OWNER, STRANGER = "me", "someone-else"
-LIMIT = 30  # what the app asks for
-
-# My two books: 40 passages each, all about rain, plus one special passage.
-RAIN = 40
+OWNER = "a"
+TEXTS = [
+    # Common words repeated, no rare word.
+    "của của của là là là và và và có có có",
+    "Vua Gia Long lập ra triều Nguyễn và là vua đầu tiên",
+    "Thành phố Huế là kinh đô của triều Nguyễn",
+    "Sông Hương chảy qua Huế",
+    "Lễ hội Huế diễn ra của mỗi năm và là dịp lớn",
+]
 SPECIAL = "Ông O'Brien đọc sách ở c:\\temp\\file và nói 'xin chào' với zebra"
-# Other users' passages, all about rain too, and shorter, so they rank above mine.
-CROWD = 4000
-# And many books of theirs, one passage each, so that my books are few among all books: the planner
-# then expects a join from my books to be cheap, and would score their passages outside the index.
-CROWD_BOOKS = 200
-# Over 63 different words, a one-book search finds passages by the 63 longest only, so the word that
-# matches must be among them: a passage that holds only a dropped, shorter word is not found.
-LONG_QUESTION = " ".join(f"w{i}" for i in range(100)) + " zebra"
-
-_BOOK = text("INSERT INTO books (id, title, owner_id) VALUES (:id, 'T', :owner)")
-_CHUNKS = text(
-    "INSERT INTO chunks (id, book_id, ordinal, text)"
-    " SELECT gen_random_uuid(), :book, n, format(CAST(:body AS text), n)"
-    " FROM generate_series(1, CAST(:count AS int)) n"
-)
-
-
-class Library:
-    def __init__(self, url: str) -> None:
-        self.url = url
-        self.mine = [uuid4(), uuid4()]
-        self.stranger = uuid4()
-        self.empty = uuid4()
-
-
-async def _seed(library: Library) -> None:
-    engine = create_async_engine(library.url)
-    async with engine.begin() as conn:
-        for book, owner in (
-            *((b, OWNER) for b in library.mine),
-            (library.empty, OWNER),
-            (library.stranger, STRANGER),
-        ):
-            await conn.execute(_BOOK, {"id": book, "owner": owner})
-        for book in library.mine:
-            body = "trời mưa ở làng số %s, sông dâng cao và gió thổi mạnh suốt đêm"
-            await conn.execute(_CHUNKS, {"book": book, "body": body, "count": RAIN})
-            await conn.execute(
-                text(
-                    "INSERT INTO chunks (id, book_id, ordinal, text)"
-                    " VALUES (gen_random_uuid(), :b, 0, :t)"
-                ),
-                {"b": book, "t": SPECIAL},
-            )
-        crowd = {"book": library.stranger, "body": "mưa ngày %s", "count": CROWD}
-        await conn.execute(_CHUNKS, crowd)
-        for _ in range(CROWD_BOOKS):
-            other = uuid4()
-            await conn.execute(_BOOK, {"id": other, "owner": STRANGER})
-            await conn.execute(_CHUNKS, {"book": other, "body": "nắng ngày %s", "count": 1})
-    admin = create_async_engine(library.url, isolation_level="AUTOCOMMIT")
-    async with admin.connect() as conn:
-        await conn.execute(text("ANALYZE"))
-    await admin.dispose()
-    await engine.dispose()
-
-
-@pytest.fixture(scope="module")
-def library() -> Iterator[Library]:
-    with postgres() as pg:
-        built = Library(pg.get_connection_url())
-        config = Config(str(ALEMBIC_INI))
-        config.set_main_option("sqlalchemy.url", built.url)
-        command.upgrade(config, "head")
-        asyncio.run(_seed(built))
-        yield built
 
 
 @pytest.fixture
-async def engine(library: Library) -> AsyncIterator[AsyncEngine]:
-    # One connection, so that a prepared statement is used again by the next search.
-    made = create_async_engine(library.url, pool_size=1, max_overflow=0)
-    yield made
-    await made.dispose()
+async def index(qdrant: DockerContainer) -> AsyncIterator[VectorIndex]:
+    """An empty collection: the word statistics are those of all chunks in it."""
+    index = VectorIndex(qdrant_url(qdrant))
+    await index._client.delete_collection(COLLECTION)
+    await index.ensure()
+    await index.ensure()  # a second call finds both indexes there
+    yield index
+    await index.aclose()
 
 
-@pytest.fixture
-def searcher(engine: AsyncEngine) -> SqlChunkSearcher:
-    return SqlChunkSearcher(async_sessionmaker(engine))
+class Search:
+    def __init__(self, sessions: Sessions, index: VectorIndex) -> None:  # noqa: F811
+        self.sessions, self.index = sessions, index
 
+    async def add(self, texts: list[str], owner: str = OWNER) -> UUID:
+        book = await add_book(self.sessions, owner, texts)
+        await copy(self.sessions, self.index, book)
+        return book
 
-def chosen(library: Library, n_books: int) -> list[UUID]:
-    return library.mine[:n_books]
-
-
-both_statements = pytest.mark.parametrize("n_books", [1, 2])
-
-
-@both_statements
-async def test_a_small_library_among_many_other_chunks_gets_a_full_list(
-    library: Library, searcher: SqlChunkSearcher, n_books: int
-) -> None:
-    """4,000 chunks of another user match better; the search still returns 30 of mine."""
-    books = chosen(library, n_books)
-    found = await searcher.text_search(books, "mưa", LIMIT, owner_id=OWNER)
-    assert len(found) == LIMIT
-    assert len({c.id for c in found}) == LIMIT
-    assert {c.book_id for c in found} <= set(books)
-    # Asked for more than there is: every match, and nothing without the word.
-    found = await searcher.text_search(books, "mưa", 1000, owner_id=OWNER)
-    assert len(found) == RAIN * n_books
-    assert all("mưa" in c.text for c in found)
-
-
-@both_statements
-async def test_another_owners_book_gives_nothing(
-    library: Library, searcher: SqlChunkSearcher, n_books: int
-) -> None:
-    others = [library.stranger, library.empty][:n_books]
-    assert await searcher.text_search(others, "mưa", LIMIT, owner_id=OWNER) == []
-    assert len(await searcher.text_search(others, "mưa", LIMIT, owner_id=STRANGER)) == LIMIT
-    mixed = [*chosen(library, n_books), library.stranger]
-    found = await searcher.text_search(mixed, "mưa", LIMIT, owner_id=OWNER)
-    assert len(found) == LIMIT
-    assert library.stranger not in {c.book_id for c in found}
-
-
-@both_statements
-async def test_a_question_without_a_match_gives_nothing(
-    library: Library, searcher: SqlChunkSearcher, n_books: int
-) -> None:
-    books = chosen(library, n_books)
-    for query in ("khôngtồntại", "?!", "_", ""):
-        assert await searcher.text_search(books, query, LIMIT, owner_id=OWNER) == []
-    empty = [library.empty] * n_books
-    assert await searcher.text_search(empty, "mưa", LIMIT, owner_id=OWNER) == []
-
-
-@both_statements
-async def test_quotes_backslashes_and_long_questions(
-    library: Library, searcher: SqlChunkSearcher, n_books: int
-) -> None:
-    books = chosen(library, n_books)
-    for query in ("O'Brien c:\\temp 'xin", "zebra", LONG_QUESTION):
-        found = await searcher.text_search(books, query, LIMIT, owner_id=OWNER)
-        assert {c.text for c in found} == {SPECIAL}, query
-        assert len(found) == n_books
-    for query in ("it's", "back\\slash", "'", "\\", "a:* & !b | (c <-> d)"):
-        await searcher.text_search(books, query, LIMIT, owner_id=OWNER)
-
-
-async def test_the_filter_stays_within_the_64_words_the_index_takes(
-    library: Library, engine: AsyncEngine
-) -> None:
-    async with engine.connect() as conn:
-        nodes = await conn.scalar(
-            text("SELECT numnode(bm25_filter(:q, :b))"),
-            {"q": LONG_QUESTION, "b": library.mine[0]},
+    async def __call__(self, books: list[UUID], query: str, limit: int = 30) -> list[str]:
+        found = await QdrantChunkSearcher(self.sessions, self.index).text_search(
+            books, query, limit, owner_id=OWNER
         )
-    assert nodes is not None
-    assert (nodes + 1) // 2 == 64  # words; the other nodes are the operators between them
+        return [c.text for c in found]
 
 
-@both_statements
-async def test_repeated_searches_keep_using_the_index(
-    library: Library, engine: AsyncEngine, searcher: SqlChunkSearcher, n_books: int
+@pytest.fixture
+def search(sessions: Sessions, index: VectorIndex) -> Search:  # noqa: F811
+    return Search(sessions, index)
+
+
+async def test_the_words_of_a_chunk(sessions: Sessions) -> None:  # noqa: F811
+    book = await add_book(sessions, OWNER, ["Lý Bí", "...", "học sinh học, học sinh"])
+    async with sessions() as session:
+        words = await session.scalars(
+            select(words_of_chunk()).where(Chunk.book_id == book).order_by(Chunk.ordinal)
+        )
+        assert [sorted(w.split()) for w in words] == [
+            ["bí", "lý", "lýqxqbí"],
+            [],
+            # Each as often as it stands there.
+            ["học"] * 3 + ["họcqxqhọc"] + ["họcqxqsinh"] * 2 + ["sinh"] * 2 + ["sinhqxqhọc"],
+        ]
+
+
+async def test_words_too_long_for_postgres_are_left_out(search: Search) -> None:
+    """A text of 2- or 3-byte letters without spaces used to make the upload fail (#505)."""
+    book = await search.add(["漢" * 1200 + " zebra", "é" * 700 + " " + "é" * 400 + " lion"])
+    assert len(await search([book], "zebra")) == 1
+    assert len(await search([book], "lion")) == 1
+    assert await search([book], "漢" * 1200) == []
+
+
+async def test_pairs_of_neighbouring_words_have_positions(
+    sessions: Sessions,  # noqa: F811
 ) -> None:
-    """Postgres may replace a prepared statement's plan after five runs by one made without the
-    question's words, which cannot filter inside the index."""
-    books = chosen(library, n_books)
-    for _ in range(20):
-        await searcher.text_search(books, "mưa", LIMIT, owner_id=OWNER)
-    statement = search_statement(n_books)
-    params = {"book_ids": books, "owner_id": OWNER, "query": "mưa", "limit": LIMIT}
-    async with engine.connect() as conn:
-        plans = (
-            await conn.execute(
-                text(
-                    "SELECT generic_plans, custom_plans FROM pg_prepared_statements"
-                    " WHERE statement LIKE '%to_bm25query%' AND statement NOT LIKE '%pg_prepared%'"
-                )
-            )
-        ).all()
-        assert [(p.generic_plans, p.custom_plans >= 20) for p in plans] == [(0, True)]
-        await conn.execute(SEARCH_SETTINGS)
-        explain = await conn.execute(text("EXPLAIN " + statement.text), params)
-        plan = "\n".join(explain.scalars())
-    # Every passage is scored inside the index: no join from the books to their chunks.
-    assert "Index Scan using ix_chunks_bm25" in plan
-    assert "on chunks" not in plan.replace("using ix_chunks_bm25 on chunks", "")
-    if n_books == 1:
-        assert "Index Cond" in plan or "bk" in plan
+    async with sessions() as session:
+        got = await session.scalar(text("SELECT bigram_tsvector('Học sinh học, học sinh')::text"))
+        assert got == "'học học':3 'học sinh':1,4 'sinh học':2"
+        assert await session.scalar(text("SELECT bigram_tsvector('một')::text")) == ""
 
 
-async def test_the_settings_end_with_the_search(
-    library: Library, engine: AsyncEngine, searcher: SqlChunkSearcher
+async def test_finds_chunks_with_any_word_of_the_question(search: Search) -> None:
+    book = await search.add(TEXTS)
+    assert set(await search([book], "Nguyễn hoặc Hương")) == {TEXTS[1], TEXTS[2], TEXTS[3]}
+    assert await search([book], "của là")  # only common words
+    assert await search([book], "zzzzqq") == []
+    assert await search([book], "?!") == []
+    assert set(await search([book], "Huế') | !x & 'a\b http://a.b/c:d")) == set(TEXTS[2:])
+
+
+async def test_ranks_the_rare_word_above_repeated_common_words(search: Search) -> None:
+    book = await search.add(TEXTS)
+    found = await search([book], "Ai là vua đầu tiên của triều Nguyễn?", 5)
+    assert found[0] == TEXTS[1]
+    assert TEXTS[0] not in found[:2]
+
+
+async def test_ranks_the_neighbouring_pair_before_the_scattered_words(search: Search) -> None:
+    pair, scattered = "Vua Gia Long lập ra triều", "Gia đình nhà Nguyễn ở Long An"
+    book = await search.add([*TEXTS, scattered, pair])
+    found = await search([book], "Gia Long", 5)
+    assert set(found[:2]) == {pair, TEXTS[1]}
+    assert found[2] == scattered
+
+
+async def test_ranks_a_short_chunk_above_a_long_one_with_the_same_word_count(
+    search: Search,
 ) -> None:
-    await searcher.text_search(library.mine, "mưa", LIMIT, owner_id=OWNER)
-    async with engine.connect() as conn:
-        assert await conn.scalar(text("SHOW plan_cache_mode")) == "auto"
+    long_text = "Huế " + " ".join(f"từ{i}" for i in range(40))
+    book = await search.add([long_text, "Huế đẹp lắm", "Sông Hương chảy qua"])
+    assert await search([book], "Huế", 3) == ["Huế đẹp lắm", long_text]
 
 
-async def test_index_words_are_the_stored_words(library: Library, engine: AsyncEngine) -> None:
-    """Every word of `bm25_doc` survives the index's parser as itself, a pair as one word."""
-    async with engine.connect() as conn:
-        rows = (
-            await conn.execute(
-                text(
-                    "SELECT bm25_book(c.book_id) AS book, bm25_doc(c.tsv_bi, c.book_id) AS doc,"
-                    " (SELECT array_agg(replace(u.lexeme, ' ', 'qxq'))"
-                    "  FROM unnest(c.tsv_bi) u, generate_series(1, cardinality(u.positions)))"
-                    " AS words,"
-                    " tsvector_to_array(to_tsvector('simple', bm25_doc(c.tsv_bi, c.book_id)))"
-                    " AS parsed FROM chunks c WHERE c.book_id = :b"
-                ),
-                {"b": library.mine[0]},
-            )
-        ).all()
-    assert len(rows) == RAIN + 1
-    for row in rows:
-        marker, *words = row.doc.split(" ")
-        assert marker == row.book
-        assert sorted(words) == sorted(row.words)
-        assert set(row.parsed) == {marker, *words}
+async def test_other_books_do_not_push_out_a_match(search: Search) -> None:
+    """Their chunks share the index and rank higher, but only the chosen books are searched."""
+    mine = await search.add([SPECIAL, "trời mưa ở làng, sông dâng cao và gió thổi suốt đêm"])
+    more = await search.add(TEXTS)
+    theirs = await search.add(["trời mưa"] * 200, owner="b")
+    assert len(await search([mine], "trời mưa")) == 1
+    assert await search([theirs], "trời mưa") == []  # not this owner's
+    assert set(await search([mine, more], "zebra Hương")) == {SPECIAL, TEXTS[3]}
+    # A question may have many words and any character.
+    many = " ".join(f"w{i}" for i in range(100))
+    for question in (f"{many} zebra", "c:\\temp\\file", "O'Brien 'xin chào' & (với | !x):*"):
+        assert SPECIAL in await search([mine], question), question
+
+
+async def test_a_lost_collection_is_unavailable(index: VectorIndex) -> None:
+    await index._client.delete_collection(COLLECTION)
+    with pytest.raises(VectorIndexUnavailable):
+        await index.keyword_search([uuid4()], "rivers", 5)

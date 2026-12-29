@@ -9,6 +9,7 @@ from httpx import AsyncClient
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from test_chat import (  # noqa: F401
+    copy_to_qdrant,
     database_url,
     make_client,
     parse_sse,
@@ -39,6 +40,7 @@ async def add_book(
         )
         if job is not None:
             session.add(IngestionJob(book_id=book.id, status=job))
+    await copy_to_qdrant(engine, book.id)
     await engine.dispose()
     return book.id
 
