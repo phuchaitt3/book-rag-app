@@ -110,7 +110,7 @@ class Settings(BaseSettings):
     rerank_depth: int = Field(default=20, ge=1, le=60)
     rerank_timeout: float = Field(default=10.0, gt=0)
     # Abstain (#222): when the best passage scores under the threshold the chat endpoint
-    # replies with a fixed "not found in this book" answer and does not call the model. The
+    # replies with a fixed "could not find an answer" reply and does not call the model. The
     # two scores are on different scales (the reranker's relevance score, or the fused RRF
     # score when no reranker ran), so each has its own threshold; None turns that one off.
     # Defaults: see docs/benchmarks/abstain.md.

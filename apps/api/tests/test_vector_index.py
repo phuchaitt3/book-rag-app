@@ -233,7 +233,7 @@ async def test_a_point_without_a_chunk_in_postgres_is_skipped(
     vector = await question()
     await index.upsert(book, [uuid4()], [vector])  # the best match there is
     searcher = QdrantChunkSearcher(sessions, index)
-    # Nothing but leftovers: an empty answer would say "not in the book".
+    # Nothing but leftovers: an empty answer would say "no passages match".
     with pytest.raises(VectorIndexUnavailable, match="no vector of these books"):
         await searcher.vector_search([book], vector, 5, owner_id="o")
     await copy(sessions, index, book)

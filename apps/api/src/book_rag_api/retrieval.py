@@ -51,7 +51,7 @@ class QdrantChunkSearcher:
                     )
                 )
             ):
-                # An empty list would become "not in the book".
+                # An empty list would become "no passages match".
                 raise VectorIndexUnavailable("Qdrant holds no vector of these books")
         return found
 
