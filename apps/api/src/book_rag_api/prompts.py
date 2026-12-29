@@ -30,9 +30,9 @@ MULTI_BOOK_SYSTEM_PROMPT = SYSTEM_PROMPT.replace(
     "names the book it comes from, so say which book a statement comes from when it matters.",
 )
 
-NO_PASSAGES_REPLY = "I found no passages in this book that match the question."
+NO_PASSAGES_REPLY = "I found no passages that match the question."
 # Sent instead of an answer when the best passage scores under the abstain threshold (#222).
-NOT_FOUND_REPLY = "This book does not seem to answer that question."
+NOT_FOUND_REPLY = "I could not find an answer to that. Asking it in other words may help."
 
 
 _ANGLE = str.maketrans({"<": "\u2039", ">": "\u203a", "\uff1c": "\u2039", "\uff1e": "\u203a"})
