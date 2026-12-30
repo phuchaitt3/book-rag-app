@@ -21,7 +21,7 @@ After these results the owner switched the default to Qdrant all the same ([ADR 
 | 6. Answers found, 208 questions (run once, on a laptop) | met | |
 
 - **Where Qdrant is better:** ten books of 1,000 chunks at 1 million (case B). The keyword median falls from 95 to 108 ms to 21 to 27 ms, and the rate that holds rises from 10 to 40 and 57 a second.
-- **Where it is not:** ten books of 2,500 chunks (case C). Both searches hold only 5 a second, and Qdrant's processor time per search is as high as Postgres' or higher. The cause was not tested.
+- **Where it is not:** ten books of 2,500 chunks (case C). Both searches hold only 5 a second, and Qdrant's processor time per search is as high as Postgres' or higher. What the saved runs show about the cause: [below](#why-case-c-fell-from-10-to-5).
 - **Case A** misses by 0.9 and 1.7 ms. The verdict does not rest on it: case C misses both its limits clearly.
 - **At 200,000 chunks,** which limits 1 to 3 do not judge, Qdrant's keyword part is slower than Postgres' in most cells. The two runs differ a lot in cases B and C (61 and 25 ms, 71 and 24 ms), so those figures are weak.
 - **Answers found:** Hit@5 with Qdrant minus Postgres is +1.0 points without the reranker (interval 0.0 to 2.4) and 0.0 with it, one book chosen. With ten books chosen and no reranker it is -0.5 (85.6 against 86.1, interval -2.4 to 1.0). Ten books with the reranker was **not measured**: the reranker server reached its time limit ([quality.json](../../experiments/qdrant-keyword/results/quality.json)).
@@ -63,6 +63,25 @@ A **rate that holds** is the highest number of searches a second with p95 at mos
 | Keyword index on disk, Qdrant, GB | 0.35, 0.35 | 1.55, 1.63 |
 | Parts (segments) of the collection after the fill and at the end | 2 and 5, 2 and 3 | 5 and 6, 6 and 7 |
 | New book of 1,000 chunks found in Qdrant after, seconds (3 books) | 3.7 to 4.3, 3.9 to 4.1 | 3.9 to 3.9, 4.0 to 6.1 |
+
+## Why case C fell from 10 to 5
+
+Added 2026-12-30 ([#637](https://github.com/phuchaitt3/book-rag-app/issues/637)), from the saved results only, without a new run. The test before this one ([qdrant-ships.md](qdrant-ships.md)) held 10 searches a second in case C with the same design as the PG arm here. Both tests saved the same measures of search by meaning, on the same type of machine:
+
+| Chunks | Case | Meaning, median ms: before | here, PG arm | Qdrant's processor time per search, ms: before | here, PG arm |
+|---|---|---|---|---|---|
+| 200,000 | B | 15.7, 17.9 | 17.4, 17.1 | 7.5, 8.3 | 8.0, 7.8 |
+| 200,000 | C | 14.5, 16.6 | 35.4, 34.1 | 6.1, 6.9 | 26.7, 25.2 |
+| 1,000,000 | B | 17.1, 17.8 | 17.8, 17.2 | 11.6, 13.1 | 12.6, 12.0 |
+| 1,000,000 | C | 19.9, 20.1 | 66.5, 65.0 | 20.5, 20.8 | 143.2, 152.2 |
+
+- **The drop is real, not chance.** Qdrant's work per case C search is about 4 times higher at 200,000 chunks and 7 times higher at 1 million, in both runs at both sizes.
+- **It explains the lower rate.** Both stores share two processors. At 10 searches a second they needed about 1.1 processors before, and would need about 2.5 here, more than there are (calculated from the times at 5 a second).
+- **It is only in searches that walk Qdrant's graph.** Case B compares every chunk of the chosen books and did not change, so the machine is not the cause.
+- **Which change caused it is not settled.** Between the tests, three things changed together: Qdrant 1.20.0 to 1.21.0, its build, and the search words in the collection. The number of segments did not explain it: 5 before, 5 and 6 here at 1 million, and 2 in all four runs at 200,000.
+- **Leading explanation, not tested:** by default Qdrant adds links to the graph for every common word of a text field, and the app does not turn that off. More links mean more comparisons per search. Slightly higher recall here (at 200,000: 0.996 against 0.992 and 0.991) fits a denser graph. If this is the cause, the app has the slowdown for chats over more than 20,000 chunks, because it uses the same settings.
+
+The test that would settle it is planned in [PREREG-637.md](../../experiments/qdrant-graph-links/PREREG-637.md). The table comes from [saved.py](../../experiments/qdrant-graph-links/saved.py).
 
 ## How far to trust this
 
