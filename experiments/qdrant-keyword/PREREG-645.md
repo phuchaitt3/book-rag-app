@@ -269,3 +269,56 @@ Written 2026-12-30, before any run there. Plan: Opus 5.6, 2026-12-30, not checke
 **What this does to the earlier explanation.** One part of 200,000 chunks is walked here for 10 ms by the same static program, so a walk over the collection does not by itself cost 56 ms. The other #618 run of this size gave 12 ms by the same calculation, near this result. Run a is the outlier, and why is not known. Not tested, and different in those runs: several parts instead of one, Qdrant held to two processors, Postgres on the same machine, a full search in place of the keyword part alone, and a cost found by subtracting two measurements.
 
 **Still open: 1 million chunks.** If the cost grows with the number of chunks, the image would need about 35 ms there (calculated from 6.9 ms, not measured), under the 100 ms that the target of 20 searches a second allows. The #618 runs gave 249 and 104 ms at that size, and nothing here explains those.
+
+## The shipped image at 1 million chunks
+
+Written 2026-12-30, before any run at this size. Plan: Opus 5.6, 2026-12-30, not checked by anyone else; the owner chose the run.
+
+**Question:** what does a keyword search in a large chat (case C) cost in the image the app ships, at 1 million chunks?
+
+**Setup:** as in "Both builds on Kaggle's processor", with these changes: 1 million chunks, the image only, links for words off as in the app since #644, one collection filled by the image. Three turns of 200 searches, each after a restart and 100 searches that are not counted. The big book grows to about 900,000 chunks; the ten chosen books still have 2,500 each.
+
+**The limit.** 20 searches a second on two processors leave 100 ms of processor time for a whole search. Search by meaning takes about 21 of them (calculated from the #618 runs), so keyword search may take at most **79**.
+
+**Several parts.** This run has one finished part; the app kept 5 to 7 in the #618 runs of this size. In the laptop test four parts cost 1.4 times as much as one (7.1 against 5.2 and 4.7 ms). With room to spare that is 1.5 times, so one part must stay at or below **50** ms to leave space for it. The 1.5 is a guess: it was measured at 200,000 chunks, on another processor.
+
+**Rule.** Every one of the three turns must give the same row.
+
+| Processor time per search, ms | Answer | Next |
+|---|---|---|
+| at most 50 | the keyword search fits the target, with room for several parts | correct the benchmark page, propose closing #645 |
+| over 50, at most 79 | it fits in one part only | #645 stays open: measure it in the app's own several parts |
+| over 79 | too costly for the target | #645 stays open: the owner decides on sparse vectors |
+| turns in different rows | unclear | report; the owner decides on a repeat |
+
+**Void:** a failed search, under 99% of the chunks in one finished part, or different answers between turns. If Kaggle gives another processor than "Xeon 2.20 GHz", the figures are reported for that one and the first row does not propose closing.
+
+**Expected:** about 35 ms, if the cost grows with the number of chunks (6.9 ms at 200,000).
+
+**What this cannot show:**
+
+- The app's several parts, except through the guess of 1.5. A part with few of the chosen chunks is cheaper to search, so where the books are stored also matters there.
+- The rate of searches that holds, or a search under load: searches run one after another, with all four processors free.
+- The answers found with the links off at this size (recall, left over from #642): the vectors are random numbers.
+- Why run a gave 249 ms: the build, the parts, the processor limit and Postgres all differ. A comparison with 200,000 chunks is between two sessions.
+
+**Time:** about 32 min, a rough guess scaled from the 200,000 run: 5 for the setup and texts, 3 to prepare them, 6 to fill, 14 to 18 to index, 2 to search. The index step is the least certain. A trial of every step at 20,000 chunks comes first, about 4 min; its figures are not reported.
+
+### Result at 1 million chunks, 2026-12-30
+
+**The keyword search fits the target: about 19 ms of processor time per search in case C, against a limit of 50 for one part.** Three turns of 200 searches, one session ([kaggle-image-1m-645.json](results/kaggle-image-1m-645.json)):
+
+| | Turn 1 | Turn 2 | Turn 3 |
+|---|---|---|---|
+| Processor time per search, ms | 18.45 | 19.2 | 19.2 |
+| Time per search, median, ms | 20.4 | 20.5 | 20.1 |
+
+- **By the rule:** first row in all three turns, so the proposal is to close #645.
+- **With several parts:** about 29 ms at the guessed 1.5 times (calculated).
+- **A whole search:** about 40 ms with the 21 for search by meaning (calculated), or about 50 with several parts.
+- **Less than expected.** 35 ms was expected if the cost grew with the chunks. It was 2.8 times the 6.9 ms at 200,000, for 5 times the chunks. The two sizes come from two sessions with different questions, so the growth is not a measured rate.
+- **Valid:** one finished part with all 1,000,000 chunks, no failed search, the same answers in all turns.
+- **Machine:** Kaggle CPU session, Intel Xeon 2.20 GHz (model 79), 4 processors, 55 MB shared cache, 32 GB; no limits set.
+- **Time:** 31 min, planned at 32: 401 s to fill, 1,093 s to index.
+
+**Left over, not covered by this run:** at 1 million chunks with the links off, the answers found (recall, from #642) and the rate of searches that holds. Neither is needed for the cost question. Where they go is settled when #645 is closed.
