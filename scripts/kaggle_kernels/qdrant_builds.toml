@@ -1,4 +1,5 @@
-# Both Qdrant builds on Kaggle's processor (PREREG-645.md). CPU only.
+# Qdrant builds on Kaggle's processor (PREREG-645.md): both at 200,000 chunks, the shipped image
+# alone at 1 million. CPU only.
 template = "experiments/qdrant-keyword/kaggle_builds.py.tmpl"
 prompts_as = "unused.jsonl"
 gpu = false
@@ -21,8 +22,16 @@ gpu = false
 # Nothing from the smoke run is a result.
 [kernels.builds-smoke]
 slug = "book-rag-qdrant-builds-smoke"
-vars = { __ARGS__ = "--smoke" }
+vars = { __CHUNKS__ = "200000", __ARGS__ = "--smoke" }
 
 [kernels.builds-full]
 slug = "book-rag-qdrant-builds-full"
-vars = { __ARGS__ = "" }
+vars = { __CHUNKS__ = "200000", __ARGS__ = "" }
+
+[kernels.image-1m-smoke]
+slug = "book-rag-qdrant-image-1m-smoke"
+vars = { __CHUNKS__ = "200000", __ARGS__ = "--image-only --smoke" }
+
+[kernels.image-1m]
+slug = "book-rag-qdrant-image-1m"
+vars = { __CHUNKS__ = "1000000", __ARGS__ = "--image-only" }

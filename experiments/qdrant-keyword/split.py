@@ -75,7 +75,7 @@ def search_words(text: str) -> list[str]:
 class Library:
     """One big book, ten of 2,500 chunks, 75 of 1,000. The held-back texts give the questions."""
 
-    def __init__(self, folder: Path, scale: int) -> None:
+    def __init__(self, folder: Path, scale: int, *, count_words: bool = True) -> None:
         texts = json.loads((folder / "texts.json").read_text(encoding="utf-8"))
         mid, small = MID // scale, SMALL // scale
         others = [mid] * 10 + [small] * SMALL_BOOKS
@@ -90,7 +90,8 @@ class Library:
         for book, size in enumerate(self.sizes):
             for _ in range(size):
                 found = search_words(next(rest))
-                self.df.update(set(found))
+                if count_words:  # only `postings` needs it; at 1 million chunks it is large
+                    self.df.update(set(found))
                 self.words.append((book, " ".join(found)))
             if book:
                 self.held[book] = [next(rest) for _ in range(HELD)]

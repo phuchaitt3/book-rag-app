@@ -1,7 +1,8 @@
 """Both builds of Qdrant on one Kaggle CPU machine, which has no Docker.
-Plan and rule: PREREG-645.md, "Both builds on Kaggle's processor".
+Plans and rules: PREREG-645.md, "Both builds on Kaggle's processor" and, for --image-only, "The
+shipped image at 1 million chunks".
 
-    python kaggle_builds.py DIR OUT.json --static PATH [--smoke]
+    python kaggle_builds.py DIR OUT.json --static PATH [--image-only] [--smoke]
 
 DIR is filled by `split.py data`. The shipped image is downloaded from Docker Hub by its digest, and
 its program runs with the image's own system libraries. Every block is written as it ends.
@@ -14,6 +15,7 @@ import io
 import json
 import os
 import random
+import re
 import shutil
 import subprocess
 import tarfile
@@ -29,6 +31,8 @@ IMAGE, STORAGE, LOG = WORK / "image", WORK / "storage", WORK / "qdrant.log"
 HTTP, GRPC = 6333, 6334
 COLLECTION = "one"
 VISITS = ["static", "image"] * 3
+# --image-only, ms per case C search: the limits of the plan.
+FITS, FITS_ONE_PART = 50.0, 79.0
 LIBRARIES = "usr/lib/x86_64-linux-gnu"
 
 
@@ -138,6 +142,21 @@ def problems(blocks: list[dict], fills: dict, chunks: int) -> list[str]:
     return out
 
 
+def verdict_image(blocks: list[dict]) -> str:
+    """The rule for --image-only: all turns must give the same answer."""
+
+    def answer(ms: float) -> str:
+        return "fits" if ms <= FITS else "fits in one part" if ms <= FITS_ONE_PART else "too costly"
+
+    answers = {answer(b["cpu_ms"]) for b in blocks}
+    return answers.pop() if len(answers) == 1 else "unclear"
+
+
+def memory_free_gb() -> float:
+    found = re.search(r"MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text())
+    return round(int(found[1]) / 1e6, 1)
+
+
 def machine() -> dict:
     return {
         "name": "Kaggle CPU session",
@@ -153,10 +172,13 @@ async def run(args: argparse.Namespace) -> None:
     scale, n = (10, 10) if args.smoke else (1, 200)
     unpack_image()
     server = ProcessBench.server = Server(args.static)
-    for build in ("image", "static"):  # stop at once if one cannot run here
+    visits, fillers, filled_with = VISITS, ("links", "no links"), "static"
+    if args.image_only:
+        visits, fillers, filled_with = ["image"] * 3, ("no links",), "image"
+    for build in sorted(set(visits)):  # stop at once if one cannot run here
         say(build, "starts:", server.start(build)[:12], get(f"http://127.0.0.1:{HTTP}/").decode())
-    lib = Library(args.folder, scale)
-    say("library ready:", len(lib.words), "chunks")
+    lib = Library(args.folder, scale, count_words=False)
+    say("library ready:", len(lib.words), "chunks,", memory_free_gb(), "GB free")
     out: dict = {
         "smoke": args.smoke,
         "machine": machine(),
@@ -172,18 +194,19 @@ async def run(args: argparse.Namespace) -> None:
 
     timed, warm = specs(1, n), specs(90, n // 2)  # the seeds of builds.py
     port = argparse.Namespace(http=HTTP, grpc=GRPC)
-    for filler in ("links", "no links"):
+    for filler in fillers:
         server.stop()
         shutil.rmtree(STORAGE, ignore_errors=True)
-        server.start("static")
+        server.start(filled_with)
         b = ProcessBench(port, lib, 0)
         like_kaggle(b, filler == "links")
         out["fills"][filler] = await b.fill(COLLECTION, 1)
+        out["fills"][filler] |= {"filled_with": filled_with, "memory_free_gb": memory_free_gb()}
         say("filled:", filler, out["fills"][filler])
         await b.client.close()
         save()
         first: list | None = None
-        for visit, build in enumerate(VISITS, 1):
+        for visit, build in enumerate(visits, 1):
             checksum = server.start(build)
             b = ProcessBench(port, lib, 0)
             await b.block(COLLECTION, "today", warm)
@@ -200,7 +223,7 @@ async def run(args: argparse.Namespace) -> None:
             out["fills"][filler]["segments_after"] = b.segments(COLLECTION)
             await b.client.close()
     server.stop()
-    out["verdict"] = verdict(out["blocks"])
+    out["verdict"] = (verdict_image if args.image_only else verdict)(out["blocks"])
     out["void"] = problems(out["blocks"], out["fills"], len(lib.words))
     out["finished"] = True
     save()
@@ -212,5 +235,6 @@ if __name__ == "__main__":
     p.add_argument("folder", type=Path)
     p.add_argument("out", type=Path)
     p.add_argument("--static", type=Path, required=True, help="the static release binary")
+    p.add_argument("--image-only", action="store_true", help="the shipped image, links off")
     p.add_argument("--smoke", action="store_true", help="20,000 chunks, 10 searches a block")
     asyncio.run(run(p.parse_args()))
