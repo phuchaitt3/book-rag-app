@@ -40,6 +40,20 @@ ID_PAGE = 5000
 # Books in the first answer of `counts`. It asks again for more when there are as many.
 COUNTED_BOOKS = 10_000
 
+# The words are BM25's only: split at spaces and nowhere else (they arrive ready made), keep the
+# case, rank with Qdrant's defaults, k = 1.2 and b = 0.75. `enable_hnsw=False`: Qdrant would add
+# links to the search graph for every common word, which only a search by meaning filtered on a
+# word uses. The app has none, and they made it about 3 times more costly
+# (docs/benchmarks/qdrant-keyword.md, "Why case C fell from 10 to 5"). An index that exists is not
+# changed: docs/operations/runbook.md, "Removing the extra graph links for words".
+WORDS_INDEX = models.TextIndexParams(
+    type=models.TextIndexType.TEXT,
+    tokenizer=models.TokenizerType.WHITESPACE,
+    lowercase=False,
+    scoring=models.TextScoringParams(type=models.TextScoringType.BM25),
+    enable_hnsw=False,
+)
+
 GRPC_PORT = 6334
 # Seconds, whole numbers because the client rounds them up. A search that takes this long is an
 # outage: the target is 0.3 s.
@@ -142,18 +156,8 @@ class VectorIndex:
                     wait=True,
                 )
             if WORDS not in info.payload_schema:
-                # The words arrive ready made: split at spaces and nowhere else, keep the case.
-                # Ranking is BM25 with Qdrant's defaults, k = 1.2 and b = 0.75.
                 await self._client.create_payload_index(
-                    self._collection,
-                    WORDS,
-                    field_schema=models.TextIndexParams(
-                        type=models.TextIndexType.TEXT,
-                        tokenizer=models.TokenizerType.WHITESPACE,
-                        lowercase=False,
-                        scoring=models.TextScoringParams(type=models.TextScoringType.BM25),
-                    ),
-                    wait=True,
+                    self._collection, WORDS, field_schema=WORDS_INDEX, wait=True
                 )
 
     async def upsert(
