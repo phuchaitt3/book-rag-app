@@ -12,6 +12,7 @@ from uuid import UUID, uuid4
 import grpc
 import pytest
 from httpx import ASGITransport, AsyncClient
+from qdrant_client import models
 from redis.asyncio import Redis
 from sqlalchemy import event, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -294,6 +295,9 @@ async def test_several_processes_can_create_the_collection_at_once(
             info = await many[0]._client.get_collection(f"race-{round_}")
             assert BOOK_ID in info.payload_schema
             assert info.config.hnsw_config.full_scan_threshold == vector_index.FULL_SCAN_KB
+            words = info.payload_schema[WORDS].params
+            assert isinstance(words, models.TextIndexParams)
+            assert words.enable_hnsw is False
         finally:
             for index in many:
                 await index.aclose()

@@ -123,6 +123,33 @@ A stack that searched in Postgres (`KEYWORD_STORE` or `VECTOR_STORE` was `postgr
 
 Without steps 1 and 2 nothing is lost either: the worker fills the collection by itself, with the regular check (every 5 minutes), and until a book's turn comes, questions about it get "search is unavailable".
 
+## Removing the extra graph links for words
+
+Not an alert. Needed once for a stack whose collection `chunks_words` was made before [#642](https://github.com/phuchaitt3/book-rag-app/issues/642): Qdrant there keeps extra links for every common word, which make a search by meaning over a large chat cost about 3 times more processor time ([measured](../benchmarks/qdrant-keyword.md#why-case-c-fell-from-10-to-5)). Nothing breaks without this step. A new collection needs nothing.
+
+After `docker compose up -d --build`:
+
+```sh
+docker compose exec worker python -c "
+from qdrant_client import QdrantClient, models
+from book_rag_api.vector_index import COLLECTION, WORDS, WORDS_INDEX
+
+qdrant = QdrantClient(host='qdrant', prefer_grpc=True, timeout=600)
+qdrant.create_payload_index(COLLECTION, WORDS, field_schema=WORDS_INDEX, wait=True)
+qdrant.update_collection(COLLECTION, hnsw_config=models.HnswConfigDiff(ef_construct=65))
+"
+```
+
+The first call changes the setting of the words index in place. That alone leaves the links that are already built, so the second raises a graph setting from 64 to 65, which makes Qdrant build every graph again ([Qdrant's way to rebuild](https://qdrant.tech/documentation/manage-data/indexing/)). The command returns before the rebuild ends. It has ended when this prints `green`:
+
+```sh
+docker compose exec worker python -c "from qdrant_client import QdrantClient; from book_rag_api.vector_index import COLLECTION; print(QdrantClient(host='qdrant', prefer_grpc=True).get_collection(COLLECTION).status.value)"
+```
+
+**Meanwhile** questions are answered as before. Tried on a throwaway collection of 25,000 synthetic chunks on the laptop in night mode: both kinds of search kept answering, with no error and no short result, and the graph files went from 5.9 to 1.4 MB within about 30 s. Not measured: how much slower searches are during the rebuild, and how long it takes for a large collection.
+
+A new fill from Postgres would also remove the links, but until a book's turn comes, questions about it get "search is unavailable".
+
 ## Removing the old Qdrant collection
 
 Not an alert. A stack from before ADR 0023 still holds its vectors a second time, in the collection `chunks`. Nothing reads it. Once you will not go back to such a version, delete it (this cannot be undone):
