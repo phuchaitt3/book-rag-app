@@ -109,6 +109,9 @@ def uid(book: int) -> UUID:
 
 
 class Bench:
+    # What `builds.py --others` changes to be like the Kaggle runs.
+    size, hnsw, words_index = 4, None, WORDS_INDEX
+
     def __init__(self, args: argparse.Namespace, library: Library, limit: int) -> None:
         self.args, self.lib, self.limit = args, library, limit
         self.client = AsyncQdrantClient(
@@ -125,14 +128,15 @@ class Bench:
         await c.delete_collection(name)
         await c.create_collection(
             name,
-            vectors_config=models.VectorParams(size=4, distance=models.Distance.DOT),
+            vectors_config=models.VectorParams(size=self.size, distance=models.Distance.DOT),
+            hnsw_config=self.hnsw,
             optimizers_config=models.OptimizersConfigDiff(
                 default_segment_number=segments, indexing_threshold=0, max_segment_size=10_000_000
             ),
         )
         book_index = models.KeywordIndexParams(type=models.KeywordIndexType.KEYWORD, is_tenant=True)
         await c.create_payload_index(name, BOOK_ID, field_schema=book_index, wait=True)
-        await c.create_payload_index(name, WORDS, field_schema=WORDS_INDEX, wait=True)
+        await c.create_payload_index(name, WORDS, field_schema=self.words_index, wait=True)
         starts = iter(range(0, len(self.lib.words), UPLOAD))
         rng = random.Random(1)
 
@@ -143,7 +147,7 @@ class Bench:
                     name,
                     points=models.Batch(
                         ids=list(range(s, s + len(part))),
-                        vectors=[[rng.random() for _ in range(4)] for _ in part],
+                        vectors=[[rng.random() for _ in range(self.size)] for _ in part],
                         payloads=[{BOOK_ID: str(uid(b)), WORDS: w} for b, w in part],
                     ),
                     wait=True,

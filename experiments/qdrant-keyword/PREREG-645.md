@@ -160,3 +160,38 @@ Written 2026-12-30, before any run. Plan: Opus 5.6, 2026-12-30, not checked by a
 Case B is reported, not judged. **What this cannot show:** 1 million chunks, a steady load, and Kaggle's own processor.
 
 **Time:** about 15 minutes, a rough guess: nobody has run this. A trial at 20,000 chunks comes first; its figures are not reported.
+
+### Result of the builds, 2026-12-30
+
+**Neither build is slow, so the build does not explain the 56 ms, and the problem does not show in the image the app ships.** Processor time per search in ms, three turns each ([builds-645.json](results/builds-645.json)):
+
+| Filled by | Case | Image | Static | Static / image (medians) |
+|---|---|---|---|---|
+| image | C | 3.2, 3.2, 3.0 | 4.5, 4.6, 4.5 | 1.4 |
+| image | B | 3.3, 3.2, 3.0 | 4.2, 4.4, 4.2 | 1.3 |
+| static | C | 3.3, 3.5, 3.4 | 5.0, 4.9, 4.9 | 1.5 |
+| static | B | 3.4, 3.4, 3.5 | 4.7, 4.8, 4.6 | 1.4 |
+
+- The static build costs about 1.4 times the image, whoever filled the collection. That is far from the 10 times that needs explaining.
+- **Valid:** all 200,000 chunks in one finished part, no search failed, all answers the same between builds, turns at most 1.2 times apart.
+- Machine: GitHub-hosted runner, AMD EPYC 7763, 4 processors, 16.8 GB, no container limit. The job took 7 min, planned at 15.
+
+## The other differences
+
+Written 2026-12-30, after the result above and before this run. Plan: Opus 5.6, not checked by anyone else.
+
+**Ruled out from the code:** the length of the questions (the first 10 words in both) and the filter on books (the same function).
+
+**Setup:** the same job and script (`--others`), the static build fills one part with the settings of the #618 runs: vectors of 1,024 numbers (random, as keyword search does not read them), the app's graph settings, and the links for words **on**. One collection covers both differences, because Qdrant makes such links only for words whose chunks hold over 500 KB of vectors, which vectors of 4 numbers do not reach. Then the static build and the image take turns, three each, as above. Only if either is slow, the collection is filled again with the links off, to tell the links from the vectors.
+
+**Rule,** same limits (slow at least 28 ms, not slow at most 14, median of three turns, case C) and same reasons to call it void:
+
+| With links, 1,024 numbers | Without links | Answer | Next |
+|---|---|---|---|
+| neither build slow | not run | build, vectors and links are not the reason, alone or together | what is left is Kaggle's machine, its steady load, or how the 56 ms were measured: a short check there |
+| image slow | not slow | the links; the app has them off since #644 | correct the benchmark page, propose closing #645 |
+| image slow | slow | the size of the vectors; the app has the problem | sparse vectors |
+| only static slow | any | the static build, only with these settings | correct the benchmark page, propose closing #645 |
+| anything else | | unclear | report, repeat once |
+
+**Time:** 15 to 25 min, a rough guess: the fill with links took 11 min on Kaggle.

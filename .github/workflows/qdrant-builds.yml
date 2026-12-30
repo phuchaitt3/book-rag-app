@@ -11,6 +11,11 @@ on:
         type: choice
         options: [smoke, full]
         default: smoke
+      test:
+        description: builds compares the two builds; others adds the vectors and links of the Kaggle runs
+        type: choice
+        options: [builds, others]
+        default: builds
 
 permissions:
   contents: read
@@ -21,6 +26,7 @@ jobs:
     timeout-minutes: 45
     env:
       MODE: ${{ inputs.mode }}
+      TEST: ${{ inputs.test }}
     defaults:
       run:
         working-directory: experiments/qdrant-keyword
@@ -43,13 +49,14 @@ jobs:
       - name: Test
         run: |
           if [ "$MODE" = smoke ]; then flag=--smoke; else flag=; fi
-          uv run --frozen python builds.py /tmp/texts "/tmp/builds-645-$MODE.json" --static /tmp/qdrant-bin/qdrant $flag
+          if [ "$TEST" = others ]; then flag="$flag --others"; fi
+          uv run --frozen python builds.py /tmp/texts "/tmp/$TEST-645-$MODE.json" --static /tmp/qdrant-bin/qdrant $flag
       - name: State at the end
         if: always()
         run: free -m; docker ps -a; docker logs --tail 30 kw645-builds || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: qdrant-builds-${{ inputs.mode }}
-          path: /tmp/builds-645-*.json
+          name: qdrant-${{ inputs.test }}-${{ inputs.mode }}
+          path: /tmp/*-645-*.json
           if-no-files-found: ignore
