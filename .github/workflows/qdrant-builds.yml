@@ -1,0 +1,55 @@
+# Test of #645: is the static build of Qdrant slower at keyword search than the Docker image the app
+# ships? Both run in one job, so on one machine. Plan and rule:
+# experiments/qdrant-keyword/PREREG-645.md, "Both builds on one machine". Started by hand.
+name: Qdrant builds
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: smoke checks that every step runs (20,000 chunks); full is the test (200,000)
+        type: choice
+        options: [smoke, full]
+        default: smoke
+
+permissions:
+  contents: read
+
+jobs:
+  builds:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      MODE: ${{ inputs.mode }}
+    defaults:
+      run:
+        working-directory: experiments/qdrant-keyword
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Machine
+        run: lscpu | head -25; free -m; df -h /
+      - name: Static build of Qdrant
+        run: |
+          curl -fsSL -o /tmp/qdrant.tar.gz https://github.com/qdrant/qdrant/releases/download/v1.21.0/qdrant-x86_64-unknown-linux-musl.tar.gz
+          echo "3d31e85e54cf6e461680dafdbe7d45ac6e16635ba6e7fa721e1b65c707d03e69  /tmp/qdrant.tar.gz" | sha256sum -c
+          mkdir /tmp/qdrant-bin && tar -xzf /tmp/qdrant.tar.gz -C /tmp/qdrant-bin
+      - name: Packages
+        run: uv sync --frozen --all-packages
+      - name: Texts
+        run: uv run --frozen --with pyarrow --with huggingface_hub python split.py data /tmp/texts
+      - name: Test
+        run: |
+          if [ "$MODE" = smoke ]; then flag=--smoke; else flag=; fi
+          uv run --frozen python builds.py /tmp/texts "/tmp/builds-645-$MODE.json" --static /tmp/qdrant-bin/qdrant $flag
+      - name: State at the end
+        if: always()
+        run: free -m; docker ps -a; docker logs --tail 30 kw645-builds || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qdrant-builds-${{ inputs.mode }}
+          path: /tmp/builds-645-*.json
+          if-no-files-found: ignore
