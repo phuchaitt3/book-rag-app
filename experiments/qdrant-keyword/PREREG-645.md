@@ -136,7 +136,7 @@ Written 2026-12-30, before any run. Plan: Opus 5.6, 2026-12-30, not checked by a
 
 **Question:** is keyword search slow in the Qdrant the app ships, or only in the static build the Kaggle runs used?
 
-**Outside evidence:** Rust programs linked against musl, as the static build is, have been reported from 25% to about 7 times slower than the usual build, mostly from its memory allocator ([one report](https://nickb.dev/blog/default-musl-allocator-considered-harmful-to-performance/)). None of the reports is about Qdrant, so it is tested here.
+**Outside evidence:** Rust programs linked against musl, as the static build is, have been reported from 25% to about 7 times slower than the usual build, mostly from its memory allocator ([one report](https://nickb.dev/blog/default-musl-allocator-considered-harmful-to-performance/)). These come from a web search's summaries, not from reading each report. None is about Qdrant, so it is tested here.
 
 **Setup:** one job on a free GitHub runner, script [builds.py](builds.py), started by hand from the workflow "Qdrant builds". The 200,000 chunks, ten books of 2,500 (C) and ten of 1,000 (B), one part, today's search only, as in the test above. The links for words are off, as the app has them now.
 
@@ -160,3 +160,64 @@ Written 2026-12-30, before any run. Plan: Opus 5.6, 2026-12-30, not checked by a
 Case B is reported, not judged. **What this cannot show:** 1 million chunks, a steady load, and Kaggle's own processor.
 
 **Time:** about 15 minutes, a rough guess: nobody has run this. A trial at 20,000 chunks comes first; its figures are not reported.
+
+### Result of the builds, 2026-12-30
+
+**Neither build is slow, so the build does not explain the 56 ms, and the problem does not show in the image the app ships.** Processor time per search in ms, three turns each ([builds-645.json](results/builds-645.json)):
+
+| Filled by | Case | Image | Static | Static / image (medians) |
+|---|---|---|---|---|
+| image | C | 3.2, 3.2, 3.0 | 4.5, 4.6, 4.5 | 1.4 |
+| image | B | 3.3, 3.2, 3.0 | 4.2, 4.4, 4.2 | 1.3 |
+| static | C | 3.3, 3.5, 3.4 | 5.0, 4.9, 4.9 | 1.5 |
+| static | B | 3.4, 3.4, 3.5 | 4.7, 4.8, 4.6 | 1.4 |
+
+- The static build costs about 1.4 times the image, whoever filled the collection. That is far from the 10 times that needs explaining.
+- **Valid:** all 200,000 chunks in one finished part, no search failed, all answers the same between builds, turns at most 1.2 times apart.
+- Machine: GitHub-hosted runner, AMD EPYC 7763, 4 processors, 16.8 GB, no container limit. The job took 7 min, planned at 15.
+
+## The other differences
+
+Written 2026-12-30, after the result above and before this run. Plan: Opus 5.6, not checked by anyone else.
+
+**Ruled out from the code:** the length of the questions (the first 10 words in both) and the filter on books (the same function).
+
+**Setup:** the same job and script (`--others`), the static build fills one part with the settings of the #618 runs: vectors of 1,024 numbers (random, as keyword search does not read them), the app's graph settings, and the links for words **on**. One collection covers both differences, because Qdrant makes such links only for words whose chunks hold over 500 KB of vectors, which vectors of 4 numbers do not reach. Then the static build and the image take turns, three each, as above. Only if either is slow, the collection is filled again with the links off, to tell the links from the vectors.
+
+**Rule,** same limits (slow at least 28 ms, not slow at most 14, median of three turns, case C) and same reasons to call it void:
+
+| With links, 1,024 numbers | Without links | Answer | Next |
+|---|---|---|---|
+| neither build slow | not run | build, vectors and links are not the reason, alone or together | what is left is Kaggle's machine, its steady load, or how the 56 ms were measured: a short check there |
+| image slow | not slow | the links; the app has them off since #644 | correct the benchmark page, propose closing #645 |
+| image slow | slow | the size of the vectors; the app has the problem | sparse vectors |
+| only static slow | any | the static build, only with these settings | correct the benchmark page, propose closing #645 |
+| anything else | | unclear | report, repeat once |
+
+**Time:** 15 to 25 min, a rough guess: the fill with links took 11 min on Kaggle.
+
+### First run, 2026-12-30: unclear, so it is repeated
+
+Links on, vectors of 1,024 numbers, case C, ms per search ([others-645-a.json](results/others-645-a.json)): static 17.6, 17.7, 17.7 (between the limits), image 8.1, 8.0, 7.8 (not slow). The rule says to repeat once.
+
+**One change for the repeat, made after seeing these figures:** the fill without links now also runs when a build is between the limits, not only when one is slow. Both builds cost 2.5 to 4 times more than with 4 numbers and no links, and without that fill the repeat could not say which of the two is the reason. The limits stay.
+
+### Repeat and answer, 2026-12-30
+
+**The image the app ships was not slow in any run. The machine changes the cost far more than the build does: the same static program, settings, chunks and searches cost 17.7 ms on one GitHub processor and 1.7 on another.** So the 56 ms say more about Kaggle's machine and the static build than about the app. Whether the image is slow on Kaggle's machine is not tested.
+
+Case C, processor time per search in ms, median of three turns ([a](results/others-645-a.json), [b](results/others-645-b.json)):
+
+| Job | Processor | Collection | Image | Static | Static / image |
+|---|---|---|---|---|---|
+| Builds, filled by image / static | AMD EPYC 7763 | 4 numbers, links off | 3.2 / 3.4 | 4.5 / 4.9 | 1.4 / 1.5 |
+| Others, first run | AMD EPYC 7763 | 1,024 numbers, links on | 8.0 | 17.7 | 2.2 |
+| Others, repeat | AMD EPYC 9V45 | 1,024 numbers, links on | 1.5 | 1.7 | 1.1 |
+
+- **By the rule:** the first run is unclear (static between the limits), the repeat says neither build is slow. The image is "not slow" in all three jobs; for the static build the two runs disagree, so its answer stays unclear.
+- **Correction:** the note above says both builds cost 2.5 to 4 times more *with* the Kaggle settings. That compares two jobs, so two machines, and the repeat shows that this can make any such difference. Nothing here shows that the vectors or the links matter. The fill without links did not run in either job.
+- **Why the machine matters so much is not known.** A guess: a walk reads memory all over the index, so the size and sharing of the processor's cache would count. Not tested.
+- **Valid:** one finished part with all 200,000 chunks, no failed search, the same answers, turns at most 1.2 times apart.
+- **Time:** 5.5 and 3.5 min, planned at 15 to 25.
+
+**Next, if the owner agrees:** a short check on Kaggle's processor with both builds in one session. The image's program needs a newer system library than Kaggle has, so it would run with the libraries taken from the image; whether that works there is not tried.
