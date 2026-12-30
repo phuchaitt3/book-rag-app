@@ -303,3 +303,22 @@ Written 2026-12-30, before any run at this size. Plan: Opus 5.6, 2026-12-30, not
 - Why run a gave 249 ms: the build, the parts, the processor limit and Postgres all differ. A comparison with 200,000 chunks is between two sessions.
 
 **Time:** about 32 min, a rough guess scaled from the 200,000 run: 5 for the setup and texts, 3 to prepare them, 6 to fill, 14 to 18 to index, 2 to search. The index step is the least certain. A trial of every step at 20,000 chunks comes first, about 4 min; its figures are not reported.
+
+### Result at 1 million chunks, 2026-12-30
+
+**The keyword search fits the target: about 19 ms of processor time per search in case C, against a limit of 50 for one part.** Three turns of 200 searches, one session ([kaggle-image-1m-645.json](results/kaggle-image-1m-645.json)):
+
+| | Turn 1 | Turn 2 | Turn 3 |
+|---|---|---|---|
+| Processor time per search, ms | 18.45 | 19.2 | 19.2 |
+| Time per search, median, ms | 20.4 | 20.5 | 20.1 |
+
+- **By the rule:** first row in all three turns, so the proposal is to close #645.
+- **With several parts:** about 29 ms at the guessed 1.5 times (calculated).
+- **A whole search:** about 40 ms with the 21 for search by meaning (calculated), or about 50 with several parts.
+- **Less than expected.** 35 ms was expected if the cost grew with the chunks. It was 2.8 times the 6.9 ms at 200,000, for 5 times the chunks. The two sizes come from two sessions with different questions, so the growth is not a measured rate.
+- **Valid:** one finished part with all 1,000,000 chunks, no failed search, the same answers in all turns.
+- **Machine:** Kaggle CPU session, Intel Xeon 2.20 GHz (model 79), 4 processors, 55 MB shared cache, 32 GB; no limits set.
+- **Time:** 31 min, planned at 32: 401 s to fill, 1,093 s to index.
+
+**Left over, not covered by this run:** at 1 million chunks with the links off, the answers found (recall, from #642) and the rate of searches that holds. Neither is needed for the cost question. Where they go is settled when #645 is closed.
