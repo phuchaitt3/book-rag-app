@@ -25,12 +25,12 @@ Figures and reasoning: [qdrant-keyword.md, "Why case C fell from 10 to 5"](../..
 - Fill each arm, wait until its index is finished, record segments, indexed vectors and storage size. Then restart Qdrant, warm up with 100 searches that are not counted.
 - 500 searches at 5 a second per arm and case, arms in the order 1 2 3 4, then again in the order 4 3 2 1.
 - Per arm and case: median and p95, Qdrant's processor time per search, recall@30 against exact search. Processors split between sender and Qdrant as in #618. The script writes the hardware and saves each block as it ends.
-- Two sessions, a and b, with different query seeds, side by side.
+- One session (owner's decision, 2026-12-30, before any run; the first version of this plan had two). The two turns use different queries.
 - A trial at 20,000 chunks first; its figures are not reported. Ten books of 2,500 do not fit in 20,000 chunks, so the trial uses smaller books and forces the graph search.
 
 ## Rule
 
-Judged on Qdrant's processor time per case C search, each arm against arm 1 of the same session. **Slow** is at least 2 times arm 1, **not slow** is at most 1.4 times, anything between is **unclear**. *Reason: the saved runs show about 4 times at this size, and 13% between two runs of one setup. The limits themselves are a guess placed between the two.* Both sessions must agree; if not, the answer is "unclear".
+Judged on Qdrant's processor time per case C search, each arm against arm 1 of the same turn. **Slow** is at least 2 times arm 1, **not slow** is at most 1.4 times, anything between is **unclear**. *Reason: the saved runs show about 4 times at this size, and 13% between two runs of one setup. The limits themselves are a guess placed between the two.* Each turn is judged alone, and both turns must agree; if not, the answer is "unclear". One session is weaker evidence than two: both turns share one machine and one build of each graph, so the result page says "one session" next to the cause.
 
 | Arm 2 | Arm 3 | Arm 4 | Cause | Does the app have it? |
 |---|---|---|---|---|
@@ -59,4 +59,4 @@ This run does not show that the fix restores 10 searches a second at 1 million c
 | Restarts, warm-up, exact answers | 5 | rough guess |
 | **Total** | **65 to 70** | |
 
-Two sessions side by side: about 70 minutes of waiting, no cost (free Kaggle CPU). The trial adds about 15 minutes (rough guess).
+One session: about 70 minutes of waiting, no cost (free Kaggle CPU). The trial adds about 15 minutes (rough guess).
