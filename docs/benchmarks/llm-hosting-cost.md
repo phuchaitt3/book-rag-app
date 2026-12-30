@@ -24,7 +24,7 @@ How the Haiku crossing point on a T4 moves:
 
 ## What one T4 can serve
 
-Measured on a Kaggle T4, n = 208 requests per level, no errors ([method and limits](vllm-concurrency.md)). Cost is for a card that is never idle.
+Measured on a Kaggle T4, n = 208 requests per level, no errors ([method and limits](vllm-concurrency.md); [the 3B run](vllm-concurrency-history.md#results-qwen25-3b-2026-11-28-not-the-model-the-app-ships)). Cost is for a card that is never idle.
 
 | Model, server | In flight | Questions per hour | USD per 1,000 | p95 whole answer |
 |---|---|---|---|---|

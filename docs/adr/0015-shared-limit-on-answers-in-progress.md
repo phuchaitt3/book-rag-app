@@ -9,7 +9,7 @@ Nothing limits how many answers run at once. `CHAT_RATE_LIMIT` counts questions 
 
 All API copies send their questions to the same model server, which also embeds each question. Each waiting answer also holds one thread of the API's shared thread pool, which the embedding call needs too.
 
-With 16 slots on one T4, the shipped model gave a median total time of 1.10 s and a p95 first token of 0.68 s at 16 answers in flight ([measured 2026-11-28](../benchmarks/vllm-concurrency.md)). More than 16 was not measured.
+With 16 slots on one T4, the shipped model gave a median total time of 1.10 s and a p95 first token of 0.68 s at 16 answers in flight ([measured 2026-11-28](../benchmarks/vllm-concurrency-history.md#results-qwen25-05b-2026-11-28-the-model-the-app-ships)). More than 16 was not measured.
 
 ## Options considered
 

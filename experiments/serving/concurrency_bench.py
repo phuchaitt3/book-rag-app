@@ -1,5 +1,5 @@
 """Concurrency benchmark of one OpenAI-compatible chat server (#245, pre-registered in
-docs/benchmarks/vllm-concurrency.md).
+docs/benchmarks/vllm-concurrency-history.md).
 
 Sends every prompt of a prompts file (`dump_prompts.py` output) to
 `POST {BASE_URL}/v1/chat/completions` (API=openai, the default) or to Ollama's native
