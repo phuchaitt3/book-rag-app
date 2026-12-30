@@ -129,3 +129,34 @@ Tried afterwards, not part of the plan:
 **Next, a change from the table above:** not sparse vectors yet. First time the same searches in both builds on one machine. If only the static build is slow, the app does not have the problem of #645, and the 1 million figures on the benchmark page are too high for what it ships.
 
 **Time:** the run took 6.5 min, planned at 10 to 15.
+
+## Both builds on one machine
+
+Written 2026-12-30, before any run. Plan: Opus 5.6, 2026-12-30, not checked by anyone else; the owner chose the comparison and the place.
+
+**Question:** is keyword search slow in the Qdrant the app ships, or only in the static build the Kaggle runs used?
+
+**Outside evidence:** Rust programs linked against musl, as the static build is, have been reported from 25% to about 7 times slower than the usual build, mostly from its memory allocator ([one report](https://nickb.dev/blog/default-musl-allocator-considered-harmful-to-performance/)). None of the reports is about Qdrant, so it is tested here.
+
+**Setup:** one job on a free GitHub runner, script [builds.py](builds.py), started by hand from the workflow "Qdrant builds". The 200,000 chunks, ten books of 2,500 (C) and ten of 1,000 (B), one part, today's search only, as in the test above. The links for words are off, as the app has them now.
+
+- **Only the build differs.** The static program runs inside the shipped image, in place of the image's own program. Settings, system and the way processor time is read are then the same. The checksum of the running program is saved with each block.
+- **Both builds search the same stored chunks.** The image fills the collection, then the two builds take turns on it, three times each, with a restart before every turn. Then the static build fills it anew and the turns are repeated in the other order. This separates a slow search from badly written data. Only one collection exists at a time.
+- 200 searches per case and turn, the same questions every time, after 200 that are not counted.
+
+**Rule.** Judged on processor time per case C search: the median of a build's three turns, for each fill alone.
+
+- **Slow:** at least 28 ms, half of the 56 ms calculated for Kaggle. **Not slow:** at most 14 ms, a quarter of it. *Reason: both are guesses. The laptop measured 4.7 to 7.5 ms, so 14 leaves room for a processor half as fast; 28 leaves the same room the other way.*
+
+| Image | Static | Answer | Next |
+|---|---|---|---|
+| not slow | slow | only the static build is slow | correct the benchmark page, propose closing #645 |
+| slow | slow | the app has the problem | test the other differences, then sparse vectors |
+| not slow | not slow | the build is not the reason, and this test does not show the problem in the app | test the other differences: links for words, vectors of 1,024 numbers, the processor |
+| anything else, or the two fills disagree | | unclear | report the figures, repeat the job once |
+
+**Void** if a search fails, the one part holds under 99% of the chunks or is not finished, the builds give different answers, or a build's three turns are more than 2 times apart.
+
+Case B is reported, not judged. **What this cannot show:** 1 million chunks, a steady load, and Kaggle's own processor.
+
+**Time:** about 15 minutes, a rough guess: nobody has run this. A trial at 20,000 chunks comes first; its figures are not reported.
