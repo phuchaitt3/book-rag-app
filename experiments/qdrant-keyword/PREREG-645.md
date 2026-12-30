@@ -51,7 +51,7 @@ Laptop, Qdrant 1.21.0 in Docker, script [split.py](split.py). 200,000 chunks of 
 The same chunks are stored in two shapes:
 
 - **One part:** the worst case, and the number of chosen chunks in the part is known.
-- **Four parts:** ten books of 1,000 then put about 2,500 chunks in each, so today's search should already be fast. This is where a split could only do harm.
+- **Four equal parts:** ten books of 1,000 then put about 2,500 chunks in each, so today's search should already be fast. This is where a split could only do harm.
 
 1. **Cause.** One part, today's search, 3, 4, 5 and 6 books of 1,000 chunks, the same questions for all four. Only questions whose words are common enough (on average in more than 5,000 chunks per word): for others Qdrant's limit is lower than 4,999.
 2. **Fix.** Today's search against the split, ten books of 2,500 chunks (C) and ten of 1,000 (B), both shapes, any question. The split first asks Qdrant how many chunks each book has, as the app would have to; that cost counts, and is also measured alone.

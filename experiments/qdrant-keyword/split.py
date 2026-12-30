@@ -122,6 +122,7 @@ class Bench:
 
     async def fill(self, name: str, segments: int) -> dict:
         t, c = time.perf_counter(), self.client
+        await c.delete_collection(name)
         await c.create_collection(
             name,
             vectors_config=models.VectorParams(size=4, distance=models.Distance.DOT),
@@ -152,9 +153,13 @@ class Bench:
             for _ in range(AT_ONCE):
                 group.create_task(worker())
         filled = time.perf_counter() - t
-        # Finished, read-only segments need a vector index: ask for one at any size.
+        # Finished, read-only segments need a vector index: ask for one at any size. With several
+        # segments, allow two more, or Qdrant merges some to make room for the new writable one.
         await c.update_collection(
-            name, optimizers_config=models.OptimizersConfigDiff(indexing_threshold=1)
+            name,
+            optimizers_config=models.OptimizersConfigDiff(
+                indexing_threshold=1, default_segment_number=segments + 2 if segments > 1 else 1
+            ),
         )
         calm = 0
         while calm < 5:
