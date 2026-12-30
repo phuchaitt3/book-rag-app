@@ -1,0 +1,194 @@
+{
+ "smoke": false,
+ "machine": {
+  "name": "GitHub-hosted runner",
+  "processor": "AMD EPYC 7763 64-Core Processor",
+  "docker": "4 processors, 16760311808 bytes",
+  "container_limits": "none"
+ },
+ "image": "qdrant/qdrant:v1.21.0@sha256:2cbc4543e574deb7df55e41eea0acfe577765ed5c3eebd850e9b6000466aeb23",
+ "chunks": 200000,
+ "fills": {
+  "links": {
+   "fill_s": 41,
+   "index_s": 142,
+   "segments": [
+    {
+     "chunks": 0,
+     "type": "plain",
+     "writable": true
+    },
+    {
+     "chunks": 200000,
+     "type": "indexed",
+     "writable": false
+    }
+   ],
+   "segments_after": [
+    {
+     "chunks": 0,
+     "type": "plain",
+     "writable": true
+    },
+    {
+     "chunks": 200000,
+     "type": "indexed",
+     "writable": false
+    }
+   ]
+  }
+ },
+ "blocks": [
+  {
+   "filled_by": "links",
+   "visit": 1,
+   "build": "static",
+   "case": "C",
+   "binary": "bb8dda4e1025",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 17.57,
+   "median_ms": 19.04,
+   "seconds": 3.9
+  },
+  {
+   "filled_by": "links",
+   "visit": 1,
+   "build": "static",
+   "case": "B",
+   "binary": "bb8dda4e1025",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 16.52,
+   "median_ms": 19.34,
+   "seconds": 3.7
+  },
+  {
+   "filled_by": "links",
+   "visit": 2,
+   "build": "image",
+   "case": "C",
+   "binary": "ca3c12b7f395",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 8.12,
+   "median_ms": 9.06,
+   "seconds": 2.0
+  },
+  {
+   "filled_by": "links",
+   "visit": 2,
+   "build": "image",
+   "case": "B",
+   "binary": "ca3c12b7f395",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 7.8,
+   "median_ms": 9.18,
+   "seconds": 1.9
+  },
+  {
+   "filled_by": "links",
+   "visit": 3,
+   "build": "static",
+   "case": "C",
+   "binary": "bb8dda4e1025",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 17.7,
+   "median_ms": 19.22,
+   "seconds": 3.9
+  },
+  {
+   "filled_by": "links",
+   "visit": 3,
+   "build": "static",
+   "case": "B",
+   "binary": "bb8dda4e1025",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 16.52,
+   "median_ms": 19.47,
+   "seconds": 3.7
+  },
+  {
+   "filled_by": "links",
+   "visit": 4,
+   "build": "image",
+   "case": "C",
+   "binary": "ca3c12b7f395",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 8.0,
+   "median_ms": 8.88,
+   "seconds": 1.9
+  },
+  {
+   "filled_by": "links",
+   "visit": 4,
+   "build": "image",
+   "case": "B",
+   "binary": "ca3c12b7f395",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 7.77,
+   "median_ms": 9.2,
+   "seconds": 1.9
+  },
+  {
+   "filled_by": "links",
+   "visit": 5,
+   "build": "static",
+   "case": "C",
+   "binary": "bb8dda4e1025",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 17.67,
+   "median_ms": 19.39,
+   "seconds": 3.9
+  },
+  {
+   "filled_by": "links",
+   "visit": 5,
+   "build": "static",
+   "case": "B",
+   "binary": "bb8dda4e1025",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 16.73,
+   "median_ms": 19.18,
+   "seconds": 3.7
+  },
+  {
+   "filled_by": "links",
+   "visit": 6,
+   "build": "image",
+   "case": "C",
+   "binary": "ca3c12b7f395",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 7.76,
+   "median_ms": 8.76,
+   "seconds": 1.9
+  },
+  {
+   "filled_by": "links",
+   "visit": 6,
+   "build": "image",
+   "case": "B",
+   "binary": "ca3c12b7f395",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 7.54,
+   "median_ms": 9.02,
+   "seconds": 1.8
+  }
+ ],
+ "verdict": {
+  "links": {
+   "image": "not slow",
+   "static": "between"
+  }
+ },
+ "finished": true
+}

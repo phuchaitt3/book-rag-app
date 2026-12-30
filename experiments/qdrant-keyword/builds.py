@@ -129,8 +129,8 @@ async def run(args: argparse.Namespace) -> None:
     port = argparse.Namespace(container=NAME, http=HTTP, grpc=GRPC)
     first: dict[tuple[str, str], list] = {}
     for filler, visits in (OTHERS if args.others else VISITS).items():
-        slow = "slow" in verdict(out["blocks"]).get("links", {}).values()
-        if filler == "no links" and not slow and not args.smoke:
+        found = set(verdict(out["blocks"]).get("links", {}).values())
+        if filler == "no links" and found == {"not slow"} and not args.smoke:
             break  # nothing to take apart
         empty()
         start("static" if args.others else filler, args.static)

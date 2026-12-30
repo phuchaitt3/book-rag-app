@@ -195,3 +195,9 @@ Written 2026-12-30, after the result above and before this run. Plan: Opus 5.6, 
 | anything else | | unclear | report, repeat once |
 
 **Time:** 15 to 25 min, a rough guess: the fill with links took 11 min on Kaggle.
+
+### First run, 2026-12-30: unclear, so it is repeated
+
+Links on, vectors of 1,024 numbers, case C, ms per search ([others-645-a.json](results/others-645-a.json)): static 17.6, 17.7, 17.7 (between the limits), image 8.1, 8.0, 7.8 (not slow). The rule says to repeat once.
+
+**One change for the repeat, made after seeing these figures:** the fill without links now also runs when a build is between the limits, not only when one is slow. Both builds cost 2.5 to 4 times more than with 4 numbers and no links, and without that fill the repeat could not say which of the two is the reason. The limits stay.
