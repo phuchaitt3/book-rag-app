@@ -23,7 +23,7 @@ After these results the owner switched the default to Qdrant all the same ([ADR 
 - **Where Qdrant is better:** ten books of 1,000 chunks at 1 million (case B). The keyword median falls from 95 to 108 ms to 21 to 27 ms, and the rate that holds rises from 10 to 40 and 57 a second.
 - **Where it is not:** ten books of 2,500 chunks (case C). Both searches hold only 5 a second, and Qdrant's processor time per search is as high as Postgres' or higher. Part of the cost of search by meaning here comes from a Qdrant setting the app can turn off: [below](#why-case-c-fell-from-10-to-5).
 - **Case A** misses by 0.9 and 1.7 ms. The verdict does not rest on it: case C misses both its limits clearly.
-- **At 200,000 chunks,** which limits 1 to 3 do not judge, Qdrant's keyword part is slower than Postgres' in most cells. The two runs differ a lot in cases B and C (61 and 25 ms, 71 and 24 ms), so those figures are weak.
+- **At 200,000 chunks,** which limits 1 to 3 do not judge, Qdrant's keyword part is slower than Postgres' in most cells. The two runs differ a lot in cases B and C (61 and 25 ms, 71 and 24 ms), so those figures are weak. The spread follows from which books were chosen and where Qdrant stored them ([evidence and the test planned for it](../../experiments/qdrant-keyword/PREREG-645.md#what-the-saved-runs-already-show), 2026-12-30).
 - **Answers found:** Hit@5 with Qdrant minus Postgres is +1.0 points without the reranker (interval 0.0 to 2.4) and 0.0 with it, one book chosen. With ten books chosen and no reranker it is -0.5 (85.6 against 86.1, interval -2.4 to 1.0). Ten books with the reranker was **not measured**: the reranker server reached its time limit ([quality.json](../../experiments/qdrant-keyword/results/quality.json)).
 
 ## Searches
