@@ -8,7 +8,8 @@
 `drain` queues JOBS uploads (default 300) while the workers are stopped, starts them and takes the
 rate between 20% and 80% of the completions, so start-up and tail do not count. It empties the
 books tables and Redis first: never point it at a database you want to keep.
-Limits and pass criteria: docs/benchmarks/load-test.md, "Jobs per worker against more workers".
+Limits: docs/benchmarks/load-test.md, "Jobs per worker against more workers";
+pass criteria: load-test-history.md.
 """
 
 import json

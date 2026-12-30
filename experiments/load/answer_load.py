@@ -1,4 +1,4 @@
-"""Sends questions and records what became of each (#408; criteria: docs/benchmarks/load-test.md).
+"""Sends questions and records what became of each (#408; see load-test-history.md).
 
 Runs inside the stack, started by answers.sh. Three kinds of step:
   capacity  --in-flight N   N questions always in flight, for --seconds and at least --at-least
