@@ -289,7 +289,7 @@ def main() -> None:
             "headline: answerable questions in their original wording (written with the passage "
             "in view). reworded_sensitivity: the reworded copies (lower word overlap, no check "
             "for meaning drift). Reworded numbers were computed first; the headline was switched "
-            "afterwards for the reasons in docs/benchmarks/abstain.md."
+            "afterwards for the reasons in docs/benchmarks/abstain-history.md."
         ),
         "headline": headline_result,
         "reworded_sensitivity": run(rows),
