@@ -1,0 +1,41 @@
+# Which change slowed search by meaning in case C (PREREG-637.md). CPU only.
+template = "experiments/qdrant-graph-links/kaggle_links.py.tmpl"
+prompts_as = "unused.jsonl"
+gpu = false
+
+# The test at the top, and under repo/ the app in its own layout, so that uv can install its lockfile.
+[files]
+"experiments/pgvector-scale/bench.py" = "bench.py"
+"experiments/pgvector-scale/bench_lib.py" = "bench_lib.py"
+"experiments/qdrant-compare/compare.py" = "compare.py"
+"experiments/qdrant-compare/compare_lib.py" = "compare_lib.py"
+"experiments/qdrant-compare/driver.py" = "driver.py"
+"experiments/qdrant-compare/app_search.py" = "app_search.py"
+"experiments/qdrant-compare/processors.py" = "processors.py"
+"experiments/qdrant-compare/qdrant_arm.py" = "qdrant_arm.py"
+"experiments/index-settings/screen.py" = "screen.py"
+"experiments/index-settings/screen_lib.py" = "screen_lib.py"
+"experiments/index-settings/tuned_search.py" = "tuned_search.py"
+"experiments/qdrant-ships/ships.py" = "ships.py"
+"experiments/qdrant-ships/ships_lib.py" = "ships_lib.py"
+"experiments/qdrant-ships/programs.py" = "programs.py"
+"experiments/qdrant-graph-links/links.py" = "links.py"
+"pyproject.toml" = "repo/pyproject.toml"
+"uv.lock" = "repo/uv.lock"
+"apps/api/pyproject.toml" = "repo/apps/api/pyproject.toml"
+"apps/api/alembic.ini" = "repo/apps/api/alembic.ini"
+"apps/api/migrations/" = "repo/apps/api/migrations/"
+"apps/api/src/" = "repo/apps/api/src/"
+"apps/worker/pyproject.toml" = "repo/apps/worker/pyproject.toml"
+"apps/worker/src/" = "repo/apps/worker/src/"
+"packages/rag/pyproject.toml" = "repo/packages/rag/pyproject.toml"
+"packages/rag/src/" = "repo/packages/rag/src/"
+
+# Trial at 20,000 chunks with smaller books, the graph search forced for case C. Not a result.
+[kernels.links-smoke-20k]
+slug = "book-rag-links-smoke-20k"
+vars = { __ARGS__ = "--small-size 100 --steps 75 --searches 100 --warm 20 --exact-chunks 1500 --tag smoke20k" }
+
+[kernels.links-full-200k]
+slug = "book-rag-links-full-200k"
+vars = { __ARGS__ = "--steps 75 --tag full-200k" }
