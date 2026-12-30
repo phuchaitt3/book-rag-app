@@ -250,3 +250,22 @@ Written 2026-12-30, before any run there. Plan: Opus 5.6, 2026-12-30, not checke
 **What this cannot show:** 1 million chunks, a steady load, or why the processor matters. The cache sizes are saved, but one session cannot test them.
 
 **Time:** about 25 min, a rough guess: a fill with links took 11 min on Kaggle. A trial at 20,000 chunks comes first; its figures are not reported.
+
+### Result on Kaggle, 2026-12-30
+
+**The image the app ships is not slow on this processor model, and neither is the static build: about 7 and 10 ms per search. The 56 ms does not come back.** Case C, 200,000 chunks, processor time per search in ms, three turns of 200 searches each ([kaggle-builds-645.json](results/kaggle-builds-645.json)):
+
+| Links for words | Image | Static | Static / image (medians) |
+|---|---|---|---|
+| on, as in the #618 runs | 6.5, 6.5, 6.6 | 10.2, 10.7, 10.3 | 1.6 |
+| off, as in the app | 7.0, 6.9, 6.8 | 10.3, 10.3, 10.4 | 1.5 |
+
+- **By the rule:** fourth row, on the same processor model, so the proposal is to close #645 and say the 56 ms was not reproduced.
+- **The links make no clear difference to the cost here:** within 1 ms, one fill each.
+- **Valid:** one finished part with all 200,000 chunks, no failed search, the same answers, turns at most 1.1 times apart.
+- **Machine:** Kaggle CPU session, Intel Xeon 2.20 GHz (model 79), 4 processors, 55 MB shared cache, 32 GB. Kaggle gives no exact processor name, and the #618 runs saved only "Xeon 2.20 GHz", so the same name need not be the same chip.
+- **Time:** 13 min, planned at 25. The program from the image started with the image's own libraries at the first try.
+
+**What this does to the earlier explanation.** One part of 200,000 chunks is walked here for 10 ms by the same static program, so a walk over the collection does not by itself cost 56 ms. The other #618 run of this size gave 12 ms by the same calculation, near this result. Run a is the outlier, and why is not known. Not tested, and different in those runs: several parts instead of one, Qdrant held to two processors, Postgres on the same machine, a full search in place of the keyword part alone, and a cost found by subtracting two measurements.
+
+**Still open: 1 million chunks.** If the cost grows with the number of chunks, the image would need about 35 ms there (calculated from 6.9 ms, not measured), under the 100 ms that the target of 20 searches a second allows. The #618 runs gave 249 and 104 ms at that size, and nothing here explains those.
