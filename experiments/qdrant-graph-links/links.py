@@ -308,6 +308,7 @@ async def run(st: bench.State) -> None:
 
 
 if __name__ == "__main__":
+    bench.ALEMBIC_INI = Path(__file__).resolve().parent / "repo" / "apps" / "api" / "alembic.ini"
     p = parser(max_hours=3)
     p.add_argument("--qdrant-1200", required=True)
     p.add_argument("--qdrant-1210", required=True)
