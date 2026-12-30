@@ -1,0 +1,100 @@
+           _                 _    
+  __ _  __| |_ __ __ _ _ __ | |_  
+ / _` |/ _` | '__/ _` | '_ \| __| 
+| (_| | (_| | | | (_| | | | | |_  
+ \__, |\__,_|_|  \__,_|_| |_|\__| 
+    |_|                           
+
+Version: 1.21.0, build: 59dc45d1
+Access web UI at http://localhost:6333/dashboard
+Agentic Skills: https://skills.qdrant.tech/
+
+2026-12-30T04:23:28.368829Z  WARN qdrant::settings: Config file not found: config/config
+2026-12-30T04:23:28.368874Z  WARN qdrant::settings: Config file not found: config/development
+2026-12-30T04:23:28.378805Z  WARN qdrant: There is a potential issue with the filesystem for storage path /tmp/qdrant-arms/arm3/storage. Details: Container filesystem detected - storage might be lost with container re-creation
+2026-12-30T04:23:28.395961Z  INFO storage::content_manager::consensus::persistent: Initializing new raft state at /tmp/qdrant-arms/arm3/storage/raft_state.json
+2026-12-30T04:23:28.524016Z  INFO qdrant: Distributed mode disabled
+2026-12-30T04:23:28.524061Z  INFO qdrant: Telemetry reporting disabled
+2026-12-30T04:23:28.535933Z  WARN qdrant::actix::web_ui: Static content folder for Web UI './static' does not exist
+2026-12-30T04:23:28.536086Z  INFO qdrant::actix: REST transport settings: keep_alive=5s, client_request_timeout=5s, client_disconnect_timeout=5s
+2026-12-30T04:23:28.536115Z  INFO qdrant::actix: TLS disabled for REST API
+2026-12-30T04:23:28.536219Z  INFO qdrant::actix: Qdrant HTTP listening on 6333
+2026-12-30T04:23:28.536228Z  INFO actix_server::builder: starting 3 workers
+2026-12-30T04:23:28.536236Z  INFO actix_server::server: Actix runtime found; starting in Actix runtime
+2026-12-30T04:23:28.536243Z  INFO actix_server::server: starting service: "actix-web-service-127.0.0.1:6333", workers: 3, listening on: 127.0.0.1:6333
+2026-12-30T04:23:28.551878Z  INFO qdrant::tonic: Qdrant gRPC listening on 6334
+2026-12-30T04:23:28.551908Z  INFO qdrant::tonic: TLS disabled for gRPC API
+2026-12-30T04:23:28.634250Z  INFO storage::content_manager::toc::collection_meta_ops: Creating collection chunks_words
+2026-12-30T04:32:11.426898Z  INFO actix_server::server: SIGTERM received; starting graceful shutdown
+2026-12-30T04:32:11.431498Z  INFO actix_server::worker: shutting down idle worker
+2026-12-30T04:32:11.431498Z  INFO actix_server::worker: shutting down idle worker
+2026-12-30T04:32:11.431504Z  INFO actix_server::accept: accept thread stopped
+2026-12-30T04:32:11.431582Z  INFO actix_server::worker: shutting down idle worker
+           _                 _    
+  __ _  __| |_ __ __ _ _ __ | |_  
+ / _` |/ _` | '__/ _` | '_ \| __| 
+| (_| | (_| | | | (_| | | | | |_  
+ \__, |\__,_|_|  \__,_|_| |_|\__| 
+    |_|                           
+
+Version: 1.21.0, build: 59dc45d1
+Access web UI at http://localhost:6333/dashboard
+Agentic Skills: https://skills.qdrant.tech/
+
+2026-12-30T04:46:56.025738Z  WARN qdrant::settings: Config file not found: config/config
+2026-12-30T04:46:56.025772Z  WARN qdrant::settings: Config file not found: config/development
+2026-12-30T04:46:56.036704Z  WARN qdrant: There is a potential issue with the filesystem for storage path /tmp/qdrant-arms/arm3/storage. Details: Container filesystem detected - storage might be lost with container re-creation
+2026-12-30T04:46:56.042078Z  INFO storage::content_manager::consensus::persistent: Loading raft state from /tmp/qdrant-arms/arm3/storage/raft_state.json
+2026-12-30T04:46:56.044288Z  INFO storage::content_manager::toc: Loading collection: chunks_words
+2026-12-30T04:47:04.160832Z  INFO collection::shards::local_shard: Recovering shard /tmp/qdrant-arms/arm3/storage/collections/chunks_words/0: 0/1 (0%)
+2026-12-30T04:47:04.331287Z  INFO collection::shards::local_shard: Recovered collection chunks_words: 1/1 (100%)
+2026-12-30T04:47:04.333616Z  INFO qdrant: Distributed mode disabled
+2026-12-30T04:47:04.333674Z  INFO qdrant: Telemetry reporting disabled
+2026-12-30T04:47:04.345740Z  WARN qdrant::actix::web_ui: Static content folder for Web UI './static' does not exist
+2026-12-30T04:47:04.345884Z  INFO qdrant::actix: REST transport settings: keep_alive=5s, client_request_timeout=5s, client_disconnect_timeout=5s
+2026-12-30T04:47:04.345955Z  INFO qdrant::actix: TLS disabled for REST API
+2026-12-30T04:47:04.346005Z  INFO qdrant::actix: Qdrant HTTP listening on 6333
+2026-12-30T04:47:04.346018Z  INFO actix_server::builder: starting 3 workers
+2026-12-30T04:47:04.346026Z  INFO actix_server::server: Actix runtime found; starting in Actix runtime
+2026-12-30T04:47:04.346033Z  INFO actix_server::server: starting service: "actix-web-service-127.0.0.1:6333", workers: 3, listening on: 127.0.0.1:6333
+2026-12-30T04:47:04.359263Z  INFO qdrant::tonic: Qdrant gRPC listening on 6334
+2026-12-30T04:47:04.359302Z  INFO qdrant::tonic: TLS disabled for gRPC API
+2026-12-30T04:51:42.866153Z  INFO actix_server::server: SIGTERM received; starting graceful shutdown
+2026-12-30T04:51:42.866245Z  INFO actix_server::worker: shutting down idle worker
+2026-12-30T04:51:42.866286Z  INFO actix_server::accept: accept thread stopped
+2026-12-30T04:51:42.866445Z  INFO actix_server::worker: shutting down idle worker
+2026-12-30T04:51:42.866263Z  INFO actix_server::worker: shutting down idle worker
+           _                 _    
+  __ _  __| |_ __ __ _ _ __ | |_  
+ / _` |/ _` | '__/ _` | '_ \| __| 
+| (_| | (_| | | | (_| | | | | |_  
+ \__, |\__,_|_|  \__,_|_| |_|\__| 
+    |_|                           
+
+Version: 1.21.0, build: 59dc45d1
+Access web UI at http://localhost:6333/dashboard
+Agentic Skills: https://skills.qdrant.tech/
+
+2026-12-30T05:01:13.858840Z  WARN qdrant::settings: Config file not found: config/config
+2026-12-30T05:01:13.858876Z  WARN qdrant::settings: Config file not found: config/development
+2026-12-30T05:01:13.864054Z  WARN qdrant: There is a potential issue with the filesystem for storage path /tmp/qdrant-arms/arm3/storage. Details: Container filesystem detected - storage might be lost with container re-creation
+2026-12-30T05:01:13.874669Z  INFO storage::content_manager::consensus::persistent: Loading raft state from /tmp/qdrant-arms/arm3/storage/raft_state.json
+2026-12-30T05:01:13.876750Z  INFO storage::content_manager::toc: Loading collection: chunks_words
+2026-12-30T05:01:17.672134Z  INFO collection::shards::local_shard: Recovering shard /tmp/qdrant-arms/arm3/storage/collections/chunks_words/0: 0/1 (0%)
+2026-12-30T05:01:17.851134Z  INFO collection::shards::local_shard: Recovered collection chunks_words: 1/1 (100%)
+2026-12-30T05:01:17.853385Z  INFO qdrant: Distributed mode disabled
+2026-12-30T05:01:17.853437Z  INFO qdrant: Telemetry reporting disabled
+2026-12-30T05:01:17.864579Z  WARN qdrant::actix::web_ui: Static content folder for Web UI './static' does not exist
+2026-12-30T05:01:17.864765Z  INFO qdrant::actix: REST transport settings: keep_alive=5s, client_request_timeout=5s, client_disconnect_timeout=5s
+2026-12-30T05:01:17.864780Z  INFO qdrant::actix: TLS disabled for REST API
+2026-12-30T05:01:17.864850Z  INFO qdrant::actix: Qdrant HTTP listening on 6333
+2026-12-30T05:01:17.864861Z  INFO actix_server::builder: starting 3 workers
+2026-12-30T05:01:17.864872Z  INFO actix_server::server: Actix runtime found; starting in Actix runtime
+2026-12-30T05:01:17.864883Z  INFO actix_server::server: starting service: "actix-web-service-127.0.0.1:6333", workers: 3, listening on: 127.0.0.1:6333
+2026-12-30T05:01:17.876517Z  INFO qdrant::tonic: Qdrant gRPC listening on 6334
+2026-12-30T05:01:17.876551Z  INFO qdrant::tonic: TLS disabled for gRPC API
+2026-12-30T05:05:56.368484Z  INFO actix_server::server: SIGTERM received; starting graceful shutdown
+2026-12-30T05:05:56.368583Z  INFO actix_server::worker: shutting down idle worker
+2026-12-30T05:05:56.369679Z  INFO actix_server::worker: shutting down idle worker
+2026-12-30T05:05:56.370457Z  INFO actix_server::worker: shutting down idle worker
+2026-12-30T05:05:56.371173Z  INFO actix_server::accept: accept thread stopped

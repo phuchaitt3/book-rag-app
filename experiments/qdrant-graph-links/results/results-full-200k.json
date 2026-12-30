@@ -1,0 +1,787 @@
+{
+ "args": {
+  "small_size": 1000,
+  "steps": 75,
+  "n_queries": 100,
+  "held_small": 20,
+  "cutoff": 200,
+  "max_hours": 3,
+  "tag": "full-200k",
+  "out": "/kaggle/working/results",
+  "pgdata": "/tmp/pgdata",
+  "qdrant_1200": "/tmp/qdrant-1200/qdrant",
+  "qdrant_1210": "/tmp/qdrant-1210/qdrant",
+  "qdrant_root": "/tmp/qdrant-arms",
+  "searches": 500,
+  "warm": 100,
+  "exact_chunks": 20000
+ },
+ "timings": {
+  "download_read_s": 17.0,
+  "words_s": 303.7
+ },
+ "machine": {
+  "cores": 4,
+  "cpu_model": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "physical_cores": 2,
+  "mem_total": 33658028032,
+  "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]"
+ },
+ "postgres_settings": {
+  "shared_buffers": "10GB",
+  "shared_preload_libraries": "pg_textsearch",
+  "maintenance_work_mem": "10GB",
+  "max_parallel_maintenance_workers": 3,
+  "max_connections": 300,
+  "fsync": "off",
+  "synchronous_commit": "off",
+  "full_page_writes": "off",
+  "wal_level": "minimal",
+  "max_wal_senders": 0,
+  "max_wal_size": "8GB",
+  "checkpoint_timeout": "30min",
+  "dev_shm_free_bytes": 15032385536,
+  "postgres": "psql (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1)"
+ },
+ "exact_chunks": 20000,
+ "qdrant": {
+  "1.20.0": "qdrant 1.20.0",
+  "1.21.0": "qdrant 1.21.0"
+ },
+ "versions": {
+  "qdrant-client": "1.21.0",
+  "grpcio": "1.86.1"
+ },
+ "processors": {
+  "senders": [
+   0,
+   2
+  ],
+  "stores": [
+   1,
+   3
+  ]
+ },
+ "texts_with_overlong_words": 4,
+ "chunks": 200000,
+ "arms": {
+  "1": {
+   "qdrant": "1.20.0",
+   "words_links": null,
+   "upload_s": 53.2,
+   "fill_with_index_s": 118.2,
+   "storage_bytes": 918810624,
+   "filled": {
+    "points": 200000,
+    "indexed_vectors": 200000,
+    "segments": 2,
+    "config": {
+     "params": {
+      "vectors": {
+       "size": 1024,
+       "distance": "Cosine",
+       "hnsw_config": null,
+       "quantization_config": null,
+       "on_disk": null,
+       "memory": null,
+       "datatype": null,
+       "multivector_config": null
+      },
+      "shard_number": 1,
+      "sharding_method": null,
+      "replication_factor": 1,
+      "write_consistency_factor": 1,
+      "read_fan_out_factor": null,
+      "read_fan_out_delay_ms": null,
+      "on_disk_payload": true,
+      "payload": null,
+      "id_tracker": null,
+      "sparse_vectors": null
+     },
+     "hnsw_config": {
+      "m": 16,
+      "ef_construct": 64,
+      "full_scan_threshold": 500,
+      "max_indexing_threads": 0,
+      "on_disk": false,
+      "memory": null,
+      "payload_m": null,
+      "inline_storage": null,
+      "indexing_algorithm": null,
+      "indexing_effort": null
+     },
+     "optimizer_config": {
+      "deleted_threshold": 0.2,
+      "vacuum_min_vector_number": 1000,
+      "default_segment_number": 0,
+      "max_segment_size": null,
+      "memmap_threshold": null,
+      "indexing_threshold": 10000,
+      "flush_interval_sec": 5,
+      "max_optimization_threads": null,
+      "prevent_unoptimized": null
+     },
+     "wal_config": {
+      "wal_capacity_mb": 32,
+      "wal_segments_ahead": 0,
+      "wal_retain_closed": 1
+     },
+     "quantization_config": null,
+     "strict_mode_config": null,
+     "metadata": null,
+     "rescoring_strategy": null
+    },
+    "payload_schema": {
+     "book_id": {
+      "data_type": "keyword",
+      "params": {
+       "type": "keyword",
+       "is_tenant": true,
+       "on_disk": null,
+       "memory": null,
+       "enable_hnsw": null,
+       "prefix": null,
+       "nested": null
+      },
+      "points": 200000
+     }
+    },
+    "indexed_share": 1.0
+   },
+   "turns": {
+    "1": {
+     "restart_s": 4.13,
+     "segments": 2,
+     "indexed_share": 1.0,
+     "cases": {
+      "B": {
+       "searches": 500,
+       "distinct_queries": 338,
+       "errors": 0,
+       "seconds": 99.8,
+       "qdrant_ms_per_search": 6.96,
+       "qdrant_idle_cores_before": 0.0,
+       "median_ms": 10.61,
+       "p95_ms": 11.27,
+       "recall_mean": 1.0,
+       "recall_min": 1.0,
+       "chunks": 10000,
+       "count_estimate": 9778,
+       "paths": {
+        "filtered_exact": 500
+       }
+      },
+      "C": {
+       "searches": 500,
+       "distinct_queries": 80,
+       "errors": 0,
+       "seconds": 99.8,
+       "qdrant_ms_per_search": 6.8,
+       "qdrant_idle_cores_before": 0.0,
+       "median_ms": 9.38,
+       "p95_ms": 33.08,
+       "recall_mean": 0.9914,
+       "recall_min": 0.8333,
+       "chunks": 25000,
+       "count_estimate": 23640,
+       "paths": {
+        "filtered_large_cardinality": 500
+       }
+      }
+     }
+    },
+    "2": {
+     "restart_s": 3.67,
+     "segments": 2,
+     "indexed_share": 1.0,
+     "cases": {
+      "B": {
+       "searches": 500,
+       "distinct_queries": 324,
+       "errors": 0,
+       "seconds": 99.8,
+       "qdrant_ms_per_search": 7.06,
+       "qdrant_idle_cores_before": 0.002,
+       "median_ms": 10.76,
+       "p95_ms": 11.93,
+       "recall_mean": 1.0,
+       "recall_min": 1.0,
+       "chunks": 10000,
+       "count_estimate": 9778,
+       "paths": {
+        "filtered_exact": 500
+       }
+      },
+      "C": {
+       "searches": 500,
+       "distinct_queries": 70,
+       "errors": 0,
+       "seconds": 99.8,
+       "qdrant_ms_per_search": 5.44,
+       "qdrant_idle_cores_before": 0.0,
+       "median_ms": 9.24,
+       "p95_ms": 10.32,
+       "recall_mean": 0.9877,
+       "recall_min": 0.7667,
+       "chunks": 25000,
+       "count_estimate": 23640,
+       "paths": {
+        "filtered_large_cardinality": 500
+       }
+      }
+     }
+    }
+   }
+  },
+  "2": {
+   "qdrant": "1.21.0",
+   "words_links": null,
+   "upload_s": 58.8,
+   "fill_with_index_s": 114.4,
+   "storage_bytes": 918208512,
+   "filled": {
+    "points": 200000,
+    "indexed_vectors": 200000,
+    "segments": 2,
+    "config": {
+     "params": {
+      "vectors": {
+       "size": 1024,
+       "distance": "Cosine",
+       "hnsw_config": null,
+       "quantization_config": null,
+       "on_disk": null,
+       "memory": null,
+       "datatype": null,
+       "multivector_config": null
+      },
+      "shard_number": 1,
+      "sharding_method": null,
+      "replication_factor": 1,
+      "write_consistency_factor": 1,
+      "read_fan_out_factor": null,
+      "read_fan_out_delay_ms": null,
+      "on_disk_payload": true,
+      "payload": null,
+      "id_tracker": null,
+      "sparse_vectors": null
+     },
+     "hnsw_config": {
+      "m": 16,
+      "ef_construct": 64,
+      "full_scan_threshold": 500,
+      "max_indexing_threads": 0,
+      "on_disk": false,
+      "memory": null,
+      "payload_m": null,
+      "inline_storage": null,
+      "indexing_algorithm": null,
+      "indexing_effort": null
+     },
+     "optimizer_config": {
+      "deleted_threshold": 0.2,
+      "vacuum_min_vector_number": 1000,
+      "default_segment_number": 0,
+      "max_segment_size": null,
+      "memmap_threshold": null,
+      "indexing_threshold": 10000,
+      "flush_interval_sec": 5,
+      "max_optimization_threads": null,
+      "prevent_unoptimized": null
+     },
+     "wal_config": {
+      "wal_capacity_mb": 32,
+      "wal_segments_ahead": 0,
+      "wal_retain_closed": 1
+     },
+     "quantization_config": null,
+     "strict_mode_config": null,
+     "metadata": null,
+     "rescoring_strategy": null
+    },
+    "payload_schema": {
+     "book_id": {
+      "data_type": "keyword",
+      "params": {
+       "type": "keyword",
+       "is_tenant": true,
+       "on_disk": null,
+       "memory": null,
+       "enable_hnsw": null,
+       "prefix": null,
+       "nested": null
+      },
+      "points": 200000
+     }
+    },
+    "indexed_share": 1.0
+   },
+   "turns": {
+    "1": {
+     "restart_s": 3.95,
+     "segments": 2,
+     "indexed_share": 1.0,
+     "cases": {
+      "B": {
+       "searches": 500,
+       "distinct_queries": 338,
+       "errors": 0,
+       "seconds": 99.8,
+       "qdrant_ms_per_search": 7.38,
+       "qdrant_idle_cores_before": 0.002,
+       "median_ms": 11.11,
+       "p95_ms": 11.84,
+       "recall_mean": 1.0,
+       "recall_min": 1.0,
+       "chunks": 10000,
+       "count_estimate": 9778,
+       "paths": {
+        "filtered_exact": 500
+       }
+      },
+      "C": {
+       "searches": 500,
+       "distinct_queries": 80,
+       "errors": 0,
+       "seconds": 99.8,
+       "qdrant_ms_per_search": 6.08,
+       "qdrant_idle_cores_before": 0.0,
+       "median_ms": 9.94,
+       "p95_ms": 11.47,
+       "recall_mean": 0.9931,
+       "recall_min": 0.9,
+       "chunks": 25000,
+       "count_estimate": 23640,
+       "paths": {
+        "filtered_large_cardinality": 500
+       }
+      }
+     }
+    },
+    "2": {
+     "restart_s": 0.81,
+     "segments": 2,
+     "indexed_share": 1.0,
+     "cases": {
+      "B": {
+       "searches": 500,
+       "distinct_queries": 324,
+       "errors": 0,
+       "seconds": 99.8,
+       "qdrant_ms_per_search": 7.28,
+       "qdrant_idle_cores_before": 0.002,
+       "median_ms": 11.09,
+       "p95_ms": 11.91,
+       "recall_mean": 1.0,
+       "recall_min": 1.0,
+       "chunks": 10000,
+       "count_estimate": 9778,
+       "paths": {
+        "filtered_exact": 500
+       }
+      },
+      "C": {
+       "searches": 500,
+       "distinct_queries": 70,
+       "errors": 0,
+       "seconds": 99.8,
+       "qdrant_ms_per_search": 5.88,
+       "qdrant_idle_cores_before": 0.0,
+       "median_ms": 9.69,
+       "p95_ms": 10.98,
+       "recall_mean": 0.9881,
+       "recall_min": 0.9,
+       "chunks": 25000,
+       "count_estimate": 23640,
+       "paths": {
+        "filtered_large_cardinality": 500
+       }
+      }
+     }
+    }
+   }
+  },
+  "3": {
+   "qdrant": "1.21.0",
+   "words_links": true,
+   "upload_s": 77.6,
+   "fill_with_index_s": 523.6,
+   "storage_bytes": 1493868544,
+   "filled": {
+    "points": 200000,
+    "indexed_vectors": 200000,
+    "segments": 2,
+    "config": {
+     "params": {
+      "vectors": {
+       "size": 1024,
+       "distance": "Cosine",
+       "hnsw_config": null,
+       "quantization_config": null,
+       "on_disk": null,
+       "memory": null,
+       "datatype": null,
+       "multivector_config": null
+      },
+      "shard_number": 1,
+      "sharding_method": null,
+      "replication_factor": 1,
+      "write_consistency_factor": 1,
+      "read_fan_out_factor": null,
+      "read_fan_out_delay_ms": null,
+      "on_disk_payload": true,
+      "payload": null,
+      "id_tracker": null,
+      "sparse_vectors": null
+     },
+     "hnsw_config": {
+      "m": 16,
+      "ef_construct": 64,
+      "full_scan_threshold": 500,
+      "max_indexing_threads": 0,
+      "on_disk": false,
+      "memory": null,
+      "payload_m": null,
+      "inline_storage": null,
+      "indexing_algorithm": null,
+      "indexing_effort": null
+     },
+     "optimizer_config": {
+      "deleted_threshold": 0.2,
+      "vacuum_min_vector_number": 1000,
+      "default_segment_number": 0,
+      "max_segment_size": null,
+      "memmap_threshold": null,
+      "indexing_threshold": 10000,
+      "flush_interval_sec": 5,
+      "max_optimization_threads": null,
+      "prevent_unoptimized": null
+     },
+     "wal_config": {
+      "wal_capacity_mb": 32,
+      "wal_segments_ahead": 0,
+      "wal_retain_closed": 1
+     },
+     "quantization_config": null,
+     "strict_mode_config": null,
+     "metadata": null,
+     "rescoring_strategy": null
+    },
+    "payload_schema": {
+     "words": {
+      "data_type": "text",
+      "params": {
+       "type": "text",
+       "tokenizer": "whitespace",
+       "min_token_len": null,
+       "max_token_len": null,
+       "lowercase": false,
+       "ascii_folding": null,
+       "phrase_matching": null,
+       "stopwords": null,
+       "on_disk": null,
+       "memory": null,
+       "stemmer": null,
+       "enable_hnsw": null,
+       "scoring": {
+        "type": "bm25"
+       },
+       "nested": null
+      },
+      "points": 200000
+     },
+     "book_id": {
+      "data_type": "keyword",
+      "params": {
+       "type": "keyword",
+       "is_tenant": true,
+       "on_disk": null,
+       "memory": null,
+       "enable_hnsw": null,
+       "prefix": null,
+       "nested": null
+      },
+      "points": 200000
+     }
+    },
+    "indexed_share": 1.0
+   },
+   "turns": {
+    "1": {
+     "restart_s": 8.36,
+     "segments": 2,
+     "indexed_share": 1.0,
+     "cases": {
+      "B": {
+       "searches": 500,
+       "distinct_queries": 338,
+       "errors": 0,
+       "seconds": 99.8,
+       "qdrant_ms_per_search": 7.5,
+       "qdrant_idle_cores_before": 0.004,
+       "median_ms": 11.26,
+       "p95_ms": 12.02,
+       "recall_mean": 1.0,
+       "recall_min": 1.0,
+       "chunks": 10000,
+       "count_estimate": 9778,
+       "paths": {
+        "filtered_exact": 500
+       }
+      },
+      "C": {
+       "searches": 500,
+       "distinct_queries": 80,
+       "errors": 0,
+       "seconds": 99.8,
+       "qdrant_ms_per_search": 18.74,
+       "qdrant_idle_cores_before": 0.0,
+       "median_ms": 22.17,
+       "p95_ms": 29.16,
+       "recall_mean": 0.9979,
+       "recall_min": 0.9667,
+       "chunks": 25000,
+       "count_estimate": 23640,
+       "paths": {
+        "filtered_large_cardinality": 500
+       }
+      }
+     }
+    },
+    "2": {
+     "restart_s": 4.05,
+     "segments": 2,
+     "indexed_share": 1.0,
+     "cases": {
+      "B": {
+       "searches": 500,
+       "distinct_queries": 324,
+       "errors": 0,
+       "seconds": 99.8,
+       "qdrant_ms_per_search": 7.56,
+       "qdrant_idle_cores_before": 0.0,
+       "median_ms": 11.31,
+       "p95_ms": 12.52,
+       "recall_mean": 1.0,
+       "recall_min": 1.0,
+       "chunks": 10000,
+       "count_estimate": 9778,
+       "paths": {
+        "filtered_exact": 500
+       }
+      },
+      "C": {
+       "searches": 500,
+       "distinct_queries": 70,
+       "errors": 0,
+       "seconds": 99.8,
+       "qdrant_ms_per_search": 18.38,
+       "qdrant_idle_cores_before": 0.0,
+       "median_ms": 21.71,
+       "p95_ms": 27.86,
+       "recall_mean": 0.9949,
+       "recall_min": 0.9333,
+       "chunks": 25000,
+       "count_estimate": 23640,
+       "paths": {
+        "filtered_large_cardinality": 500
+       }
+      }
+     }
+    }
+   }
+  },
+  "4": {
+   "qdrant": "1.21.0",
+   "words_links": false,
+   "upload_s": 83.7,
+   "fill_with_index_s": 315.6,
+   "storage_bytes": 1459793920,
+   "filled": {
+    "points": 200000,
+    "indexed_vectors": 200000,
+    "segments": 2,
+    "config": {
+     "params": {
+      "vectors": {
+       "size": 1024,
+       "distance": "Cosine",
+       "hnsw_config": null,
+       "quantization_config": null,
+       "on_disk": null,
+       "memory": null,
+       "datatype": null,
+       "multivector_config": null
+      },
+      "shard_number": 1,
+      "sharding_method": null,
+      "replication_factor": 1,
+      "write_consistency_factor": 1,
+      "read_fan_out_factor": null,
+      "read_fan_out_delay_ms": null,
+      "on_disk_payload": true,
+      "payload": null,
+      "id_tracker": null,
+      "sparse_vectors": null
+     },
+     "hnsw_config": {
+      "m": 16,
+      "ef_construct": 64,
+      "full_scan_threshold": 500,
+      "max_indexing_threads": 0,
+      "on_disk": false,
+      "memory": null,
+      "payload_m": null,
+      "inline_storage": null,
+      "indexing_algorithm": null,
+      "indexing_effort": null
+     },
+     "optimizer_config": {
+      "deleted_threshold": 0.2,
+      "vacuum_min_vector_number": 1000,
+      "default_segment_number": 0,
+      "max_segment_size": null,
+      "memmap_threshold": null,
+      "indexing_threshold": 10000,
+      "flush_interval_sec": 5,
+      "max_optimization_threads": null,
+      "prevent_unoptimized": null
+     },
+     "wal_config": {
+      "wal_capacity_mb": 32,
+      "wal_segments_ahead": 0,
+      "wal_retain_closed": 1
+     },
+     "quantization_config": null,
+     "strict_mode_config": null,
+     "metadata": null,
+     "rescoring_strategy": null
+    },
+    "payload_schema": {
+     "words": {
+      "data_type": "text",
+      "params": {
+       "type": "text",
+       "tokenizer": "whitespace",
+       "min_token_len": null,
+       "max_token_len": null,
+       "lowercase": false,
+       "ascii_folding": null,
+       "phrase_matching": null,
+       "stopwords": null,
+       "on_disk": null,
+       "memory": null,
+       "stemmer": null,
+       "enable_hnsw": false,
+       "scoring": {
+        "type": "bm25"
+       },
+       "nested": null
+      },
+      "points": 200000
+     },
+     "book_id": {
+      "data_type": "keyword",
+      "params": {
+       "type": "keyword",
+       "is_tenant": true,
+       "on_disk": null,
+       "memory": null,
+       "enable_hnsw": null,
+       "prefix": null,
+       "nested": null
+      },
+      "points": 200000
+     }
+    },
+    "indexed_share": 1.0
+   },
+   "turns": {
+    "1": {
+     "restart_s": 3.62,
+     "segments": 2,
+     "indexed_share": 1.0,
+     "cases": {
+      "B": {
+       "searches": 500,
+       "distinct_queries": 338,
+       "errors": 0,
+       "seconds": 99.8,
+       "qdrant_ms_per_search": 7.94,
+       "qdrant_idle_cores_before": 0.0,
+       "median_ms": 11.35,
+       "p95_ms": 13.63,
+       "recall_mean": 1.0,
+       "recall_min": 1.0,
+       "chunks": 10000,
+       "count_estimate": 9778,
+       "paths": {
+        "filtered_exact": 500
+       }
+      },
+      "C": {
+       "searches": 500,
+       "distinct_queries": 80,
+       "errors": 0,
+       "seconds": 99.8,
+       "qdrant_ms_per_search": 6.2,
+       "qdrant_idle_cores_before": 0.0,
+       "median_ms": 10.02,
+       "p95_ms": 11.53,
+       "recall_mean": 0.9937,
+       "recall_min": 0.9333,
+       "chunks": 25000,
+       "count_estimate": 23640,
+       "paths": {
+        "filtered_large_cardinality": 500
+       }
+      }
+     }
+    },
+    "2": {
+     "restart_s": 7.87,
+     "segments": 2,
+     "indexed_share": 1.0,
+     "cases": {
+      "B": {
+       "searches": 500,
+       "distinct_queries": 324,
+       "errors": 0,
+       "seconds": 99.8,
+       "qdrant_ms_per_search": 7.58,
+       "qdrant_idle_cores_before": 0.002,
+       "median_ms": 11.34,
+       "p95_ms": 12.12,
+       "recall_mean": 1.0,
+       "recall_min": 1.0,
+       "chunks": 10000,
+       "count_estimate": 9778,
+       "paths": {
+        "filtered_exact": 500
+       }
+      },
+      "C": {
+       "searches": 500,
+       "distinct_queries": 70,
+       "errors": 0,
+       "seconds": 99.8,
+       "qdrant_ms_per_search": 6.2,
+       "qdrant_idle_cores_before": 0.0,
+       "median_ms": 10.06,
+       "p95_ms": 11.16,
+       "recall_mean": 0.9907,
+       "recall_min": 0.9,
+       "chunks": 25000,
+       "count_estimate": 23640,
+       "paths": {
+        "filtered_large_cardinality": 500
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "finished": true,
+ "total_s": 3683.6
+}
