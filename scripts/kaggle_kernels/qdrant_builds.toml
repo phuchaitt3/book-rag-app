@@ -1,0 +1,28 @@
+# Both Qdrant builds on Kaggle's processor (PREREG-645.md). CPU only.
+template = "experiments/qdrant-keyword/kaggle_builds.py.tmpl"
+prompts_as = "unused.jsonl"
+gpu = false
+
+# In the repository's own layout: the scripts read compose.yaml, and uv installs the lockfile.
+[files]
+"compose.yaml" = "compose.yaml"
+"experiments/qdrant-keyword/split.py" = "experiments/qdrant-keyword/split.py"
+"experiments/qdrant-keyword/builds.py" = "experiments/qdrant-keyword/builds.py"
+"experiments/qdrant-keyword/kaggle_builds.py" = "experiments/qdrant-keyword/kaggle_builds.py"
+"pyproject.toml" = "pyproject.toml"
+"uv.lock" = "uv.lock"
+"apps/api/pyproject.toml" = "apps/api/pyproject.toml"
+"apps/api/src/" = "apps/api/src/"
+"apps/worker/pyproject.toml" = "apps/worker/pyproject.toml"
+"apps/worker/src/" = "apps/worker/src/"
+"packages/rag/pyproject.toml" = "packages/rag/pyproject.toml"
+"packages/rag/src/" = "packages/rag/src/"
+
+# Nothing from the smoke run is a result.
+[kernels.builds-smoke]
+slug = "book-rag-qdrant-builds-smoke"
+vars = { __ARGS__ = "--smoke" }
+
+[kernels.builds-full]
+slug = "book-rag-qdrant-builds-full"
+vars = { __ARGS__ = "" }
