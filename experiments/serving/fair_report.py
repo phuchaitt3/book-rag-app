@@ -4,7 +4,7 @@
 
 Prints, for each pair of arms (quantized weights, 16-bit weights) and each level, the validity
 checks, one Markdown row per metric with its verdict, and the descriptive figures. The rule is
-fixed in docs/benchmarks/vllm-concurrency.md ("Notes before the full run", notes 3 to 6):
+fixed in docs/benchmarks/vllm-concurrency-history.md ("Notes before the full run", notes 3 to 6):
 
 - one full round (run 1) of all four arms; the decision cell (quantized pair, 16 in flight) has two
   more runs (2 and 3), each with a restarted server, which give the noise;

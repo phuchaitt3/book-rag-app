@@ -2,7 +2,7 @@
 
 One T4 (CUDA_VISIBLE_DEVICES=0). Four arms, one server at a time: vLLM and Ollama, each on the
 shipped model size with quantized weights (AWQ, Q4_K_M) and with 16-bit weights. Rules and what is
-made equal: docs/benchmarks/vllm-concurrency.md. MODE "smoke" runs one round of one level, the
+made equal: docs/benchmarks/vllm-concurrency-history.md. MODE "smoke" runs one round of one level, the
 probe and one restarted rerun of the decision cell; MODE "full" runs one round of all four arms at
 1, 4 and 16 in flight, then two restarted reruns of the decision cell (16 in flight) in alternating
 arm order, which give the noise.
