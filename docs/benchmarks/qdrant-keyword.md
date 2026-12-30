@@ -68,7 +68,9 @@ A **rate that holds** is the highest number of searches a second with p95 at mos
 
 Added 2026-12-30 ([#637](https://github.com/phuchaitt3/book-rag-app/issues/637)).
 
-**Cause, tested in one session at 200,000 chunks: extra graph links for words.** By default Qdrant adds links to its search graph for every common word of a text field. The app never filters search by meaning on a word, so it pays for these links and does not use them. The app has the slowdown for chats over more than 20,000 chunks; turning the links off is [#642](https://github.com/phuchaitt3/book-rag-app/issues/642). That this restores 10 searches a second at 1 million chunks is **not shown**.
+**Cause, tested in one session at 200,000 chunks: extra graph links for words.** By default Qdrant adds links to its search graph for every common word of a text field. The app never filters search by meaning on a word, so it pays for these links and does not use them. The slowdown was in chats over more than 20,000 chunks. New collections have the links off since [#642](https://github.com/phuchaitt3/book-rag-app/issues/642); one made before needs a [rebuild](../operations/runbook.md).
+
+**At 1 million chunks the fix is not measured.** Every 1 million figure on this page, the 5 searches a second in case C included, was measured with the links on. The next run at that size waits for [#645](https://github.com/phuchaitt3/book-rag-app/issues/645), the cost of keyword search in large chats, and covers both changes (owner's decision, 2026-12-30). Reason: with the links off, a case C search is calculated to need about 275 and 130 ms of processor time (runs a and b), which allows at most about 7 and 15 searches a second. Two runs of the same code already differ by one step (5, 10, 14, 20), so a run for this fix alone could hardly show it ([calculation](https://github.com/phuchaitt3/book-rag-app/issues/642#issuecomment-8213906966)).
 
 ### What the saved runs showed
 
