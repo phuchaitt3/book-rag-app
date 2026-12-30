@@ -121,7 +121,7 @@ Figures: [ratios.json](../../experiments/qdrant-graph-links/results/ratios.json)
 ## How far to trust this
 
 - **The test data has fewer different word pairs than the real book:** 22,172 in its first 392 chunks, against 48,160 in the book's 392. That flatters the memory of both searches. It also has fewer pairs in all (37,413 against 87,467).
-- **The runs used the static musl build of Qdrant 1.21.0,** because the other build does not start on the test machine. The app ships the Docker image, which was not timed.
+- **The runs used the static musl build of Qdrant 1.21.0,** because the other build does not start on the test machine. The app ships the Docker image, which was not timed in these runs. A short laptop test of that image at 200,000 chunks (2026-12-30) found case C keyword search about 10 times cheaper than calculated from run a: 5 against 56 ms of processor time. Whether the build explains it is not tested; processor, vectors and graph links differed too ([result](../../experiments/qdrant-keyword/PREREG-645.md#result-2026-12-30)).
 - **Time to add a book** covers the whole path (saved in Postgres, then copied to Qdrant with its words). It does not compare the two keyword searches.
 - **The queries are passages, not user questions.** Stores and sender shared one machine, and both stores fit in memory.
 - **Two runs per size** share the machine type and data, not the queries. The quality result is from one question book.

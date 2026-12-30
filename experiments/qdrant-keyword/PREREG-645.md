@@ -95,3 +95,37 @@ Judged on processor time per search. Each turn is judged alone and both must agr
 ## Time
 
 About 10 to 15 minutes, a rough guess: nobody has filled this shape before. Of that the searches are about 5 (5,600 searches at about 50 ms). No cost.
+
+## Result, 2026-12-30
+
+**The limit is the cause of a jump in cost, but the split fails: it costs about 4 times today's search. It does not go into the app. The test also did not reproduce the high cost it was meant to fix, so it does not say what the split would do on the Kaggle machine.**
+
+Processor time per search in ms, turns 1 and 2, 200 searches each ([split-645.json](results/split-645.json)):
+
+| One part, today's search | 3 books | 4 books | 5 books | 6 books |
+|---|---|---|---|---|
+| 1,000 chunks each | 3.1, 2.1 | 2.3, 2.2 | 6.2, 6.0 | 5.8, 6.1 |
+
+| | Today | Split | Split / today | Limit | Of the split: asking the chunk counts |
+|---|---|---|---|---|---|
+| C, one part | 5.2, 4.7 | 19.2, 21.1 | 3.7, 4.5 | 0.5 | 6.8, 6.7 |
+| C, four parts | 7.1, 7.1 | 25.8, 25.5 | 3.6, 3.6 | 1 | 5.5, 5.8 |
+| B, one part | 6.2, 5.6 | 7.6, 8.3 | 1.2, 1.5 | 1.4 | 2.2, 2.1 |
+| B, four parts | 5.5, 5.1 | 10.6, 10.9 | 1.9, 2.1 | 1.4 | 2.9, 2.6 |
+
+- **Cause: yes.** 5 books cost 2.7 and 2.8 times 4 books; 4 against 3 and 6 against 5 are at most 1.1.
+- **Split: fails** three of the four cost limits in both turns, and the fourth (B, one part) in one turn. Without asking the counts it would still cost at least twice today's search in case C. The 30 chunks were the same in all 1,600 comparisons.
+- **The test is valid:** all chunks were in one finished part, no search failed. The harm check on B in four parts does not count by its own rule, because today's search was not twice as fast there as in one part. The other limits decide without it.
+
+**What does not fit: the walk is about 10 times cheaper here than on Kaggle.** Today's search costs about 5 ms in case C, against the 56 ms calculated from the #618 run of the same size. With a walk as slow as Kaggle's the split could still have gained.
+
+Tried afterwards, not part of the plan:
+
+- Restarting Qdrant first, and 5 searches a second in place of one after another, changed little: 4.7 to 7.5 ms ([split-645-restart.json](results/split-645-restart.json)).
+- The links for words, on in #618 and off here: not known. Docker stopped answering while a third copy of the chunks was filled, probably for lack of memory (it has 4 GB).
+
+**Most likely reason, not tested:** the #618 runs used the static build of Qdrant, because the other does not start on that machine. The app ships the Docker image, which was used here. Also different: the processor, real vectors of 1,024 numbers, and the links. An earlier laptop trial with the Docker image also saw about 3 ms for case C ([filter.json](results/filter.json)).
+
+**Next, a change from the table above:** not sparse vectors yet. First time the same searches in both builds on one machine. If only the static build is slow, the app does not have the problem of #645, and the 1 million figures on the benchmark page are too high for what it ships.
+
+**Time:** the run took 6.5 min, planned at 10 to 15.
