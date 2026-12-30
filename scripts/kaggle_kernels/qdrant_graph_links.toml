@@ -20,6 +20,7 @@ gpu = false
 "experiments/qdrant-ships/ships_lib.py" = "ships_lib.py"
 "experiments/qdrant-ships/programs.py" = "programs.py"
 "experiments/qdrant-graph-links/links.py" = "links.py"
+"experiments/qdrant-graph-links/removed_names.py" = "removed_names.py"
 "pyproject.toml" = "repo/pyproject.toml"
 "uv.lock" = "repo/uv.lock"
 "apps/api/pyproject.toml" = "repo/apps/api/pyproject.toml"

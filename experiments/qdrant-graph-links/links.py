@@ -21,6 +21,7 @@ from typing import Any
 
 import bench
 import compare
+import removed_names  # noqa: F401  (before qdrant_arm and screen)
 from bench import DIM, book_uuid, chunk_index, chunk_uuid, say
 from bench_lib import MID_BOOKS, K, percentile, recall_one
 from compare_lib import open_loop, search_paths, split_held
