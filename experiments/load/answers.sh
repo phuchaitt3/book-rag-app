@@ -6,7 +6,7 @@
 #   ./answers.sh down
 # Start:  gpu_run.py hold --wait --purpose 408-answers -- "C:/Program Files/Git/bin/bash.exe" answers.sh up gpu
 #         (on Windows a plain `bash` started by Python is the WSL one, which has no docker)
-# Criteria and rules: docs/benchmarks/load-test.md. HOLD=5 AT_LEAST=2 makes a smoke run.
+# Criteria: docs/benchmarks/load-test-history.md; rules: load-test.md. HOLD=5 AT_LEAST=2 makes a smoke run.
 set -eu
 cd "$(dirname "$0")"; OUT="$PWD/results/answers"; mkdir -p "$OUT"
 export LOAD_API_MEM=1536m
