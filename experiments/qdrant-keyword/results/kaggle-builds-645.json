@@ -1,0 +1,273 @@
+{
+ "smoke": false,
+ "machine": {
+  "name": "Kaggle CPU session",
+  "processor": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "processors": 4,
+  "lscpu": [
+   "Architecture:                            x86_64",
+   "CPU op-mode(s):                          32-bit, 64-bit",
+   "Address sizes:                           46 bits physical, 48 bits virtual",
+   "Byte Order:                              Little Endian",
+   "CPU(s):                                  4",
+   "On-line CPU(s) list:                     0-3",
+   "Vendor ID:                               GenuineIntel",
+   "Model name:                              Intel(R) Xeon(R) CPU @ 2.20GHz",
+   "CPU family:                              6",
+   "Model:                                   79",
+   "Thread(s) per core:                      2",
+   "Core(s) per socket:                      2",
+   "Socket(s):                               1",
+   "Stepping:                                0",
+   "BogoMIPS:                                4399.99",
+   "Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch pti ssbd ibrs ibpb stibp fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm rdseed adx smap xsaveopt arat md_clear arch_capabilities",
+   "Hypervisor vendor:                       KVM",
+   "Virtualization type:                     full",
+   "L1d cache:                               64 KiB (2 instances)",
+   "L1i cache:                               64 KiB (2 instances)",
+   "L2 cache:                                512 KiB (2 instances)",
+   "L3 cache:                                55 MiB (1 instance)",
+   "NUMA node(s):                            1",
+   "NUMA node0 CPU(s):                       0-3",
+   "Vulnerability Gather data sampling:      Not affected",
+   "Vulnerability Ghostwrite:                Not affected",
+   "Vulnerability Indirect target selection: Mitigation; Aligned branch/return thunks",
+   "Vulnerability Itlb multihit:             Not affected",
+   "Vulnerability L1tf:                      Mitigation; PTE Inversion",
+   "Vulnerability Mds:                       Mitigation; Clear CPU buffers; SMT Host state unknown",
+   "Vulnerability Meltdown:                  Mitigation; PTI",
+   "Vulnerability Mmio stale data:           Vulnerable: Clear CPU buffers attempted, no microcode; SMT Host state unknown",
+   "Vulnerability Old microcode:             Not affected",
+   "Vulnerability Reg file data sampling:    Not affected",
+   "Vulnerability Retbleed:                  Mitigation; IBRS",
+   "Vulnerability Spec rstack overflow:      Not affected",
+   "Vulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl",
+   "Vulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization",
+   "Vulnerability Spectre v2:                Mitigation; IBRS; IBPB conditional; STIBP conditional; RSB filling; PBRSB-eIBRS Not affected; BHI SW loop, KVM SW loop",
+   "Vulnerability Srbds:                     Not affected",
+   "Vulnerability Tsa:                       Not affected",
+   "Vulnerability Tsx async abort:           Mitigation; Clear CPU buffers; SMT Host state unknown",
+   "Vulnerability Vmscape:                   Not affected"
+  ],
+  "memory": "MemTotal:       32869168 kB",
+  "container_limits": "none set by this script"
+ },
+ "image": "qdrant/qdrant:v1.21.0@sha256:2cbc4543e574deb7df55e41eea0acfe577765ed5c3eebd850e9b6000466aeb23",
+ "chunks": 200000,
+ "fills": {
+  "links": {
+   "fill_s": 69,
+   "index_s": 252,
+   "segments": [
+    {
+     "chunks": 0,
+     "type": "plain",
+     "writable": true
+    },
+    {
+     "chunks": 200000,
+     "type": "indexed",
+     "writable": false
+    }
+   ],
+   "segments_after": [
+    {
+     "chunks": 0,
+     "type": "plain",
+     "writable": true
+    },
+    {
+     "chunks": 200000,
+     "type": "indexed",
+     "writable": false
+    }
+   ]
+  },
+  "no links": {
+   "fill_s": 74,
+   "index_s": 165,
+   "segments": [
+    {
+     "chunks": 0,
+     "type": "plain",
+     "writable": true
+    },
+    {
+     "chunks": 200000,
+     "type": "indexed",
+     "writable": false
+    }
+   ],
+   "segments_after": [
+    {
+     "chunks": 0,
+     "type": "plain",
+     "writable": true
+    },
+    {
+     "chunks": 200000,
+     "type": "indexed",
+     "writable": false
+    }
+   ]
+  }
+ },
+ "blocks": [
+  {
+   "filled_by": "links",
+   "visit": 1,
+   "build": "static",
+   "case": "C",
+   "binary": "bb8dda4e1025",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 10.15,
+   "median_ms": 12.44,
+   "seconds": 2.4
+  },
+  {
+   "filled_by": "links",
+   "visit": 2,
+   "build": "image",
+   "case": "C",
+   "binary": "ca3c12b7f395",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 6.45,
+   "median_ms": 8.36,
+   "seconds": 1.7
+  },
+  {
+   "filled_by": "links",
+   "visit": 3,
+   "build": "static",
+   "case": "C",
+   "binary": "bb8dda4e1025",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 10.65,
+   "median_ms": 12.52,
+   "seconds": 2.5
+  },
+  {
+   "filled_by": "links",
+   "visit": 4,
+   "build": "image",
+   "case": "C",
+   "binary": "ca3c12b7f395",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 6.5,
+   "median_ms": 8.46,
+   "seconds": 1.7
+  },
+  {
+   "filled_by": "links",
+   "visit": 5,
+   "build": "static",
+   "case": "C",
+   "binary": "bb8dda4e1025",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 10.25,
+   "median_ms": 12.41,
+   "seconds": 2.4
+  },
+  {
+   "filled_by": "links",
+   "visit": 6,
+   "build": "image",
+   "case": "C",
+   "binary": "ca3c12b7f395",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 6.55,
+   "median_ms": 8.57,
+   "seconds": 1.7
+  },
+  {
+   "filled_by": "no links",
+   "visit": 1,
+   "build": "static",
+   "case": "C",
+   "binary": "bb8dda4e1025",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 10.3,
+   "median_ms": 12.34,
+   "seconds": 2.5
+  },
+  {
+   "filled_by": "no links",
+   "visit": 2,
+   "build": "image",
+   "case": "C",
+   "binary": "ca3c12b7f395",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 6.95,
+   "median_ms": 8.73,
+   "seconds": 1.8
+  },
+  {
+   "filled_by": "no links",
+   "visit": 3,
+   "build": "static",
+   "case": "C",
+   "binary": "bb8dda4e1025",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 10.25,
+   "median_ms": 12.35,
+   "seconds": 2.5
+  },
+  {
+   "filled_by": "no links",
+   "visit": 4,
+   "build": "image",
+   "case": "C",
+   "binary": "ca3c12b7f395",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 6.9,
+   "median_ms": 8.91,
+   "seconds": 1.8
+  },
+  {
+   "filled_by": "no links",
+   "visit": 5,
+   "build": "static",
+   "case": "C",
+   "binary": "bb8dda4e1025",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 10.35,
+   "median_ms": 12.33,
+   "seconds": 2.5
+  },
+  {
+   "filled_by": "no links",
+   "visit": 6,
+   "build": "image",
+   "case": "C",
+   "binary": "ca3c12b7f395",
+   "same_answers": 200,
+   "searches": 200,
+   "cpu_ms": 6.75,
+   "median_ms": 8.69,
+   "seconds": 1.7
+  }
+ ],
+ "verdict": {
+  "links": {
+   "image": "not slow",
+   "static": "not slow"
+  },
+  "no links": {
+   "image": "not slow",
+   "static": "not slow"
+  }
+ },
+ "void": [],
+ "finished": true
+}

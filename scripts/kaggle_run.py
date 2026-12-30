@@ -35,6 +35,8 @@ Usage (from the repository root)::
     # GPU push, only when the user asked for it; may wait for a session: run in background
     python scripts/kaggle_run.py push serving --gpu-approved
     python scripts/kaggle_run.py push serving --gpu-approved --account auto   # either account
+    # CPU push: Kaggle stops the run at twice the estimate (at least 10 minutes more)
+    python scripts/kaggle_run.py push builds-full --estimate-min 15
     python scripts/kaggle_run.py status serving
     python scripts/kaggle_run.py wait serving      # polls every 60 s, then downloads the output
     python scripts/kaggle_run.py output serving    # downloads to build/kaggle/serving-output/
@@ -164,15 +166,22 @@ def guard(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run([sys.executable, str(GUARD), *args], text=True)
 
 
-def push(folder: Path, timeout_s: int | None, extra: list[str]) -> int:
+def cpu_limit_s(estimate_min: float) -> int:
+    """Run limit of a CPU kernel, so that a run that hangs ends by itself."""
+    return round(max(2 * estimate_min, estimate_min + 10) * 60)
+
+
+def push(folder: Path, timeout_s: int | None, extra: list[str], gpu: bool = True) -> int:
     """Push through the guard; returns once Kaggle accepted the push or the guard gave up.
 
     The pushed `owner/slug` is saved in the folder: under `--account auto` it is not known before.
-    `timeout_s=None` is a CPU push: no accelerator and no run limit.
+    `timeout_s=None` sets no run limit (`manual`: a person runs the kernel later).
     """
     command = ["push", "-p", str(folder), "--ref-file", str(folder / "ref.txt"), "--"]
+    if gpu:
+        command += ["--accelerator", "NvidiaTeslaT4"]
     if timeout_s is not None:
-        command += ["--accelerator", "NvidiaTeslaT4", "--run-timeout", str(timeout_s)]
+        command += ["--run-timeout", str(timeout_s)]
     return guard(*command, *extra).returncode
 
 
@@ -187,7 +196,7 @@ def manual(name: str, tag: str, prompts: Path | None, limit: int, extra: list[st
         print("warning: no --prompts, so the kernel holds no prompts file", file=sys.stderr)
     folder = build(name, prompts, owner(), limit)
     code = subprocess.run([sys.executable, str(adapter), str(folder), tag]).returncode
-    code = code or push(folder, None, extra)
+    code = code or push(folder, None, extra, gpu=False)
     if code:
         return code
     print(
@@ -227,7 +236,8 @@ def main() -> None:
     p.add_argument("tag", nargs="?", help="manual: name for result_<tag>.zip")
     p.add_argument("--prompts", type=Path, help="prompts file to embed (build, manual)")
     p.add_argument("--limit", type=int, default=0, help="embed only the first n prompts (smoke)")
-    p.add_argument("--timeout-s", type=int, default=3 * 3600, help="kernel run limit (push)")
+    p.add_argument("--timeout-s", type=int, default=3 * 3600, help="GPU kernel run limit (push)")
+    p.add_argument("--estimate-min", type=float, help="push, CPU kernel: expected run time")
     p.add_argument("--version", type=int, help="an older version (status, wait, output)")
     p.add_argument(
         "--no-wait", action="store_true", help="push, manual: give up instead of waiting"
@@ -251,10 +261,13 @@ def main() -> None:
         sys.exit(manual(args.kernel, args.tag, args.prompts, args.limit, extra))
     elif args.cmd == "push":
         approval = ["--gpu-approved"] if args.gpu_approved else []
-        # a kernel with `gpu = false` in its spec is a CPU run: no accelerator, no run limit,
-        # and no `--gpu-approved` (nothing here spends the GPU quota)
-        timeout_s = args.timeout_s if KERNELS[args.kernel].get("gpu", True) else None
-        sys.exit(push(BUILD / args.kernel, timeout_s, [*extra, *approval]))
+        # a kernel with `gpu = false` in its spec is a CPU run: no accelerator and no
+        # `--gpu-approved` (nothing here spends the GPU quota)
+        gpu = KERNELS[args.kernel].get("gpu", True)
+        if not gpu and not (args.estimate_min and args.estimate_min > 0):
+            p.error("a CPU kernel needs --estimate-min: Kaggle stops the run at twice that time")
+        timeout_s = args.timeout_s if gpu else cpu_limit_s(args.estimate_min)
+        sys.exit(push(BUILD / args.kernel, timeout_s, [*extra, *approval], gpu))
     else:
         sys.exit(follow(args.cmd, args.kernel, args.version))
 

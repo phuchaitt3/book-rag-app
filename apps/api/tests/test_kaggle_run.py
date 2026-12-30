@@ -100,6 +100,11 @@ def test_push_goes_through_the_guard(tmp_path: Path, monkeypatch) -> None:
     assert calls[0][-3:] == ("--run-timeout", "60", "--no-wait")
 
 
+def test_a_short_cpu_run_gets_ten_more_minutes() -> None:
+    assert kaggle_run.cpu_limit_s(3) == 13 * 60
+    assert kaggle_run.cpu_limit_s(25) == 50 * 60
+
+
 def test_missing_guard_pushes_nothing(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(kaggle_run, "GUARD", tmp_path / "absent.py")
     with pytest.raises(SystemExit, match="nothing was pushed"):
@@ -199,9 +204,14 @@ def test_a_cpu_kernel_builds_without_gpu_and_pushes_without_accelerator(
     out = kaggle_run.build("serving", None, "someone")
     assert json.loads((out / "kernel-metadata.json").read_text())["enable_gpu"] is False
     monkeypatch.setattr("sys.argv", ["kaggle_run.py", "push", "serving"])
+    with pytest.raises(SystemExit) as refused:
+        kaggle_run.main()
+    assert refused.value.code == 2 and not calls  # no estimate, no push
+    monkeypatch.setattr("sys.argv", ["kaggle_run.py", "push", "serving", "--estimate-min", "60"])
     with pytest.raises(SystemExit):
         kaggle_run.main()
-    assert "--accelerator" not in calls[0] and "--run-timeout" not in calls[0]
+    assert "--accelerator" not in calls[0]
+    assert calls[0][calls[0].index("--run-timeout") + 1] == "7200"
     assert "--gpu-approved" not in calls[0]
 
 
@@ -246,7 +256,7 @@ def test_the_shared_command_accepts_these_arguments(tmp_path: Path, monkeypatch)
     monkeypatch.setattr(kaggle_run, "owner", lambda: "first")
     kaggle_run.push(tmp_path, 60, ["--account", "b", "--no-wait", "--allow-active"])
     kaggle_run.push(tmp_path, 60, ["--gpu-approved"])
-    kaggle_run.push(tmp_path, None, ["--account", "a"])
+    kaggle_run.push(tmp_path, None, ["--account", "a"], gpu=False)
     for cmd in ("status", "wait", "output"):
         kaggle_run.follow(cmd, "serving", version=2)
         kaggle_run.follow(cmd, "serving")

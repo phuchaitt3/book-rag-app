@@ -221,3 +221,51 @@ Case C, processor time per search in ms, median of three turns ([a](results/othe
 - **Time:** 5.5 and 3.5 min, planned at 15 to 25.
 
 **Next, if the owner agrees:** a short check on Kaggle's processor with both builds in one session. The image's program needs a newer system library than Kaggle has, so it would run with the libraries taken from the image; whether that works there is not tried.
+
+## Both builds on Kaggle's processor
+
+Written 2026-12-30, before any run there. Plan: Opus 5.6, 2026-12-30, not checked by anyone else; the owner chose the check.
+
+**Question:** is the image the app ships slow at keyword search on the machine that gave the 56 ms?
+
+**Setup:** one Kaggle CPU session, script [kaggle_builds.py](kaggle_builds.py). The same 200,000 chunks, questions and single part as above, vectors of 1,024 numbers, 200 searches a turn after 100 that are not counted, case C only.
+
+- **Without Docker.** Kaggle has none, so the image's files are downloaded from Docker Hub by the digest in `compose.yaml` and checked against it. The image's program then starts with the image's own system libraries; the static program starts as it is. Both use the image's configuration, folder and environment.
+- **Processor time** is read from the system's record of the Qdrant process, in steps of 10 ms, which is 0.05 ms per search over 200 searches.
+- **Two collections, one at a time,** each filled by the static build, then three alternating turns per build with a restart before each: links for words **on**, as in the run behind the 56 ms, then **off**, as the app has them since #644. Both always run: the first shows whether this session is as slow as that one, the second is the app today.
+- **What differs from the GitHub jobs:** a restart lets Qdrant finish writing, where those jobs killed it, and no container limits or separates the program.
+
+**Rule.** Limits as before (slow at least 28 ms, not slow at most 14, both guesses), median of three turns.
+
+| Image, links off | Image, links on | Static, links on | Answer | Next |
+|---|---|---|---|---|
+| not slow | not slow | slow | the static build was the reason on this machine, not the app | correct the benchmark page, propose closing #645 |
+| not slow | slow | any | the links, which the app has off since #644 | correct the benchmark page, propose closing #645 |
+| slow | any | any | the app is slow on this processor | the owner says whether such a processor counts; if so, sparse vectors |
+| not slow | not slow | not slow | the 56 ms does not come back | on the same processor model: propose closing, and say it was not reproduced; on another model: repeat once |
+| anything else | | | unclear | report, repeat once |
+
+**Void** for the same reasons as before: a failed search, under 99% of the chunks in one finished part, different answers between builds, or a build's turns more than 2 times apart.
+
+**What this cannot show:** 1 million chunks, a steady load, or why the processor matters. The cache sizes are saved, but one session cannot test them.
+
+**Time:** about 25 min, a rough guess: a fill with links took 11 min on Kaggle. A trial at 20,000 chunks comes first; its figures are not reported.
+
+### Result on Kaggle, 2026-12-30
+
+**The image the app ships is not slow on this processor model, and neither is the static build: about 7 and 10 ms per search. The 56 ms does not come back.** Case C, 200,000 chunks, processor time per search in ms, three turns of 200 searches each ([kaggle-builds-645.json](results/kaggle-builds-645.json)):
+
+| Links for words | Image | Static | Static / image (medians) |
+|---|---|---|---|
+| on, as in the #618 runs | 6.5, 6.5, 6.6 | 10.2, 10.7, 10.3 | 1.6 |
+| off, as in the app | 7.0, 6.9, 6.8 | 10.3, 10.3, 10.4 | 1.5 |
+
+- **By the rule:** fourth row, on the same processor model, so the proposal is to close #645 and say the 56 ms was not reproduced.
+- **The links make no clear difference to the cost here:** within 1 ms, one fill each.
+- **Valid:** one finished part with all 200,000 chunks, no failed search, the same answers, turns at most 1.1 times apart.
+- **Machine:** Kaggle CPU session, Intel Xeon 2.20 GHz (model 79), 4 processors, 55 MB shared cache, 32 GB. Kaggle gives no exact processor name, and the #618 runs saved only "Xeon 2.20 GHz", so the same name need not be the same chip.
+- **Time:** 13 min, planned at 25. The program from the image started with the image's own libraries at the first try.
+
+**What this does to the earlier explanation.** One part of 200,000 chunks is walked here for 10 ms by the same static program, so a walk over the collection does not by itself cost 56 ms. The other #618 run of this size gave 12 ms by the same calculation, near this result. Run a is the outlier, and why is not known. Not tested, and different in those runs: several parts instead of one, Qdrant held to two processors, Postgres on the same machine, a full search in place of the keyword part alone, and a cost found by subtracting two measurements.
+
+**Still open: 1 million chunks.** If the cost grows with the number of chunks, the image would need about 35 ms there (calculated from 6.9 ms, not measured), under the 100 ms that the target of 20 searches a second allows. The #618 runs gave 249 and 104 ms at that size, and nothing here explains those.
