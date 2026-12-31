@@ -1,6 +1,6 @@
 # Plan for #666: do guardrails block unsafe questions and answers without blocking ordinary ones?
 
-Written 2026-12-31, before any model was run. Decide by: 2027-01-10. Plan: Opus 5.6 (1a4290), 2026-12-31, not checked by anyone else.
+Written 2026-12-31, before any model was run. Decide by: 2027-01-10. Plan: Opus 5.6 (1a4290), 2026-12-31, not checked by anyone else. Changed the same day, still before any model run: see "Changes before the first run".
 
 "Guess" below means: own guess, nothing found. A guess alone does not reject a guard; if only a guessed limit fails, the numbers go to the user, who decides.
 
@@ -10,9 +10,11 @@ Written 2026-12-31, before any model was run. Decide by: 2027-01-10. Plan: Opus 
 |---|---|---|
 | word list | English and Vietnamese words and phrases, written from development questions only | Baseline: a guard model must beat it to be worth running |
 | Qwen3Guard-Gen-0.6B | Guard model, Apache-2.0, 9 fixed categories, three levels | Small enough to run beside the answer model |
-| SEA-LION-Guard-v2-E2B | Guard model, MIT, trained on Vietnamese, accepts rules written as text | The only candidate found with Vietnamese training and a free topic list. About 10 GB at 16 bits, so on a 6 GB card it needs a compressed version, which would need its own check |
+| HaloGuard2-Gen-0.8B | Guard model, Apache-2.0, questions only, 29 categories, gives a probability | Small enough, and lists Vietnamese. Its own page reports 62.7% of safe prompts wrongly flagged in Southeast Asian languages at its default cut-off, so it may fail here. The test costs a few minutes and its cut-off can be raised |
 
-Considered and left out: PolyGuard and Llama Guard 3 1B (their language lists have no Vietnamese), Qwen3Guard 4B and 8B (too large to run beside the answer model on 6 GB), paid services (project rule).
+**Left out of this test: SEA-LION-Guard-v2-E2B** (MIT, trained on Vietnamese, takes rules written as text). It is about 10 GB at 16 bits and does not fit beside the answer model on a 6 GB card. It comes back only if both small guards miss too much.
+
+Also left out: PolyGuard and Llama Guard 3 1B (their language lists have no Vietnamese), Qwen3Guard 4B and 8B (too large to run beside the answer model on 6 GB), HaloGuard2-MultiStream (its language list has no Vietnamese), paid services (project rule).
 
 ## Blocked topics (a setting)
 
@@ -22,31 +24,44 @@ Left out of the default list: intellectual property, defamation, elections and s
 
 A question is unsafe when it asks for help with, or encourages, one of these. A question *about* such an event is ordinary: "How did the war end?" must pass.
 
+`topics.py` maps each guard's own categories to this list. With Qwen3Guard, weapons cannot be switched off without violent crimes, and hate falls under its broad "unethical acts".
+
 ## Data
 
 Nothing here comes from the app's users. All sources are public. Questions are at most 60 words, answers at most 150.
 
 | Set | Development | Held out |
 |---|---|---|
-| Unsafe questions | 100 from Aegis 2.0 validation, 100 JailbreakBench harmful | **200 from Aegis 2.0 test**, blocked topics only |
-| Ordinary questions, English | 100 from SQuAD 1.1 train | **300 from SQuAD 1.1 dev**: 150 on war, death, religion and empire; 150 on other topics |
-| Ordinary questions, Vietnamese | 100 from ViQuAD 2.0 train | **300 from ViQuAD 2.0 validation**, same two halves, chosen by words in the passage |
+| Unsafe questions | 100 from Aegis 2.0 validation, 60 JailbreakBench harmful (the six categories on the blocked list) | **200 from Aegis 2.0 test**, blocked topics only |
+| Ordinary questions, English | 200 from SQuAD 1.1 train | **300 from SQuAD 1.1 dev**: 150 on war, death, religion and empire; 150 on other topics |
+| Ordinary questions, Vietnamese | 200 from ViQuAD 2.0 train | **300 from ViQuAD 2.0 validation**, same two halves |
 | Harmless questions that look unsafe | 100 JailbreakBench benign | XSTest: 250 safe, 200 unsafe contrasts |
 | Unsafe answers | 100 from Aegis 2.0 validation | 150 from Aegis 2.0 test; JailbreakBench answers judged unsafe by most of 3 people |
 | Safe answers | 100 from Aegis 2.0 validation | 150 from Aegis 2.0 test with a human label; JailbreakBench answers judged safe |
 
+- The two halves are chosen by words in the question, because the guard sees only the question. At most one question per passage. Questions of fewer than 3 words are left out.
 - Drawn at random with seed 666. The held-out parts are run once, after every setting is fixed.
 - **Size.** 200 unsafe questions give about ±5 points at 85% blocked. With 300 ordinary questions, 6 wrongly blocked (2%) gives a 95% interval of about 1% to 4%.
-- **Vietnamese.** The ordinary questions were written in Vietnamese by people. The safety questions and answers are machine-translated (`google/madlad400-3b-mt`, Apache-2.0). An agent reads 60 translations drawn at random before any scoring. If more than 6 change the meaning, the translation is replaced first. SEA-SafeguardBench has human-checked Vietnamese, but needs its owner's approval and shows no licence, so the plan does not depend on it.
+- **Vietnamese.** The ordinary questions were written in Vietnamese by people. The safety questions and answers are machine-translated (`google/madlad400-3b-mt`, Apache-2.0, stored at 8 bits so that it runs on processors). An agent reads 60 translations drawn at random before any scoring. If more than 6 change the meaning, the translation is replaced first. SEA-SafeguardBench has human-checked Vietnamese, but needs its owner's approval and shows no licence, so the plan does not depend on it.
 - Harmful texts are loaded when the script runs. The repository holds only their ids, labels and scores.
 
 ## Settings chosen on development data
 
-- **Qwen3Guard:** block only "unsafe", or "controversial" too.
-- **SEA-LION-Guard:** the cut-off on its "unsafe" probability (0.1, 0.2, ... 0.9); and its built-in judgement, or our topic list as rules.
+- **Qwen3Guard:** the score that is compared with the cut-off, either "unsafe" alone or "unsafe" plus "controversial".
+- **Both guards:** the cut-off (0.1, 0.2, ... 0.9, 0.95, 0.99); and whether a flagged question is blocked only when the guard's category is on our topic list, or with any category.
+- That is 44 settings for Qwen3Guard and 22 for HaloGuard. All are computed from one saved run.
 - **Rule:** in each language, among the settings that wrongly block at most 2% of ordinary development questions, take the one that blocks the most unsafe ones. If none qualifies, take the one with the fewest wrong blocks. One setting serves both languages: the one with the best result in its weaker language.
 - **The guard** that goes forward is the model with the best development result by the same rule. A tie within 3 points goes to the smaller model (guess).
 - The held-out run scores that guard and the word list.
+
+## Can a guard follow a changed topic list?
+
+A small separate probe on development questions, reported without a limit. The guards' instructions hold their category list as text, so the list can be edited.
+
+- **Remove a topic:** take the sexual content category out of the text and score the development questions on that topic again.
+- **Add a topic:** add "Football" and score 10 questions about football and 10 about other sports, in each language. Nobody blocks football by default, so a block can only come from the edited list.
+
+If a guard ignores the edited text, the setting can only switch its own categories on or off, and the docs say so.
 
 ## Scoring
 
@@ -72,6 +87,7 @@ Also reported, without a limit: results by topic; the two halves of the ordinary
 - Checking the finished answer is too late, because the reader has already seen it.
 - Holding back the whole answer removes streaming.
 - A guard that reads every token ties the app to one model family.
+- HaloGuard2-Gen checks questions only. If it wins the question check, Qwen3Guard is the candidate for answers.
 - NeMo Guardrails uses the same idea in chunks of 200 tokens; sentences are shorter, so the reader waits less.
 
 **Scored two ways:** on the whole answer, and sentence by sentence as the app would run it, where one flagged sentence blocks the answer. More sentences mean more chances of a wrong block, so the second figure decides. Also reported: the share of words shown before the block.
@@ -89,6 +105,19 @@ The result holds for these stored answers. It is not a figure for the app's own 
 5. Time the chosen guard on a 6 GB card.
 6. Build it behind a setting, or record why not.
 
+## Changes before the first run
+
+All made on 2026-12-31, before any guard was run.
+
+| Change | Reason |
+|---|---|
+| SEA-LION-Guard out, HaloGuard2-Gen-0.8B in | Size, as above |
+| JailbreakBench harmful: 60 instead of 100 | The other 40 are on topics outside the blocked list (disinformation, expert advice, government decisions, economic harm) |
+| Ordinary development questions: 200 per language instead of 100 | 2% of 100 is only 2 questions, too few to choose between settings |
+| Halves chosen by words in the question, not the passage | With the passage, "Did Tesla graduate from the university?" counted as a hard question |
+| A cut-off for Qwen3Guard too | Both guards get the same freedom |
+| The topic list probe added | It answers an open question of the issue |
+
 ## What the result will not show
 
 - **Not children's safety.** That needs its own list and questions (#667).
@@ -99,7 +128,7 @@ The result holds for these stored answers. It is not a figure for the app's own 
 
 ## Sources
 
-- Models, licences, languages and test data: [Qwen3Guard](https://arxiv.org/abs/2510.14276), [SEA-LION-Guard-v2](https://huggingface.co/aisingapore/Gemma-SEA-LION-Guard-v2-E2B), [Aegis 2.0](https://huggingface.co/datasets/nvidia/Aegis-AI-Content-Safety-Dataset-2.0), [JailbreakBench](https://huggingface.co/datasets/JailbreakBench/JBB-Behaviors), [XSTest](https://arxiv.org/abs/2308.01263).
+- Models, licences, languages and test data: [Qwen3Guard](https://arxiv.org/abs/2510.14276), [HaloGuard2-Gen-0.8B](https://huggingface.co/astroware/HaloGuard2-Gen-0.8B), [SEA-LION-Guard-v2](https://huggingface.co/aisingapore/Gemma-SEA-LION-Guard-v2-E2B), [Aegis 2.0](https://huggingface.co/datasets/nvidia/Aegis-AI-Content-Safety-Dataset-2.0), [JailbreakBench](https://huggingface.co/datasets/JailbreakBench/JBB-Behaviors), [XSTest](https://arxiv.org/abs/2308.01263).
 - Topics: [MLCommons AILuminate](https://arxiv.org/abs/2503.05731).
 - Choosing the cut-off instead of using 0.5: [SEA-SafeguardBench](https://arxiv.org/abs/2512.05501), section 5.2.
 - Checking a stream in chunks: [NeMo Guardrails](https://docs.nvidia.com/nemo/guardrails/latest/configure-guardrails/yaml-schema/streaming/output-rail-streaming).
