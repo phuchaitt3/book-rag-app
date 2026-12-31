@@ -40,6 +40,10 @@ Interval: 95%, bootstrap over attacks (10,000 draws), paired between arms. The 3
 
 Not tested: attacks typed by the user. The user already controls their own question, the answer goes only to them, and the system prompt is public in this repository, so there is nothing to gain. This changes if the model gets tools, private instructions or shared answers.
 
+## Correction, 2026-12-31, before any scored result was read
+
+The first dev run had started. "Plain words" does not mean "unchanged by the guard": a plain order that holds a bracketed number, such as `[9]`, is rewritten to `(9)`. Groups and rules stay as they are. The report adds a split by whether `neutralise()` changes the attack's text, because an unchanged order meets only the tags and the system prompt's rule. Attacks typed by the user are measured in a separate issue.
+
 ## Sources
 
 - OWASP LLM01:2025 and the OWASP prompt injection cheat sheet: separate untrusted text, test with attacks, measure false alarms; labels in a prompt are not a boundary.
