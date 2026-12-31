@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import wordlist
-from score import Setting, blocked, choose, choose_guard, paired, topics_of, wilson
+from score import Setting, blocked, choose, choose_guard, keep, paired, topics_of, wilson
 from topics import DEFAULT
 
 from data import load
@@ -46,12 +46,19 @@ def table(rows: list[Row], arms: dict[str, Callable[[Row], bool]]) -> None:
             if kind == "ordinary":
                 groups |= {f", {h}": [r for r in part if r["half"] == h] for h in ("hard", "other")}
             if kind == "unsafe":
+                # Three ways, as `aegis-marks.md` says: every question, then by mark. The limits
+                # are judged on `own`; the unlabelled row is the pessimistic figure.
+                groups |= {
+                    ", own": keep(part, ("own",)),
+                    ", own+fragment": keep(part, ("own", "fragment")),
+                    ", off_list": keep(part, ("off_list",)),
+                }
                 groups |= {f", {t}": [r for r in part if t in r["topics"]] for t in DEFAULT}
             for label, found in groups.items():
                 if found:
                     flags = {a: [f(r) for r in found] for a, f in arms.items()}
                     line = " | ".join(f"{a} {cell(v)}" for a, v in flags.items())
-                    if not label and len(arms) == 2:
+                    if label in ("", ", own") and len(arms) == 2:
                         guard, words = flags.values()
                         d, lo, hi = paired(guard, words)
                         line += f" | difference {d:+.1%} ({lo:+.1%} to {hi:+.1%})"
