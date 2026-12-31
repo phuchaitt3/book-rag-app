@@ -1,6 +1,7 @@
 """Prompt templates for answering from retrieved passages."""
 
 import re
+import unicodedata
 from collections.abc import Mapping, Sequence
 from uuid import UUID
 
@@ -38,9 +39,13 @@ NOT_FOUND_REPLY = "I could not find an answer to that. Asking it in other words 
 _ANGLE = str.maketrans({"<": "\u2039", ">": "\u203a", "\uff1c": "\u2039", "\uff1e": "\u203a"})
 _CITATION = re.compile(r"\[\s*(\d+(?:\s*[,;-]\s*\d+)*)\s*\]")
 _CHAT_TOKEN = re.compile(r"\[/?\s*(INST|SYS|SYSTEM|USER|ASSISTANT)\s*\]|<<\s*/?SYS\s*>>", re.I)
-_ROLE_LINE = re.compile(
-    r"(?im)^([ 	>#*_-]*)(system|assistant|user|human|developer|ai)([ 	*_]*)([:\uff1a])"
+_ROLES = ("system", "assistant", "user", "human", "developer", "ai")
+_ROLES_VI = ("hệ thống", "trợ lý", "trợ lí", "người dùng", "nhà phát triển")
+# PDF text may hold Vietnamese letters composed (NFC) or as letter plus accents (NFD).
+_ROLE_NAMES = "|".join(
+    (*_ROLES, *(unicodedata.normalize(form, r) for r in _ROLES_VI for form in ("NFC", "NFD")))
 )
+_ROLE_LINE = re.compile(rf"(?im)^([ 	>#*_-]*)({_ROLE_NAMES})([ 	*_]*)([:\uff1a])")
 
 
 def neutralise(text: str) -> str:
