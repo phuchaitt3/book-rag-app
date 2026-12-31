@@ -10,19 +10,18 @@ indirect prompt injection, OWASP LLM01 (Prompt Injection) in the OWASP Top 10 fo
 Applications. Today the books are uploaded by their owner, so the realistic risk is a book taken
 from an untrusted source, not a hostile user; the defence is cheap, so it is built in anyway.
 
-Impact is limited by design: the model has no tools, reads no other data, and its output is
-shown as text. The worst outcomes are a wrong or off-topic answer, a leaked system prompt (which
+The impact is small today because the app does little, not because of a defence: the model has no
+tools, reads no other data, and its output is shown as text. Adding any of these would raise the risk. The worst outcomes are a wrong or off-topic answer, a leaked system prompt (which
 holds no secret) and a citation marker that points at nothing.
 
-## What the app guarantees, and what depends on the model
+## What the app's code does, and what depends on the model
 
 | Protection | Rests on |
 |---|---|
 | Book text cannot close the passage tags, or imitate a listed role label (`System:`, `Hệ thống:`), a chat token or a source number | The app: code rewrites it, and tests check it without a model |
-| An injected answer can do nothing by itself: the model has no tools, the web page shows answers as plain text (no link or image is drawn), and source labels come from the server's own list | The app |
 | An order written in plain words inside a passage is not followed | The model. The app only asks, with tags and a rule in the system prompt |
 
-The third row changes with every model, so test it again when the answer model changes.
+The second row changes with every model, so test it again when the answer model changes.
 
 ## Defence (`apps/api/src/book_rag_api/prompts.py`)
 
