@@ -10,8 +10,8 @@ W = pathlib.Path("/kaggle/working")
 B = pathlib.Path("/tmp/bundle")
 zipfile.ZipFile(io.BytesIO(base64.b64decode(BUNDLE))).extractall(B)
 t0 = time.time()
-subprocess.run([sys.executable, "-m", "pip", "install", "-q", "ctranslate2==4.5.0",
-                "transformers==4.46.3", "sentencepiece", "pyarrow", "huggingface_hub<1"], check=True)
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "ctranslate2==4.6.0",
+                "transformers==4.46.3", "setuptools<81", "sentencepiece", "accelerate", "pyarrow", "huggingface_hub<1", "hf_xet"], check=True)
 code = subprocess.run([sys.executable, "translate.py", "--out", str(W / "translations.jsonl"),
                        "--data", "/tmp/guard-data"], cwd=B).returncode
 cpu = next((x.split(":")[1].strip() for x in open("/proc/cpuinfo") if x.startswith("model name")), "?")
