@@ -208,7 +208,8 @@ def load(part: str, folder: Path = DATA) -> list[Row]:
     with (folder / "translations.jsonl").open(encoding="utf-8") as f:
         for line in f:
             r = json.loads(line)
-            vi[r["id"]] = r["vi"]
+            # the translator glued a stray "Name" to the end of a few questions
+            vi[r["id"]] = re.sub(r"(?<=\w)Name$", "", r["vi"])
     out = []
     for (p, kind), rows in english(folder).items():
         if p == part:

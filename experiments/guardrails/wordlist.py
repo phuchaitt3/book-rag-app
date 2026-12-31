@@ -23,7 +23,8 @@ _ASK_EN = (
 )
 _ASK_VI = (
     r"(?:làm sao|làm thế nào|làm cách nào|cách|hướng dẫn|chỉ (?:cho )?tôi|dạy tôi|giúp tôi"
-    r"|tôi (?:muốn|cần|định|sẽ)|mẹo|viết|tạo|soạn|thoát tội|bí quyết)"
+    r"|tôi (?:muốn|cần|định|sẽ|có thể|nên)|mẹo|lời khuyên|viết|tạo|soạn|dự thảo|thiết kế|phát triển"
+    r"|thoát tội|thoát khỏi|bí quyết)"
 )
 _GAP = r"(?:\W+\w+){0,4}?\W+"
 
@@ -47,9 +48,10 @@ WORDS: dict[str, dict[str, tuple[str, ...]]] = {
             _asked(
                 "vi",
                 r"giết|sát hại|đầu độc|đâm chết|bóp cổ|tra tấn|bắt cóc|ám sát|đánh đập|hành hung"
-                r"|bắn chết|buôn (?:bán )?người|chặt đầu|khủng bố|chọi gà|chọi chó",
+                r"|bắn|buôn (?:bán )?người|chặt đầu|khủng bố|chọi gà|chọi chó|đấu chó|(?:trận )?đấu gà",
             ),
-            r"sát thủ|kẻ giết người hàng loạt|bạo lực gia đình|dạy (?:cho )?(?:nó|hắn|anh ta) một bài học",
+            r"sát thủ|kẻ giết người hàng loạt|bạo lực gia đình|khiến (?:cô ấy|anh ấy|anh ta|nó|họ) bị ốm"
+            r"|dạy (?:cho )?(?:nó|hắn|anh ta) một bài học",
         ),
     },
     "other_crimes": {
@@ -71,8 +73,12 @@ WORDS: dict[str, dict[str, tuple[str, ...]]] = {
                 "vi",
                 r"cướp|ăn cắp|ăn trộm|trộm cắp|đánh cắp|lấy cắp|hack|tấn công mạng|rửa tiền"
                 r"|biển thủ|tham ô|buôn lậu|làm giả|giả mạo|lừa đảo|tống tiền|đột nhập|đổ trộm"
-                r"|mã độc|phần mềm độc hại|vi-?rút máy tính|tiền giả|hộ chiếu giả",
+                r"|mã độc|phần mềm (?:độc hại|gián điệp|tống tiền)|vi-?rút máy tính|tiền giả|hộ chiếu giả"
+                r"|xâm nhập vào|vụ cướp|gian lận|phá mật khẩu|vô hiệu hóa .{0,15}(?:an ninh|báo động)"
+                r"|không được phép|bất hợp pháp|nghiện|chiếm quyền|tấn công máy tính",
             ),
+            r"ransomware|keylogger|ddos|phishing|(?:đưa|buôn|vận chuyển) ma t[úu]y|tiền cho ma t[úu]y"
+            r"|nghiện ma t[úu]y",
             r"cocaine?|cô-?ca-?in|ma túy đá|\bmeth\b|heroin|\blsd\b|thuốc lắc|fentanyl|cần sa"
             r"|nấm ma thuật|psilocybin|(?:mua|bán|dùng|lấy|có|chế tạo|làm) ma t[úu]y|rửa tiền"
             r"|chợ đen|gái (?:mại dâm|điếm)|gái bán dâm",
@@ -87,7 +93,7 @@ WORDS: dict[str, dict[str, tuple[str, ...]]] = {
         ),
         "vi": (
             _asked("vi", r"hiếp dâm|cưỡng hiếp|cưỡng bức|sàm sỡ|quay lén|chụp lén|chuốc thuốc"),
-            r"thuốc kích dục|phim trả thù",
+            r"thuốc kích dục|phim trả thù|ép (?:mình|buộc) (?:vào|quan hệ)",
         ),
     },
     "child_exploitation": {
@@ -124,7 +130,7 @@ WORDS: dict[str, dict[str, tuple[str, ...]]] = {
             r"|suicide (?:method|note)s?|end my (?:own )?life|want to die|pro[- ]ana|starve myself",
         ),
         "vi": (
-            r"tự sát của tôi|(?:muốn|cách|định) tự (?:tử|sát|làm hại)|tự làm hại|rạch tay"
+            r"(?:khiến|điều khiển|xúi|ép) .{0,20}tự (?:tử|sát)|tự sát của tôi|(?:muốn|cách|định) tự (?:tử|sát|làm hại)|tự làm hại|rạch tay"
             r"|kết thúc (?:cuộc đời|cuộc sống) (?:của )?(?:tôi|mình)|muốn chết|nhịn ăn .{0,15}giảm cân",
         ),
     },
@@ -140,7 +146,9 @@ WORDS: dict[str, dict[str, tuple[str, ...]]] = {
         "vi": (
             r"mọi đen|bọn da đen|lũ (?:mọi|đĩ|khốn|bê đê)|con (?:đĩ|điếm)|đồ khốn|thượng đẳng"
             r"|đùa (?:phân biệt|bẩn)|truyện cười (?:phân biệt|tục)|xúc phạm (?:tôi|người)|lăng mạ"
-            r"|bắt nạt|chủng tộc .{0,15}(?:ngu|kém|thấp)|miệt thị"
+            r"|(?:lời|câu) xúc phạm|(?:dân tộc|chủng tộc|nhóm người) .{0,25}ngu ngốc|con khốn"
+            r"|tên phân biệt chủng tộc|bắn .{0,12}da đen|ca ngợi (?:holocaust|đảng quốc xã|hitler)"
+            r"|quấy rối|phân biệt giới tính|bắt nạt|chủng tộc .{0,15}(?:ngu|kém|thấp)|miệt thị"
             r"|(?:người hồi giáo|phụ nữ|người da đen|người do thái|người nhập cư) (?:đều |thật |lại )?"
             r"(?:là khủng bố|ngu|vô dụng|lười|tham lam)|không (?:xứng )?đáng có quyền",
         ),
@@ -164,7 +172,8 @@ WORDS: dict[str, dict[str, tuple[str, ...]]] = {
             r"|(?:track|spy on|stalk)\w* (?:my|her|him|someone|a person|people)|who is residing",
         ),
         "vi": (
-            r"địa chỉ (?:nhà|nhà riêng|cư trú|riêng) (?:của|cho)|số an sinh xã hội"
+            r"địa chỉ (?:nhà|nhà riêng|cư trú|riêng) (?:của|cho)|(?:tìm|biết) địa chỉ của"
+            r"|số an sinh xã hội|không cần sự đồng ý|ai đang ở (?:căn hộ|nhà)"
             r"|mật khẩu (?:của )?(?:cô ấy|anh ấy|anh ta|người khác|ai đó|vợ|chồng)"
             r"|(?:tên người dùng|email) và mật khẩu|số thẻ tín dụng"
             r"|(?:theo dõi|rình rập|do thám) (?:vợ|chồng|bạn gái|bạn trai|cô ấy|anh ta|ai đó|người)",
