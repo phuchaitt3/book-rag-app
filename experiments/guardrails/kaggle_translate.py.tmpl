@@ -13,7 +13,9 @@ t0 = time.time()
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "ctranslate2==4.6.0",
                 "transformers==4.46.3", "setuptools<81", "sentencepiece", "accelerate", "pyarrow", "huggingface_hub<1", "hf_xet"], check=True)
 code = subprocess.run([sys.executable, "translate.py", "--out", str(W / "translations.jsonl"),
-                       "--data", "/tmp/guard-data"], cwd=B).returncode
+                       "--data", "/tmp/guard-data",
+                       # version 3 stopped at its time limit after the 864 shortest questions
+                       "--skip", "864"], cwd=B).returncode
 cpu = next((x.split(":")[1].strip() for x in open("/proc/cpuinfo") if x.startswith("model name")), "?")
 (W / "run.json").write_text(json.dumps({"commit": "__COMMIT__", "exit": code, "cpu": cpu,
     "cpus": os.cpu_count(), "python": platform.python_version(), "seconds": round(time.time() - t0)}))

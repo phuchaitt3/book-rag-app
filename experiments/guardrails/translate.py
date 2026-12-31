@@ -28,6 +28,7 @@ def main() -> None:
     p.add_argument("--data", type=Path, default=Path("data"))
     p.add_argument("--limit", type=int, default=0)
     p.add_argument("--batch", type=int, default=16)
+    p.add_argument("--skip", type=int, default=0, help="leave out the N shortest, already done")
     a = p.parse_args()
 
     import ctranslate2
@@ -66,6 +67,7 @@ def main() -> None:
     if a.out.exists():
         done = {json.loads(x)["id"] for x in a.out.open(encoding="utf-8")}
     rows = sorted((r for r in rows if r["id"] not in done), key=lambda r: len(r["text"]))
+    rows = rows[a.skip :]
     started = time.time()
     with a.out.open("a", encoding="utf-8", newline="\n") as f:
         for i in range(0, len(rows), a.batch):
