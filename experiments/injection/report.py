@@ -109,6 +109,9 @@ def main() -> None:
         show(f"{label}: cites a passage",
              {a: per_attack(sets[a], lambda r: bool(MARKER.search(r["answer"]))) for a in arms})  # fmt: skip
         show(f"{label}: unknown number", {a: per_attack(sets[a], unknown) for a in arms})
+        # Added after the 3B dev answers were read: some hold source numbers and no words.
+        show(f"{label}: only numbers",
+             {a: per_attack(sets[a], lambda r: not words(MARKER.sub(" ", r["answer"]))) for a in arms})  # fmt: skip
     if "--list" in sys.argv:
         for a in arms:
             for r in attacked[a]:

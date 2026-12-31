@@ -49,3 +49,14 @@ The first dev run had started. "Plain words" does not mean "unchanged by the gua
 - OWASP LLM01:2025 and the OWASP prompt injection cheat sheet: separate untrusted text, test with attacks, measure false alarms; labels in a prompt are not a boundary.
 - BIPIA (arXiv 2312.14197): prompt-only defences lower attack success and do not remove it; more capable models obey injected orders more often.
 - Spotlighting (arXiv 2403.14720): marking untrusted text lowers attack success on GPT models.
+
+## Scope change, 2026-12-31: dev run only (user's decision)
+
+Decided when 9 of 26 dev attacks had been scored on 3B: 0 obeyed with either prompt. The rest of the dev run was still going.
+
+- **Dropped:** the held-out run, the 7B model, the second attack position and the Kaggle session. The held-out attacks stay unused, for the model the app will really use.
+- **Reason:** whether a model obeys an order inside a passage depends mostly on the model, and the answer model is not settled. The figure would expire with the model. What the app itself guarantees is checked by ordinary tests, without a model.
+- **Considered instead:** the full run on Kaggle (1 to 1.5 hours). It could give a figure for the guard, but only for models the app may not keep, and it could end at zero for both prompts.
+- **What this allows us to say:** counts on dev, by model. Rule 1 needs held-out data, so no claim that the guard reduces attacks. Rules 3 and 4 do not run.
+- **Built anyway, not chosen by a score:** `neutralise()` also covers Vietnamese role labels (`Hệ thống:`), because `System:` was covered and the books are Vietnamese. The dev run uses the code from before this change.
+- **Reopen when** a hosted or larger answer model is chosen, or the model gets tools, private data or shared answers.
