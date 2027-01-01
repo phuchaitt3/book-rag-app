@@ -9,7 +9,7 @@
 # Not run on the machine that wrote it (no Docker daemon there): the first start is untested.
 services:
   prometheus:
-    image: prom/prometheus:v2.55.1
+    image: prom/prometheus:v3.17.0
     volumes:
       - ./docs/operations/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./docs/operations/alerts.yml:/etc/prometheus/alerts.yml:ro
