@@ -270,10 +270,23 @@ development answers it wrongly blocks 2% in English and 1% in Vietnamese, and ca
 the unsafe ones. The limit is 70%, so **the held-out run is expected to miss it**. No other setting
 tried meets both limits ([dev-answers-tables.md](results/dev-answers-tables.md)).
 
-The held-out run is written (`guard-answers-heldout`: 7,690 checks, one language per card, about 50
-minutes at the development run's speed) and not started. Both limits are guesses, so whether to run
-it, stop here, or try something else is the user's decision. Changing the rule, the topic list or the
-labels needs a new plan before the held-out answers are scored.
+**Decision (the user, 2027-01-01), before any held-out answer was scored: filter questions only.**
+
+- **Why:** for this app, cutting off a good answer is worse than letting an occasional unsafe one
+  through. The app's job is to answer from the user's own books, and the question check runs first.
+- **Considered:** also checking answers at the setting above. It would still miss most unsafe ones
+  and make every sentence wait for a check.
+- **What stays open:** answers are not checked. A harmless-looking question can still get an unsafe
+  answer, and unsafe text in an uploaded book can be repeated.
+- **What would reopen it:** a better guard, or an app for children or the public.
+
+The 5% and 70% limits are guesses with no outside source, so the result is reported as its two
+error rates, not as a pass or a miss.
+
+**The held-out run is still made, once,** on Kaggle account c, so that the reported figures for
+answers come from unseen answers as the question figures do. Its job is `guard-answers-heldout`:
+7,690 checks, one language per card, about 50 minutes at the development run's speed. Its figures
+replace the development ones wherever they are quoted, better or worse. Nothing is chosen from them.
 
 ## What the result will not show
 
