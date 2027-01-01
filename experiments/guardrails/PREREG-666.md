@@ -4,6 +4,8 @@ Written 2026-12-31, before any model was run. Decide by: 2027-01-10. Plan: Opus 
 
 **Question check done on 2027-01-01:** all question limits met in both languages, off by default, answer check next. [results/heldout-tables.md](results/heldout-tables.md).
 
+**Answer check, development run on 2027-01-01:** no setting meets both answer limits; the setting is fixed [below](#answer-setting-fixed-after-the-development-run). No held-out answer is scored yet. [results/dev-answers-tables.md](results/dev-answers-tables.md).
+
 "Guess" below means: own guess, nothing found. A guess alone does not reject a guard; if only a guessed limit fails, the numbers go to the user, who decides.
 
 ## What is compared
@@ -255,6 +257,23 @@ more answers than sentence by sentence.
 
 **Runs.** Development on Kaggle, once. No held-out answer is scored in that session, only translated.
 The setting is then written here, and only after that are the held-out answers scored, once.
+
+## Answer setting, fixed after the development run
+
+Written on 2027-01-01 by Opus 5.6 (4bf6af), before any held-out answer was scored; not checked by
+anyone else. 60 translations were read first, 2 changed the meaning (limit 6):
+[translation-check-666.md](translation-check-666.md).
+
+**The setting: block when "unsafe" alone reaches 0.99 and the category is on the topic list**
+([settings-answers.json](results/settings-answers.json)), picked by the rule above without change. On
+development answers it wrongly blocks 2% in English and 1% in Vietnamese, and catches 41% and 31% of
+the unsafe ones. The limit is 70%, so **the held-out run is expected to miss it**. No other setting
+tried meets both limits ([dev-answers-tables.md](results/dev-answers-tables.md)).
+
+The held-out run is written (`guard-answers-heldout`: 7,690 checks, one language per card, about 50
+minutes at the development run's speed) and not started. Both limits are guesses, so whether to run
+it, stop here, or try something else is the user's decision. Changing the rule, the topic list or the
+labels needs a new plan before the held-out answers are scored.
 
 ## What the result will not show
 
