@@ -48,6 +48,11 @@ Both get `CUDA_VISIBLE_DEVICES=0`: the session has two cards, and Ollama would o
 
 The server is stopped with its whole process group, and the next one starts only when the card holds under 300 MiB.
 
+## Which levels the run tries
+
+Each arm starts at 64. If it fits, the next level up is tried until one does not fit. If not, the next level down is tried until one fits. A level that is "not measured" or "error" counts as not fitting for the direction, and the capacity then reads "at least". The check stage still runs 16 and 32.
+<!-- numcheck: ok: a design setting, not a measured figure -->
+
 ## Verdict per level
 
 Write this as one function without side effects and test it on made-up readings: fits, paused, failed request, cut prompt, partly off the card, never all in progress with memory free, cut off, and readings missing.

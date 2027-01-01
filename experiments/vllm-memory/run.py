@@ -34,6 +34,7 @@ VLLM_MODEL = "Qwen/Qwen2.5-3B-Instruct-AWQ"
 OLLAMA_MODEL = "qwen2.5:3b-instruct"
 LEVELS = {"check": (16, 32), "run": (16, 32, 48, 64, 96)}
 MAX_TOKENS = {"check": 64, "run": 256}
+START_LEVEL = 64  # the run begins here, then goes up if it fits and down if not
 CUT_OFF_S = 300
 START_S = 1200  # the first start of a server also downloads its model
 IMPOSSIBLE_S = 180
@@ -211,18 +212,38 @@ def verdict(
     return FITS, []
 
 
+def next_level(verdicts: Mapping[int, str]) -> int | None:
+    """The level an arm of the run tries next, or None when its capacity is settled."""
+    levels = LEVELS["run"]
+    if START_LEVEL not in verdicts:
+        return START_LEVEL
+    start = levels.index(START_LEVEL)
+    if verdicts[START_LEVEL] == FITS:  # up, until one does not fit
+        for level in levels[start + 1 :]:
+            if level not in verdicts:
+                return level
+            if verdicts[level] != FITS:
+                return None
+    else:  # down, until one fits
+        for level in reversed(levels[:start]):
+            if level not in verdicts:
+                return level
+            if verdicts[level] == FITS:
+                return None
+    return None
+
+
 def capacity(verdicts: Mapping[int, str]) -> str:
     """The highest level that fits, from the levels of one arm in the run."""
-    best, levels = 0, LEVELS["run"]
-    for level in levels:
-        result = verdicts.get(level)
-        if result == FITS:
-            best = level
-            continue
-        if result == NOT_FIT:
-            return str(best) if best else f"under {levels[0]}"
-        return f"at least {best}" if best else "not measured"
-    return f"{best} or more"
+    levels = LEVELS["run"]
+    fitting = [level for level in levels if verdicts.get(level) == FITS]
+    if not fitting:
+        return f"under {levels[0]}" if verdicts.get(levels[0]) == NOT_FIT else "not measured"
+    best = fitting[-1]
+    if best == levels[-1]:
+        return f"{best} or more"
+    above = verdicts.get(levels[levels.index(best) + 1])
+    return str(best) if above == NOT_FIT else f"at least {best}"
 
 
 def usable(requests: list[dict[str, Any]]) -> tuple[bool, float, float]:
@@ -674,12 +695,11 @@ def run(host: Any, prompts: list[dict], root: Path) -> None:
     debug = json.loads(settings.read_text(encoding="utf-8"))["ollama_debug"]
     done: list[dict[str, Any]] = []
     for arm in ARMS:
-        for level in LEVELS["run"]:
+        verdicts: dict[int, str] = {}
+        while (level := next_level(verdicts)) is not None:
             facts = safe_level(host, arm, level, MAX_TOKENS["run"], prompts, out, debug)
-            result = judge(done, facts, out)
+            verdicts[level] = judge(done, facts, out)
             done.append(facts)
-            if result != FITS:
-                break
     lines = [f"run stage, answers of {MAX_TOKENS['run']} tokens"]
     for facts in done:  # the first arm had nothing to compare its prompts with until now
         judge(done, facts, out)
