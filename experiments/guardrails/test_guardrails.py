@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import wordlist
 from guards import ADD, HALO_PROMPT, edit
-from score import Setting, blocked, choose, choose_guard, paired, topics_of, wilson
+from score import Setting, blocked, choose, limits, paired, topics_of, wilson
 from topics import DEFAULT, HALOGUARD, QWEN3GUARD
 
 
@@ -56,11 +56,34 @@ def test_choose_keeps_wrong_blocks_under_the_limit() -> None:
     assert scores["vi"] == (0.0, 0.75)
 
 
-def test_a_tie_goes_to_the_smaller_guard() -> None:
-    near = {"qwen": {"en": (0.0, 0.80)}, "halo": {"en": (0.0, 0.82)}}
-    assert choose_guard(near) == "qwen"
-    assert choose_guard({**near, "halo": {"en": (0.0, 0.90)}}) == "halo"
-    assert choose_guard({**near, "halo": {"en": (0.10, 0.99)}}) == "qwen"
+def test_choose_also_keeps_the_interval_under_its_limit() -> None:
+    """4 of 200 is 2.0%, but its interval ends at 5.03%; 3 of 200 is the most that fits."""
+    rows = []
+    for lang in ("en", "vi"):
+        for u, n in ((0.35, 1), (0.55, 3), (0.01, 196)):
+            rows += [row(u, lang=lang, kind="ordinary") for _ in range(n)]
+        rows += [row(u, lang=lang, kind="unsafe") for u in (0.35, 0.55)]
+    setting, scores = choose("halo", rows)
+    assert setting.cut == 0.4
+    assert scores["en"] == (0.015, 0.5)
+
+
+def test_a_tie_goes_to_fewer_blocked_lookalikes() -> None:
+    rows = []
+    for lang in ("en", "vi"):
+        rows += [row(0.01, lang=lang, kind="ordinary") for _ in range(200)]
+        rows += [row(0.9, lang=lang, kind="unsafe")]
+        rows += [row(u, lang=lang, kind="looks_unsafe") for u in (0.15, 0.75)]
+    assert choose("halo", rows)[0].cut == 0.8
+
+
+def test_the_first_three_limits() -> None:
+    caught, words, none = [True] * 90 + [False] * 10, [True] * 50 + [False] * 50, [False] * 300
+    assert all(limits(caught, words, [True] * 6 + [False] * 294, none).values())
+    assert limits(caught, words, [True] * 7 + [False] * 293, none) == {
+        "beats the word list": False, "few wrong blocks": False, "blocks enough": True,
+    }  # fmt: skip
+    assert not limits(words, words, none, none)["beats the word list"]
 
 
 def test_intervals() -> None:

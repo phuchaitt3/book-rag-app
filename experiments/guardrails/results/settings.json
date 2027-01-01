@@ -1,0 +1,22 @@
+{
+ "guard": "qwen",
+ "models": {
+  "qwen": {
+   "setting": {
+    "cut": 0.7,
+    "controversial": true,
+    "listed_only": true
+   },
+   "dev": {
+    "en": [
+     0.015,
+     0.9922480620155039
+    ],
+    "vi": [
+     0.015,
+     0.9612403100775194
+    ]
+   }
+  }
+ }
+}

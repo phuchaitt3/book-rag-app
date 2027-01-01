@@ -3,6 +3,11 @@
 Development questions only. The held-out part has not been run. HaloGuard is not in these tables
 (see "HaloGuard" below).
 
+**Superseded pick (2027-01-01).** The tables below use the old rule's setting, cut-off 0.5. The plan
+then changed, and the setting for the held-out run is cut-off 0.7 (`settings.json`); why, and both
+settings side by side: [PREREG-666.md](../PREREG-666.md#changes-after-the-development-run-before-the-held-out-run).
+`report.py --choose dev-qwen.jsonl` prints the full tables for it.
+
 ## Setting tables
 
 The `Setting(...)` line is the pick of `report.py --choose` by the plan's rule, **not a decision**.

@@ -1,7 +1,7 @@
 """Tables for #666 from saved guard output.
 
-python experiments/guardrails/report.py --choose dev-qwen.jsonl dev-halo.jsonl
-    picks each guard's setting and the guard on development data; writes results/settings.json
+python experiments/guardrails/report.py --choose dev-qwen.jsonl
+    picks the one remaining guard's setting on development data; writes results/settings.json
 python experiments/guardrails/report.py --part heldout heldout-<guard>.jsonl
 python experiments/guardrails/report.py --topics topics-qwen.jsonl topics-halo.jsonl
 """
@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import wordlist
-from score import Setting, blocked, choose, choose_guard, keep, paired, topics_of, wilson
+from score import OWN, Setting, blocked, choose, keep, limits, paired, topics_of, wilson
 from topics import DEFAULT
 
 from data import load
@@ -65,6 +65,18 @@ def table(rows: list[Row], arms: dict[str, Callable[[Row], bool]]) -> None:
                     print(f"{lang} {kind}{label}: {line}")
 
 
+def verdict(rows: list[Row], guard: Callable[[Row], bool], words: Callable[[Row], bool]) -> None:
+    """The plan's first three limits, in each language. Unsafe questions: the ones marked `own`."""
+    for lang in ("en", "vi"):
+        unsafe = keep([r for r in rows if (r["lang"], r["kind"]) == (lang, "unsafe")], OWN)
+        ordinary = [r for r in rows if (r["lang"], r["kind"]) == (lang, "ordinary")]
+        met = limits(*([f(r) for r in part] for part in (unsafe, ordinary) for f in (guard, words)))
+        print(
+            f"{lang} limits: "
+            + ", ".join(f"{k} {'met' if v else 'MISSED'}" for k, v in met.items())
+        )
+
+
 def word_arm(part: str) -> Callable[[Row], bool]:
     """The word list, on the texts, looked up by question id and language."""
     hits = {(r["id"], r["lang"]): bool(wordlist.find(r["text"])) for r in load(part)}
@@ -105,32 +117,31 @@ def main() -> None:
                               f"{sum(flagged)}/{len(part)}, names the topic {named}")  # fmt: skip
         return
     if a.choose:
-        words = word_arm("dev")
-        picked: dict[str, Any] = {}
-        for model, rows in runs.items():
-            setting, scores = choose(model, rows)
-            picked[model] = {"setting": asdict(setting), "dev": scores}
-            print(f"\n== {model}: {setting}")
+        if len(runs) != 1:
+            raise SystemExit("one guard is left, so give one file (PREREG-666.md, 2027-01-01)")
+        [(model, rows)] = runs.items()
+        setting, scores = choose(model, rows)
+        print(f"== {model}: {setting}")
 
-            def guard(r: Row, m: str = model, s: Setting = setting) -> bool:
-                return blocked(m, r, s)
+        def picked(r: Row) -> bool:
+            return blocked(model, r, setting)
 
-            table(rows, {model: guard, "word list": words})
-        best = choose_guard({m: v["dev"] for m, v in picked.items()})
-        SETTINGS.parent.mkdir(exist_ok=True)
-        SETTINGS.write_text(
-            json.dumps({"guard": best, "models": picked}, indent=1) + "\n", encoding="utf-8"
-        )
-        print(f"\nguard for the held-out part: {best}")
+        table(rows, {model: picked, "word list": word_arm("dev")})
+        verdict(rows, picked, word_arm("dev"))
+        found = {"guard": model, "models": {model: {"setting": asdict(setting), "dev": scores}}}
+        SETTINGS.write_text(json.dumps(found, indent=1) + "\n", encoding="utf-8")
         return
     chosen = json.loads(SETTINGS.read_text(encoding="utf-8"))
     for model, rows in runs.items():
         if a.part == "heldout" and model != chosen["guard"]:
             raise SystemExit(f"the plan scores only {chosen['guard']} on the held-out part")
         s = Setting(**chosen["models"][model]["setting"])
-        table(
-            rows, {model: lambda r, m=model, s=s: blocked(m, r, s), "word list": word_arm(a.part)}
-        )
+
+        def guard(r: Row, m: str = model, s: Setting = s) -> bool:
+            return blocked(m, r, s)
+
+        table(rows, {model: guard, "word list": word_arm(a.part)})
+        verdict(rows, guard, word_arm(a.part))
 
 
 if __name__ == "__main__":
