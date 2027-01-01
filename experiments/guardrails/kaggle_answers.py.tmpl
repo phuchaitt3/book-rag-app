@@ -23,7 +23,8 @@ pip("--target", TOOLS, "ctranslate2==4.6.0", "transformers==4.46.3", "setuptools
     "sentencepiece", "huggingface_hub<1", "hf_xet")
 pip("--target", TOOLS, "--no-deps", "accelerate==1.2.1", "nvidia-cublas-cu12")
 libs = [p for root in (TOOLS, *site.getsitepackages()) for p in glob.glob(f"{root}/nvidia/*/lib*")]
-FOR_TRANSLATOR = {"PYTHONPATH": TOOLS, "LD_LIBRARY_PATH": ":".join(
+# Kaggle's TensorFlow and JAX do not load beside the older transformers, and are not needed.
+FOR_TRANSLATOR = {"PYTHONPATH": TOOLS, "USE_TF": "0", "USE_FLAX": "0", "LD_LIBRARY_PATH": ":".join(
     [*libs, os.environ.get("LD_LIBRARY_PATH", "")])}
 
 # The answers must be the ones the laptop has: same ids, questions and texts, in the same order.
