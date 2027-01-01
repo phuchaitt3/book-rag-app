@@ -34,7 +34,7 @@ Usage (from the repository root)::
     python scripts/kaggle_run.py build serving --prompts experiments/serving/data/prompts-208.jsonl
     # GPU push, only when the user asked for it; may wait for a session: run in background
     python scripts/kaggle_run.py push serving --gpu-approved
-    python scripts/kaggle_run.py push serving --gpu-approved --account auto   # either account
+    python scripts/kaggle_run.py push serving --gpu-approved --account auto   # any account
     # CPU push: Kaggle stops the run at twice the estimate (at least 10 minutes more)
     python scripts/kaggle_run.py push builds-full --estimate-min 15
     python scripts/kaggle_run.py status serving
@@ -246,7 +246,7 @@ def main() -> None:
         "--allow-active", action="store_true", help="push, manual: skip the guard's checks"
     )
     p.add_argument(
-        "--account", choices=["a", "b", "auto"], default="a", help="push, manual: which login"
+        "--account", choices=["a", "b", "c", "auto"], default="a", help="push, manual: which login"
     )
     p.add_argument("--gpu-approved", action="store_true", help="push: the user asked for a GPU run")
     args = p.parse_args()
