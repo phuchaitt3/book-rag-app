@@ -273,8 +273,9 @@ def execute(script: str, folder: Path, monkeypatch: pytest.MonkeyPatch) -> list[
 
 def moved(text: str, folder: Path) -> str:
     """The same code with Kaggle's folders under `folder`, and the fake download's checksum."""
-    text = text.replace("/kaggle/working", f"{folder.as_posix()}/working")
+    # /tmp first: on Linux `folder` is itself under /tmp
     text = re.sub(r'(?<=")/tmp/', f"{folder.as_posix()}/tmp/", text)
+    text = text.replace("/kaggle/working", f"{folder.as_posix()}/working")
     return re.sub(r'(?<=")[0-9a-f]{64}(?=")', hashlib.sha256(qdrant_archive()).hexdigest(), text)
 
 
