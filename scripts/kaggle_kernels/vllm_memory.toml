@@ -20,3 +20,4 @@ __PACKAGES__ = ""
 slug = "book-rag-vllm-memory"
 vars = { __ARGS__ = "--stage check" }
 second_args = "--stage run"
+pause_after_min = 20  # Run All to the pause, a rough guess

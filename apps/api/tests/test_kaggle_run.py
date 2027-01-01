@@ -139,6 +139,16 @@ def _record(monkeypatch, codes: dict[str, int] | None = None) -> list[tuple[str,
     return calls
 
 
+@pytest.mark.parametrize("limit", [0, 1])
+def test_the_bundle_keeps_the_prompts_bytes(tmp_path: Path, limit: int) -> None:
+    prompts = tmp_path / "prompts.jsonl"
+    prompts.write_bytes(b'{"a": 1}\r\n{"a": 2}\r\n')
+    bundle = kaggle_run.make_bundle({}, prompts, "prompts.jsonl", limit)
+    with zipfile.ZipFile(io.BytesIO(base64.b64decode(bundle))) as zf:
+        kept = zf.read("prompts.jsonl")
+    assert kept == (b'{"a": 1}\r\n' if limit else prompts.read_bytes())
+
+
 def test_push_saves_the_ref_beside_the_bundle(tmp_path: Path, monkeypatch) -> None:
     calls = _record(monkeypatch)
     kaggle_run.push(tmp_path, 60, ["--account", "auto"])
