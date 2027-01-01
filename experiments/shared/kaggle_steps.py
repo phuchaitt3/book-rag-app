@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import math
 import os
 import shlex
 import subprocess
@@ -123,7 +124,20 @@ def pause() -> None:
         "that begins with '# SECOND CELL' with its own play button.",
         flush=True,
     )
+    _beep()
     raise SystemExit
+
+
+def _beep() -> None:
+    """Two short tones in the notebook, heard only with its tab in front. Silent elsewhere."""
+    try:
+        from IPython.display import Audio, display
+
+        rate = 22050
+        tone = [0.5 * math.sin(2 * math.pi * 880 * i / rate) for i in range(rate // 3)]
+        display(Audio(tone + [0.0] * (rate // 6) + tone, rate=rate, autoplay=True))
+    except Exception as exc:  # no sound must never fail the first cell
+        print(f"[BEEP] not played: {exc}", flush=True)
 
 
 def require_pause(seconds: float = 60) -> None:

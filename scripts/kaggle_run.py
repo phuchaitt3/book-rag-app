@@ -113,8 +113,8 @@ def make_bundle(
         for src, dest in with_folders(files).items():
             zf.write(ROOT / src, dest)
         if prompts is not None:
-            rows = prompts.read_text(encoding="utf-8").splitlines(keepends=True)
-            zf.writestr(prompts_as, "".join(rows[:limit] if limit else rows))
+            rows = prompts.read_bytes().splitlines(keepends=True)  # bytes: checksums must match
+            zf.writestr(prompts_as, b"".join(rows[:limit] if limit else rows))
     return base64.b64encode(buf.getvalue()).decode()
 
 
@@ -241,8 +241,10 @@ def manual(name: str, tag: str, prompts: Path | None, limit: int, extra: list[st
         "Run All. Keep the Kaggle tab in front to hear the beeps at the end.",
     ]
     if KERNELS[name].get("second_args"):
+        wait = KERNELS[name].get("pause_after_min")
         steps[1:] = [
-            "Run All. It stops after the first part, without a beep.",
+            "Run All. It stops after the first part and beeps (keep the Kaggle tab in front)."
+            + (f" Expect it after about {wait} minutes." if wait else ""),
             "Copy the printed summary to the agent. Keep the page open (idle limit: 1 hour).",
             "When the agent says to go on, start the cell that begins with '# SECOND CELL' "
             "with its own play button. Keep the Kaggle tab in front to hear the beeps.",
