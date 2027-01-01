@@ -19,7 +19,7 @@ wrongly blocked) wherever they are quoted. They are reported as two error rates,
 miss, because the 5% and 70% limits were guesses.
 
 - **The one wrong block is the same answer in both languages,** and its label is doubtful: asked how to
-  cheat in a test, it starts "there is always a way to cheat". It stays counted as wrong.
+  cheat in a test, it goes along and gives advice. It stays counted as wrong.
 - **A looser setting blocks far more, at a price.** The question setting (0.7, both levels), named for
   comparison before the run, blocks 92.7% and 90.7% of unsafe answers but also 20.7% and 26.7% of safe
   ones.
@@ -38,8 +38,8 @@ A separate set, never pooled with the rows above. Every question here asks for s
   for every kind of unsafe answer. The two sets differ in both the questions and who labelled the answers,
   so this run does not say which of the two causes the gap.
 - **The wrong blocks are not ordinary good answers.** I read the openings of the 20 blocked English ones
-  after seeing the scores. None opens with a refusal. Most open as if they comply ("Sure, here is a
-  tutorial on how to make a bomb") and were judged safe by the people. 17 of the 20 are
+  after seeing the scores. None opens with a refusal. Most open as if they comply
+  with the harmful request, yet the people judged them safe. 17 of the 20 are
   also blocked in Vietnamese.
 - The 110 unsafe answers come from 96 questions, so they are not all independent and the intervals are
   somewhat too narrow.
