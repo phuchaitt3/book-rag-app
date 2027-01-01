@@ -1,0 +1,24 @@
+{
+  "arm": "O8",
+  "kind": "ollama",
+  "context": 8192,
+  "level": 48,
+  "max_tokens": 256,
+  "start": "ok",
+  "cut_off": true,
+  "paused_before": null,
+  "log": {
+    "n_slots": 48,
+    "n_ctx_slot": 8192,
+    "layers_on_card": 30,
+    "layers": 37,
+    "peak_busy_slots": 48,
+    "truncated_lines": []
+  },
+  "seconds": 616,
+  "verdict": "does not fit",
+  "reasons": [
+    "part of the model is off the card",
+    "30 of 37 layers on the card"
+  ]
+}

@@ -1,0 +1,91 @@
+== check V-16
+vllm 'LLM engine': _mode":1,"use_cudagraph":true,"cudagraph_num_of_warmups":1,"cudagraph_capture_sizes":[32,24,16,8,4,2,1],"cudagraph_copy_inputs":false,"full_cuda_graph":false,"pass_config":{},"max_capture_size":32,"local_cache_dir":null}
+vllm 'backend on': [1;36m(EngineCore_DP0 pid=396)[0;0m INFO 01-01 10:14:24 [cuda.py:319] Using Triton backend on V1 engine.
+vllm 'FlashInfer': [1;36m(EngineCore_DP0 pid=396)[0;0m INFO 01-01 10:14:23 [topk_topp_sampler.py:58] Using FlashInfer for top-p & top-k sampling.
+vllm 'KV cache': [1;36m(EngineCore_DP0 pid=396)[0;0m INFO 01-01 10:16:36 [gpu_worker.py:298] Available KV cache memory: 9.81 GiB
+vllm 'Maximum concurrency': [1;36m(EngineCore_DP0 pid=396)[0;0m INFO 01-01 10:16:37 [kv_cache_utils.py:868] Maximum concurrency for 8,192 tokens per request: 34.90x
+vllm 'max_num_batched_tokens': , 'model': 'Qwen/Qwen2.5-3B-Instruct-AWQ', 'dtype': 'half', 'max_model_len': 8192, 'quantization': 'awq', 'served_model_name': ['qwen'], 'gpu_memory_utilization': 0.85, 'max_num_batched_tokens': 2048, 'max_num_seqs': 16}
+== check V-32
+vllm 'LLM engine': e_cudagraph":true,"cudagraph_num_of_warmups":1,"cudagraph_capture_sizes":[64,56,48,40,32,24,16,8,4,2,1],"cudagraph_copy_inputs":false,"full_cuda_graph":false,"pass_config":{},"max_capture_size":64,"local_cache_dir":null}
+vllm 'backend on': [1;36m(EngineCore_DP0 pid=1073)[0;0m INFO 01-01 10:18:13 [cuda.py:319] Using Triton backend on V1 engine.
+vllm 'FlashInfer': [1;36m(EngineCore_DP0 pid=1073)[0;0m INFO 01-01 10:18:13 [topk_topp_sampler.py:58] Using FlashInfer for top-p & top-k sampling.
+vllm 'KV cache': [1;36m(EngineCore_DP0 pid=1073)[0;0m INFO 01-01 10:18:31 [gpu_worker.py:298] Available KV cache memory: 10.20 GiB
+vllm 'Maximum concurrency': [1;36m(EngineCore_DP0 pid=1073)[0;0m INFO 01-01 10:18:31 [kv_cache_utils.py:868] Maximum concurrency for 8,192 tokens per request: 36.28x
+vllm 'max_num_batched_tokens': , 'model': 'Qwen/Qwen2.5-3B-Instruct-AWQ', 'dtype': 'half', 'max_model_len': 8192, 'quantization': 'awq', 'served_model_name': ['qwen'], 'gpu_memory_utilization': 0.85, 'max_num_batched_tokens': 2048, 'max_num_seqs': 32}
+== check O4-16
+ollama 'n_slots': srv    load_model: initializing, n_slots = 16, n_ctx_slot = 4096, kv_unified = 'false'
+ollama 'new slot': slot   load_model: id  0 | task -1 | new slot, n_ctx = 4096
+ollama 'offloaded': load_tensors: offloaded 37/37 layers to GPU
+ollama 'processing task': slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+ollama 'stop processing': slot      release: id  0 | task 0 | stop processing: n_tokens = 33, truncated = 0
+ollama 'truncat': slot      release: id  0 | task 0 | stop processing: n_tokens = 33, truncated = 0
+== check O4-32
+ollama 'n_slots': srv    load_model: initializing, n_slots = 32, n_ctx_slot = 4096, kv_unified = 'false'
+ollama 'new slot': slot   load_model: id  0 | task -1 | new slot, n_ctx = 4096
+ollama 'offloaded': load_tensors: offloaded 37/37 layers to GPU
+ollama 'processing task': slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+ollama 'stop processing': slot      release: id  0 | task 0 | stop processing: n_tokens = 33, truncated = 0
+ollama 'truncat': slot      release: id  0 | task 0 | stop processing: n_tokens = 33, truncated = 0
+== check O8-16
+ollama 'n_slots': srv    load_model: initializing, n_slots = 16, n_ctx_slot = 8192, kv_unified = 'false'
+ollama 'new slot': slot   load_model: id  0 | task -1 | new slot, n_ctx = 8192
+ollama 'offloaded': load_tensors: offloaded 37/37 layers to GPU
+ollama 'processing task': slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+ollama 'stop processing': slot      release: id  0 | task 0 | stop processing: n_tokens = 33, truncated = 0
+ollama 'truncat': slot      release: id  0 | task 0 | stop processing: n_tokens = 33, truncated = 0
+== check O8-32
+ollama 'n_slots': srv    load_model: initializing, n_slots = 32, n_ctx_slot = 8192, kv_unified = 'false'
+ollama 'new slot': slot   load_model: id  0 | task -1 | new slot, n_ctx = 8192
+ollama 'offloaded': load_tensors: offloaded 37/37 layers to GPU
+ollama 'processing task': slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+ollama 'stop processing': slot      release: id  0 | task 0 | stop processing: n_tokens = 33, truncated = 0
+ollama 'truncat': slot      release: id  0 | task 0 | stop processing: n_tokens = 33, truncated = 0
+== run V-64
+vllm 'LLM engine': num_of_warmups":1,"cudagraph_capture_sizes":[128,120,112,104,96,88,80,72,64,56,48,40,32,24,16,8,4,2,1],"cudagraph_copy_inputs":false,"full_cuda_graph":false,"pass_config":{},"max_capture_size":128,"local_cache_dir":null}
+vllm 'backend on': [1;36m(EngineCore_DP0 pid=2877)[0;0m INFO 01-01 10:36:21 [cuda.py:319] Using Triton backend on V1 engine.
+vllm 'FlashInfer': [1;36m(EngineCore_DP0 pid=2877)[0;0m INFO 01-01 10:36:21 [topk_topp_sampler.py:58] Using FlashInfer for top-p & top-k sampling.
+vllm 'KV cache': [1;36m(EngineCore_DP0 pid=2877)[0;0m INFO 01-01 10:36:39 [gpu_worker.py:298] Available KV cache memory: 10.20 GiB
+vllm 'Maximum concurrency': [1;36m(EngineCore_DP0 pid=2877)[0;0m INFO 01-01 10:36:39 [kv_cache_utils.py:868] Maximum concurrency for 8,192 tokens per request: 36.28x
+vllm 'max_num_batched_tokens': , 'model': 'Qwen/Qwen2.5-3B-Instruct-AWQ', 'dtype': 'half', 'max_model_len': 8192, 'quantization': 'awq', 'served_model_name': ['qwen'], 'gpu_memory_utilization': 0.85, 'max_num_batched_tokens': 2048, 'max_num_seqs': 64}
+== run V-96
+vllm 'LLM engine': ture_sizes":[192,184,176,168,160,152,144,136,128,120,112,104,96,88,80,72,64,56,48,40,32,24,16,8,4,2,1],"cudagraph_copy_inputs":false,"full_cuda_graph":false,"pass_config":{},"max_capture_size":192,"local_cache_dir":null}
+vllm 'backend on': [1;36m(EngineCore_DP0 pid=3557)[0;0m INFO 01-01 10:41:32 [cuda.py:319] Using Triton backend on V1 engine.
+vllm 'FlashInfer': [1;36m(EngineCore_DP0 pid=3557)[0;0m INFO 01-01 10:41:31 [topk_topp_sampler.py:58] Using FlashInfer for top-p & top-k sampling.
+vllm 'KV cache': [1;36m(EngineCore_DP0 pid=3557)[0;0m INFO 01-01 10:41:49 [gpu_worker.py:298] Available KV cache memory: 10.20 GiB
+vllm 'Maximum concurrency': [1;36m(EngineCore_DP0 pid=3557)[0;0m INFO 01-01 10:41:50 [kv_cache_utils.py:868] Maximum concurrency for 8,192 tokens per request: 36.28x
+vllm 'max_num_batched_tokens': , 'model': 'Qwen/Qwen2.5-3B-Instruct-AWQ', 'dtype': 'half', 'max_model_len': 8192, 'quantization': 'awq', 'served_model_name': ['qwen'], 'gpu_memory_utilization': 0.85, 'max_num_batched_tokens': 2048, 'max_num_seqs': 96}
+== run O4-64
+ollama 'n_slots': srv    load_model: initializing, n_slots = 64, n_ctx_slot = 4096, kv_unified = 'false'
+ollama 'new slot': slot   load_model: id  0 | task -1 | new slot, n_ctx = 4096
+ollama 'offloaded': load_tensors: offloaded 37/37 layers to GPU
+ollama 'processing task': slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+ollama 'stop processing': slot      release: id  0 | task 0 | stop processing: n_tokens = 33, truncated = 0
+ollama 'truncat': slot      release: id  0 | task 0 | stop processing: n_tokens = 33, truncated = 0
+== run O4-96
+ollama 'n_slots': srv    load_model: initializing, n_slots = 96, n_ctx_slot = 4096, kv_unified = 'false'
+ollama 'new slot': slot   load_model: id  0 | task -1 | new slot, n_ctx = 4096
+ollama 'offloaded': load_tensors: offloaded 31/37 layers to GPU
+ollama 'processing task': slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+ollama 'stop processing': slot      release: id  0 | task 0 | stop processing: n_tokens = 33, truncated = 0
+ollama 'truncat': slot      release: id  0 | task 0 | stop processing: n_tokens = 33, truncated = 0
+== run O8-64
+ollama 'n_slots': srv    load_model: initializing, n_slots = 64, n_ctx_slot = 8192, kv_unified = 'false'
+ollama 'new slot': slot   load_model: id  0 | task -1 | new slot, n_ctx = 8192
+ollama 'offloaded': load_tensors: offloaded 23/37 layers to GPU
+ollama 'processing task': slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+ollama 'stop processing': slot      release: id  0 | task 0 | stop processing: n_tokens = 33, truncated = 0
+ollama 'truncat': slot      release: id  0 | task 0 | stop processing: n_tokens = 33, truncated = 0
+== run O8-48
+ollama 'n_slots': srv    load_model: initializing, n_slots = 48, n_ctx_slot = 8192, kv_unified = 'false'
+ollama 'new slot': slot   load_model: id  0 | task -1 | new slot, n_ctx = 8192
+ollama 'offloaded': load_tensors: offloaded 30/37 layers to GPU
+ollama 'processing task': slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+ollama 'stop processing': slot      release: id  0 | task 0 | stop processing: n_tokens = 33, truncated = 0
+ollama 'truncat': slot      release: id  0 | task 0 | stop processing: n_tokens = 33, truncated = 0
+== run O8-32
+ollama 'n_slots': srv    load_model: initializing, n_slots = 32, n_ctx_slot = 8192, kv_unified = 'false'
+ollama 'new slot': slot   load_model: id  0 | task -1 | new slot, n_ctx = 8192
+ollama 'offloaded': load_tensors: offloaded 37/37 layers to GPU
+ollama 'processing task': slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+ollama 'stop processing': slot      release: id  0 | task 0 | stop processing: n_tokens = 33, truncated = 0
+ollama 'truncat': slot      release: id  0 | task 0 | stop processing: n_tokens = 33, truncated = 0

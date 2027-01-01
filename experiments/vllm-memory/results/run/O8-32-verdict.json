@@ -1,0 +1,21 @@
+{
+  "arm": "O8",
+  "kind": "ollama",
+  "context": 8192,
+  "level": 32,
+  "max_tokens": 256,
+  "start": "ok",
+  "cut_off": false,
+  "paused_before": null,
+  "log": {
+    "n_slots": 32,
+    "n_ctx_slot": 8192,
+    "layers_on_card": 37,
+    "layers": 37,
+    "peak_busy_slots": 32,
+    "truncated_lines": []
+  },
+  "seconds": 109,
+  "verdict": "fits",
+  "reasons": []
+}

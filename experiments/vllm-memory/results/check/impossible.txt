@@ -1,0 +1,1 @@
+size_vram 14294072688 of 31617303181, layers on the card 16 of 37, error: None

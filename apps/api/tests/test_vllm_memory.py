@@ -106,6 +106,15 @@ def reading(**values: Any) -> dict[str, Any]:
             None,
             run.NOT_MEASURED,
         ),
+        # cut off before all were in progress: not measured, even with the memory nearly full
+        (
+            vllm_facts(
+                requests=[request(0, cut_off=True, prompt_tokens=None), request(1)],
+                readings=[reading(running=1.0, kv_use=0.95)],
+            ),
+            None,
+            run.NOT_MEASURED,
+        ),
         # readings that cannot be taken
         (vllm_facts(readings=[reading(running=None)]), None, run.NOT_MEASURED),
         (vllm_facts(readings=[reading(), reading(paused=None)]), None, run.NOT_MEASURED),
@@ -144,6 +153,23 @@ def test_the_run_starts_in_the_middle(limit: int, tried: list[int], reached: str
         verdicts[level] = run.FITS if level <= limit else run.NOT_FIT
     assert list(verdicts) == tried
     assert run.capacity(verdicts) == reached
+
+
+def test_the_summary_prints_the_median_and_not_the_maximum() -> None:
+    assert run.spread([4.0, 1.0, 2.0, 100.0], 0, 50, 100) == "1/3/100"
+    assert run.spread([], 50) == "-"
+
+
+def test_a_prompt_only_one_arm_counted_is_not_compared() -> None:
+    one = {"level": 64, "requests": [request(0), request(1)]}
+    two = {"level": 64, "requests": [request(0), request(1, prompt_tokens=None)]}
+    assert "0/1, largest 3000" in run.prompt_check([one, two])
+
+
+def test_the_backend_line_of_vllm_is_found(tmp_path: Path) -> None:
+    log = tmp_path / "server.log"
+    log.write_text("INFO [cuda.py:319] Using Triton backend on V1 engine.\n", encoding="utf-8")
+    assert any("Using Triton backend on V1 engine." in x for x in run.evidence("vllm", log))
 
 
 def test_capacity() -> None:

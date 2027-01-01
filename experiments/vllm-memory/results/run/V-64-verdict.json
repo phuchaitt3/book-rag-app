@@ -1,0 +1,16 @@
+{
+  "arm": "V",
+  "kind": "vllm",
+  "context": 8192,
+  "level": 64,
+  "max_tokens": 256,
+  "start": "ok",
+  "cut_off": false,
+  "paused_before": 0.0,
+  "log": {
+    "engine_v1": true
+  },
+  "seconds": 311,
+  "verdict": "fits",
+  "reasons": []
+}
