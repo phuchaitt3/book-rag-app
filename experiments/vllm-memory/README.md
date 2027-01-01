@@ -19,6 +19,7 @@ Prompts: `experiments/serving/data/prompts-208.jsonl`, git-ignored, sha256 `fe22
 - **Cell 2** calls `kaggle_steps.run` again with `--stage run` and nothing to install. It first stops, in the same way, if cell 1 ended less than 60 seconds ago: then it was "Run All" that started it, not a person. This covers the case that Kaggle does not end "Run All" at the exit, which is assumed, not tested.
 - A crash in cell 1 still ends with a non-zero code. A failed arm or a check that looks wrong does not: it is printed, and the reviewer decides.
 - The steps that `manual` prints must say: after the check, copy the summary to the agent, and start cell 2 with its own play button.
+<!-- numcheck: ok: a design setting, not a measured figure -->
 
 ## Servers
 
@@ -63,6 +64,7 @@ Write this as one function without side effects and test it on made-up readings:
 - **Any check that cannot be read gives "not measured", never "fits".**
 - vLLM running under N: "does not fit" only if its memory was at least 90% full or a request was paused; otherwise "not measured".
 - Prompt counts are compared across arms at the end; the first arm has nothing to compare with, so its level is provisional until then.
+<!-- numcheck: ok: a design setting, not a measured figure -->
 
 ## Check stage
 
