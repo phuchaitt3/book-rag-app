@@ -12,6 +12,7 @@ import hashlib
 import json
 import platform
 import re
+import statistics
 import subprocess
 import sys
 import threading
@@ -35,7 +36,7 @@ OLLAMA_MODEL = "qwen2.5:3b-instruct"
 LEVELS = {"check": (16, 32), "run": (16, 32, 48, 64, 96)}
 MAX_TOKENS = {"check": 64, "run": 256}
 START_LEVEL = 64  # the run begins here, then goes up if it fits and down if not
-CUT_OFF_S = 300
+CUT_OFF_S = 600  # 300 in the plan; changed after the check, before the run (amendment 6)
 START_S = 1200  # the first start of a server also downloads its model
 IMPOSSIBLE_S = 180
 
@@ -176,7 +177,9 @@ def verdict(
             unknown.append("the number in progress cannot be read")
         elif running < level:
             used = max(seen("kv_use"), default=None)
-            if used is not None and used >= 0.9:
+            if any(r["cut_off"] for r in requests):
+                unknown.append(f"cut off with at most {running:.0f} in progress")
+            elif used is not None and used >= 0.9:
                 no_fit.append(f"at most {running:.0f} in progress, memory {used:.0%} full")
             else:
                 unknown.append(f"at most {running:.0f} in progress, memory did not decide")
@@ -522,9 +525,13 @@ def impossible_load(host: Any, out: Path) -> str:
 
 
 def spread(values: list[float], *points: int) -> str:
+    """The given percentiles, 0 to 100; 50 is the median."""
     if not values:
         return "-"
-    return "/".join(f"{measuring.percentile(values, p):.3g}" for p in points)
+    return "/".join(
+        f"{statistics.median(values) if p == 50 else measuring.percentile(values, p / 100):.3g}"
+        for p in points
+    )
 
 
 def level_line(facts: Mapping[str, Any]) -> str:
@@ -573,8 +580,7 @@ def level_line(facts: Mapping[str, Any]) -> str:
 EVIDENCE = {
     "vllm": (
         "LLM engine",
-        "attention backend",
-        "Attention",
+        "backend on",  # "Using Triton backend on V1 engine."
         "FlashInfer",
         "KV cache",
         "Maximum concurrency",
@@ -597,14 +603,16 @@ def evidence(kind: str, log_path: Path) -> list[str]:
 
 
 def prompt_check(done: list[dict[str, Any]]) -> str:
-    counts: dict[tuple[int, int], set[int]] = {}
+    """Only prompts that at least two arms counted are compared."""
+    counts: dict[tuple[int, int], list[int]] = {}
     for facts in done:
         for r in facts["requests"]:
             if r["prompt_tokens"] is not None:
-                counts.setdefault((facts["level"], r["index"]), set()).add(r["prompt_tokens"])
-    differ = sum(len(v) > 1 for v in counts.values())
+                counts.setdefault((facts["level"], r["index"]), []).append(r["prompt_tokens"])
+    compared = [v for v in counts.values() if len(v) > 1]
+    differ = sum(len(set(v)) > 1 for v in compared)
     largest = max((max(v) for v in counts.values()), default=None)
-    return f"prompts counted differently by two arms: {differ}/{len(counts)}, largest {largest}"
+    return f"prompts counted differently by two arms: {differ}/{len(compared)}, largest {largest}"
 
 
 def show(lines: list[str], path: Path) -> None:

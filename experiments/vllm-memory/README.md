@@ -1,6 +1,6 @@
 # Notebook design: requests that fit in memory (#670)
 
-Design: Opus 5.6, 2027-01-01, requested by the user, not checked by anyone else. The question, arms and rules are in [the plan](../../docs/benchmarks/vllm-memory.md); this page says how the notebook carries them out. Nothing here has run.
+Design: Opus 5.6, 2027-01-01, requested by the user, not checked by anyone else. The question, arms and rules are in [the plan](../../docs/benchmarks/vllm-memory.md); this page says how the notebook carries them out. It ran on 2027-01-01: [results](../../docs/benchmarks/vllm-memory.md#results-2027-01-01), data in [results/](results/).
 
 ## Parts
 
@@ -43,7 +43,7 @@ Both get `CUDA_VISIBLE_DEVICES=0`: the session has two cards, and Ollama would o
    - vLLM `/metrics`: running, waiting, paused so far (`num_preemptions`), share of its memory in use (`kv_cache_usage_perc` or the older `gpu_cache_usage_perc`);
    - Ollama `/api/ps`: `size`, `size_vram`, context length.
    A reading that fails is written as missing, never as 0.
-4. After 300 seconds, stop the server. Open requests are marked "cut off", not "failed".
+4. After 600 seconds (300 until [amendment 6](../../docs/benchmarks/vllm-memory.md#amendments)), stop the server. Open requests are marked "cut off", not "failed".
 5. Save every request, every reading, the whole server log and the verdict before the next level starts. Record the machine: card, driver, processor, memory, versions, model revisions.
 
 The server is stopped with its whole process group, and the next one starts only when the card holds under 300 MiB.
@@ -67,7 +67,7 @@ Write this as one function without side effects and test it on made-up readings:
 | Server starts | a start that fails for lack of memory is "does not fit"; any other reason is "error" | the same |
 
 - **Any check that cannot be read gives "not measured", never "fits".**
-- vLLM running under N: "does not fit" only if its memory was at least 90% full or a request was paused; otherwise "not measured".
+- vLLM running under N: "does not fit" only if its memory was at least 90% full or a request was paused; otherwise "not measured". A level cut off before that is also "not measured".
 - Prompt counts are compared across arms at the end; the first arm has nothing to compare with, so its level is provisional until then.
 <!-- numcheck: ok: a design setting, not a measured figure -->
 
@@ -103,6 +103,17 @@ The printed summary is short enough to copy (about 40 lines), between two marker
 - Ollama's log shows slot start and release lines at the normal log level. If not, set `OLLAMA_DEBUG=1` for all Ollama levels.
 - The copy request makes most Ollama answers reach the limit.
 - Kaggle ends "Run All" at an exit.
+
+## Script faults fixed after the run (2027-01-01)
+
+None changed a verdict: the fixed script gives the same ones on the saved data.
+
+- Each printed "p50" was the maximum. It is now the median.
+- The summary did not find vLLM's backend line, because it searched for other words.
+- A vLLM level cut off before all requests were in progress was "does not fit" when its memory was nearly full. By the plan it is "not measured". It did not happen in the run.
+- The count of compared prompts included prompts that only one arm had counted.
+
+`results/` holds each level's requests, readings and verdict, the summaries printed again by the fixed script, and `server-lines.txt` with the log lines that matter.
 
 ## Changes made while writing the code (2027-01-01)
 

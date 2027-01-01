@@ -1,0 +1,7 @@
+V 16: fits | failed 0 | cut off 0 | prompt 2.6e+03/3.24e+03/3.47e+03 | full 16 | running 16.0 paused 0.0 | kv 17% | card 12761 MiB | first token p50/max 23.4/46.9 s | tok/s p50 1.9 | 270 s | missing 0/57
+V 32: fits | failed 0 | cut off 0 | prompt 2.6e+03/3.21e+03/3.55e+03 | full 32 | running 32.0 paused 0.0 | kv 32% | card 13209 MiB | first token p50/max 50.5/97.2 s | tok/s p50 1.13 | 168 s | missing 0/107
+O4 16: fits | failed 0 | cut off 0 | prompt 2.6e+03/3.24e+03/3.47e+03 | full 15 | busy 16 | vram 4477/4477 MiB | card 4631 MiB | first token p50/max 12.6/23.6 s | tok/s p50 4.28 | 126 s | missing 0/28
+O4 32: fits | failed 0 | cut off 0 | prompt 2.6e+03/3.21e+03/3.55e+03 | full 29 | busy 32 | vram 6781/6781 MiB | card 6937 MiB | first token p50/max 23.7/46.7 s | tok/s p50 2.3 | 63 s | missing 0/52
+O8 16: fits | failed 0 | cut off 0 | prompt 2.6e+03/3.24e+03/3.47e+03 | full 14 | busy 16 | vram 6797/6797 MiB | card 6953 MiB | first token p50/max 12.4/23.2 s | tok/s p50 4.2 | 38 s | missing 0/28
+O8 32: fits | failed 0 | cut off 0 | prompt 2.6e+03/3.21e+03/3.55e+03 | full 28 | busy 32 | vram 11228/11228 MiB | card 11373 MiB | first token p50/max 25.6/51.2 s | tok/s p50 2.19 | 65 s | missing 0/54
+prompts counted differently by two arms: 0/48, largest 3549
