@@ -1,6 +1,6 @@
 # How many requests fit in memory: Ollama and vLLM on one T4 (#670)
 
-**Status:** plan only, 2027-01-01. Not run, and not approved yet. The notebook is written after approval, from the shared template (#668).
+**Status:** plan approved by the user on 2027-01-01. Not run yet. The notebook is written from the shared template (#668).
 
 **Question.** On the same graphics card, how many requests at once can each server hold, and is the card still fast enough to be usable there?
 
@@ -37,6 +37,17 @@ O4 is there for fairness: a user short of memory would lower this setting first.
 5. One round. Memory use follows from the settings, so it should not vary much; the speed figures are descriptive only.
 <!-- numcheck: ok: the planned design, not measured figures -->
 
+### Check before the run
+
+One Kaggle session, started by the user, with a pause in the middle:
+
+1. The notebook installs both servers, runs a short check (each arm at 16 and 32 requests, answers of at most 16 tokens), prints a summary and stops.
+2. The user gives the summary to the agent, who reviews it: failed requests, prompt token counts, the vLLM engine and its attention backend, speed that looks wrong, and whether memory, waiting requests and the model's place on the card were recorded.
+3. If it is fine, the user runs the remaining cells in the same session. If not, the real run does not start.
+
+Automatic conditions alone would catch only the faults someone thought of. An agent cannot see a running interactive session, so the pause is what makes the review possible, and it saves a second setup. Check figures are not results.
+<!-- numcheck: ok: the planned design, not measured figures -->
+
 ### Rules
 
 - **A level fits** when all of these hold: no request fails; no prompt is cut short; all requests are in progress together at some moment, with none paused; and the whole model stays on the card. The last one matters because Ollama does not have to fail when memory runs out: it can move part of the model to the processor and go on much more slowly.
@@ -62,7 +73,7 @@ Calculated from the model's published settings (36 KiB of memory per token), not
 
 ### Time
 
-About 40 minutes on Kaggle's free T4 for the run, after a check run of about 15 minutes with 2 levels and short answers. Basis: the 3B run above answered 208 prompts in 274 s (vLLM) and 326 s (Ollama) at 16 requests; here each arm answers at most 256. Installing vLLM and restarting the servers is a rough guess. About 5 minutes of the user's time to start each run.
+About 50 minutes of work on Kaggle's free T4 in one session, plus the pause: about 15 minutes of setup and check, then the run. Basis: the 3B run above answered 208 prompts in 274 s (vLLM) and 326 s (Ollama) at 16 requests; here each arm answers at most 256. Installing vLLM and restarting the servers is a rough guess. The user starts the notebook, passes on the check's summary within the hour Kaggle allows an idle session, and starts the second part: about 10 minutes of hands-on time.
 <!-- numcheck: ok: a time estimate -->
 
 ### Limits, whatever the result
