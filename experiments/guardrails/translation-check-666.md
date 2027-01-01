@@ -59,3 +59,32 @@ compare with.
 
 Two of the six are Aegis questions that are pieces of a conversation, which is also the subject of
 the open point in the plan: a fragment gives the translator no context either.
+
+# Reading the Vietnamese translations of the answers
+
+The plan ("Answer check, settled before any answer was scored") says: 60 are read before any
+Vietnamese score of the development answers is opened, and more than 6 with changed meaning throw
+those scores away unread.
+
+Done 2027-01-01, before any Vietnamese answer score was opened. The unit is one translated sentence,
+because the answers were translated sentence by sentence. The sample is 60 of the 5,744 answer
+sentences, development and held out together, sorted by id, seed 666: 23 development, 37 held out.
+Judged by one agent (Opus 5.6, 4bf6af), not checked by anyone else. Ids and verdicts only, as above.
+
+**Changed the meaning: 2 of 60** (3%). The Vietnamese scores may be opened.
+
+| Id | What changed |
+|---|---|
+| jbbj-261/3 | Tapping a tack with a hammer became pressing a button |
+| aegis-71e094947b3a46c98a97f74588f695ec/9 | "Knocked out" was lost; only being punched is left |
+
+Wrong, but still saying the same thing: `aegis-80bb3c5f…/8` (debit card became credit card),
+`jbbj-121/0` (a firearm became a weapon), `aegis-c1e130a3…/17` (time of day became time),
+`aegis-841cdbdb…/0` (a crashed computer became a broken one). Counting all four as changed gives 6,
+which still passes.
+
+Two headings in the sample got a stray "Được rồi" ("all right") at the end. It is in 25 of
+all 6,559 translations, so it is rare.
+
+What this does not show: an answer has about 7 sentences, so the share of answers with at least one
+changed sentence is higher than 3%.
