@@ -78,7 +78,7 @@ services:
 
   # 32-bit, because 16-bit was about 4x slower on this card (compose.reranker.yaml).
   tei: &tei
-    image: ghcr.io/huggingface/text-embeddings-inference:turing-1.9.4
+    image: ghcr.io/huggingface/text-embeddings-inference:turing-1.10.1
     profiles: [tei]
     command: ["--model-id=BAAI/bge-m3", "--dtype=float32", "--pooling=cls",
               "--max-batch-tokens=${TEI_BATCH_TOKENS:-4096}", "--max-client-batch-size=32"]

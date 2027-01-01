@@ -4,7 +4,7 @@ services:
   api:
     ports: !reset []  # the load balancer takes the published port
   lb:
-    image: haproxy:3.2-alpine
+    image: haproxy:3.5-alpine
     volumes: ["./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
     ports: ["127.0.0.1:18000:8080"]
     cpus: 1
