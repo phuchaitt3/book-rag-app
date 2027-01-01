@@ -128,6 +128,24 @@ def test_verdict(facts: dict, others: dict | None, expected: str) -> None:
     assert run.verdict(facts, others)[0] == expected
 
 
+@pytest.mark.parametrize(
+    ("limit", "tried", "reached"),
+    [
+        (96, [64, 96], "96 or more"),
+        (64, [64, 96], "64"),
+        (48, [64, 48], "48"),
+        (32, [64, 48, 32], "32"),
+        (0, [64, 48, 32, 16], "under 16"),
+    ],
+)
+def test_the_run_starts_in_the_middle(limit: int, tried: list[int], reached: str) -> None:
+    verdicts: dict[int, str] = {}
+    while (level := run.next_level(verdicts)) is not None:
+        verdicts[level] = run.FITS if level <= limit else run.NOT_FIT
+    assert list(verdicts) == tried
+    assert run.capacity(verdicts) == reached
+
+
 def test_capacity() -> None:
     fits, no = run.FITS, run.NOT_FIT
     assert run.capacity({16: fits, 32: fits, 48: no}) == "32"

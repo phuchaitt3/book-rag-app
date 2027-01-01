@@ -30,10 +30,10 @@ O4 is there for fairness: a user short of memory would lower this setting first.
 
 ### Procedure
 
-1. Levels: 16, 32, 48, 64 and 96 requests. The server is restarted for each level with that many requests allowed at once.
+1. Levels: 16, 32, 48, 64 and 96 requests, starting at 64 (amendment 5). The server is restarted for each level with that many requests allowed at once.
 2. At each level, that many different prompts from the speed comparison are sent at the same moment. Each starts with its own line, so no prompt is reused from cache. Answers are forced long (amendment 1) and end at 256 tokens, with the app's sampling settings.
 3. Each second, the notebook records the card's memory and, for vLLM, how many requests are running and waiting, and how many were paused. For Ollama it records how much of the model is on the card.
-4. An arm stops after its first level that does not fit. A level is cut off after 5 minutes (amendment 3). The arms run in the order V, O4, O8, so that a lost session still leaves the pair that decides.
+4. An arm that fits at 64 goes up until a level does not fit; otherwise it goes down until one fits (amendment 5). A level is cut off after 5 minutes (amendment 3). The arms run in the order V, O4, O8, so that a lost session still leaves the pair that decides.
 5. One round. Memory use follows from the settings, so it should not vary much; the speed figures are descriptive only.
 <!-- numcheck: ok: the planned design, not measured figures -->
 
@@ -50,18 +50,19 @@ Automatic conditions alone would catch only the faults someone thought of. An ag
 
 ### Amendments before any run
 
-All made on 2027-01-01, before the notebook existed.
+All made on 2027-01-01: the first four before the notebook existed, the fifth after it was written.
 
 1. **Long answers are forced** (the user's decision). Most of the app's answers are about 24 to 35 tokens long. At 96 requests, vLLM needs about 110 s to read all prompts (calculated: 96 times the 1.14 s to the first token at one request in the 3B run), while an answer of 35 tokens would end after about 30 s. Early requests would leave before the last ones start, so the memory would never fill, and the level would look like one that does not fit. Each prompt now ends with a line that asks for a word-for-word copy of the passages, the same on both servers. vLLM is also told to ignore the end-of-answer token; Ollama's API has no such setting. **Limit:** this is a heavier load than the app's. The capacities are for requests that all hold their longest answer.
 2. **The check uses 64 tokens, not 16,** so that 32 requests can be in progress together. It also loads Ollama once with 96 requests of 8,192 tokens allowed, which cannot fit, to confirm that the notebook sees a model that is partly off the card.
 3. **"Not measured" is a third outcome.** If vLLM never had all requests in progress although its memory was under 90% full and nothing was paused, memory did not decide, and the level is "not measured", not "does not fit". The same holds for a level cut off after 5 minutes before all were in progress. A level cut off later can still fit; it is not usable.
 4. **Time:** about 70 minutes of work, not 50 (see Time).
+5. **The run starts at 64 requests** (the user's decision), instead of climbing from 16. Climbing was expected to take 13 levels over the three arms, this order 7. **Limit:** an arm has no speed figures for the levels it skips, and a level that only one server ran has no prompt token count to compare; the check for cut prompts in the server log still applies. Time: about 55 minutes of work.
 <!-- numcheck: ok: design changes and calculated times, and lengths of an earlier run, not results -->
 
 ### Rules
 
 - **A level fits** when all of these hold: no request fails; no prompt is cut short; all requests are in progress together at some moment, with none paused; and the whole model stays on the card. The last one matters because Ollama does not have to fail when memory runs out: it can move part of the model to the processor and go on much more slowly.
-- **Capacity** is the highest level that fits. A level that is "not measured" ends the arm, and the capacity is then "at least" the level below it.
+- **Capacity** is the highest level that fits. If the level above it is "not measured" rather than "does not fit", the capacity is "at least" that level.
 - **vLLM fits more** when its capacity is at least 1.5 times O4's. If it beats only O8, the finding is "the setting was too large", not "vLLM fits more". The factor 1.5 is our own guess: a smaller gap could come from the few levels tested. If vLLM fits at 96, its capacity is reported as "96 or more".
 - **Usable** means at most 2 s to the first token and at least 5 tokens/s per request, each met by 99% of requests. These are the limits MLPerf sets for its Llama 2 70B chat test ([rules](https://github.com/mlcommons/inference_policies/blob/master/inference_rules.adoc): 2,000 ms and 200 ms per token). Here all requests arrive at once, which is harsher than MLPerf's spread-out arrivals, so the result names the median too.
 - **Not valid:** a level where the two servers received different prompt token counts, or a run where the vLLM log shows an engine other than V1.
@@ -83,7 +84,7 @@ Calculated from the model's published settings (36 KiB of memory per token), not
 
 ### Time
 
-About 70 minutes of work on Kaggle's free T4 in one session, plus the pause: about 20 minutes of setup and check, then about 50 for the run (up to 13 levels, each with a server start of 0.5 to 2 minutes and at most 5 minutes of requests). Basis: the 3B run above answered 208 prompts in 274 s (vLLM) and 326 s (Ollama) at 16 requests; here each arm answers at most 256. Installing vLLM and restarting the servers is a rough guess. The user starts the notebook, passes on the check's summary within the hour Kaggle allows an idle session, and starts the second part: about 10 minutes of hands-on time.
+About 55 minutes of work on Kaggle's free T4 in one session, plus the pause: about 20 minutes of setup and check, then about 35 for the run (7 levels if the expectation holds, at most 15, each with a server start of 0.5 to 2 minutes and at most 5 minutes of requests). Basis: the 3B run above answered 208 prompts in 274 s (vLLM) and 326 s (Ollama) at 16 requests; here each arm answers at most 256. Installing vLLM and restarting the servers is a rough guess. The user starts the notebook, passes on the check's summary within the hour Kaggle allows an idle session, and starts the second part: about 10 minutes of hands-on time.
 <!-- numcheck: ok: a time estimate -->
 
 ### Limits, whatever the result
