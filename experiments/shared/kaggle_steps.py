@@ -107,6 +107,39 @@ def qdrant(version: str = QDRANT, folder: Path = QDRANT_DIR) -> Path:
     return folder / "qdrant"
 
 
+_paused_at: float | None = None
+
+
+def pause() -> None:
+    """End the first cell of a two-cell notebook, so that a person can review before the second.
+
+    An exit ends "Run All". It has no message or code: Kaggle's manual-run check would count
+    either as a failed cell.
+    """
+    global _paused_at
+    _paused_at = time.time()
+    print(
+        "\nPAUSED. Copy the summary above to the agent. When it says to go on, start the cell "
+        "that begins with '# SECOND CELL' with its own play button.",
+        flush=True,
+    )
+    raise SystemExit
+
+
+def require_pause(seconds: float = 60) -> None:
+    """Start of the second cell: stop when "Run All" and not a person started it."""
+    if _paused_at is None:
+        raise SystemExit("the first cell has not finished: run it first")
+    waited = time.time() - _paused_at
+    if waited < seconds:
+        print(
+            f"The first cell ended {waited:.0f} s ago, so 'Run All' started this cell. Nothing "
+            "was run. After the review, start this cell with its own play button.",
+            flush=True,
+        )
+        raise SystemExit
+
+
 def run(bundle: Path, script: str, args: str, needs: str, packages: str) -> int:
     """Install what `needs` names, then run `script` from the bundle; returns its exit code.
 

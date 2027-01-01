@@ -1,0 +1,22 @@
+# How many requests at once fit on one T4 (#670). Plan: docs/benchmarks/vllm-memory.md; design:
+# experiments/vllm-memory/README.md. The notebook stops after the check; a person reviews the
+# summary and starts the second cell.
+template = "experiments/shared/notebook.py.tmpl"
+prompts_as = "prompts.jsonl"
+
+[vars]
+__SCRIPT__ = "run.py"
+__NEEDS__ = ""       # run.py installs the two servers itself, in the first cell
+__PACKAGES__ = ""
+
+[files]
+"experiments/vllm-memory/run.py" = "run.py"
+"experiments/shared/model_servers.py" = "model_servers.py"
+"experiments/shared/kaggle_steps.py" = "kaggle_steps.py"
+"experiments/shared/measuring.py" = "measuring.py"
+
+# No smoke kernel: the first cell is the short form of the second.
+[kernels.vllm-memory]
+slug = "book-rag-vllm-memory"
+vars = { __ARGS__ = "--stage check" }
+second_args = "--stage run"

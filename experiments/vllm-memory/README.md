@@ -98,3 +98,12 @@ The printed summary is short enough to copy (about 40 lines), between two marker
 - Ollama's log shows slot start and release lines at the normal log level. If not, set `OLLAMA_DEBUG=1` for all Ollama levels.
 - The copy request makes most Ollama answers reach the limit.
 - Kaggle ends "Run All" at an exit.
+
+## Changes made while writing the code (2027-01-01)
+
+Before any run, by Sonnet 5.6; for the reviewer of the check.
+
+- **A cut prompt in the Ollama log** is a line with "truncat" other than `truncated = 0`. llama.cpp writes `truncated = 0` every time a slot is released ([server-context.cpp, b11963](https://github.com/ggml-org/llama.cpp/blob/b11963/tools/server/server-context.cpp)), so the plain word would mark every level as cut.
+- **Slot lines missing:** the check turns Ollama's debug log on by itself, repeats that level, and the run keeps it on.
+- **A cut-off request has no token count,** so the prompt comparison uses the finished requests and the log.
+<!-- numcheck: ok: a log message format, not a measured figure -->
