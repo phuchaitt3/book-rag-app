@@ -35,7 +35,7 @@ Usage (from the repository root)::
     python scripts/kaggle_run.py build serving --prompts experiments/serving/data/prompts-208.jsonl
     # GPU push, only when the user asked for it; may wait for a session: run in background
     python scripts/kaggle_run.py push serving --gpu-approved
-    python scripts/kaggle_run.py push serving --gpu-approved --account auto   # either account
+    python scripts/kaggle_run.py push serving --gpu-approved --account auto   # any account
     # CPU push: Kaggle stops the run at twice the estimate (at least 10 minutes more)
     python scripts/kaggle_run.py push builds-full --estimate-min 15
     python scripts/kaggle_run.py status serving
@@ -189,7 +189,7 @@ def push(folder: Path, timeout_s: int | None, extra: list[str], gpu: bool = True
 
 
 def manual(name: str, tag: str, prompts: Path | None, limit: int, extra: list[str]) -> int:
-    """Build, adapt and CPU-push a kernel that a person then runs on a GPU in the Kaggle editor."""
+    """Build, adapt and save a kernel, not run, that a person then runs on a GPU in the editor."""
     if not re.fullmatch(r"[A-Za-z0-9._-]+", tag):  # it goes into notebook code and a file name
         raise SystemExit(f"tag {tag!r}: use only letters, digits, '.', '_' and '-'")
     adapter = GUARD.with_name("kaggle_manual_adapt.py")
@@ -199,7 +199,7 @@ def manual(name: str, tag: str, prompts: Path | None, limit: int, extra: list[st
         print("warning: no --prompts, so the kernel holds no prompts file", file=sys.stderr)
     folder = build(name, prompts, owner(), limit)
     code = subprocess.run([sys.executable, str(adapter), str(folder), tag]).returncode
-    code = code or push(folder, None, extra, gpu=False)
+    code = code or push(folder, None, ["--no-run", *extra], gpu=False)
     if code:
         return code
     print(
@@ -249,7 +249,7 @@ def main() -> None:
         "--allow-active", action="store_true", help="push, manual: skip the guard's checks"
     )
     p.add_argument(
-        "--account", choices=["a", "b", "auto"], default="a", help="push, manual: which login"
+        "--account", choices=["a", "b", "c", "auto"], default="a", help="push, manual: which login"
     )
     p.add_argument("--gpu-approved", action="store_true", help="push: the user asked for a GPU run")
     args = p.parse_args()

@@ -32,6 +32,7 @@ Measured results for retrieval and answering. Each note links the script that pr
 - [scan-e2e.md](scan-e2e.md): a PDF with text and scanned pages through upload, Tesseract, ingestion and chat (#341): all 6 scanned pages read; a citation gives the page where its passage starts. Not an accuracy measurement.
 - [kubernetes.md](kubernetes.md): does the app run on Kubernetes (#512)? Yes: ten checks (growing, shrinking, a lost copy, updates, waiting books), each passed three times, with fake models on one machine. Not needed now.
 - [scaling.md](scaling.md): which signal should add a copy (#512): processor use for the API (recovered 5 to 55 s after an eightfold jump, with fewer copies than a rule on answers in progress), waiting books for the worker. Fake models, three repeats.
+- Guardrails (#666): a 0.6B safety model on [questions](../../experiments/guardrails/results/heldout-tables.md) (blocks 97.4% of unsafe ones in English and 94.9% in Vietnamese, 156 each; wrongly blocks 1.0% and 1.7% of 300 ordinary ones) and on [answers](../../experiments/guardrails/results/heldout-answers-tables.md) (blocks 38.0% and 28.0% of 150 unsafe ones, wrongly blocks 0.7% of 150 safe ones). Decision: filter questions only; not in the app yet.
 
 ## Local Ollama (#304)
 

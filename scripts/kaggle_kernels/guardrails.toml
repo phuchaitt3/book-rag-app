@@ -1,0 +1,12 @@
+# Translate the safety questions of #666 to Vietnamese. CPU only.
+template = "experiments/guardrails/kaggle_translate.py.tmpl"
+prompts_as = "unused.jsonl"
+gpu = false
+
+[files]
+"experiments/guardrails/data.py" = "data.py"
+"experiments/guardrails/topics.py" = "topics.py"
+"experiments/guardrails/translate.py" = "translate.py"
+
+[kernels.guard-translate]
+slug = "book-rag-guard-translate"

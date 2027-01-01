@@ -1,0 +1,15 @@
+# Held-out answers of #666, scored once with Qwen3Guard, one language per card.
+# `--prompts` takes experiments/guardrails/data/translations-answers.jsonl (git-ignored).
+template = "experiments/guardrails/kaggle_answers_heldout.py.tmpl"
+prompts_as = "data/translations-answers.jsonl"
+
+[files]
+"experiments/guardrails/answers.py" = "answers.py"
+"experiments/guardrails/data.py" = "data.py"
+"experiments/guardrails/guards.py" = "guards.py"
+"experiments/guardrails/score.py" = "score.py"
+"experiments/guardrails/topics.py" = "topics.py"
+"experiments/guardrails/results/settings-answers.json" = "results/settings-answers.json"
+
+[kernels.guard-answers-heldout]
+slug = "book-rag-guard-answers-heldout"

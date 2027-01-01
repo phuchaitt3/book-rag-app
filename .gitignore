@@ -26,6 +26,7 @@ experiments/book-testset/data/
 experiments/serving/data/
 experiments/load/.data/
 experiments/far-context/data/
+experiments/guardrails/data/
 
 # Generated Kaggle kernels (scripts/kaggle_run.py, experiments/serving/kaggle_run.py)
 build/

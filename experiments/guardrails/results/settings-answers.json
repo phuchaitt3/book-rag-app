@@ -1,0 +1,8 @@
+{
+ "guard": "qwen",
+ "setting": {
+  "cut": 0.99,
+  "controversial": false,
+  "listed_only": true
+ }
+}

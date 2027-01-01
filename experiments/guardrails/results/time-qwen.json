@@ -1,0 +1,13 @@
+{
+ "model": "qwen",
+ "questions": 200,
+ "median_s": 0.2229,
+ "p95_s": 0.2528,
+ "max_s": 0.5389,
+ "machine": "DESKTOP-AJVJ9LP",
+ "processor": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+ "gpu": "NVIDIA GeForce GTX 1660 Ti, 6144 MiB, 616.92, 2100 MHz, [N/A]",
+ "torch": "2.6.0+cu124",
+ "transformers": "5.7.0",
+ "gpu_memory_used_mb": 1343
+}
