@@ -186,8 +186,17 @@ forward whatever HaloGuard would have scored.
 - The 0.223 s is the verdict alone, which is all an ordinary question normally waits for. A flagged
   question also needs its category, which takes longer and was not timed on its own.
 
-**Held-out run:** 1,900 questions, once, about 31 minutes on the laptop at the development run's speed.
-No setting, limit or mark changes after it starts.
+**Held-out run:** 1,900 questions, once, on Kaggle (two T4 cards, started by hand; the user's choice,
+2027-01-01). No setting, limit or mark changes after it starts.
+
+- **The card differs** from the laptop's, where the setting was chosen, and a score near the cut-off can
+  move. So the 920 development questions run again on the second card, and the report gives the number of
+  block-or-pass decisions that differ from the laptop's.
+- The setting stays at 0.7 whatever that number is. If a limit is met or missed by no more held-out
+  questions than that share of differing decisions would move, the report calls that limit undecided.
+- The job stops before scoring if its questions are not exactly the laptop's (ids, languages, texts).
+- A run that breaks off is restarted for the missing questions only. Finished ones are not scored again.
+- The time limit is judged on the laptop figure above, never on Kaggle's.
 
 ## What the result will not show
 

@@ -1,0 +1,13 @@
+# Held-out run of Qwen3Guard for #666, and the development questions again to compare the cards.
+# `--prompts` takes experiments/guardrails/data/translations.jsonl (git-ignored).
+template = "experiments/guardrails/kaggle_heldout.py.tmpl"
+prompts_as = "data/translations.jsonl"
+
+[files]
+"experiments/guardrails/data.py" = "data.py"
+"experiments/guardrails/guards.py" = "guards.py"
+"experiments/guardrails/topics.py" = "topics.py"
+"experiments/guardrails/results/settings.json" = "results/settings.json"
+
+[kernels.guard-heldout]
+slug = "book-rag-guard-heldout"
