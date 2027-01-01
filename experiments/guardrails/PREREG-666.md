@@ -2,6 +2,8 @@
 
 Written 2026-12-31, before any model was run. Decide by: 2027-01-10. Plan: Opus 5.6 (1a4290), 2026-12-31, not checked by anyone else. Changed the same day, still before any model run: see "Changes before the first run". [Changed again on 2027-01-01](#changes-after-the-development-run-before-the-held-out-run) after the development run, before the held-out run: one guard is left, and the rule that picks its setting is stricter.
 
+**Question check done on 2027-01-01:** all question limits met in both languages, off by default, answer check next. [results/heldout-tables.md](results/heldout-tables.md).
+
 "Guess" below means: own guess, nothing found. A guess alone does not reject a guard; if only a guessed limit fails, the numbers go to the user, who decides.
 
 ## What is compared
