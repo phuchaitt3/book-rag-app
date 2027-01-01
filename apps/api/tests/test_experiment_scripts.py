@@ -2,7 +2,7 @@
 
 import ast
 import base64
-import contextlib
+import functools
 import hashlib
 import importlib.util
 import io
@@ -233,6 +233,7 @@ def test_borrowing_in_a_notebook(template: str, source: str, expected: set[str])
 # ---------------------------------------------------------------- the shared notebook
 
 
+@functools.cache  # gzip stores the time, so a second archive can have another checksum
 def qdrant_archive() -> bytes:
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tar:
@@ -260,8 +261,10 @@ def execute(script: str, folder: Path, monkeypatch: pytest.MonkeyPatch) -> list[
     monkeypatch.setattr(sys, "path", list(sys.path))
     monkeypatch.setattr(subprocess, "run", fake_run)
     monkeypatch.setattr(urllib.request, "urlopen", fake_open)
-    with contextlib.suppress(SystemExit):
+    try:
         exec(compile(script, "script.py", "exec"), {"__name__": "__main__"})
+    except SystemExit as stop:
+        assert not stop.code, stop.code  # the earlier notebooks also exit on success
     place = folder.as_posix()
     return [
         [c.replace("\\", "/").replace(place, "") for c in cmd]
