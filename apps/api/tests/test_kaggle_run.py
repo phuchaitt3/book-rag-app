@@ -163,7 +163,7 @@ def test_manual_pushes_without_an_accelerator(tmp_path: Path, monkeypatch, capsy
     assert kaggle_run.manual("fair-smoke", "t1", None, 0, ["--account", "a"]) == 0
     assert len(calls) == 1
     assert calls[0][0] == "push"
-    assert calls[0][calls[0].index("--") + 1 :] == ("--account", "a")
+    assert calls[0][calls[0].index("--") + 1 :] == ("--no-run", "--account", "a")
     out = capsys.readouterr().out
     assert "https://www.kaggle.com/code/first/book-rag-fair-serving-smoke/edit" in out
     assert "result_t1.zip" in out

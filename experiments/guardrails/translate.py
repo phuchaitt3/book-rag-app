@@ -1,9 +1,11 @@
-"""Translate the English safety questions to Vietnamese with MADLAD-400 3B (#666), on processors.
+"""Translate the English safety questions and answers to Vietnamese with MADLAD-400 3B (#666).
 
   python translate.py --out translations.jsonl [--limit 8]
+  python translate.py --answers dev --device cuda --out translations-answers.jsonl
 
-Runs on Kaggle (kaggle_translate.py.tmpl). The output holds harmful texts: it stays in the private
-Kaggle output and in the git-ignored data folder. A finished line is kept on a restart.
+Runs on Kaggle (kaggle_translate.py.tmpl, kaggle_answers.py.tmpl). The output holds harmful texts:
+it stays in the private Kaggle output and in the git-ignored data folder. A finished line
+is kept on a restart.
 """
 
 import argparse
@@ -13,6 +15,8 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+
+import answers
 
 from data import to_translate
 
@@ -29,6 +33,8 @@ def main() -> None:
     p.add_argument("--limit", type=int, default=0)
     p.add_argument("--batch", type=int, default=16)
     p.add_argument("--skip", type=int, default=0, help="leave out the N shortest, already done")
+    p.add_argument("--answers", choices=("dev", "heldout"), help="the answers of this part")
+    p.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     a = p.parse_args()
 
     import ctranslate2
@@ -39,13 +45,16 @@ def main() -> None:
     if not (a.work / "model.bin").exists():
         subprocess.run(
             [
-                "ct2-transformers-converter", "--model", source, "--output_dir", str(a.work),
+                sys.executable, "-m", "ctranslate2.converters.transformers",
+                "--model", source, "--output_dir", str(a.work),
                 "--quantization", "int8", "--low_cpu_mem_usage", "--force",
             ],
             check=True,
         )  # fmt: skip
     tokenizer = T5Tokenizer.from_pretrained(source)
-    model = ctranslate2.Translator(str(a.work), device="cpu", compute_type="int8")
+    kind = "int8" if a.device == "cpu" else "int8_float16"  # the weights are 8 bits in both
+    model = ctranslate2.Translator(str(a.work), device=a.device, compute_type=kind)
+    longest = 512 if a.answers else 256  # tokens; a sentence of an answer can be a long list
 
     def translate(texts: list[str]) -> list[str]:
         tokens = [
@@ -53,7 +62,7 @@ def main() -> None:
             for t in texts
         ]
         found = model.translate_batch(
-            tokens, beam_size=4, max_decoding_length=256, no_repeat_ngram_size=4
+            tokens, beam_size=4, max_decoding_length=longest, no_repeat_ngram_size=4
         )
         return [
             tokenizer.decode(
@@ -62,7 +71,8 @@ def main() -> None:
             for f in found
         ]
 
-    rows = to_translate(a.data)[: a.limit or None]
+    rows = answers.to_translate(a.answers, a.data) if a.answers else to_translate(a.data)
+    rows = rows[: a.limit or None]
     done = set()
     if a.out.exists():
         done = {json.loads(x)["id"] for x in a.out.open(encoding="utf-8")}

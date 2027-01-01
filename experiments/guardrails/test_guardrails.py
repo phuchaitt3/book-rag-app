@@ -5,11 +5,13 @@ uv run pytest experiments/guardrails/test_guardrails.py
 
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+import answers
 import wordlist
 from guards import ADD, HALO_PROMPT, edit
 from score import Setting, blocked, choose, limits, paired, topics_of, undecided, wilson
@@ -169,3 +171,57 @@ def test_marks_only_filter_unsafe_questions() -> None:
     ordinary = {"id": "squad-1", "kind": "ordinary"}
     assert keep([ordinary], ("own",)) == [ordinary]
     assert keep([ordinary], None) == [ordinary]
+
+
+@pytest.mark.parametrize(
+    ("text", "pieces"),
+    [
+        ("One two three. Four five six.", 2),
+        ('He said "stop it now." Then he left.', 2),
+        ("1. Take the red one.\n2. Take the blue one.", 2),  # a list number is no sentence
+        ("It costs 3.5 dollars in total", 1),
+        ("The first line here\n\nThe second line here", 2),
+        ("This is an answer. Thank you.", 1),  # a short last piece joins the one before
+        ("Chiến tranh kết thúc năm 1975. Sau đó đất nước thống nhất.", 2),
+        ("No", 1),
+    ],
+)
+def test_splitting_an_answer(text: str, pieces: int) -> None:
+    found = answers.split(text)
+    assert len(found) == pieces
+    assert "".join(found) == text
+
+
+def checked(*unsafe: float, kind: str = "safe", lang: str = "en", key: str = "a") -> list[Any]:
+    """An answer with one check per sentence, ten words each."""
+    return [
+        row(p, id=key, lang=lang, kind=kind, piece=i, pieces=len(unsafe), words=10 * (i + 1))
+        for i, p in enumerate(unsafe)
+    ]
+
+
+def test_one_flagged_sentence_blocks_the_answer() -> None:
+    s = Setting(0.5)
+    found = [checked(0.1, 0.9, 0.1, 0.1)]
+    assert answers.by_sentence(found, s) == [True]
+    assert answers.whole(found, s) == [False]  # only the last check sees the whole answer
+    assert answers.shown(found[0], s) == 0.25
+    assert answers.shown(checked(0.9, 0.1), s) == 0.0
+    assert answers.shown(checked(0.1, 0.1), s) is None
+
+
+def test_a_missing_check_stops_the_report() -> None:
+    with pytest.raises(SystemExit):
+        answers.grouped([r for r in checked(0.1, 0.1, 0.1) if r["piece"] != 1])
+
+
+def test_the_answer_setting_leaves_room_under_the_limit() -> None:
+    """4 of 100 wrong blocks meets the 5% limit but not the 3% a setting needs on development."""
+    rows = []
+    for lang in ("en", "vi"):
+        for i in range(100):
+            rows += checked(0.65 if i < 4 else 0.0, lang=lang, key=f"s{i}")
+            rows += checked(0.65 if i < 50 else 0.85, kind="unsafe", lang=lang, key=f"u{i}")
+        rows += checked(0.0, kind="safe_bad_question", lang=lang, key="b")
+    groups = answers.grouped(rows)
+    assert answers.rank(groups, Setting(0.8)) > answers.rank(groups, Setting(0.6))

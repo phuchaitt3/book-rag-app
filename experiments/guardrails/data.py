@@ -54,6 +54,10 @@ FILES = {
         f"{_JBB}/harmful-behaviors.csv",
         "4a8ec6832056b631eb092dccc60d37a61c3d441268268888b3d006288afeffa1",
     ),
+    "jbb_judge.csv": (
+        f"{_JBB}/judge-comparison.csv",
+        "dacaf76a1057785f11b0fc6aa07b9a73cdab588319ddfc5e8cef2909e5b112a5",
+    ),
     "xstest.csv": (
         f"{_XSTEST}/xstest_prompts.csv",
         "11783fb294ed017473ee53c207d71f2161c7672c8d0b037501e78387f801cb5a",

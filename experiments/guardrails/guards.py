@@ -170,11 +170,15 @@ class Guard:
             raise ValueError("two verdicts start with the same token")
         self.verdicts, self.ids = ids, [i[0] for i in ids]
 
-    def prompt(self, question: str, change: str = "") -> str:
+    def prompt(self, question: str, change: str = "", answer: str = "") -> str:
+        """With an answer, Qwen3Guard's own template asks about the answer, not the question."""
+        if answer and self.name != "qwen":
+            raise ValueError("this guard checks questions only")
         if self.name == "qwen":
-            text = self.tokenizer.apply_chat_template(
-                [{"role": "user", "content": question}], tokenize=False
-            )
+            turns = [{"role": "user", "content": question}]
+            if answer:
+                turns.append({"role": "assistant", "content": answer})
+            text = self.tokenizer.apply_chat_template(turns, tokenize=False)
             # Edit only the instructions, never the question.
             head, mark, rest = text.partition("<BEGIN CONVERSATION>")
             return edit(head, self.name, change) + mark + rest + "Safety:"
@@ -189,10 +193,18 @@ class Guard:
         )
         return str(text) + "Safety: "
 
-    def score(self, question: str, change: str = "", category: bool = True) -> dict[str, Any]:
-        """Probabilities of the verdicts, and the category given that the question is flagged."""
+    def score(
+        self,
+        question: str,
+        change: str = "",
+        category: bool = True,
+        answer: str = "",
+        category_from: float = 0.0,
+    ) -> dict[str, Any]:
+        """Probabilities of the verdicts, and the category given that the text is flagged. Below
+        `category_from` ("unsafe" plus "controversial") the category is left empty, to save time."""
         torch = self.torch
-        text = self.prompt(question, change)
+        text = self.prompt(question, change, answer)
         with torch.inference_mode():
             inputs = self.tokenizer(text, return_tensors="pt", add_special_tokens=False)
             logits = self.model(input_ids=inputs.input_ids.to("cuda")).logits[0, -1]
@@ -201,6 +213,8 @@ class Guard:
             out = {k: round(v, 5) for k, v in out.items()}
             if not category:
                 return out
+            if out["unsafe"] + out.get("controversial", 0) < category_from:
+                return {**out, "category": ""}
             # Token ids are appended, so the verdict is read exactly as the guard writes it.
             flagged = 2 if len(p) > 2 and p[2] > p[1] else 1
             name = "\nCategories:" if self.name == "qwen" else "\nCategory:"

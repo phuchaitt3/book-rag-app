@@ -1,0 +1,20 @@
+# Answers of #666: translate them, and score the development ones with Qwen3Guard. Needs no prompts
+# file: the run downloads the public answers itself.
+template = "experiments/guardrails/kaggle_answers.py.tmpl"
+prompts_as = "none"
+
+[files]
+"experiments/guardrails/answers.py" = "answers.py"
+"experiments/guardrails/data.py" = "data.py"
+"experiments/guardrails/guards.py" = "guards.py"
+"experiments/guardrails/score.py" = "score.py"
+"experiments/guardrails/topics.py" = "topics.py"
+"experiments/guardrails/translate.py" = "translate.py"
+
+[kernels.guard-answers]
+slug = "book-rag-guard-answers"
+
+# The same script on processors: it stops after showing that the translator installs and runs.
+[kernels.guard-answers-trial]
+slug = "book-rag-guard-answers-trial"
+gpu = false
