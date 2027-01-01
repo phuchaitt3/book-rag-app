@@ -186,7 +186,7 @@ def push(folder: Path, timeout_s: int | None, extra: list[str], gpu: bool = True
 
 
 def manual(name: str, tag: str, prompts: Path | None, limit: int, extra: list[str]) -> int:
-    """Build, adapt and CPU-push a kernel that a person then runs on a GPU in the Kaggle editor."""
+    """Build, adapt and save a kernel, not run, that a person then runs on a GPU in the editor."""
     if not re.fullmatch(r"[A-Za-z0-9._-]+", tag):  # it goes into notebook code and a file name
         raise SystemExit(f"tag {tag!r}: use only letters, digits, '.', '_' and '-'")
     adapter = GUARD.with_name("kaggle_manual_adapt.py")
@@ -196,7 +196,7 @@ def manual(name: str, tag: str, prompts: Path | None, limit: int, extra: list[st
         print("warning: no --prompts, so the kernel holds no prompts file", file=sys.stderr)
     folder = build(name, prompts, owner(), limit)
     code = subprocess.run([sys.executable, str(adapter), str(folder), tag]).returncode
-    code = code or push(folder, None, extra, gpu=False)
+    code = code or push(folder, None, ["--no-run", *extra], gpu=False)
     if code:
         return code
     print(
