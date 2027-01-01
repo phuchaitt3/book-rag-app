@@ -1,0 +1,35 @@
+# Copy to scripts/kaggle_kernels/<experiment folder, with _ for ->.toml and change the marked lines.
+# Guide: experiments/shared/README.md.
+template = "experiments/shared/notebook.py.tmpl"
+prompts_as = "unused.jsonl"
+gpu = false
+
+# Shared by all kernels below; a kernel's own `vars` win.
+[vars]
+__SCRIPT__ = "run.py"                          # change: your script, by its name in the bundle
+__NEEDS__ = "app qdrant"                       # any of: postgres app qdrant apt:<package>
+__PACKAGES__ = "pyarrow huggingface_hub"       # more Python packages, or ""
+
+[files]
+"experiments/my-experiment/run.py" = "run.py"  # change: your scripts and data
+"experiments/shared/kaggle_steps.py" = "kaggle_steps.py"
+"experiments/shared/measuring.py" = "measuring.py"
+# The app in its own layout. Leave these out if `__NEEDS__` has no `app`.
+"pyproject.toml" = "repo/pyproject.toml"
+"uv.lock" = "repo/uv.lock"
+"apps/api/pyproject.toml" = "repo/apps/api/pyproject.toml"
+"apps/api/alembic.ini" = "repo/apps/api/alembic.ini"
+"apps/api/migrations/" = "repo/apps/api/migrations/"
+"apps/api/src/" = "repo/apps/api/src/"
+"apps/worker/pyproject.toml" = "repo/apps/worker/pyproject.toml"
+"apps/worker/src/" = "repo/apps/worker/src/"
+"packages/rag/pyproject.toml" = "repo/packages/rag/pyproject.toml"
+"packages/rag/src/" = "repo/packages/rag/src/"
+
+[kernels.my-experiment-smoke]
+slug = "book-rag-my-experiment-smoke"
+vars = { __ARGS__ = "--limit 100 --tag smoke" }
+
+[kernels.my-experiment]
+slug = "book-rag-my-experiment"
+vars = { __ARGS__ = "--tag full" }

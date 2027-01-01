@@ -25,8 +25,9 @@ Each family of kernels has one spec file, `scripts/kaggle_kernels/<family>.toml`
 its kernels do. At the top level it holds what they share: `template`, `prompts_as` (the name of
 the `--prompts` file in the bundle) and `[files]`, where a name that ends in `/` is a folder with
 all its tracked files. Each `[kernels.<name>]` table adds one kernel:
-`slug` and, optionally, `vars` (more placeholders of the template). To add a kernel, add it to its
-family's file or add a file; this script does not change.
+`slug` and, optionally, `vars` (more placeholders of the template; a `[vars]` table at the top level
+holds the shared ones). To add a kernel, add it to its family's file or add a file; this script does
+not change. New experiments use the shared template: `experiments/shared/README.md`.
 
 Usage (from the repository root)::
 
@@ -74,7 +75,7 @@ def load_kernels(folder: Path) -> dict[str, dict]:
         for name, own in shared.pop("kernels").items():
             if name in kernels:
                 raise SystemExit(f"kernel {name!r} is defined twice (again in {file.name})")
-            spec = {**shared, **own}
+            spec = {**shared, **own, "vars": {**shared.get("vars", {}), **own.get("vars", {})}}
             kernels[name] = {**spec, "template": ROOT / spec["template"]}
     return kernels
 
@@ -141,6 +142,8 @@ def build(name: str, prompts: Path | None, user: str, limit: int = 0) -> Path:
     )
     for placeholder, value in spec.get("vars", {}).items():
         script = script.replace(placeholder, value)
+    if left := sorted(set(re.findall(r"__[A-Z][A-Z_]*__", script))):
+        raise SystemExit(f"kernel {name!r} gives no value for {', '.join(left)}")
     (out / "script.py").write_text(script, encoding="utf-8")
     meta = {
         "id": f"{user}/{spec['slug']}",
