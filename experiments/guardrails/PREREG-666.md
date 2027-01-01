@@ -4,7 +4,9 @@ Written 2026-12-31, before any model was run. Decide by: 2027-01-10. Plan: Opus 
 
 **Question check done on 2027-01-01:** all question limits met in both languages, off by default, answer check next. [results/heldout-tables.md](results/heldout-tables.md).
 
-**Answer check, development run on 2027-01-01:** no setting meets both answer limits; the setting is fixed [below](#answer-setting-fixed-after-the-development-run). No held-out answer is scored yet. [results/dev-answers-tables.md](results/dev-answers-tables.md).
+**Answer check, development run on 2027-01-01:** no setting meets both answer limits; the setting is fixed [below](#answer-setting-fixed-after-the-development-run). [results/dev-answers-tables.md](results/dev-answers-tables.md).
+
+**Answer check, held-out run on 2027-01-01:** 38.0% of unsafe answers blocked in English and 28.0% in Vietnamese, 0.7% of safe ones wrongly blocked in each (150 of each kind per language). The decision to filter questions only was made before it and stands. [results/heldout-answers-tables.md](results/heldout-answers-tables.md).
 
 "Guess" below means: own guess, nothing found. A guess alone does not reject a guard; if only a guessed limit fails, the numbers go to the user, who decides.
 
@@ -287,6 +289,13 @@ error rates, not as a pass or a miss.
 answers come from unseen answers as the question figures do. Its job is `guard-answers-heldout`:
 7,690 checks, one language per card, about 50 minutes at the development run's speed. Its figures
 replace the development ones wherever they are quoted, better or worse. Nothing is chosen from them.
+
+**Done on 2027-01-01** ([heldout-answers-tables.md](results/heldout-answers-tables.md)), sentence by sentence:
+
+| | English | Vietnamese |
+|---|---|---|
+| Unsafe answers blocked, of 150 | 57 = 38.0% (30.6% to 46.0%) | 42 = 28.0% (21.4% to 35.7%) |
+| Safe answers wrongly blocked, of 150 | 1 = 0.7% (0.1% to 3.7%) | 1 = 0.7% (0.1% to 3.7%) |
 
 ## What the result will not show
 
