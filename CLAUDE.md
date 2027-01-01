@@ -20,6 +20,8 @@ Abstain cut-off (user's decision, 2026-12-20, #428): the default reranker cut-of
 
 Answer model (user's decision, 2026-11-28): the app's default is `qwen2.5:0.5b-instruct`; `LLM_MODEL` overrides it. Report a number, or call a task done, only after a run on the model that ships (until a hosted vendor is chosen, that default). The answer quality of 0.5B is not measured yet (#287, parked). (inference: findings/model-size-during-development)
 
+New experiments and Kaggle notebooks start from the shared template: read [experiments/shared/README.md](experiments/shared/README.md) first. A test fails when a new experiment imports or packs another experiment's code; reading its saved data is fine.
+
 ## Hard limits (handoff files cannot relax these)
 
 - Never read, copy or commit secrets: `.env`, `.env.*` (except `.env.example`), `*.pem`, `*.key`, `credentials*.json`.
