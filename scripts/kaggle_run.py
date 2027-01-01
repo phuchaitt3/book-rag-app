@@ -28,6 +28,7 @@ all its tracked files. Each `[kernels.<name>]` table adds one kernel:
 `slug` and, optionally, `vars` (more placeholders of the template; a `[vars]` table at the top level
 holds the shared ones). To add a kernel, add it to its family's file or add a file; this script does
 not change. New experiments use the shared template: `experiments/shared/README.md`.
+A kernel with `second_args` is built as a notebook of two cells with a pause between them.
 
 Usage (from the repository root)::
 
@@ -65,6 +66,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build" / "kaggle"
 GUARD = Path.home() / "claude-config" / "scripts" / "kaggle_kernel.py"
+SECOND_CELL = ROOT / "experiments" / "shared" / "second_cell.py.tmpl"
 
 
 def load_kernels(folder: Path) -> dict[str, dict]:
@@ -130,6 +132,27 @@ def owner() -> str:
     raise SystemExit("kaggle CLI is not logged in (no username in `kaggle config view`)")
 
 
+def notebook(cells: list[str]) -> dict:
+    return {
+        "cells": [
+            {
+                "cell_type": "code",
+                "metadata": {"trusted": True},
+                "execution_count": None,
+                "outputs": [],
+                "source": cell.splitlines(keepends=True),
+            }
+            for cell in cells
+        ],
+        "metadata": {
+            "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+            "language_info": {"name": "python"},
+        },
+        "nbformat": 4,
+        "nbformat_minor": 4,
+    }
+
+
 def build(name: str, prompts: Path | None, user: str, limit: int = 0) -> Path:
     spec = KERNELS[name]
     out = BUILD / name
@@ -140,17 +163,28 @@ def build(name: str, prompts: Path | None, user: str, limit: int = 0) -> Path:
         .replace("__BUNDLE__", make_bundle(spec["files"], prompts, spec["prompts_as"], limit))
         .replace("__COMMIT__", commit())
     )
+    cells = [script]
+    if second := spec.get("second_args"):
+        cells = [
+            script + "kaggle_steps.pause()\n",
+            SECOND_CELL.read_text(encoding="utf-8").replace("__SECOND_ARGS__", second),
+        ]
     for placeholder, value in spec.get("vars", {}).items():
-        script = script.replace(placeholder, value)
-    if left := sorted(set(re.findall(r"__[A-Z][A-Z_]*__", script))):
+        cells = [cell.replace(placeholder, value) for cell in cells]
+    if left := sorted(set(re.findall(r"__[A-Z][A-Z_]*__", "".join(cells)))):
         raise SystemExit(f"kernel {name!r} gives no value for {', '.join(left)}")
-    (out / "script.py").write_text(script, encoding="utf-8")
+    if second:
+        code_file, kind = "script.ipynb", "notebook"
+        (out / code_file).write_text(json.dumps(notebook(cells), indent=1), encoding="utf-8")
+    else:
+        code_file, kind = "script.py", "script"
+        (out / code_file).write_text(cells[0], encoding="utf-8")
     meta = {
         "id": f"{user}/{spec['slug']}",
         "title": spec["slug"].replace("-", " "),  # Kaggle derives the slug from the title
-        "code_file": "script.py",
+        "code_file": code_file,
         "language": "python",
-        "kernel_type": "script",
+        "kernel_type": kind,
         "is_private": True,
         "enable_gpu": spec.get("gpu", True),
         "enable_internet": True,
@@ -202,12 +236,21 @@ def manual(name: str, tag: str, prompts: Path | None, limit: int, extra: list[st
     code = code or push(folder, None, ["--no-run", *extra], gpu=False)
     if code:
         return code
-    print(
-        f"\nOpen https://www.kaggle.com/code/{pushed_ref(name)}/edit\n"
-        "1. Set Accelerator to GPU T4 x2.\n"
-        "2. Run All. Keep the Kaggle tab in front to hear the beeps at the end.\n"
-        f"3. Download result_{tag}.zip and save it in your Downloads/kaggle-results folder."
-    )
+    steps = [
+        "Set Accelerator to GPU T4 x2.",
+        "Run All. Keep the Kaggle tab in front to hear the beeps at the end.",
+    ]
+    if KERNELS[name].get("second_args"):
+        steps[1:] = [
+            "Run All. It stops after the first part, without a beep.",
+            "Copy the printed summary to the agent. Keep the page open (idle limit: 1 hour).",
+            "When the agent says to go on, start the cell that begins with '# SECOND CELL' "
+            "with its own play button. Keep the Kaggle tab in front to hear the beeps.",
+        ]
+    steps.append(f"Download result_{tag}.zip and save it in your Downloads/kaggle-results folder.")
+    print(f"\nOpen https://www.kaggle.com/code/{pushed_ref(name)}/edit")
+    for number, step in enumerate(steps, 1):
+        print(f"{number}. {step}")
     return 0
 
 

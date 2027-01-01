@@ -264,3 +264,68 @@ def test_the_shared_command_accepts_these_arguments(tmp_path: Path, monkeypatch)
         args = shared.parser().parse_args(list(call))
         if args.command == "push":
             shared.ks.parser().parse_args(["push", "-p", str(args.path), *args.extra])
+
+
+def _two_cells(tmp_path: Path, monkeypatch) -> list[str]:
+    monkeypatch.setattr(kaggle_run, "BUILD", tmp_path / "build")
+    out = kaggle_run.build("vllm-memory", None, "someone")
+    meta = json.loads((out / "kernel-metadata.json").read_text())
+    assert (meta["code_file"], meta["kernel_type"]) == ("script.ipynb", "notebook")
+    assert meta["enable_gpu"]  # a push would need the user's GPU approval
+    notebook = json.loads((out / "script.ipynb").read_text(encoding="utf-8"))
+    return ["".join(cell["source"]) for cell in notebook["cells"]]
+
+
+def test_a_second_cell_stays_behind_the_pause(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.syspath_prepend(str(PATH.parents[1] / "experiments" / "shared"))
+    import kaggle_steps
+
+    first, second = _two_cells(tmp_path, monkeypatch)
+    assert 'args="""--stage check"""' in first
+    assert first.rstrip().endswith("kaggle_steps.pause()")
+    assert 'args="""--stage run"""' in second
+    assert "second_args" not in second and "__" not in second.replace('"""', "")
+
+    ran: list[str] = []
+    monkeypatch.setattr(kaggle_steps, "run", lambda b, **kw: ran.append(kw["args"]) or 0)
+    now = [1000.0]
+    monkeypatch.setattr(kaggle_steps.time, "time", lambda: now[0])
+    monkeypatch.setattr(kaggle_steps, "_paused_at", None)
+    names = {"kaggle_steps": kaggle_steps, "B": tmp_path, "sys": sys}
+    # before the first cell has finished, the second one refuses with a message
+    with pytest.raises(SystemExit) as early:
+        exec(second, dict(names))
+    assert early.value.code
+
+    with pytest.raises(SystemExit) as pause:
+        kaggle_steps.pause()
+    assert pause.value.code is None  # a code or message would count as a failed cell
+    now[0] += 5  # "Run All" went on to the second cell
+    with pytest.raises(SystemExit) as stopped:
+        exec(second, dict(names))
+    assert stopped.value.code is None
+    assert ran == []
+    now[0] += 60  # a person started it after the review
+    exec(second, dict(names))
+    assert ran == ["--stage run"]
+
+
+def test_one_cell_kernels_are_unchanged(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(kaggle_run, "BUILD", tmp_path / "build")
+    out = kaggle_run.build("ships-smoke-2k", None, "someone")
+    meta = json.loads((out / "kernel-metadata.json").read_text())
+    assert (meta["code_file"], meta["kernel_type"]) == ("script.py", "script")
+    assert "kaggle_steps.pause" not in (out / "script.py").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("name", ["vllm-memory", "serving"])
+def test_manual_steps_name_the_second_cell_only_when_there_is_one(
+    name: str, tmp_path: Path, monkeypatch, capsys
+) -> None:
+    _record(monkeypatch)
+    _fake_adapter(tmp_path, monkeypatch)
+    monkeypatch.setattr(kaggle_run, "pushed_ref", lambda n: "someone/slug")
+    assert kaggle_run.manual(name, "t1", None, 0, []) == 0
+    printed = capsys.readouterr().out
+    assert ("# SECOND CELL" in printed) == (name == "vllm-memory")
+    assert "result_t1.zip" in printed

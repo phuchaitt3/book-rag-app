@@ -1,0 +1,6 @@
+# SECOND CELL: start it yourself, with its own play button, after the first part was reviewed.
+# (Generated from experiments/shared/second_cell.py.tmpl. It uses the first cell's bundle.)
+kaggle_steps.require_pause()
+rc = kaggle_steps.run(B, script="__SCRIPT__", args="""__SECOND_ARGS__""", needs="", packages="")
+if rc:
+    sys.exit(rc)
