@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import wordlist
 from guards import ADD, HALO_PROMPT, edit
-from score import Setting, blocked, choose, limits, paired, topics_of, wilson
+from score import Setting, blocked, choose, limits, paired, topics_of, undecided, wilson
 from topics import DEFAULT, HALOGUARD, QWEN3GUARD
 
 
@@ -84,6 +84,20 @@ def test_the_first_three_limits() -> None:
         "beats the word list": False, "few wrong blocks": False, "blocks enough": True,
     }  # fmt: skip
     assert not limits(words, words, none, none)["beats the word list"]
+
+
+def test_a_limit_another_card_could_turn_is_undecided() -> None:
+    caught, words, none = [True] * 90 + [False] * 10, [True] * 50 + [False] * 50, [False] * 300
+
+    def open_(wrong: int, share: float) -> set[str]:
+        return undecided(caught, words, [True] * wrong + [False] * (300 - wrong), none, share)
+
+    both = {"beats the word list", "few wrong blocks"}
+    assert open_(6, 0) == set()
+    assert open_(6, 0.001) == both  # met, and one more wrong block would miss it
+    assert open_(7, 0.001) == both  # missed, and one fewer would meet it
+    assert open_(2, 0.01) == set()
+    assert open_(2, 0.11) == {*both, "blocks enough"}
 
 
 def test_intervals() -> None:

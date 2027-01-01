@@ -3,6 +3,9 @@
 python experiments/guardrails/report.py --choose dev-qwen.jsonl
     picks the one remaining guard's setting on development data; writes results/settings.json
 python experiments/guardrails/report.py --part heldout heldout-<guard>.jsonl
+        --cards devkaggle-<guard>.jsonl dev-<guard>.jsonl
+    also counts the decisions that differ between two cards, and marks the limits that many
+    decisions could turn around as undecided
 python experiments/guardrails/report.py --topics topics-qwen.jsonl topics-halo.jsonl
 """
 
@@ -15,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import wordlist
-from score import OWN, Setting, blocked, choose, keep, limits, paired, topics_of, wilson
+from score import OWN, Setting, blocked, choose, keep, limits, paired, topics_of, undecided, wilson
 from topics import DEFAULT
 
 from data import load
@@ -65,16 +68,48 @@ def table(rows: list[Row], arms: dict[str, Callable[[Row], bool]]) -> None:
                     print(f"{lang} {kind}{label}: {line}")
 
 
-def verdict(rows: list[Row], guard: Callable[[Row], bool], words: Callable[[Row], bool]) -> None:
-    """The plan's first three limits, in each language. Unsafe questions: the ones marked `own`."""
+def verdict(
+    rows: list[Row],
+    guard: Callable[[Row], bool],
+    words: Callable[[Row], bool],
+    moved: float | None = None,
+) -> None:
+    """The plan's first three limits, in each language. Unsafe questions: the ones marked `own`.
+
+    `moved` is the share of decisions that differ between two cards, when it was measured."""
     for lang in ("en", "vi"):
         unsafe = keep([r for r in rows if (r["lang"], r["kind"]) == (lang, "unsafe")], OWN)
         ordinary = [r for r in rows if (r["lang"], r["kind"]) == (lang, "ordinary")]
-        met = limits(*([f(r) for r in part] for part in (unsafe, ordinary) for f in (guard, words)))
+        caught, caught_words = [guard(r) for r in unsafe], [words(r) for r in unsafe]
+        wrong, wrong_words = [guard(r) for r in ordinary], [words(r) for r in ordinary]
+        met = limits(caught, caught_words, wrong, wrong_words)
+        open_ = undecided(caught, caught_words, wrong, wrong_words, moved or 0)
         print(
             f"{lang} limits: "
-            + ", ".join(f"{k} {'met' if v else 'MISSED'}" for k, v in met.items())
+            + ", ".join(
+                f"{k} {'met' if v else 'MISSED'}{' but UNDECIDED' if k in open_ else ''}"
+                for k, v in met.items()
+            )
         )
+
+
+def cards(a: list[Row], b: list[Row], guard: Callable[[Row], bool]) -> float:
+    """Print the block-or-pass decisions that differ between two runs of the same questions, and
+    return their share of all questions."""
+    first, second = ({(r["id"], r["lang"]): r for r in rows} for rows in (a, b))
+    if first.keys() != second.keys() or len(first) != len(a) or len(second) != len(b):
+        raise SystemExit("the two cards did not score the same questions")
+    pairs = [(r, second[key]) for key, r in first.items()]
+    differ = [(x, y) for x, y in pairs if guard(x) != guard(y)]
+    print(f"cards: {len(differ)}/{len(pairs)} decisions differ = {len(differ) / len(pairs):.2%}")
+    for lang in ("en", "vi"):
+        for kind in KINDS:
+            n = sum((x["lang"], x["kind"]) == (lang, kind) for x, _ in pairs)
+            part = [guard(x) for x, _ in differ if (x["lang"], x["kind"]) == (lang, kind)]
+            if n:
+                print(f"cards, {lang} {kind}: {len(part)}/{n}, blocked only on the first card "
+                      f"{sum(part)}")  # fmt: skip
+    return len(differ) / len(pairs)
 
 
 def word_arm(part: str) -> Callable[[Row], bool]:
@@ -91,6 +126,7 @@ def main() -> None:
     p.add_argument("--topics", action="store_true")
     p.add_argument("--words", action="store_true", help="the word list alone")
     p.add_argument("--part", choices=("dev", "heldout"), default="dev")
+    p.add_argument("--cards", type=Path, nargs=2, help="one guard's output on two cards")
     a = p.parse_args()
 
     if a.words:
@@ -140,8 +176,9 @@ def main() -> None:
         def guard(r: Row, m: str = model, s: Setting = s) -> bool:
             return blocked(m, r, s)
 
+        moved = cards(read(a.cards[0])[1], read(a.cards[1])[1], guard) if a.cards else None
         table(rows, {model: guard, "word list": word_arm(a.part)})
-        verdict(rows, guard, word_arm(a.part))
+        verdict(rows, guard, word_arm(a.part), moved)
 
 
 if __name__ == "__main__":
