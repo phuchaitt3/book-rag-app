@@ -44,6 +44,10 @@ Usage (from the repository root)::
     python scripts/kaggle_run.py output serving    # downloads to build/kaggle/serving-output/
     python scripts/kaggle_run.py output serving --version 2    # an older version
 
+Results are saved into the DVC remote without a separate step: the output of `wait` and `output`,
+and, on every command here, any `result_*.zip` of this project still in Downloads/kaggle-results
+(`save_results.py`). The list it writes under `dvc/kaggle/` is yours to commit.
+
 `build/` is git-ignored. The built kernel is private, GPU on (`manual` turns it off for its push;
 a kernel whose spec says `gpu = false` is a CPU kernel, and `push` needs no `--gpu-approved` for
 it), internet on (it downloads weights and installs vLLM). Internet in kernels needs a
@@ -62,6 +66,9 @@ import sys
 import tomllib
 import zipfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import save_results
 
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build" / "kaggle"
@@ -274,7 +281,11 @@ def follow(cmd: str, name: str, version: int | None = None) -> int:
         code = guard("wait", ref, *chosen).returncode
         if code:
             return code
-    return guard("output", ref, "-p", str(BUILD / f"{name}-output"), *chosen).returncode
+    folder = BUILD / f"{name}-output"
+    code = guard("output", ref, "-p", str(folder), *chosen).returncode
+    if not code:
+        save_results.downloaded(folder, name)
+    return code
 
 
 def main() -> None:
@@ -321,4 +332,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    save_results.sweep()  # zips downloaded by hand since the last command
     main()

@@ -1,0 +1,2 @@
+# Where downloaded Kaggle results are filed: data/<group>/<run>, listed in dvc/<group>/<run>.dvc.
+group = "kaggle"

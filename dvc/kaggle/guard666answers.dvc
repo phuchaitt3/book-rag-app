@@ -1,0 +1,6 @@
+outs:
+- path: ../../data/kaggle/guard666answers
+  hash: md5
+  md5: 9044f758f3e02ebd86c2d924637a1a5d.dir
+  size: 2087721
+  nfiles: 12

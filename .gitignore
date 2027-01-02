@@ -34,3 +34,8 @@ build/
 coverage.xml
 .coverage
 experiments/retrieval-sweep/data/
+
+# Downloaded Kaggle results; DVC holds them (kaggle-save.toml)
+data/kaggle/
+data/.incoming/
+data/dvc-fetched.json

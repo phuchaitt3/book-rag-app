@@ -182,4 +182,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    sys.path.append(str(Path(__file__).resolve().parents[2] / "scripts"))
+    import save_results
+
+    save_results.sweep()  # scoring saves the zips it is scored from
     main()
