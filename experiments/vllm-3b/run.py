@@ -207,8 +207,8 @@ def speeds(records: list[dict[str, Any]], wall_s: float) -> dict[str, Any]:
         "answer_tokens_mean": statistics.fmean(lengths),
         "answer_tokens_median": statistics.median(lengths),
         "hit_limit": sum(1 for r in ok if r["finish_reason"] == "length"),
-        "first_token_p50": measuring.percentile(first_token, 50),
-        "first_token_p95": measuring.percentile(first_token, 95),
+        "first_token_p50": measuring.percentile(first_token, 0.50),
+        "first_token_p95": measuring.percentile(first_token, 0.95),
         "writing_tps_median": statistics.median(writing) if writing else None,
     }
 
