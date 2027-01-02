@@ -1,0 +1,40 @@
+time=2027-01-02T06:18:56.062Z level=INFO source=routes.go:2536 msg="Listening on 127.0.0.1:11434 (version 0.40.13)"
+load_tensors: offloaded 37/37 layers to GPU
+llama_context: n_ctx                 = 131072
+srv    load_model: initializing, n_slots = 16, n_ctx_slot = 8192, kv_unified = 'false'
+slot   load_model: id  0 | task -1 | new slot, n_ctx = 8192
+slot   load_model: id  1 | task -1 | new slot, n_ctx = 8192
+slot   load_model: id  2 | task -1 | new slot, n_ctx = 8192
+slot   load_model: id  3 | task -1 | new slot, n_ctx = 8192
+slot   load_model: id  4 | task -1 | new slot, n_ctx = 8192
+slot   load_model: id  5 | task -1 | new slot, n_ctx = 8192
+slot   load_model: id  6 | task -1 | new slot, n_ctx = 8192
+slot   load_model: id  7 | task -1 | new slot, n_ctx = 8192
+slot   load_model: id  8 | task -1 | new slot, n_ctx = 8192
+slot   load_model: id  9 | task -1 | new slot, n_ctx = 8192
+slot   load_model: id 10 | task -1 | new slot, n_ctx = 8192
+slot   load_model: id 11 | task -1 | new slot, n_ctx = 8192
+slot   load_model: id 12 | task -1 | new slot, n_ctx = 8192
+slot   load_model: id 13 | task -1 | new slot, n_ctx = 8192
+slot   load_model: id 14 | task -1 | new slot, n_ctx = 8192
+slot   load_model: id 15 | task -1 | new slot, n_ctx = 8192
+slot      release: id  0 | task 0 | stop processing: n_tokens = 3152, truncated = 0
+slot      release: id  1 | task 266 | stop processing: n_tokens = 2978, truncated = 0
+slot      release: id  2 | task 359 | stop processing: n_tokens = 3271, truncated = 0
+slot      release: id  5 | task 416 | stop processing: n_tokens = 3106, truncated = 0
+slot      release: id  4 | task 415 | stop processing: n_tokens = 2903, truncated = 0
+slot      release: id  2 | task 429 | stop processing: n_tokens = 3324, truncated = 0
+slot      release: id 12 | task 423 | stop processing: n_tokens = 3387, truncated = 0
+slot      release: id  6 | task 417 | stop processing: n_tokens = 3473, truncated = 0
+slot      release: id  1 | task 428 | stop processing: n_tokens = 2861, truncated = 0
+slot      release: id 13 | task 424 | stop processing: n_tokens = 3133, truncated = 0
+slot      release: id 15 | task 426 | stop processing: n_tokens = 3048, truncated = 0
+slot      release: id 10 | task 421 | stop processing: n_tokens = 2653, truncated = 0
+slot      release: id  3 | task 414 | stop processing: n_tokens = 3297, truncated = 0
+slot      release: id 14 | task 425 | stop processing: n_tokens = 3112, truncated = 0
+slot      release: id  7 | task 418 | stop processing: n_tokens = 3450, truncated = 0
+slot      release: id  8 | task 419 | stop processing: n_tokens = 3374, truncated = 0
+slot      release: id  9 | task 420 | stop processing: n_tokens = 3337, truncated = 0
+slot      release: id  0 | task 427 | stop processing: n_tokens = 3494, truncated = 0
+slot      release: id 11 | task 422 | stop processing: n_tokens = 3431, truncated = 0
+slot      release: id  7 | task 635 | stop processing: n_tokens = 2586, truncated = 0

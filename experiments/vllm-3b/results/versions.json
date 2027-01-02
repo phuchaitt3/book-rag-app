@@ -1,0 +1,5 @@
+{
+  "vllm, torch, flashinfer": "0.10.2 2.8.0+cu128 0.5.3",
+  "ollama": "Warning: could not connect to a running Ollama instance\nWarning: client version is 0.40.13",
+  "ollama model": "qwen2.5:3b-instruct 357c53fb659c"
+}

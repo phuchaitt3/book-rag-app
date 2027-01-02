@@ -1,0 +1,20 @@
+{
+  "machine": "Kaggle",
+  "cards": [
+    "Tesla T4, 580.178.04, 15360 MiB",
+    "Tesla T4, 580.178.04, 15360 MiB"
+  ],
+  "card used": 0,
+  "processor": {
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+    "physical_cores": 2
+  },
+  "memory": "MemTotal:       32869160 kB",
+  "python": "3.13.16",
+  "versions": {
+    "vllm, torch, flashinfer": "0.10.2 2.8.0+cu128 0.5.3",
+    "ollama": "Warning: could not connect to a running Ollama instance\nWarning: client version is 0.40.13",
+    "ollama model": "qwen2.5:3b-instruct 357c53fb659c"
+  },
+  "vllm model": "Qwen/Qwen2.5-3B-Instruct-AWQ 3559b226e8ce77211e2c1bd7ddfb7686fec4d6dd"
+}
