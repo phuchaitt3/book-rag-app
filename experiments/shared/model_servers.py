@@ -11,6 +11,7 @@ import contextlib
 import hashlib
 import json
 import os
+import platform
 import signal
 import subprocess
 import sys
@@ -23,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 import kaggle_steps
+import measuring
 
 VLLM_VERSION = "0.10.2"
 # Not the 0.3.0 of the vLLM extra, whose sampling kernel fails to launch on a T4 (#339).
@@ -220,6 +222,9 @@ def _read_line(api: str, raw: bytes, rec: dict[str, Any], now: float) -> bool:
             rec["prompt_tokens"] = usage["prompt_tokens"]
         if usage.get("completion_tokens") is not None:
             rec["output_tokens"] = usage["completion_tokens"]
+        cached = (usage.get("prompt_tokens_details") or {}).get("cached_tokens")
+        if cached is not None:  # vLLM leaves it out when it is 0
+            rec["cached_tokens"] = cached
         pieces = [(c.get("delta") or {}).get("content") for c in event.get("choices", [])]
         for choice in event.get("choices", []):
             rec["finish_reason"] = choice.get("finish_reason") or rec["finish_reason"]
@@ -233,6 +238,7 @@ def _read_line(api: str, raw: bytes, rec: dict[str, Any], now: float) -> bool:
     if api == "ollama" and event.get("done"):
         rec["prompt_tokens"] = event.get("prompt_eval_count")
         rec["output_tokens"] = event.get("eval_count", rec["output_tokens"])
+        rec["cached_tokens"] = event.get("prompt_eval_cached_count")
         rec["finish_reason"] = event.get("done_reason")
         return True
     return False
@@ -247,6 +253,7 @@ def new_record() -> dict[str, Any]:
         "t_total": None,
         "output_tokens": 0,
         "prompt_tokens": None,
+        "cached_tokens": None,
         "finish_reason": None,
     }
 
@@ -293,3 +300,58 @@ def decode_tps(rec: Mapping[str, Any]) -> float | None:
     if first is None or last is None or last <= first or rec["output_tokens"] < 2:
         return None
     return (rec["output_tokens"] - 1) / (last - first)
+
+
+class StartFailed(Exception):
+    """A server did not come up; the message holds the end of its log."""
+
+
+def launch(
+    cmd: list[str], env: dict[str, str], ready_url: str, log_path: Path, seconds: float
+) -> subprocess.Popen[bytes]:
+    """Start a server and wait until `ready_url` answers; a server that does not is stopped."""
+    proc = start(cmd, env, log_path)
+    if not wait_http(ready_url, seconds, proc):
+        stop(proc)
+        raise StartFailed(log_path.read_text(errors="replace")[-4000:])
+    return proc
+
+
+def pull_ollama(url: str, model: str) -> str:
+    """Download a model into a running Ollama server; returns the names and digests it holds."""
+    subprocess.run([OLLAMA, "pull", model], env=server_env({"OLLAMA_HOST": url}), check=True)
+    tags = json.loads(get(f"{url}/api/tags"))
+    return " ".join(f"{m['name']} {m.get('digest', '')[:12]}" for m in tags.get("models", []))
+
+
+def read_prompts(path: Path, sha256: str) -> list[dict]:
+    """The rows of a prompts file; stops the run when it is not the file the plan names."""
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if digest != sha256:
+        raise SystemExit(f"{path.name} has sha256 {digest}, not {sha256}")
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+def machine_facts(versions: Mapping[str, str], vllm_model: str) -> dict[str, Any]:
+    """The hardware and versions of a session, with the revision of the downloaded vLLM weights."""
+    query = ["nvidia-smi", "--query-gpu=name,driver_version,memory.total", "--format=csv,noheader"]
+    try:
+        cards = subprocess.run(query, capture_output=True, text=True, timeout=30).stdout.strip()
+    except Exception as exc:
+        cards = f"missing: {exc}"
+    try:
+        memory = Path("/proc/meminfo").read_text().splitlines()[0]
+    except OSError:
+        memory = "missing"
+    folder = Path.home() / ".cache/huggingface/hub" / f"models--{vllm_model.replace('/', '--')}"
+    revisions = " ".join(sorted(p.name for p in folder.glob("snapshots/*")))
+    return {
+        "machine": "Kaggle",
+        "cards": cards.splitlines(),
+        "card used": 0,
+        "processor": measuring.cpu_info(),
+        "memory": memory,
+        "python": platform.python_version(),
+        "versions": dict(versions),
+        "vllm model": f"{vllm_model} {revisions or 'revision not found'}",
+    }

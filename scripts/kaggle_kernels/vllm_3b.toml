@@ -1,0 +1,22 @@
+# Ollama against vLLM with Qwen2.5 3B (#677). Plan: docs/benchmarks/vllm-3b.md. The notebook stops
+# after the check; a person reviews the summary, then each play of the second cell runs one round.
+template = "experiments/shared/notebook.py.tmpl"
+prompts_as = "prompts.jsonl"
+
+[vars]
+__SCRIPT__ = "run.py"
+__NEEDS__ = ""       # run.py installs the two servers itself, in the first cell
+__PACKAGES__ = ""
+
+[files]
+"experiments/vllm-3b/run.py" = "run.py"
+"experiments/shared/model_servers.py" = "model_servers.py"
+"experiments/shared/kaggle_steps.py" = "kaggle_steps.py"
+"experiments/shared/measuring.py" = "measuring.py"
+
+# No smoke kernel: the first cell is the short form of the second.
+[kernels.vllm-3b]
+slug = "book-rag-vllm-3b"
+vars = { __ARGS__ = "--stage check" }
+second_args = "--stage next"
+pause_after_min = 15  # Run All to the pause, the plan's estimate

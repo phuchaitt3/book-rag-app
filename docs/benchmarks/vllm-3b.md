@@ -1,6 +1,6 @@
 # Ollama against vLLM with a 3B model (#677)
 
-Plan: Opus 5.6, 2027-01-02, test and staging chosen by the user, details not checked by anyone else. Status: **nothing has run.**
+Plan: Opus 5.6, 2027-01-02, test and staging chosen by the user, details not checked by anyone else. Status: **nothing has run.** The notebook is built from [experiments/vllm-3b/run.py](../../experiments/vllm-3b/run.py).
 
 ## Question
 
