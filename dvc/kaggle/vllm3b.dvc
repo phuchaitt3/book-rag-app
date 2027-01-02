@@ -1,0 +1,6 @@
+outs:
+- path: ../../data/kaggle/vllm3b
+  hash: md5
+  md5: 25ba1b4ba3b5180b3541bf96f8ce96be.dir
+  size: 6004892
+  nfiles: 21

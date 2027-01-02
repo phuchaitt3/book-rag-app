@@ -1,0 +1,2 @@
+{"index": 0, "sent": 0.0003305750000208718, "error": false, "error_message": null, "t_first_token": 2.3805269740000767, "t_last": 5.750498038000046, "t_total": 5.750498038000046, "output_tokens": 31, "prompt_tokens": 2888, "cached_tokens": 192, "finish_reason": "stop"}
+{"index": 1, "sent": 5.751244321000058, "error": false, "error_message": null, "t_first_token": 2.8573337100000344, "t_last": 8.062674109, "t_total": 8.062674109, "output_tokens": 46, "prompt_tokens": 3219, "cached_tokens": 192, "finish_reason": "stop"}

@@ -1,6 +1,38 @@
 # Ollama against vLLM with a 3B model (#677)
 
-Plan: Opus 5.6, 2027-01-02, test and staging chosen by the user, details not checked by anyone else. Status: **nothing has run.** The notebook is built from [experiments/vllm-3b/run.py](../../experiments/vllm-3b/run.py).
+Plan: Opus 5.6, 2027-01-02, test and staging chosen by the user, details not checked by anyone else. Status: **round 1 ran on 2027-01-02 and is valid; rounds 2 and 3 will not be run** (the user's decision). The notebook is built from [experiments/vllm-3b/run.py](../../experiments/vllm-3b/run.py). Everything from "Question" down is the plan as written before the run.
+
+## Result (round 1, 2027-01-02)
+
+**With Qwen2.5 3B on one T4, Ollama was ahead of vLLM on both speeds and on time to the first token, at 1 and at 16 requests in flight.** One run of each server, so there is no figure for run-to-run variation. The plan has no winning rule: this describes the run.
+
+| In flight | Server | Requests/s | Output tokens/s | Answer tokens, mean / median | First token p50 / p95, s | Writing per request, median tokens/s | Busy part: requests/s, tokens/s | Answers cut at 512 | Peak card memory, MiB |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 (n = 64) | Ollama | 0.38 | 31.4 | 83 / 55 | 1.37 / 1.61 | 65.3 | 0.38, 31.3 | 1 | 6,949 |
+| 1 (n = 64) | vLLM | 0.11 | 5.7 | 51 / 37 | 2.75 / 3.17 | 8.0 | 0.11, 5.7 | 0 | 13,179 |
+| 16 (n = 208) | Ollama | 0.57 | 41.4 | 72 / 48 | 2.20 / 10.48 | 2.9 | 0.55, 41.1 | 1 | 6,963 |
+| 16 (n = 208) | vLLM | 0.30 | 18.6 | 62 / 34 | 3.98 / 18.89 | 1.3 | 0.30, 18.7 | 3 | 13,183 |
+
+- **How far ahead:** at 16 in flight, Ollama served 1.9 times the requests and 2.2 times the output tokens per second (n = 208 each). With one request it was 3.4 and 5.5 times (n = 64 each). Ollama's answers were longer, so the real lead is between the two figures.
+- **Memory:** vLLM's figure is mostly what it was set to reserve (85% of the card), not what it needed.
+- **Validity** (n = 64 and 208 requests per server): no failed request, equal prompt token counts, at most 204 cached prompt tokens (limit 219), and both server logs as required.
+
+**Against the expectation.** "Within 20% of each other at 16 in flight" was **wrong** on both speeds (n = 208 each). "With one request Ollama writes faster" was right (n = 64 each).
+
+**Unexpected, cause unknown:**
+
+- With one request vLLM wrote 8.0 tokens/s (median, n = 64), against 49.9 with 0.5B on the same engine and card type ([0.5B result](vllm-concurrency.md), n = 208). The plan's clue was that 40 or more would point to a cost per token that does not depend on model size. It was far below, so **that explanation of the 0.5B result loses its main support.**
+- At 16 in flight vLLM wrote 18.6 tokens/s in total (n = 208), about half the 38.2 of the [first 3B run](vllm-concurrency-history.md), which used vLLM's older engine.
+- vLLM's log warns that its AWQ 4-bit code "is not fully optimized yet" and can be slower than no quantization. That this, or the T4 code path of this engine, is the cause is a hypothesis: nothing here tests it.
+
+**Compared with 0.5B** (a different session and different answer lengths, so not a controlled comparison): Ollama's lead in output tokens/s at 16 in flight was 2.3 times with 0.5B (98.3 against 41.9) and 2.2 times with 3B; with one request it went from 2.6 to 5.5 times (n = 208 per 0.5B cell; 3B as above).
+
+**Conditions.** One free Kaggle T4 (driver 580.178.04, 15 GB; a second card idle), Intel Xeon at 2.00 GHz with 2 physical cores, 31 GiB of memory. vLLM 0.10.2, torch 2.8.0+cu128, FlashInfer 0.5.3; Ollama 0.40.13. vLLM ran first. The notebook was the merged one (#681) with the first-token percentile fix (#683) applied in the open session before round 1.
+
+**Kaggle time:** 54.7 min in total, 47.5 working and 7.2 idle. The check took 14.4 min (estimate 15) and round 1 33.1 min (plan 20, revised after the check to 35 to 40).
+<!-- numcheck: ok: times of one session, not sample figures -->
+
+**Raw data:** [experiments/vllm-3b/results](../../experiments/vllm-3b/results) has the per-request records, results, vLLM logs and the deciding Ollama log lines; the full Ollama logs are in the private data store (`dvc/kaggle/vllm3b.dvc`). The check stage ran before #683, so its `result.json` and `speeds.json` give the slowest request as both first-token p50 and p95. Recomputed from its records at 16 in flight (n = 16), p50 / p95 were 28.15 / 47.25 s for vLLM and 13.83 / 23.44 s for Ollama. The check is not a result.
 
 ## Question
 

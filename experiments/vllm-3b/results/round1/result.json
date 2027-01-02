@@ -1,0 +1,82 @@
+{
+  "order": [
+    "vllm",
+    "ollama"
+  ],
+  "valid": true,
+  "faults": [],
+  "speeds": [
+    {
+      "server": "vllm",
+      "level": 1,
+      "wall_s": 573.595083806,
+      "peak_mib": 13179,
+      "answers": 64,
+      "requests_per_s": 0.11157696745819029,
+      "tokens_per_s": 5.707859241533047,
+      "busy_s": 564.4152256139998,
+      "busy_requests_per_s": 0.11161995130706363,
+      "busy_tokens_per_s": 5.701476242954457,
+      "answer_tokens_mean": 51.15625,
+      "answer_tokens_median": 36.5,
+      "hit_limit": 0,
+      "first_token_p50": 2.7520464609999635,
+      "first_token_p95": 3.1654207040000983,
+      "writing_tps_median": 8.02269102926116
+    },
+    {
+      "server": "vllm",
+      "level": 16,
+      "wall_s": 696.491163963,
+      "peak_mib": 13183,
+      "answers": 208,
+      "requests_per_s": 0.2986398259763848,
+      "tokens_per_s": 18.600379545788773,
+      "busy_s": 639.1324382180001,
+      "busy_requests_per_s": 0.30040722160077754,
+      "busy_tokens_per_s": 18.669831091453464,
+      "answer_tokens_mean": 62.28365384615385,
+      "answer_tokens_median": 34.0,
+      "hit_limit": 3,
+      "first_token_p50": 3.976475369000127,
+      "first_token_p95": 18.89038108800014,
+      "writing_tps_median": 1.2888519447527174
+    },
+    {
+      "server": "ollama",
+      "level": 1,
+      "wall_s": 169.16601804599986,
+      "peak_mib": 6949,
+      "answers": 64,
+      "requests_per_s": 0.37832657373655876,
+      "tokens_per_s": 31.38928291470511,
+      "busy_s": 166.5903351679999,
+      "busy_requests_per_s": 0.378173199162286,
+      "busy_tokens_per_s": 31.346356286118368,
+      "answer_tokens_mean": 82.96875,
+      "answer_tokens_median": 54.5,
+      "hit_limit": 1,
+      "first_token_p50": 1.3729933599997821,
+      "first_token_p95": 1.6092530650003027,
+      "writing_tps_median": 65.34431674178074
+    },
+    {
+      "server": "ollama",
+      "level": 16,
+      "wall_s": 362.82107817999986,
+      "peak_mib": 6963,
+      "answers": 208,
+      "requests_per_s": 0.5732853257682254,
+      "tokens_per_s": 41.38127827444296,
+      "busy_s": 348.58817634399975,
+      "busy_requests_per_s": 0.550793208231272,
+      "busy_tokens_per_s": 41.097864869146875,
+      "answer_tokens_mean": 72.1826923076923,
+      "answer_tokens_median": 48.0,
+      "hit_limit": 1,
+      "first_token_p50": 2.195023246999881,
+      "first_token_p95": 10.480546972999946,
+      "writing_tps_median": 2.917677788810482
+    }
+  ]
+}
