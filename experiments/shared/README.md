@@ -16,6 +16,10 @@ Read this page; you do not need an earlier experiment's scripts. What they share
 3. On Kaggle only: copy `kernel_template.toml` to `scripts/kaggle_kernels/<name>.toml` (write `_` for `-`) and change the marked lines. Build, push and fetch with `scripts/kaggle_run.py`; its opening text has the commands.
 4. Run the smoke kernel before the full one.
 
+## Saving results
+
+Downloaded results are saved into the DVC remote by `scripts/kaggle_run.py` itself (its opening text says when). After it saves one, commit the list it names under `dvc/kaggle/`. A notebook that is run by hand is saved from the zip in your Downloads/kaggle-results folder; do not unzip it there. The saving tool is the owner's private one: without it everything else works and results stay where you downloaded them.
+
 In the notebook, shared files sit beside your script: `import measuring`. To run the script on this machine too, add the folder first:
 
 ```python
