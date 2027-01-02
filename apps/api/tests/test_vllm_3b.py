@@ -234,3 +234,14 @@ def test_a_server_that_never_answers_is_stopped(
     with pytest.raises(model_servers.StartFailed, match="no memory"):
         model_servers.launch([], {}, "url", log, 1)
     assert stopped == ["proc"]
+
+
+def test_the_first_token_percentiles_are_not_the_slowest_request() -> None:
+    def record(first: float) -> dict[str, Any]:
+        rec = model_servers.new_record()
+        rec.update(sent=0.0, t_first_token=first, t_last=first + 1, t_total=first + 1)
+        rec.update(output_tokens=5, finish_reason="stop")
+        return rec
+
+    got = run.speeds([record(float(i)) for i in range(1, 101)], wall_s=101)
+    assert (got["first_token_p50"], got["first_token_p95"]) == (51, 96)
