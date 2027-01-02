@@ -1,0 +1,6 @@
+outs:
+- path: ../../data/kaggle/guard666heldout
+  hash: md5
+  md5: 09530149de68ce8eb5296f9ebac5c5bf.dir
+  size: 1675607
+  nfiles: 8
